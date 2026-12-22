@@ -100,7 +100,7 @@
         <div class="dock-active-indicator" id="dock-indicator"></div>
         <nav class="nav" aria-label="Điều hướng chính">
           <button class="nav-btn active" data-nav="create">Tạo quiz</button>
-          <button class="nav-btn" data-nav="play">Chơi thử</button>
+          <button class="nav-btn" data-nav="play">Chơi</button>
           <button class="nav-btn" data-nav="leaderboard">Bảng xếp hạng</button>
         </nav>
       </div>
@@ -200,6 +200,7 @@
             <button class="tab" role="tab" id="tab-manual" data-tab="manual" aria-selected="false" aria-controls="panel-manual" tabindex="-1">Tự soạn</button>
             <button class="tab" role="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1">Thông tin sản phẩm</button>
             <button class="tab" role="tab" id="tab-mine" data-tab="mine" aria-selected="false" aria-controls="panel-mine" tabindex="-1">Quiz của tôi</button>
+            <button class="tab" role="tab" id="tab-play" data-tab="play" aria-selected="false" aria-controls="panel-play" tabindex="-1">Chơi thử</button>
           </div>
 
           <div class="panel tab-panel" data-panel="ai" id="tour-step-ai" role="tabpanel" aria-labelledby="tab-ai">
@@ -362,6 +363,8 @@
             <div id="mine-pagination" class="mine-pagination" hidden></div>
           </div>
 
+          <div class="tab-panel play-tab-panel" data-panel="play" id="panel-play" role="tabpanel" aria-labelledby="tab-play" hidden></div>
+
           <div id="created-result" class="panel panel-success" hidden></div>
         </div>
       </div>
@@ -371,6 +374,8 @@
 
     <!-- ===== Màn 2: Chơi ===== -->
     <section id="screen-play" class="screen" hidden>
+      <!-- #play-workspace được gắn vào #panel-play khi chủ shop chơi thử trong "Tạo quiz", và gắn ở đây khi khách mở link quiz -->
+      <div id="play-workspace">
       <!-- Skeleton lúc đang tải quiz từ link -->
       <div id="play-loading" class="panel center skeleton-card" aria-busy="true" hidden>
         <p class="visually-hidden" role="status">Đang tải quiz...</p>
@@ -390,6 +395,7 @@
           <input id="open-quiz-input" placeholder="Dán đường dẫn hoặc mã quiz..." required>
           <button class="btn btn-primary" type="submit">Mở quiz →</button>
         </form>
+        <div id="play-quick-picks" class="preset-bar play-quick-picks" hidden></div>
       </div>
 
       <div id="play-intro" class="panel center" hidden>
@@ -451,6 +457,7 @@
           <p class="feedback" id="q-feedback" aria-live="polite"></p>
         </div>
         <button class="btn btn-ghost" id="change-quiz-stage-btn" type="button">Chọn quiz khác</button>
+      </div>
       </div>
     </section>
 
@@ -1114,7 +1121,7 @@
         {
           el: '#tour-step-nav',
           title: 'Đăng link và theo dõi khách',
-          body: 'Sao chép link quiz đăng lên fanpage. Bấm "Chơi thử" để thử như khách, "Bảng xếp hạng" để xem ai đang dẫn đầu.'
+          body: 'Sao chép link quiz đăng lên fanpage. Mở tab "Chơi thử" ngay trong Tạo quiz để thử như khách, hoặc xem "Bảng xếp hạng" để biết ai đang dẫn đầu.'
         }
       ];
       let stepIdx = 0;

@@ -207,32 +207,46 @@ export function clearSelectedQuiz() {
   storage.remove('qlv_last_quiz');
 }
 
+export function isPlayerMode() {
+  return document.body.classList.contains('is-player');
+}
+
 let swapping = false;
 
 // opts.history: 'push' (mặc định khi đổi màn) | 'replace' (khởi động, cùng màn) | 'none' (đang xử lý nút Back).
 export function showScreen(name, opts = {}) {
+  // Chủ shop chơi thử ngay trong tab "Chơi thử" của màn "Tạo quiz"; chỉ khách vào từ link quiz mới dùng màn #screen-play độc lập.
+  if (name === 'play' && !isPlayerMode()) {
+    name = 'create';
+    opts = { ...opts, tab: 'play' };
+  }
+
   const prev = state.current;
-  const mode = opts.history || (prev && prev !== name && !swapping ? 'push' : 'replace');
+  const sameScreen = prev === name;
+  const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
   const adminContext = opts.adminContext
     ?? history.state?.adminContext
     ?? (name === 'create');
+  const tab = name === 'create' ? (opts.tab ?? history.state?.tab) : undefined;
 
   const params = new URLSearchParams();
-  if (state.quiz && name !== 'create') params.set('quiz', state.quiz.id);
+  if (state.quiz && (name !== 'create' || tab === 'play')) params.set('quiz', state.quiz.id);
   const url = `${location.pathname}${params.toString() ? `?${params}` : ''}${HASH_BY_SCREEN[name]}`;
   const historyState = { ...(history.state || {}), screen: name, adminContext };
+  if (name === 'create' && tab) historyState.tab = tab;
+  else delete historyState.tab;
   if (mode === 'push') history.pushState(historyState, '', url);
   else if (mode === 'replace') history.replaceState(historyState, '', url);
 
   const swap = () => {
     swapping = true;
     try {
-      if (prev && prev !== name) SCREENS[prev].leave?.();
+      if (prev && !sameScreen) SCREENS[prev].leave?.();
       state.current = name;
       for (const key of Object.keys(SCREENS)) $(`#screen-${key}`).hidden = key !== name;
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === name));
-      window.scrollTo({ top: 0 });
-      SCREENS[name].enter?.(opts);
+      if (!sameScreen) window.scrollTo({ top: 0 });
+      SCREENS[name].enter?.({ ...opts, sameScreen });
     } finally {
       swapping = false;
     }
@@ -241,7 +255,7 @@ export function showScreen(name, opts = {}) {
 
   // View Transitions: trình duyệt không hỗ trợ, người dùng giảm chuyển động, hoặc màn tự chuyển tiếp
   // ngay trong enter() (đang swap) thì đổi màn ngay.
-  if (!prev || prev === name || swapping || !document.startViewTransition || reduceMotion.matches) return swap();
+  if (!prev || sameScreen || swapping || !document.startViewTransition || reduceMotion.matches) return swap();
   const back = SCREEN_ORDER.indexOf(name) < SCREEN_ORDER.indexOf(prev);
   document.documentElement.dataset.navDir = back ? 'back' : 'forward';
   document.startViewTransition(swap);
@@ -252,6 +266,7 @@ async function onPopState(e) {
   const params = new URLSearchParams(location.search);
   const id = parseQuizId(params.get('quiz'));
   let target = e.state?.screen || (location.hash === '#tao-quiz' ? 'create' : id ? 'play' : 'create');
+  let tab = e.state?.tab;
   if (id && state.quiz?.id !== id) {
     try {
       await loadQuiz(id);
@@ -259,8 +274,11 @@ async function onPopState(e) {
       toastError(err, () => location.reload());
     }
   }
-  if (target === 'result' && !state.lastPlay && !readLastPlay(state.quiz?.id)?.completed) target = 'play';
-  showScreen(target, { history: 'none' });
+  if (target === 'result' && !state.lastPlay && !readLastPlay(state.quiz?.id)?.completed) {
+    target = isPlayerMode() ? 'play' : 'create';
+    if (!isPlayerMode()) tab = 'play';
+  }
+  showScreen(target, { history: 'none', tab });
 }
 
 async function boot() {
@@ -269,6 +287,7 @@ async function boot() {
   document.querySelectorAll('.nav-btn').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const target = btn.dataset.nav;
+      if (target === state.current) return;
       if (target !== 'create' && !state.quiz) {
         const lastId = storage.get('qlv_last_quiz');
         if (lastId) await loadQuiz(lastId).catch(() => storage.remove('qlv_last_quiz'));
@@ -282,6 +301,7 @@ async function boot() {
   const id = parseQuizId(params.get('quiz'));
   const adminContext = history.state?.adminContext === true;
   const screenBeforeReload = history.state?.screen;
+  const tabBeforeReload = history.state?.tab;
   // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử.
   document.body.classList.toggle('is-player', Boolean(id) && !adminContext && location.hash !== '#tao-quiz');
   if (id) {
@@ -292,11 +312,14 @@ async function boot() {
       toastError(err, () => location.reload());
     }
   }
-  if (location.hash === '#tao-quiz') return showScreen('create', { history: 'replace' });
   if (location.hash === '#bang-xep-hang' && state.quiz) return showScreen('leaderboard', { history: 'replace' });
   // F5 ở màn kết quả: resultLead.enter() khôi phục lượt chơi từ qlv_last_play, không có thì quay về màn chơi.
   if (screenBeforeReload === 'result' && state.quiz) return showScreen('result', { history: 'replace' });
-  showScreen(id ? 'play' : 'create', { history: 'replace' });
+  if (location.hash === '#tao-quiz') {
+    const initialTab = tabBeforeReload || (id ? 'play' : undefined);
+    return showScreen('create', { history: 'replace', tab: initialTab });
+  }
+  showScreen(id ? 'play' : 'create', { history: 'replace', tab: tabBeforeReload });
 }
 
 boot();

@@ -175,8 +175,8 @@ VIBE-CODING-2026/
 │   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
-│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 4 tab, đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
-│       ├── playQuiz.js       # Màn Chơi: mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
+│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 5 tab (AI, Tự soạn, Thông tin sản phẩm, Quiz của tôi, Chơi thử), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
+│       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, pháo hoa chuỗi, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo tam thể SVG, hào quang, xu bay, âm thanh Web Audio, xem đáp án
 │       ├── resultLead.js     # Màn Kết quả: /preview-score, form lead, lưu localStorage, chia sẻ

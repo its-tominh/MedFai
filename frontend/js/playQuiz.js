@@ -20,6 +20,7 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let index = 0;
+let active = false;
 let answers = [];
 let score = 0;
 let streak = 0;
@@ -566,7 +567,14 @@ function chooseAnotherQuiz() {
   $('#open-quiz-input').focus();
 }
 
+export function mount(host) {
+  const ws = $('#play-workspace');
+  if (ws && host && ws.parentElement !== host) host.append(ws);
+}
+
 export function enter(opts = {}) {
+  active = true;
+  mount(opts.host || $('#screen-play'));
   stopTimer();
   clearTimeout(nextTimer);
   clearTimeout(retryTimer);
@@ -589,6 +597,7 @@ export function enter(opts = {}) {
 }
 
 export function leave() {
+  active = false;
   stopTimer();
   clearTimeout(nextTimer);
   clearTimeout(retryTimer);
@@ -601,6 +610,9 @@ function beginStage() {
   timerBoxEl = $('.timer');
   timerBarEl = $('#timer-bar');
   timerTextEl = $('#timer-text');
+  if ($('#play-workspace')?.closest('#panel-play')) {
+    $('#play-stage').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  }
 }
 
 // Lượt chơi dở (F5 giữa chừng) thì chơi tiếp đúng câu đang dở với thời gian máy chủ đã tính,
@@ -670,7 +682,7 @@ async function start() {
     beginStage();
     renderQuestion();
   } catch (err) {
-    toastError(err, () => { if (state.current === 'play') start(); });
+    toastError(err, () => { if (active) start(); });
   } finally {
     setBusy(btn, false);
   }
@@ -891,7 +903,7 @@ async function submitAnswer(ctx, attempt = 0) {
       },
     });
   } catch (err) {
-    if (askedIndex !== index || state.current !== 'play') return;
+    if (askedIndex !== index || !active) return;
     if (isRetryable(err) && attempt < RETRY_DELAYS_MS.length) {
       feedback.className = 'feedback';
       feedback.textContent = 'Mạng chập chờn, đang gửi lại đáp án...';
@@ -908,7 +920,7 @@ async function submitAnswer(ctx, attempt = 0) {
     }, { once: true });
     return;
   }
-  if (askedIndex !== index || state.current !== 'play') return;
+  if (askedIndex !== index || !active) return;
   showAnswerResult(ctx, res);
 }
 
@@ -976,7 +988,7 @@ function showAnswerResult({ choice, elapsedMs, usedFreeze, usedShield, askedInde
   saveLastPlay({ quizId: state.quiz.id, attemptId, completed: finished, localScore: score });
 
   nextTimer = setTimeout(() => {
-    if (state.current !== 'play') return;
+    if (!active) return;
     index += 1;
     if (index < state.quiz.questions.length) {
       renderQuestion();
