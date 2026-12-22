@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+_site/
+.archify-tool/
+.archify/
+
+# Cấu hình cục bộ của Claude Code (máy chủ thử)
+.claude/
+
+# Các file tạm thời của hệ thống (nhiệm vụ, tiến trình, v.v.)
+progress.md
