@@ -1590,8 +1590,8 @@ label.check input {
 .account-menu .health:empty { display: none; }
 
 /* Người chơi vào từ link quiz: ẩn phần dành cho chủ shop */
-.is-player .nav-btn[data-nav="bank"],
-.is-player .nav-btn[data-nav="create"],
+.is-player .nav-btn[data-nav="guessing"],
+.is-player .nav-btn[data-nav="quiz"],
 .is-player #open-tour-btn,
 .is-player #account-area,
 .is-player .floating-companion,
@@ -1603,6 +1603,20 @@ body:not(.is-player) .nav-btn[data-nav="play"],
 body:not(.is-player) .nav-btn[data-nav="leaderboard"] { display: none; }
 .play-quick-picks { justify-content: center; margin-top: 20px; }
 .lb-quick-picks { margin-bottom: 16px; }
+
+/* Mục con của luồng Quiz (Tạo quiz | Quiz mặc định): cùng kiểu viên thuốc với thanh điều hướng trên cùng */
+.quiz-nav {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 20px;
+  padding: 4px;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+.quiz-nav .nav-btn.active { background: var(--surface-solid); }
+/* Mèo mẹo nhỏ chỉ nói về quiz */
+[data-flow="guessing"] .floating-companion { display: none; }
 
 /* ----- Skeleton (chờ tải) ----- */
 .skeleton {
@@ -1700,7 +1714,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
     top: 8px;
   }
   .dock-nav-container { order: 3; width: 100%; }
-  .dock-drag-pill { width: 100%; }
+  .dock-drag-pill, .quiz-nav { width: 100%; }
   .nav-btn { flex: 1 1 0; padding: 0 8px; }
   .is-player .dock-nav-container { order: 0; flex: 1 1 0; width: auto; }
   /* Topbar xuống dòng: menu tài khoản bám theo cả topbar để không tràn khỏi màn hình */

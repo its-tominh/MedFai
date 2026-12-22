@@ -99,8 +99,8 @@
       <div class="dock-drag-pill" id="dock-track">
         <div class="dock-active-indicator" id="dock-indicator"></div>
         <nav class="nav" aria-label="Điều hướng chính">
-          <button class="nav-btn" data-nav="bank">Bộ câu hỏi</button>
-          <button class="nav-btn active" data-nav="create">Tạo quiz</button>
+          <button class="nav-btn" data-nav="guessing">Guessing</button>
+          <button class="nav-btn active" data-nav="quiz">Quiz</button>
           <button class="nav-btn" data-nav="play">Chơi</button>
           <button class="nav-btn" data-nav="leaderboard">Bảng xếp hạng</button>
         </nav>
@@ -169,11 +169,26 @@
   <!-- ===== WORKSPACE CHÍNH ===== -->
   <main class="container" id="gesture-workspace">
 
-    <!-- ===== Màn 0: Bộ câu hỏi (trang trống chờ bổ sung sau) ===== -->
+    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing hoặc khi khách mở link quiz -->
+    <nav class="quiz-nav" id="quiz-nav" aria-label="Các mục trong Quiz" hidden>
+      <button class="nav-btn" data-nav="create">Tạo quiz</button>
+      <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
+    </nav>
+
+    <!-- ===== Luồng Guessing: đoán nhóm cơ (màn trống, chờ mô hình 3D) ===== -->
+    <section id="screen-guessing" class="screen" hidden>
+      <div class="panel center editorial-empty-card">
+        <p class="eyebrow">Giải phẫu cơ</p>
+        <h1 class="screen-title">Guessing.</h1>
+        <p class="lead">Phần đoán nhóm cơ trên mô hình 3D đang được xây dựng.</p>
+      </div>
+    </section>
+
+    <!-- ===== Màn 0: Quiz mặc định (trang trống chờ bổ sung sau) ===== -->
     <section id="screen-bank" class="screen" hidden>
       <div class="panel center editorial-empty-card">
         <p class="eyebrow">Thư viện câu hỏi</p>
-        <h1 class="screen-title">Bộ câu hỏi.</h1>
+        <h1 class="screen-title">Quiz mặc định.</h1>
         <p class="lead">Trang này hiện đang trống và sẽ được bổ sung nội dung sau.</p>
       </div>
     </section>
@@ -633,10 +648,10 @@
       let isUnlocked = false;
       let draggingUnlock = false;
 
-      // Người chơi mở link quiz, hoặc admin đã xem intro một lần: bỏ qua màn intro.
+      // Người chơi mở link quiz, vào thẳng Guessing, hoặc admin đã xem intro một lần: bỏ qua màn intro.
       let introSeen = false;
       try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || introSeen) {
+      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || introSeen) {
         introEl.remove();
         isUnlocked = true;
       }
@@ -760,6 +775,7 @@
 
       /* 3. CHỈ BÁO TRƯỢT TRÊN THANH ĐIỀU HƯỚNG — bấm để chuyển mục (bỏ kéo/vuốt ngang) */
       const navBtns = Array.from(document.querySelectorAll('.nav-btn[data-nav]'));
+      const dockBtns = navBtns.filter((b) => b.closest('#dock-track'));
       const dockIndicator = document.getElementById('dock-indicator');
       const companion = document.getElementById('floating-companion');
       const companionBubble = document.getElementById('companion-bubble');
@@ -774,7 +790,7 @@
       let dockX = null;
       let dockW = null;
       function updateDockVisual(animate = true) {
-        const btn = navBtns.find((b) => b.classList.contains('active') && b.offsetWidth > 0);
+        const btn = dockBtns.find((b) => b.classList.contains('active') && b.offsetWidth > 0);
         if (!dockIndicator) return;
         dockIndicator.hidden = !btn;
         if (!btn) return;

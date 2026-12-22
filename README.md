@@ -27,6 +27,8 @@
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
 | 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#LaziFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
+Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (đoán nhóm cơ trên mô hình 3D, hiện là màn trống) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+
 ## 3. Công nghệ sử dụng
 
 | Lớp | Công nghệ (đúng như mã nguồn) |
@@ -171,11 +173,12 @@ Chạy như một Web Service Node:
 ```text
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
-│   ├── index.html            # Khung SPA: 5 <section id="screen-..."> (bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
+│   ├── index.html            # Khung SPA: 6 <section id="screen-..."> (guessing, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
 │   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
-│       ├── questionBank.js   # Màn Bộ câu hỏi (#bo-cau-hoi): trang trống tối giản đặt trước Tạo quiz
+│       ├── guessing.js       # Luồng Guessing (#guessing): màn trống, chờ mô hình 3D đoán nhóm cơ
+│       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
 │       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Thông tin sản phẩm, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, pháo hoa chuỗi, kim tuyến rơi
@@ -212,6 +215,7 @@ VIBE-CODING-2026/
 
 ## 8. Giới hạn hiện tại
 
+- Hai màn Guessing và Quiz mặc định mới có khung, chưa có nội dung.
 - Hạn mức dịch vụ bên ngoài: AI soạn quiz có thể chạy quá 60 giây, nhất là quiz 10 câu (trình duyệt báo quá giờ nhưng máy chủ vẫn có thể tạo xong bản nháp). Gemini miễn phí bị giới hạn số lần gọi mỗi phút, còn Unsplash bản thử nghiệm chỉ có 50 lượt tìm ảnh mỗi giờ. Khi hết lượt, quiz vẫn tạo được nhưng thiếu ảnh hoặc phải tự soạn.
 - Điểm số và quiz được khoá để giữ công bằng: điểm chỉ do máy chủ tính từ lượt chơi do chính máy chủ cấp, không nhận dữ liệu trình duyệt tự gửi. Quiz đã công khai thì không sửa được câu hỏi, chỉ chỉnh được thời hạn mở/đóng hoặc nhân bản sang quiz mới. Xoá quiz là xoá vĩnh viễn.
 - Giới hạn về dữ liệu và nội dung: lịch sử chơi, “Tiếp tục lượt chơi” sau khi tải lại trang và “Xem đáp án” chỉ dùng được trên cùng trình duyệt, cùng phiên. Kho tri thức không đọc được PDF dạng ảnh scan hay bài đăng Facebook/Instagram/TikTok, mỗi tài liệu tối đa 100.000 ký tự. Mỗi quiz có 3–10 câu, mỗi câu tối đa 4 đáp án.

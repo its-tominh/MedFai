@@ -1,4 +1,5 @@
 // Trạng thái toàn cục, tiện ích dùng chung và điều hướng giữa các màn hình (SPA).
+import * as guessing from './guessing.js';
 import * as questionBank from './questionBank.js';
 import * as createQuiz from './createQuiz.js';
 import * as playQuiz from './playQuiz.js';
@@ -11,10 +12,10 @@ export const state = {
   current: null,     // tên màn hình đang hiển thị
 };
 
-const SCREENS = { bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
-const HASH_BY_SCREEN = { bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
+const SCREENS = { guessing, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
+const HASH_BY_SCREEN = { guessing: '#guessing', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
-const SCREEN_ORDER = ['bank', 'create', 'play', 'result', 'leaderboard'];
+const SCREEN_ORDER = ['guessing', 'create', 'bank', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -212,6 +213,10 @@ export function isPlayerMode() {
   return document.body.classList.contains('is-player');
 }
 
+// Hai luồng độc lập của MedFai: "guessing" và "quiz" (mọi màn còn lại).
+const flowOf = (name) => (name === 'guessing' ? 'guessing' : 'quiz');
+let lastQuizScreen = 'create';   // bấm "Quiz" thì về lại mục con vừa mở
+
 let swapping = false;
 
 // opts.history: 'push' (mặc định khi đổi màn) | 'replace' (khởi động, cùng màn) | 'none' (đang xử lý nút Back).
@@ -228,7 +233,7 @@ export function showScreen(name, opts = {}) {
   const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
   const adminContext = opts.adminContext
     ?? history.state?.adminContext
-    ?? (name === 'create' || name === 'bank');
+    ?? (name === 'create' || name === 'bank' || name === 'guessing');
   const tab = name === 'create' ? (opts.tab ?? history.state?.tab) : undefined;
 
   const params = new URLSearchParams();
@@ -248,7 +253,16 @@ export function showScreen(name, opts = {}) {
       if (prev && !sameScreen) SCREENS[prev].leave?.();
       state.current = name;
       for (const key of Object.keys(SCREENS)) $(`#screen-${key}`).hidden = key !== name;
-      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === name));
+      const flow = flowOf(name);
+      if (name === 'create' || name === 'bank') lastQuizScreen = name;
+      document.body.dataset.flow = flow;
+      $('#quiz-nav').hidden = flow !== 'quiz' || isPlayerMode();
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        const active = b.dataset.nav === name || b.dataset.nav === flow;
+        b.classList.toggle('active', active);
+        if (active) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
       if (!sameScreen) window.scrollTo({ top: 0 });
       SCREENS[name].enter?.({ ...opts, sameScreen });
     } finally {
@@ -270,12 +284,13 @@ async function onPopState(e) {
   const params = new URLSearchParams(location.search);
   const id = parseQuizId(params.get('quiz'));
   let target = e.state?.screen
-    || (location.hash === '#bo-cau-hoi' && !isPlayerMode() ? 'bank'
+    || (location.hash === '#guessing' && !isPlayerMode() ? 'guessing'
+      : location.hash === '#bo-cau-hoi' && !isPlayerMode() ? 'bank'
       : location.hash === '#tao-quiz' ? 'create'
       : location.hash === '#bang-xep-hang' ? 'leaderboard'
       : id ? 'play' : 'create');
   let tab = e.state?.tab;
-  if (isPlayerMode() && (target === 'bank' || target === 'create')) target = 'play';
+  if (isPlayerMode() && (target === 'guessing' || target === 'bank' || target === 'create')) target = 'play';
   if (id && state.quiz?.id !== id) {
     try {
       await loadQuiz(id);
@@ -295,9 +310,9 @@ async function boot() {
 
   document.querySelectorAll('.nav-btn').forEach((btn) =>
     btn.addEventListener('click', async () => {
-      const target = btn.dataset.nav;
+      const target = btn.dataset.nav === 'quiz' ? lastQuizScreen : btn.dataset.nav;
       if (target === state.current) return;
-      if (target !== 'create' && target !== 'bank' && !state.quiz) {
+      if ((target === 'play' || target === 'leaderboard') && !state.quiz) {
         const lastId = storage.get('qlv_last_quiz');
         if (lastId) await loadQuiz(lastId).catch(() => storage.remove('qlv_last_quiz'));
       }
@@ -314,8 +329,9 @@ async function boot() {
   // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
   document.body.classList.toggle(
     'is-player',
-    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi'
+    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing'
   );
+  if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });
   if (id) {
     const loadingScreen = !isPlayerMode() && (tabBeforeReload === 'leaderboard' || location.hash === '#bang-xep-hang')
       ? 'leaderboard'
