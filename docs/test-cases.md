@@ -77,6 +77,13 @@ Chạy `backend/server.js` thật nhưng thay `db.js` bằng bản giả trong b
 | TC39 | Sự cố | Gọi `searchUnsplashPhotos` với Unsplash giả lập: tìm thành công; rồi hết hạn mức (403 + `X-Ratelimit-Remaining: 0`) với từ khoá cũ và từ khoá mới; sai key (401); quá 10 giây. Ngoài ra gọi Unsplash thật bằng key trong `.env` | Từ khoá cũ trả lại kết quả đã lưu; từ khoá mới → 429 "hết lượt tìm"; sai key → 503; quá giờ → 502 "quá 10 giây"; key thật tìm được ảnh | Đúng cả 5 trường hợp; Unsplash thật trả 3 ảnh trong 757 ms, hạn mức 50/giờ (còn 48). `unsplash.test.js` 3/3 đạt | Đạt |
 | TC40 | Sự cố | Chơi quiz có câu 1 gắn link ảnh Unsplash không tồn tại, câu 2 gắn ảnh Unsplash thật (máy chủ local, CSDL giả) | Câu 1 ẩn khung ảnh, vẫn chơi được; câu 2 hiện ảnh | Câu 1 `#q-media` ẩn; câu 2 ảnh tải xong và hiện | Đạt |
 
+## F. Tách luồng Guessing | Quiz (22/12/2026)
+
+| Mã ca | Loại ca | Dữ liệu và bước thử | Kỳ vọng | Kết quả thực tế | Đạt/Chưa đạt |
+|---|---|---|---|---|---|
+| TC41 | Điều hướng | Máy chủ local không có CSDL, API quiz là phản hồi giả trong trình duyệt, Chromium ở 1440px và 375px: mở `/`; bấm Quiz mặc định, Guessing, Quiz; Back/Forward; F5 ở `#guessing`; mở Hướng dẫn từ Quiz mặc định; đang chơi thử thì sang Guessing rồi quay lại | Đúng màn, đúng mục sáng; mục con chỉ hiện trong Quiz; bấm Quiz về lại mục vừa mở; không cuộn ngang; nút cao ≥ 44px; không lỗi JS | Đúng như kỳ vọng ở cả 2 cỡ màn hình. Chưa thử với CSDL/AI thật và điện thoại thật | Đạt (phần đã chạy) |
+| TC42 | Điều hướng | Cùng môi trường: khách mở `/?quiz=<id>`, chơi 3 câu, F5 sau câu 1, xem kết quả rồi bảng xếp hạng | Không thấy Guessing, Quiz và mục con; "Tiếp tục lượt chơi" sau F5; tới được kết quả và bảng xếp hạng | Đúng như kỳ vọng ở cả 2 cỡ màn hình | Đạt (phần đã chạy) |
+
 ## Giới hạn đã biết (ghi trung thực, chuẩn bị cho phần hỏi đáp)
 
 - Máy chủ cấp `attemptId` qua `POST /attempts`, lưu thứ tự câu hỏi và tự đo thời gian từ `question_started_at`; `/check`, `/preview-score` và `/leads` đều yêu cầu attempt hợp lệ. Client không còn được gửi `answers`/`elapsedMs` để quyết định điểm.
