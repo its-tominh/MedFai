@@ -4,6 +4,7 @@ import {
   state, clearSelectedQuiz,
 } from './app.js';
 import * as playQuiz from './playQuiz.js';
+import * as leaderboard from './leaderboard.js';
 import { normalizeQuestionType, encodeMultiChoice, decodeMultiChoice } from './playQuiz.js';
 import { formatShareHashtags } from './resultLead.js';
 
@@ -25,7 +26,7 @@ let lastCreated = null;
 let myQuizzes = [];
 let mineFilter = { query: '', status: 'all', pageSize: 5, page: 1 };
 let activeTab = 'ai';
-let playRestoreSeq = 0;
+let tabRestoreSeq = 0;
 const DEFAULT_PAGE_TITLE = 'LaziFai — Tạo mini game quiz thu tương tác cho fanpage';
 
 // Tự nhận diện thông minh loại câu hỏi & các đáp án đúng (kể cả khi AI hoặc bản nháp cũ thiếu trường)
@@ -162,6 +163,7 @@ export function init() {
   $('#created-result').addEventListener('click', onQuizListClick);
   $('#question-editors').addEventListener('click', onQuestionEditorClick);
   $('#play-quick-picks')?.addEventListener('click', onPlayQuickPickClick);
+  $('#lb-quick-picks')?.addEventListener('click', onLeaderboardQuickPickClick);
 
   // Khi Admin đổi menu loại câu hỏi hoặc chọn file ảnh minh họa
   document.addEventListener('change', (e) => {
@@ -201,8 +203,10 @@ export function enter(opts = {}) {
     refreshAdminSession();
   }
   const targetTab = opts.tab || activeTab;
-  if (opts.tab || targetTab === 'play') {
+  if (opts.tab || targetTab === 'play' || targetTab === 'leaderboard') {
     selectTab(targetTab, opts);
+  } else {
+    document.title = DEFAULT_PAGE_TITLE;
   }
 }
 
@@ -210,10 +214,11 @@ export function leave() {
   clearInterval(aiStepTimer);
   onMineSearch.cancel();
   aiStepTimer = 0;
-  playRestoreSeq += 1;
+  tabRestoreSeq += 1;
   closeConfirm?.();
   closeCustomSelect(false);
   if (activeTab === 'play') playQuiz.leave();
+  if (activeTab === 'leaderboard') leaderboard.leave();
 }
 
 // Gõ liên tục chỉ lọc lại danh sách một lần sau khi ngừng gõ 150 ms; cùng từ khoá thì không vẽ lại.
@@ -228,7 +233,7 @@ const onMineSearch = debounce((e) => {
 function syncCreateUrl(tabName) {
   if (state.current !== 'create') return;
   const params = new URLSearchParams();
-  if (tabName === 'play' && state.quiz) params.set('quiz', state.quiz.id);
+  if ((tabName === 'play' || tabName === 'leaderboard') && state.quiz) params.set('quiz', state.quiz.id);
   const url = `${location.pathname}${params.toString() ? `?${params}` : ''}#tao-quiz`;
   const nextState = { ...(history.state || {}), screen: 'create', tab: tabName, adminContext: true };
   history.replaceState(nextState, '', url);
@@ -237,9 +242,13 @@ function syncCreateUrl(tabName) {
 function selectTab(name, opts = {}) {
   const prevTab = activeTab;
   activeTab = name;
-  playRestoreSeq += 1;
+  tabRestoreSeq += 1;
   if (prevTab === 'play' && name !== 'play') {
     playQuiz.leave();
+    document.title = DEFAULT_PAGE_TITLE;
+  }
+  if (prevTab === 'leaderboard' && name !== 'leaderboard') {
+    leaderboard.leave();
     document.title = DEFAULT_PAGE_TITLE;
   }
   document.querySelectorAll('.tab').forEach((t) => {
@@ -253,7 +262,12 @@ function selectTab(name, opts = {}) {
     $('#created-result').hidden = true;
     renderPlayQuickPicks();
     openEmbeddedPlay(opts);
+  } else if (name === 'leaderboard') {
+    $('#created-result').hidden = true;
+    renderLeaderboardQuickPicks();
+    openEmbeddedLeaderboard(opts);
   } else {
+    document.title = DEFAULT_PAGE_TITLE;
     if (name === 'mine') loadMyQuizzes();
     if (name === 'knowledge') loadKnowledgeDocs();
   }
@@ -271,18 +285,44 @@ function openEmbeddedPlay(opts = {}) {
     playQuiz.enter({ host });
     return;
   }
-  const seq = ++playRestoreSeq;
+  const seq = ++tabRestoreSeq;
   playQuiz.enter({ loading: true, host });
   loadQuiz(lastId)
     .then(() => {
-      if (seq !== playRestoreSeq || activeTab !== 'play' || state.current !== 'create') return;
+      if (seq !== tabRestoreSeq || activeTab !== 'play' || state.current !== 'create') return;
       playQuiz.enter({ host });
       syncCreateUrl('play');
     })
     .catch(() => {
       storage.remove('qlv_last_quiz');
-      if (seq !== playRestoreSeq || activeTab !== 'play' || state.current !== 'create') return;
+      if (seq !== tabRestoreSeq || activeTab !== 'play' || state.current !== 'create') return;
       playQuiz.enter({ host });
+    });
+}
+
+function openEmbeddedLeaderboard(opts = {}) {
+  const host = $('#panel-leaderboard');
+  if (opts.loading || state.quiz) {
+    leaderboard.enter({ ...opts, host });
+    return;
+  }
+  const lastId = storage.get('qlv_last_quiz');
+  if (!lastId) {
+    leaderboard.enter({ host });
+    return;
+  }
+  const seq = ++tabRestoreSeq;
+  leaderboard.enter({ loading: true, host });
+  loadQuiz(lastId)
+    .then(() => {
+      if (seq !== tabRestoreSeq || activeTab !== 'leaderboard' || state.current !== 'create') return;
+      leaderboard.enter({ host });
+      syncCreateUrl('leaderboard');
+    })
+    .catch(() => {
+      storage.remove('qlv_last_quiz');
+      if (seq !== tabRestoreSeq || activeTab !== 'leaderboard' || state.current !== 'create') return;
+      leaderboard.enter({ host });
     });
 }
 
@@ -301,6 +341,21 @@ function renderPlayQuickPicks() {
   box.hidden = false;
 }
 
+function renderLeaderboardQuickPicks() {
+  const box = $('#lb-quick-picks');
+  if (!box) return;
+  const published = myQuizzes.filter((q) => getQuizState(q).key !== 'draft').slice(0, 6);
+  if (!adminSession || published.length === 0) {
+    box.innerHTML = '';
+    box.hidden = true;
+    return;
+  }
+  box.innerHTML = `<span class="preset-title">Xem bảng xếp hạng quiz:</span>${
+    published.map((q) => `<button type="button" class="preset-pill" data-pick-lb="${escapeHtml(q.id)}">${escapeHtml(q.title)}</button>`).join('')
+  }`;
+  box.hidden = false;
+}
+
 async function onPlayQuickPickClick(e) {
   const btn = e.target.closest('button[data-pick-quiz]');
   if (!btn) return;
@@ -309,6 +364,21 @@ async function onPlayQuickPickClick(e) {
   try {
     await loadQuiz(id);
     showScreen('play');
+  } catch (err) {
+    toastError(err, () => btn.click());
+  } finally {
+    if (btn.isConnected) setBusy(btn, false);
+  }
+}
+
+async function onLeaderboardQuickPickClick(e) {
+  const btn = e.target.closest('button[data-pick-lb]');
+  if (!btn) return;
+  const id = btn.dataset.pickLb;
+  setBusy(btn, true, 'Đang mở...');
+  try {
+    await loadQuiz(id);
+    showScreen('leaderboard');
   } catch (err) {
     toastError(err, () => btn.click());
   } finally {
@@ -368,6 +438,7 @@ function showAdminLogin() {
   adminSession = null;
   myQuizzes = [];
   renderPlayQuickPicks();
+  renderLeaderboardQuickPicks();
   $('#admin-form').hidden = false;
   $('#admin-logout').hidden = true;
   $('#admin-status').textContent = '';
@@ -1700,6 +1771,7 @@ function renderMyQuizzes() {
 
   updateStatusTabCounts();
   renderPlayQuickPicks();
+  renderLeaderboardQuickPicks();
 
   if (myQuizzes.length === 0) {
     box.innerHTML = '<p class="hint">Chưa có quiz nào. Hãy tạo quiz đầu tiên!</p>';
@@ -1813,6 +1885,7 @@ async function onQuizListClick(e) {
     } else if (action === 'board') {
       await loadQuiz(id);
       showScreen('leaderboard');
+      $('#panel-leaderboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'edit' && lastCreated) {
       fillEditors(lastCreated);
       $('#manual-title').value = `${lastCreated.title} (bản sửa)`;

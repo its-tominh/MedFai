@@ -1590,15 +1590,19 @@ label.check input {
 .account-menu .health:empty { display: none; }
 
 /* Người chơi vào từ link quiz: ẩn phần dành cho chủ shop */
+.is-player .nav-btn[data-nav="bank"],
 .is-player .nav-btn[data-nav="create"],
 .is-player #open-tour-btn,
 .is-player #account-area,
 .is-player .floating-companion,
-.is-player #play-quick-picks { display: none; }
+.is-player #play-quick-picks,
+.is-player #lb-quick-picks { display: none; }
 
-/* Chủ shop chơi thử ngay trong tab "Chơi thử" của mục "Tạo quiz"; nút "Chơi" trên thanh điều hướng chỉ hiện cho người chơi vào từ link quiz */
-body:not(.is-player) .nav-btn[data-nav="play"] { display: none; }
+/* Chủ shop chơi thử và xem bảng xếp hạng ngay trong mục "Tạo quiz"; thanh điều hướng trên cùng chỉ giữ "Chơi" và "Bảng xếp hạng" cho khách vào từ link quiz */
+body:not(.is-player) .nav-btn[data-nav="play"],
+body:not(.is-player) .nav-btn[data-nav="leaderboard"] { display: none; }
 .play-quick-picks { justify-content: center; margin-top: 20px; }
+.lb-quick-picks { margin-bottom: 16px; }
 
 /* ----- Skeleton (chờ tải) ----- */
 .skeleton {

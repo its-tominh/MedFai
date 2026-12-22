@@ -171,16 +171,17 @@ Chạy như một Web Service Node:
 ```text
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
-│   ├── index.html            # Khung SPA: 4 <section id="screen-...">; script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
+│   ├── index.html            # Khung SPA: 5 <section id="screen-..."> (bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
 │   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
-│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 5 tab (AI, Tự soạn, Thông tin sản phẩm, Quiz của tôi, Chơi thử), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
+│       ├── questionBank.js   # Màn Bộ câu hỏi (#bo-cau-hoi): trang trống tối giản đặt trước Tạo quiz
+│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Thông tin sản phẩm, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, pháo hoa chuỗi, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo tam thể SVG, hào quang, xu bay, âm thanh Web Audio, xem đáp án
 │       ├── resultLead.js     # Màn Kết quả: /preview-score, form lead, lưu localStorage, chia sẻ
-│       └── leaderboard.js    # Màn Bảng xếp hạng: Top 10, tự làm mới 10 giây
+│       └── leaderboard.js    # Màn Bảng xếp hạng (độc lập cho khách qua link /?quiz= và nhúng trong tab Bảng xếp hạng của Tạo quiz): Top 10, tự làm mới 10 giây
 ├── backend/
 │   ├── server.js             # Toàn bộ route Express, xác thực admin bằng cookie, giới hạn tần suất, xử lý lỗi
 │   ├── db.js                 # Toàn bộ câu SQL (tham số $1, $2, ...)

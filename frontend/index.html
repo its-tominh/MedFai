@@ -99,6 +99,7 @@
       <div class="dock-drag-pill" id="dock-track">
         <div class="dock-active-indicator" id="dock-indicator"></div>
         <nav class="nav" aria-label="Điều hướng chính">
+          <button class="nav-btn" data-nav="bank">Bộ câu hỏi</button>
           <button class="nav-btn active" data-nav="create">Tạo quiz</button>
           <button class="nav-btn" data-nav="play">Chơi</button>
           <button class="nav-btn" data-nav="leaderboard">Bảng xếp hạng</button>
@@ -168,6 +169,15 @@
   <!-- ===== WORKSPACE CHÍNH ===== -->
   <main class="container" id="gesture-workspace">
 
+    <!-- ===== Màn 0: Bộ câu hỏi (trang trống chờ bổ sung sau) ===== -->
+    <section id="screen-bank" class="screen" hidden>
+      <div class="panel center editorial-empty-card">
+        <p class="eyebrow">Thư viện câu hỏi</p>
+        <h1 class="screen-title">Bộ câu hỏi.</h1>
+        <p class="lead">Trang này hiện đang trống và sẽ được bổ sung nội dung sau.</p>
+      </div>
+    </section>
+
     <!-- ===== Màn 1: Tạo quiz ===== -->
     <section id="screen-create" class="screen" hidden>
       <!-- Banner Editorial chữ lớn xếp lớp -->
@@ -201,6 +211,7 @@
             <button class="tab" role="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1">Thông tin sản phẩm</button>
             <button class="tab" role="tab" id="tab-mine" data-tab="mine" aria-selected="false" aria-controls="panel-mine" tabindex="-1">Quiz của tôi</button>
             <button class="tab" role="tab" id="tab-play" data-tab="play" aria-selected="false" aria-controls="panel-play" tabindex="-1">Chơi thử</button>
+            <button class="tab" role="tab" id="tab-leaderboard" data-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard" tabindex="-1">Bảng xếp hạng</button>
           </div>
 
           <div class="panel tab-panel" data-panel="ai" id="tour-step-ai" role="tabpanel" aria-labelledby="tab-ai">
@@ -365,6 +376,8 @@
 
           <div class="tab-panel play-tab-panel" data-panel="play" id="panel-play" role="tabpanel" aria-labelledby="tab-play" hidden></div>
 
+          <div class="tab-panel leaderboard-tab-panel" data-panel="leaderboard" id="panel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard" hidden></div>
+
           <div id="created-result" class="panel panel-success" hidden></div>
         </div>
       </div>
@@ -512,25 +525,30 @@
 
     <!-- ===== Màn 4: Bảng xếp hạng ===== -->
     <section id="screen-leaderboard" class="screen" hidden>
-      <div class="editorial-hero-banner compact-banner">
-        <div>
-          <p class="eyebrow">Bảng vàng</p>
-          <h1 class="screen-title">Top 10 <i>người chơi.</i></h1>
-          <p class="lead" id="lb-quiz-title"></p>
+      <!-- #leaderboard-workspace được gắn vào #panel-leaderboard khi chủ shop xem trong "Tạo quiz", và gắn ở đây khi khách mở link quiz -->
+      <div id="leaderboard-workspace">
+        <div class="editorial-hero-banner compact-banner">
+          <div>
+            <p class="eyebrow">Bảng vàng</p>
+            <h1 class="screen-title">Top 10 <i>người chơi.</i></h1>
+            <p class="lead" id="lb-quiz-title"></p>
+          </div>
+          <div class="tier-badges-col">
+            <span class="tier-chip t-gold">Hạng 1 · Tinh hoa</span>
+            <span class="tier-chip t-silver">Hạng 2–3 · Cao thủ</span>
+            <span class="tier-chip t-bronze">Hạng 4–10 · Bứt phá</span>
+          </div>
         </div>
-        <div class="tier-badges-col">
-          <span class="tier-chip t-gold">Hạng 1 · Tinh hoa</span>
-          <span class="tier-chip t-silver">Hạng 2–3 · Cao thủ</span>
-          <span class="tier-chip t-bronze">Hạng 4–10 · Bứt phá</span>
-        </div>
-      </div>
 
-      <div class="panel">
-        <ol id="lb-list" class="leaderboard"></ol>
-        <p class="hint" id="lb-updated"></p>
-      </div>
-      <div class="row center-row">
-        <button class="btn btn-primary btn-xl" id="lb-play-btn">Chơi ngay →</button>
+        <div id="lb-quick-picks" class="preset-bar lb-quick-picks" hidden></div>
+
+        <div class="panel">
+          <ol id="lb-list" class="leaderboard"></ol>
+          <p class="hint" id="lb-updated"></p>
+        </div>
+        <div class="row center-row">
+          <button class="btn btn-primary btn-xl" id="lb-play-btn">Chơi ngay →</button>
+        </div>
       </div>
     </section>
   </main>
@@ -1119,9 +1137,9 @@
           body: 'Nhập chủ đề sản phẩm, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
         },
         {
-          el: '#tour-step-nav',
+          el: '#tour-step-tabs',
           title: 'Đăng link và theo dõi khách',
-          body: 'Sao chép link quiz đăng lên fanpage. Mở tab "Chơi thử" ngay trong Tạo quiz để thử như khách, hoặc xem "Bảng xếp hạng" để biết ai đang dẫn đầu.'
+          body: 'Sao chép link quiz đăng lên fanpage. Mở tab "Chơi thử" để thử như khách, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
         }
       ];
       let stepIdx = 0;
@@ -1134,7 +1152,8 @@
         clearSpotlight();
         const item = steps[i];
         if (!item) return;
-        if (activeIndex() !== 0) goToScreenIndex(0);
+        const createNavBtn = navBtns.find((b) => b.dataset.nav === 'create');
+        if (createNavBtn && !createNavBtn.classList.contains('active')) createNavBtn.click();
 
         const target = document.querySelector(item.el);
         if (target) {

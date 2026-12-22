@@ -3,19 +3,35 @@ import { $, state, api, storage, escapeHtml, showScreen, formatSeconds } from '.
 
 const REFRESH_MS = 10_000;
 let timer = 0;
+let active = false;
+
+export function mount(host) {
+  const ws = $('#leaderboard-workspace');
+  if (ws && host && ws.parentElement !== host) host.append(ws);
+}
 
 export function init() {
   $('#lb-play-btn').addEventListener('click', () => showScreen('play'));
   document.addEventListener('visibilitychange', () => {
-    if (state.current !== 'leaderboard') return;
+    if (!active) return;
     if (document.hidden) stop();
     else refresh();
   });
 }
 
-export function enter() {
+export function enter(opts = {}) {
+  active = true;
+  mount(opts.host || $('#screen-leaderboard'));
+  stop();
+  if (opts.loading) {
+    $('#lb-quiz-title').textContent = 'Đang tải quiz...';
+    $('#lb-list').innerHTML = `<li class="visually-hidden" role="status">Đang tải bảng xếp hạng...</li>${
+      '<li class="lb-row lb-skeleton" aria-hidden="true"><span class="skeleton sk-rank"></span><span class="skeleton sk-line"></span><span class="skeleton sk-score"></span></li>'.repeat(5)}`;
+    $('#lb-updated').textContent = '';
+    return;
+  }
   if (!state.quiz) {
-    $('#lb-quiz-title').textContent = 'Chưa chọn quiz. Hãy mở đường dẫn quiz trước.';
+    $('#lb-quiz-title').textContent = 'Chưa chọn quiz. Hãy chọn quiz bên dưới hoặc mở đường dẫn quiz trước.';
     $('#lb-list').innerHTML = '';
     $('#lb-updated').textContent = '';
     return;
@@ -29,6 +45,7 @@ export function enter() {
 }
 
 export function leave() {
+  active = false;
   stop();
 }
 
@@ -45,11 +62,11 @@ function isMe(masked) {
 
 async function refresh() {
   stop();
-  if (!state.quiz || state.current !== 'leaderboard') return;
+  if (!state.quiz || !active) return;
   const quizId = state.quiz.id;
   try {
     const { leaderboard, updatedAt } = await api(`/api/quizzes/${quizId}/leaderboard`);
-    if (state.current !== 'leaderboard' || state.quiz?.id !== quizId) return;
+    if (!active || state.quiz?.id !== quizId) return;
     $('#lb-list').innerHTML = leaderboard.length
       ? leaderboard.map((p) => `
         <li class="lb-row ${isMe(p.phoneMasked) ? 'me' : ''}">
@@ -65,5 +82,5 @@ async function refresh() {
   } catch (err) {
     $('#lb-updated').textContent = `Không tải được bảng xếp hạng: ${err.message}`;
   }
-  if (state.current === 'leaderboard' && !document.hidden) timer = setTimeout(refresh, REFRESH_MS);
+  if (active && !document.hidden) timer = setTimeout(refresh, REFRESH_MS);
 }
