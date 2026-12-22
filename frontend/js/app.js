@@ -1,0 +1,302 @@
+// Trạng thái toàn cục, tiện ích dùng chung và điều hướng giữa các màn hình (SPA).
+import * as createQuiz from './createQuiz.js';
+import * as playQuiz from './playQuiz.js';
+import * as resultLead from './resultLead.js';
+import * as leaderboard from './leaderboard.js';
+
+export const state = {
+  quiz: null,        // quiz công khai đang chơi: { id, title, questions: [{ question, options }] }
+  lastPlay: null,    // { quizId, playId, attemptId, answers: [{ choice, elapsedMs }], localScore }
+  current: null,     // tên màn hình đang hiển thị
+};
+
+const SCREENS = { create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
+const HASH_BY_SCREEN = { create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
+// Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
+const SCREEN_ORDER = ['create', 'play', 'result', 'leaderboard'];
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+// ---------- Tiện ích ----------
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+export const storage = {
+  get(key, fallback = null) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  remove(key) {
+    try { localStorage.removeItem(key); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
+  },
+};
+
+// `action` = { label, onClick }: thêm một nút trong thông báo (VD "Thử lại"); bấm xong thì thông báo đóng.
+export function toast(message, type = 'info', ms = 3800, action = null) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  const text = document.createElement('span');
+  text.textContent = message;
+  el.append(text);
+  if (action) {
+    el.classList.add('has-action');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      el.remove();
+      action.onClick();
+    }, { once: true });
+    el.append(btn);
+  }
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), ms);
+}
+
+// Báo lỗi gọi API; lỗi mạng, quá thời gian hoặc máy chủ tạm lỗi (5xx) thì kèm nút "Thử lại" chạy lại `retry`.
+export function toastError(err, retry, ms = 6000) {
+  const canRetry = typeof retry === 'function' && (err?.retryable || err?.status >= 500);
+  toast(err?.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error', canRetry ? Math.max(ms, 9000) : ms,
+    canRetry ? { label: 'Thử lại', onClick: retry } : null);
+}
+
+// AI soạn quiz và nạp tài liệu (đọc file/URL, tạo embedding) chạy lâu hơn hẳn các API khác.
+const API_TIMEOUT_MS = 15_000;
+const SLOW_API_TIMEOUT_MS = 60_000;
+const SLOW_API_RE = /^\/api\/(?:quizzes\/generate|knowledge)(?:\?|$)/;
+
+function requestTimeoutMs(path, method) {
+  return method !== 'GET' && SLOW_API_RE.test(path) ? SLOW_API_TIMEOUT_MS : API_TIMEOUT_MS;
+}
+
+function networkError(message, extra) {
+  return Object.assign(new Error(message), { retryable: true }, extra);
+}
+
+export async function api(path, { method = 'GET', body, admin = false, timeoutMs } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const limitMs = timeoutMs ?? requestTimeoutMs(path, method);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), limitMs);
+  try {
+    let res;
+    try {
+      res = await fetch(path, {
+        method, headers, credentials: 'same-origin', signal: controller.signal,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      if (controller.signal.aborted) {
+        throw networkError(`Máy chủ phản hồi quá lâu (hơn ${Math.ceil(limitMs / 1000)} giây). Kiểm tra mạng rồi bấm "Thử lại".`, { timeout: true });
+      }
+      throw networkError('Không kết nối được tới máy chủ. Kiểm tra mạng và thử lại.');
+    }
+    const isJson = (res.headers.get('content-type') || '').includes('application/json');
+    // Đọc body cũng nằm trong thời hạn: mạng chập chờn có thể treo ở bước này.
+    const data = isJson ? await res.json().catch(() => (controller.signal.aborted ? undefined : {})) : null;
+    if (data === undefined) {
+      throw networkError(`Máy chủ phản hồi quá lâu (hơn ${Math.ceil(limitMs / 1000)} giây). Kiểm tra mạng rồi bấm "Thử lại".`, { timeout: true });
+    }
+    if (!res.ok) {
+      const err = new Error(data?.error || `Máy chủ trả về lỗi (${res.status}).`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Gộp các lần gọi liên tiếp: chỉ chạy `fn` khi đã ngừng gọi `ms` mili giây. `.cancel()` huỷ lần đang chờ.
+export function debounce(fn, ms) {
+  let id = 0;
+  const run = (...args) => {
+    clearTimeout(id);
+    id = setTimeout(() => { id = 0; fn(...args); }, ms);
+  };
+  run.cancel = () => { clearTimeout(id); id = 0; };
+  return run;
+}
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Dự phòng cho trình duyệt trong app Facebook/Zalo không hỗ trợ Clipboard API.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+
+export function setBusy(button, busy, busyLabel = 'Đang xử lý...') {
+  if (busy) {
+    button.dataset.label = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = `<span class="spinner"></span>${escapeHtml(busyLabel)}`;
+  } else {
+    button.disabled = false;
+    if (button.dataset.label) button.innerHTML = button.dataset.label;
+  }
+}
+
+export function quizUrl(id) {
+  return `${location.origin}/?quiz=${encodeURIComponent(id)}`;
+}
+
+export function parseQuizId(input) {
+  return String(input || '').match(UUID_RE)?.[0]?.toLowerCase() || null;
+}
+
+export function formatSeconds(sec) {
+  return `${Number(sec).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây`;
+}
+
+// ---------- Quiz & điều hướng ----------
+
+export async function loadQuiz(id) {
+  const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}`);
+  state.quiz = quiz;
+  storage.set('qlv_last_quiz', quiz.id);
+  return quiz;
+}
+
+// Lượt chơi gần nhất giữ qua F5 để tiếp tục chơi dở hoặc vẫn lưu được điểm:
+// qlv_last_play = { quizId, attemptId, completed, localScore }.
+export function saveLastPlay(play) {
+  storage.set('qlv_last_play', play);
+}
+
+export function readLastPlay(quizId) {
+  const play = storage.get('qlv_last_play');
+  return play && play.quizId === quizId && play.attemptId ? play : null;
+}
+
+export function clearSelectedQuiz() {
+  state.quiz = null;
+  state.lastPlay = null;
+  storage.remove('qlv_last_quiz');
+}
+
+let swapping = false;
+
+// opts.history: 'push' (mặc định khi đổi màn) | 'replace' (khởi động, cùng màn) | 'none' (đang xử lý nút Back).
+export function showScreen(name, opts = {}) {
+  const prev = state.current;
+  const mode = opts.history || (prev && prev !== name && !swapping ? 'push' : 'replace');
+  const adminContext = opts.adminContext
+    ?? history.state?.adminContext
+    ?? (name === 'create');
+
+  const params = new URLSearchParams();
+  if (state.quiz && name !== 'create') params.set('quiz', state.quiz.id);
+  const url = `${location.pathname}${params.toString() ? `?${params}` : ''}${HASH_BY_SCREEN[name]}`;
+  const historyState = { ...(history.state || {}), screen: name, adminContext };
+  if (mode === 'push') history.pushState(historyState, '', url);
+  else if (mode === 'replace') history.replaceState(historyState, '', url);
+
+  const swap = () => {
+    swapping = true;
+    try {
+      if (prev && prev !== name) SCREENS[prev].leave?.();
+      state.current = name;
+      for (const key of Object.keys(SCREENS)) $(`#screen-${key}`).hidden = key !== name;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === name));
+      window.scrollTo({ top: 0 });
+      SCREENS[name].enter?.(opts);
+    } finally {
+      swapping = false;
+    }
+    document.dispatchEvent(new CustomEvent('qlv:screen', { detail: { name } }));
+  };
+
+  // View Transitions: trình duyệt không hỗ trợ, người dùng giảm chuyển động, hoặc màn tự chuyển tiếp
+  // ngay trong enter() (đang swap) thì đổi màn ngay.
+  if (!prev || prev === name || swapping || !document.startViewTransition || reduceMotion.matches) return swap();
+  const back = SCREEN_ORDER.indexOf(name) < SCREEN_ORDER.indexOf(prev);
+  document.documentElement.dataset.navDir = back ? 'back' : 'forward';
+  document.startViewTransition(swap);
+}
+
+// Nút Back/Forward của trình duyệt: dựng lại màn từ history.state, nạp lại quiz nếu URL trỏ tới quiz khác.
+async function onPopState(e) {
+  const params = new URLSearchParams(location.search);
+  const id = parseQuizId(params.get('quiz'));
+  let target = e.state?.screen || (location.hash === '#tao-quiz' ? 'create' : id ? 'play' : 'create');
+  if (id && state.quiz?.id !== id) {
+    try {
+      await loadQuiz(id);
+    } catch (err) {
+      toastError(err, () => location.reload());
+    }
+  }
+  if (target === 'result' && !state.lastPlay && !readLastPlay(state.quiz?.id)?.completed) target = 'play';
+  showScreen(target, { history: 'none' });
+}
+
+async function boot() {
+  for (const mod of Object.values(SCREENS)) mod.init?.();
+
+  document.querySelectorAll('.nav-btn').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const target = btn.dataset.nav;
+      if (target !== 'create' && !state.quiz) {
+        const lastId = storage.get('qlv_last_quiz');
+        if (lastId) await loadQuiz(lastId).catch(() => storage.remove('qlv_last_quiz'));
+      }
+      showScreen(target);
+    })
+  );
+  window.addEventListener('popstate', onPopState);
+
+  const params = new URLSearchParams(location.search);
+  const id = parseQuizId(params.get('quiz'));
+  const adminContext = history.state?.adminContext === true;
+  const screenBeforeReload = history.state?.screen;
+  // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử.
+  document.body.classList.toggle('is-player', Boolean(id) && !adminContext && location.hash !== '#tao-quiz');
+  if (id) {
+    showScreen('play', { loading: true, history: 'replace', adminContext });
+    try {
+      await loadQuiz(id);
+    } catch (err) {
+      toastError(err, () => location.reload());
+    }
+  }
+  if (location.hash === '#tao-quiz') return showScreen('create', { history: 'replace' });
+  if (location.hash === '#bang-xep-hang' && state.quiz) return showScreen('leaderboard', { history: 'replace' });
+  // F5 ở màn kết quả: resultLead.enter() khôi phục lượt chơi từ qlv_last_play, không có thì quay về màn chơi.
+  if (screenBeforeReload === 'result' && state.quiz) return showScreen('result', { history: 'replace' });
+  showScreen(id ? 'play' : 'create', { history: 'replace' });
+}
+
+boot();
