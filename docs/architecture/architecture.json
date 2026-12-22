@@ -1,0 +1,750 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "quiz-lead-vibe2026 — System Architecture",
+    "locale": "en",
+    "output": "_site/index.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/its-tominh/VIBE-CODING-2026.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "93795fac1bbd221738826df36aadf2e285afd348"
+    }
+  },
+  "components": [
+    {
+      "id": "player",
+      "type": "external",
+      "label": "Player",
+      "sublabel": "fanpage visitor",
+      "pos": [
+        40,
+        170
+      ],
+      "size": [
+        120,
+        64
+      ],
+      "sources": [
+        {
+          "path": "frontend/index.html",
+          "line": 6,
+          "end_line": 9,
+          "label": "share page meta"
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Fanpage admin",
+      "sublabel": "quiz creator",
+      "pos": [
+        40,
+        560
+      ],
+      "size": [
+        120,
+        64
+      ],
+      "sources": [
+        {
+          "path": "frontend/js/createQuiz.js",
+          "line": 180,
+          "end_line": 196,
+          "label": "admin login"
+        }
+      ]
+    },
+    {
+      "id": "facebook",
+      "type": "external",
+      "label": "Facebook sharer",
+      "sublabel": "sharer.php",
+      "pos": [
+        240,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "frontend/js/resultLead.js",
+          "line": 120,
+          "end_line": 128,
+          "label": "copy text, open sharer"
+        }
+      ]
+    },
+    {
+      "id": "player_ui",
+      "type": "frontend",
+      "label": "Player screens",
+      "sublabel": "play · result · leaderboard",
+      "pos": [
+        240,
+        170
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "30 s timer",
+      "sources": [
+        {
+          "path": "frontend/js/playQuiz.js",
+          "line": 100,
+          "end_line": 192,
+          "label": "attempt + answer check"
+        },
+        {
+          "path": "frontend/js/resultLead.js",
+          "line": 40,
+          "end_line": 110,
+          "label": "score, rank + lead form"
+        },
+        {
+          "path": "frontend/js/leaderboard.js",
+          "line": 40,
+          "end_line": 69,
+          "label": "10 s polling"
+        }
+      ]
+    },
+    {
+      "id": "local_store",
+      "type": "database",
+      "label": "localStorage",
+      "sublabel": "qlv_lead · qlv_history",
+      "pos": [
+        240,
+        300
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "frontend/js/app.js",
+          "line": 28,
+          "end_line": 48,
+          "label": "storage wrapper"
+        },
+        {
+          "path": "frontend/js/resultLead.js",
+          "line": 66,
+          "end_line": 79,
+          "label": "offline lead backup"
+        }
+      ]
+    },
+    {
+      "id": "admin_ui",
+      "type": "frontend",
+      "label": "Admin console",
+      "sublabel": "createQuiz.js",
+      "pos": [
+        240,
+        560
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "drafts · AI · KB · CSV",
+      "sources": [
+        {
+          "path": "frontend/js/createQuiz.js",
+          "line": 325,
+          "end_line": 480,
+          "label": "AI generate + knowledge base"
+        },
+        {
+          "path": "frontend/js/createQuiz.js",
+          "line": 658,
+          "end_line": 735,
+          "label": "draft / publish / schedule"
+        },
+        {
+          "path": "frontend/js/createQuiz.js",
+          "line": 739,
+          "end_line": 921,
+          "label": "my quizzes + lead CSV"
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Admin sessions",
+      "sublabel": "scrypt · HttpOnly cookie",
+      "pos": [
+        480,
+        40
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/server.js",
+          "line": 62,
+          "end_line": 87,
+          "label": "cookie + requireAdmin"
+        },
+        {
+          "path": "backend/server.js",
+          "line": 121,
+          "end_line": 183,
+          "label": "login / register / logout"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "server.js · /api/* · static",
+      "pos": [
+        480,
+        170
+      ],
+      "size": [
+        160,
+        584
+      ],
+      "tag": "rate limits · attempts",
+      "sources": [
+        {
+          "path": "backend/server.js",
+          "line": 33,
+          "end_line": 43,
+          "label": "parsers + limiters"
+        },
+        {
+          "path": "backend/server.js",
+          "line": 185,
+          "end_line": 287,
+          "label": "admin quiz routes"
+        },
+        {
+          "path": "backend/server.js",
+          "line": 362,
+          "end_line": 455,
+          "label": "public player routes"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "backend",
+      "label": "db.js",
+      "sublabel": "pg Pool · parameterised SQL",
+      "pos": [
+        730,
+        170
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/db.js",
+          "line": 12,
+          "end_line": 27,
+          "label": "Pool from DATABASE_URL"
+        },
+        {
+          "path": "backend/db.js",
+          "line": 148,
+          "end_line": 181,
+          "label": "attempt progress"
+        },
+        {
+          "path": "backend/db.js",
+          "line": 183,
+          "end_line": 203,
+          "label": "best-score upsert"
+        }
+      ]
+    },
+    {
+      "id": "ai_agent",
+      "type": "backend",
+      "label": "aiAgent.js",
+      "sublabel": "RAG + JSON quiz",
+      "pos": [
+        730,
+        300
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/aiAgent.js",
+          "line": 225,
+          "end_line": 262,
+          "label": "sub-queries + retrieval"
+        },
+        {
+          "path": "backend/aiAgent.js",
+          "line": 346,
+          "end_line": 368,
+          "label": "retry + fallback"
+        },
+        {
+          "path": "backend/aiAgent.js",
+          "line": 381,
+          "end_line": 425,
+          "label": "generate + validate"
+        }
+      ]
+    },
+    {
+      "id": "vector_db",
+      "type": "backend",
+      "label": "vectorDb.js",
+      "sublabel": "chunk · embed · namespace",
+      "pos": [
+        730,
+        430
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/vectorDb.js",
+          "line": 34,
+          "end_line": 44,
+          "label": "per-account namespace"
+        },
+        {
+          "path": "backend/vectorDb.js",
+          "line": 91,
+          "end_line": 124,
+          "label": "ingest / delete"
+        },
+        {
+          "path": "backend/vectorDb.js",
+          "line": 125,
+          "end_line": 151,
+          "label": "multi-query search"
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "quizRules.js",
+      "sublabel": "score · schedule gate",
+      "pos": [
+        730,
+        560
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/quizRules.js",
+          "line": 53,
+          "end_line": 94,
+          "label": "grace-period scoring"
+        },
+        {
+          "path": "backend/quizRules.js",
+          "line": 105,
+          "end_line": 159,
+          "label": "draft / schedule availability"
+        },
+        {
+          "path": "backend/quizRules.js",
+          "line": 161,
+          "end_line": 199,
+          "label": "phone · name · public quiz"
+        }
+      ]
+    },
+    {
+      "id": "sources_ingest",
+      "type": "security",
+      "label": "knowledgeSources.js",
+      "sublabel": "PDF · DOCX · URL",
+      "pos": [
+        730,
+        690
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "SSRF guard",
+      "sources": [
+        {
+          "path": "backend/knowledgeSources.js",
+          "line": 53,
+          "end_line": 91,
+          "label": "file extraction"
+        },
+        {
+          "path": "backend/knowledgeSources.js",
+          "line": 92,
+          "end_line": 128,
+          "label": "public-IP check"
+        },
+        {
+          "path": "backend/knowledgeSources.js",
+          "line": 203,
+          "end_line": 227,
+          "label": "URL fetch"
+        }
+      ]
+    },
+    {
+      "id": "neon",
+      "type": "database",
+      "label": "Neon PostgreSQL",
+      "sublabel": "quizzes · attempts · leads",
+      "pos": [
+        970,
+        170
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/sql/schema.sql",
+          "line": 1,
+          "end_line": 113,
+          "label": "7 tables"
+        },
+        {
+          "path": "backend/.env.example",
+          "line": 10,
+          "end_line": 15,
+          "label": "DATABASE_URL + SSL"
+        }
+      ]
+    },
+    {
+      "id": "motapis",
+      "type": "cloud",
+      "label": "Motapis API",
+      "sublabel": "chat completions · optional",
+      "pos": [
+        970,
+        300
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/aiAgent.js",
+          "line": 293,
+          "end_line": 345,
+          "label": "generateWithMotapis"
+        },
+        {
+          "path": "backend/.env.example",
+          "line": 17,
+          "end_line": 31,
+          "label": "AI_PROVIDER + MOTAPIS_*"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Google Gemini API",
+      "sublabel": "generate · embedding-001",
+      "pos": [
+        970,
+        430
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/aiAgent.js",
+          "line": 44,
+          "end_line": 56,
+          "label": "GoogleGenAI client"
+        },
+        {
+          "path": "backend/vectorDb.js",
+          "line": 54,
+          "end_line": 71,
+          "label": "embedContent"
+        }
+      ]
+    },
+    {
+      "id": "pinecone",
+      "type": "database",
+      "label": "Pinecone index",
+      "sublabel": "768-dim · cosine",
+      "pos": [
+        970,
+        560
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/vectorDb.js",
+          "line": 25,
+          "end_line": 31,
+          "label": "Pinecone client"
+        }
+      ]
+    },
+    {
+      "id": "websites",
+      "type": "external",
+      "label": "Public web pages",
+      "sublabel": "URL ingestion",
+      "pos": [
+        970,
+        690
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/knowledgeSources.js",
+          "line": 129,
+          "end_line": 166,
+          "label": "http(s) GET"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Browser — frontend/ (Vanilla JS SPA)",
+      "wraps": [
+        "player_ui",
+        "local_store",
+        "admin_ui"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Node.js 20+ · Express 5 — backend/",
+      "wraps": [
+        "auth",
+        "api",
+        "db",
+        "ai_agent",
+        "vector_db",
+        "rules",
+        "sources_ingest"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Third-party services",
+      "wraps": [
+        "neon",
+        "motapis",
+        "gemini",
+        "pinecone",
+        "websites"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "player-opens",
+      "from": "player",
+      "to": "player_ui",
+      "label": "quiz link",
+      "variant": "emphasis"
+    },
+    {
+      "id": "player-api",
+      "from": "player_ui",
+      "to": "api",
+      "label": "attempt · check · lead",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "attempt + lead",
+      "variant": "emphasis"
+    },
+    {
+      "id": "db-neon",
+      "from": "db",
+      "to": "neon",
+      "label": "SQL · SSL",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-rules",
+      "from": "api",
+      "to": "rules",
+      "label": "score · gate"
+    },
+    {
+      "id": "lead-backup",
+      "from": "player_ui",
+      "to": "local_store",
+      "label": "qlv_lead"
+    },
+    {
+      "id": "share",
+      "from": "player_ui",
+      "to": "facebook",
+      "label": "share",
+      "variant": "dashed"
+    },
+    {
+      "id": "admin-opens",
+      "from": "admin",
+      "to": "admin_ui",
+      "label": "log in"
+    },
+    {
+      "id": "admin-api",
+      "from": "admin_ui",
+      "to": "api",
+      "label": "+ cookie"
+    },
+    {
+      "id": "api-auth",
+      "from": "api",
+      "to": "auth",
+      "label": "requireAdmin",
+      "variant": "security"
+    },
+    {
+      "id": "auth-db",
+      "from": "auth",
+      "to": "db",
+      "label": "admin_sessions",
+      "variant": "security"
+    },
+    {
+      "id": "api-agent",
+      "from": "api",
+      "to": "ai_agent",
+      "label": "generate"
+    },
+    {
+      "id": "agent-motapis",
+      "from": "ai_agent",
+      "to": "motapis",
+      "label": "if motapis",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent-gemini",
+      "from": "ai_agent",
+      "to": "gemini",
+      "label": "quiz JSON"
+    },
+    {
+      "id": "agent-vector",
+      "from": "ai_agent",
+      "to": "vector_db",
+      "label": "searchContext"
+    },
+    {
+      "id": "api-vector",
+      "from": "api",
+      "to": "vector_db",
+      "label": "index docs"
+    },
+    {
+      "id": "vector-gemini",
+      "from": "vector_db",
+      "to": "gemini",
+      "label": "embed"
+    },
+    {
+      "id": "vector-pinecone",
+      "from": "vector_db",
+      "to": "pinecone",
+      "label": "upsert/query"
+    },
+    {
+      "id": "api-ingest",
+      "from": "api",
+      "to": "sources_ingest",
+      "label": "file / URL"
+    },
+    {
+      "id": "ingest-web",
+      "from": "sources_ingest",
+      "to": "websites",
+      "label": "HTTPS GET",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Primary path: play → lead",
+      "items": [
+        "The player opens /?quiz=<id>; only published quizzes inside their starts_at–ends_at window are playable, and the quiz is sent without correctIndex",
+        "POST /attempts issues a server-side attempt; /check enforces question order and measures elapsed time on the server, so the browser never submits its own timings",
+        "Score per correct answer: 390 points within a 2–8 s grace period (by text length), then falling linearly to 100 at 30 s; wrong or timeout = 0",
+        "POST /leads normalises the phone, upserts the best score per phone in leads_scores and returns the rank; the lead is also kept in localStorage, and the leaderboard polls every 10 s"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Admin path: drafts, AI and knowledge base",
+      "items": [
+        "Admins log in with scrypt-hashed passwords; a 7-day HttpOnly session cookie gates every admin route",
+        "Manual and AI quizzes are created as drafts; questions stay editable until published, after which only the open/close schedule can change",
+        "generateQuiz searches the account namespace in Pinecone, then asks Gemini (or Motapis when AI_PROVIDER=motapis) for schema-constrained JSON, with retries and a fallback model",
+        "Knowledge comes from pasted text, PDF/DOCX/TXT/MD files or public URLs; URL fetches only reach public IPs (checked after DNS)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Security notes",
+      "items": [
+        "POST /api/admin/register is public (rate-limited 3/min): anyone can create an admin account",
+        "Rate limits: 120/min play, 10/min leads, 6/min AI, 5/min login",
+        "Public quiz responses never include correctIndex; leaderboard phones are masked"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Unknowns (not in the code)",
+      "items": [
+        "Production hosting is not defined in the repository",
+        "The Motapis provider is in the code and .env.example but not yet described in GEMINI.md or README",
+        "Models, Neon branch and Pinecone project come from .env and are not visible in source"
+      ]
+    }
+  ]
+}

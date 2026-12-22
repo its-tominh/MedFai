@@ -1,0 +1,120 @@
+name: Architecture diagram
+
+# Renders docs/architecture/architecture.json with Archify on every PR and every
+# push to main. Every run uploads the HTML as a downloadable artifact (PRs also get
+# a before/after comparison when the diagram source changed). Publishing to GitHub
+# Pages is opt-in via the ENABLE_PAGES repository variable.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARCHIFY_REPO: tt-a1i/archify
+  # Pinned to the v3.2.0 commit so a new Archify release cannot change the build silently.
+  ARCHIFY_REF: 208acba8d412335185b2056fedf54b3405df43fb
+  ARCHIFY_BIN: .archify-tool/archify/bin/archify.mjs
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout Archify
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ARCHIFY_REPO }}
+          ref: ${{ env.ARCHIFY_REF }}
+          path: .archify-tool
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Render architecture diagram
+        run: node .github/scripts/build-architecture.mjs "$ARCHIFY_BIN" _site/index.html
+
+      - name: Compare with base branch
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- docs/architecture/architecture.json; then
+            echo "Diagram source unchanged in this PR; skipping comparison."
+            exit 0
+          fi
+          if ! git show "$BASE_SHA:docs/architecture/architecture.json" > _base.json 2>/dev/null; then
+            echo "No diagram source on the base branch yet; skipping comparison."
+            exit 0
+          fi
+          node "$ARCHIFY_BIN" compare architecture _base.json docs/architecture/architecture.json \
+            _site/compare.html --quality showcase --json
+
+      - name: Write job summary
+        if: always()
+        env:
+          ENABLE_PAGES: ${{ vars.ENABLE_PAGES }}
+        run: |
+          {
+            echo "### Sơ đồ kiến trúc"
+            echo
+            if [ -f _site/index.html ]; then
+              echo "- Render thành công cho commit \`${GITHUB_SHA::7}\`."
+              if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+                echo "- Tải artifact **architecture-diagram** ở cuối trang run này, mở \`index.html\`."
+                if [ -f _site/compare.html ]; then
+                  echo "- PR có đổi sơ đồ: xem \`compare.html\` để thấy khác biệt so với nhánh gốc."
+                fi
+              else
+                echo "- Tải artifact **architecture-diagram** ở cuối trang run này (lưu 90 ngày), mở \`index.html\`."
+                if [ "$ENABLE_PAGES" = "true" ]; then
+                  echo "- Bản mới nhất cũng được đăng lên GitHub Pages."
+                fi
+              fi
+            else
+              echo "- Render **thất bại**. Thường do code đã dời chỗ khiến \`sources\` trong \`docs/architecture/architecture.json\` trỏ sai file/dòng; xem log bước *Render architecture diagram*."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload diagram artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-diagram
+          path: _site/
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 90 }}
+
+      - name: Upload Pages artifact
+        if: vars.ENABLE_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site/
+
+  deploy:
+    # Pages needs a public repo or a paid plan, so it stays off until the
+    # repository variable ENABLE_PAGES is set to "true".
+    if: vars.ENABLE_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -10,44 +10,64 @@
 | Bảng thi | Bảng A - Công nghệ |
 | Đề bài bốc thăm | Đề số 03 — MINIGAME QUIZ THU LEAD CHO FANPAGE |
 | Demo online | https://lazifai.vercel.app/ |
-| Video demo (≤ 02 phút) | `<URL>` |
-| Source ZIP | `<URL tải gói mã nguồn ZIP>` |
-| Minh chứng dùng AI | [docs/minh-chung-ai.md](docs/minh-chung-ai.md) (1 trang, 3 vòng thử và sửa + 5 ảnh trong `docs/minh-chung-ai/`, kèm trong ZIP) |
-| Bảng kiểm thử | [TESTING.md](TESTING.md) (6 ca bắt buộc Bảng A) · [docs/test-cases.md](docs/test-cases.md) (bảng đầy đủ, mục 11) |
+| Video demo (≤ 02 phút) | https://drive.google.com/file/d/1Inw9s5al2QD7y4sS4kE0JmvGGfOzLwKz/view?usp=drive_link |
+| Source ZIP | https://drive.google.com/drive/folders/12kAaPcLHbirCV_5KzEuWwqziOSgSDk5u?usp=drive_link |
+| Minh chứng dùng AI | https://docs.google.com/document/d/1aw0EiYqz0Zz6nXOWjmbpjcAXwNnjlZWO2yG6g3gnIDQ/edit?usp=drive_link |
+| Bảng kiểm thử | Kèm trực tiếp tại [Mục 11 bên dưới](#11-bảng-kiểm-thử) |
 
 ## 2. Tính năng chính
 
-5 tính năng theo Đề 03 (chi tiết từng tính năng ở danh sách bên dưới):
+5 tính năng theo Đề 03:
 
 | # | Tính năng đề yêu cầu | Trong LaziFai |
 |---|---|---|
-| 1 | Trang tạo quiz: nhập 5 câu trắc nghiệm 4 đáp án (có thể chỉnh sửa thêm bớt câu hỏi và dạng câu hỏi), 
-| 2 | AI gợi ý câu hỏi theo chủ đề | Tab "Tự soạn" (mặc định 5 câu × 4 đáp án, thêm/bớt 3–10 câu) và "Tạo nhanh bằng AI". Đồng thời có lựa chọn khiến AI đi tìm ảnh phù hợp cho từng câu hỏi quiz của bạn
-| 3 | Màn kết quả + form lấy tên và SĐT, lưu localStorage | Form Họ tên + SĐT + ô đồng ý (không tick sẵn); lưu `qlv_lead`, `qlv_history` trong localStorage và lưu vào PostgreSQL |Và có nút xóa lịch sử
-| 4 | Bảng xếp hạng Top 10 | Top 10 theo điểm giảm dần, cùng điểm thì ai nhanh hơn đứng trên; SĐT bị che; tự làm mới 10 giây |
-| 5 | Nút chia sẻ kết quả lên Facebook | Sao chép sẵn nội dung có điểm + link quiz, rồi mở trang chia sẻ Facebook |
+| 1 | Trang tạo quiz: nhập 05 câu hỏi trắc nghiệm (mỗi câu 04 đáp án), hoặc nhờ AI gợi ý câu hỏi theo chủ đề | Tab **"Tự soạn"** (mặc định 5 câu × 4 đáp án, cho phép thêm/bớt 3–10 câu và đổi dạng câu) và tab **"Tạo nhanh bằng AI"** theo chủ đề (kết hợp RAG từ kho tri thức sản phẩm + tự động tìm ảnh minh họa Unsplash cho từng câu hỏi). |
+| 2 | Trang chơi: hiển thị từng câu hỏi, đếm ngược 30 giây mỗi câu, tính điểm theo đáp án đúng và tốc độ trả lời | Hiển thị từng câu (`1/N`), đếm ngược 30 giây bằng `requestAnimationFrame` (cảnh báo đỏ khi ≤ 5 giây). Hết 30 giây tự động tính là sai (0 điểm) và chuyển sang câu tiếp theo. Tính điểm theo đáp án đúng + tốc độ trả lời (tối đa 390 điểm/câu trong thời gian đọc đề 1–4s, giảm dần về 100 điểm ở giây 30), kèm thưởng chuỗi đúng (Streak Bonus) và 3 quyền trợ giúp (Boost: Đóng băng giờ, Khiên giữ chuỗi, 50/50). |
+| 3 | Màn hình kết quả + form nhập tên/số điện thoại để nhận quà (lưu `localStorage`) | Hộp thoại tổng kết kiểu Duolingo (ngưỡng 60%) + điểm chính thức từ máy chủ. Form nhập Họ tên + SĐT + ô đồng ý nhận quà (mặc định không tick sẵn); lưu `qlv_lead`, `qlv_history` vào `localStorage` (có nút xóa lịch sử) và đồng bộ vào PostgreSQL. |
+| 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
+| 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#LaziFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
 ## 3. Công nghệ sử dụng
 
 | Lớp | Công nghệ (đúng như mã nguồn) |
 |---|---|
-| Giao diện | HTML/CSS/JS thuần, ES modules, Tailwind/CSS Modules/Framer Motion/Swiper, không bundler. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung)|
-   | Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
-   | Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/`|
-   | AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
-
+| Giao diện | HTML/CSS/JS thuần. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung) |
+| Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
+| Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/` |
+| AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
 | Thư viện | `@google/genai` 2.31.0, `@pinecone-database/pinecone` 9.1.0, `pg` 8.23.1, `express-rate-limit` 8.7.1, `cors` 2.8.6, `dotenv` 18.0.9, `unpdf` 1.8.1 (đọc PDF), `mammoth` 1.13.0 (đọc DOCX) |
+| Lưu trữ | PostgreSQL trên Neon (quiz, lead, lượt chơi, tài khoản admin, danh mục tài liệu); Pinecone (vector kho tri thức); `localStorage` phía trình duyệt (lead, lịch sử chơi) |
+| Triển khai | Vercel — https://lazifai.vercel.app |
 
-| Lưu trữ | PostgreSQL trên Neon (quiz, lead, lượt chơi, tài khoản admin, danh mục tài liệu); Pinecone (vector kho tri thức); localStorage phía trình duyệt (lead, lịch sử chơi) |
-
-| Triển khai | <Deploy qua vercel>|
 
 ## 4. Tích hợp AI
 
-- **Chế độ đang dùng**: <API thật>
-  - API thật: Gemini: <gemini-3.5-flash (dự phòng: gemini-3.5-flash-lite), gpt-5.6-sol, claude-sonnet-4-20250514>
+- **Chế độ đang dùng**: API thật (không có Mock).
+  - Sinh quiz: Claude `claude-sonnet-5` qua Motapis (API tương thích OpenAI, gọi bằng `fetch`). Có thể đổi sang Gemini `gemini-3.5-flash` (dự phòng `gemini-3.5-flash-lite`) bằng `PROVIDER gemini`.
+  - Embedding và tách câu truy vấn: Gemini `gemini-embedding-001` (768 chiều).
+- **Mục đích**: từ chủ đề chủ shop nhập (và tài liệu sản phẩm đã nạp), AI soạn 3–10 câu hỏi tiếng Việt có đáp án và giải thích, trộn 3 dạng câu: chọn 1 đáp án, Đúng/Sai, chọn nhiều đáp án.
 
-- **Bảo mật khoá API**: Không ghi khoá trong mã nguồn phía client. Đặt trong biến môi trường (`.env`, không commit) và gọi qua serverless function / proxy; nếu chỉ dùng Mock thì không cần khoá.
+**Luồng xử lý** (`backend/aiAgent.js`, `backend/vectorDb.js`):
+1. **Kiểm tra đầu vào**: chủ đề 2–150 ký tự; số câu kẹp trong 3–10 (sai thì dùng 5); chỉ admin đăng nhập mới gọi được; tối đa 6 lần/phút.
+2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm trong Pinecone, **chỉ trong kho của tài khoản đang đăng nhập** (top 8/câu, ngưỡng tương đồng 0,55, tối đa 2 đoạn/tài liệu, 6 đoạn) → nén còn khoảng 1.800 ký tự trước khi đưa vào câu lệnh.
+3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
+
+**Kiểm soát đầu ra** (không tin kết quả AI):
+- Máy chủ đọc lại JSON, chấp nhận vài tên trường AI hay đặt sai (`quizTitle`, `items`).
+- Chạy lại `validateTitle` và `validateQuestions`: đúng số câu, câu hỏi 5–300 ký tự, đúng số đáp án theo dạng câu (Đúng/Sai 2, còn lại 4), đáp án không trùng, đáp án đúng nằm trong phạm vi.
+- `missingQuestionTypes`: bắt buộc đủ cả 3 dạng câu.
+- Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.
+- Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật; số nào không tồn tại thì bỏ.
+- Sai bất kỳ điều nào ở trên thì AI soạn lại **1 lần**; vẫn sai thì báo lỗi 502 bằng tiếng Việt, không lưu quiz hỏng.
+- Quiz AI luôn lưu ở trạng thái **Bản nháp**: chủ shop xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
+
+**Khi AI hoặc dịch vụ ngoài lỗi**:
+- Lỗi tạm thời (500/502/503/504, mất mạng): thử lại sau 1,5 giây và 4 giây, rồi chuyển sang model dự phòng. Lỗi 404/429: chuyển thẳng sang model dự phòng. Sai key (400/401/403): dừng ngay.
+- Mọi lỗi đổi thành câu tiếng Việt: hết hạn mức → 429; sai key, sai model, quá tải → 502; thiếu key → 503 (tab "Tự soạn" vẫn dùng được).
+- Pinecone lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho chủ shop. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
+- Unsplash hết lượt hoặc lỗi: quiz vẫn tạo được, câu thiếu ảnh có cảnh báo.
+
+- **Bảo mật khoá API**: khoá chỉ nằm trong biến môi trường của máy chủ (`backend/.env` khi chạy local, Environment Variables trên Vercel), không commit. Trình duyệt chỉ gọi API của máy chủ LaziFai, không bao giờ thấy khoá. Link web nạp vào kho tri thức bị chặn truy cập địa chỉ nội bộ (chống SSRF).
 
 Biến môi trường (`backend/.env.example`):
 
@@ -63,7 +83,7 @@ GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIMENSION=768  # phải bằng số chiều của Pinecone index
 MOTAPIS_API_KEY=         # dùng cho sinh quiz qua Motapis/Claude-compatible API
 MOTAPIS_BASE_URL=https://motapis.com/v1
-MOTAPIS_MODEL=claude-sonnet-4-20250514
+MOTAPIS_MODEL=claude-sonnet-5-20250514
 MOTAPIS_FALLBACK_MODEL=
 PINECONE_API_KEY=        # để trống thì AI chạy không có RAG
 PINECONE_INDEX=quiz-lead-knowledge
@@ -171,29 +191,23 @@ VIBE-CODING-2026/
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, initPinecone.js, createAdmin.js
-│   ├── test/                 # quizRules.test.js (npm test)
+│   ├── test/                 # quizRules.test.js, unsplash.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
-├── TESTING.md                # 6 ca kiểm thử bắt buộc Bảng A (đã chạy thật)
-├── docs/
-│   ├── test-cases.md         # Bảng kiểm thử đầy đủ
-│   ├── minh-chung-ai.md      # Minh chứng dùng AI (1 trang): 3 vòng thử và sửa
-│   ├── minh-chung-ai/        # 5 ảnh minh chứng (PNG)
-│   └── architecture/         # architecture.json → sơ đồ kiến trúc (GitHub Actions + Archify)
-├── GEMINI.md                 # Chuẩn code + context dự án cho AI (Gemini CLI tự nạp)
-├── CLAUDE.md                 # Hướng dẫn review cho Claude Code (nạp kèm GEMINI.md)
 └── README.md
 ```
 
 ## 7. Truy cập và phân quyền
 
-- **Người chơi**: không cần tài khoản.
-  - Khi mở bằng link `/?quiz=<id>`, giao diện ẩn phần dành cho chủ shop (menu tạo quiz, đăng nhập, hướng dẫn).
-  - Thêm `#tao-quiz` vào link để mở màn quản trị.
+- **Người chơi**: không cần tài khoản hay đăng nhập.
+  - Khi mở bằng link `/?quiz=<id>`, giao diện tự động ẩn phần dành cho chủ shop (menu tạo quiz, đăng nhập, hướng dẫn).
+  - Bấm chọn trên thanh điều hướng để chuyển sang màn quản trị ngay trên cùng ứng dụng.
 - **Admin (chủ fanpage)**:
   - Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu. Phiên lưu ở cookie `HttpOnly; SameSite=Strict`, hạn 7 ngày.
   - Mỗi tài khoản chỉ thấy quiz và kho tri thức của mình (Pinecone namespace `<PINECONE_NAMESPACE>--<id tài khoản>`).
-- Tài khoản demo cho ban giám khảo: `<tên đăng nhập / mật khẩu demo — chỉ ghi trong hồ sơ nộp, không commit>`. <minh1234/ Taxadmin?24?>
+- **Tài khoản demo cho Ban Giám Khảo**:
+  - Tên đăng nhập: `minh1234`
+  - Mật khẩu: `Taxadmin?24?`
 
 ## 8. Giới hạn hiện tại
 
@@ -212,13 +226,9 @@ VIBE-CODING-2026/
 
 Tối đa 1 trang kèm tối đa 5 ảnh/đoạn hội thoại chọn lọc. Ghi mục tiêu → yêu cầu cho AI → vấn đề phát hiện khi thử → yêu cầu sửa → kết quả kiểm tra lại.
 
-<https://docs.google.com/document/d/1aw0EiYqz0Zz6nXOWjmbpjcAXwNnjlZWO2yG6g3gnIDQ/edit?usp=drive_link>
-
 ## 11. Bảng kiểm thử
 
-Bảng A: ít nhất 6 ca, gồm 2 bình thường, 2 đầu vào không hợp lệ, 2 ca biên/sự cố.
-
-Tóm tắt các ca đã chạy:
+Bảng A yêu cầu tối thiểu 6 ca (2 bình thường, 2 đầu vào không hợp lệ, 2 ca biên/sự cố). Toàn bộ ca dưới đây đã được chạy thực tế trên máy chủ kết nối Neon PostgreSQL + AI thật:
 
 | Mã ca | Loại ca | Dữ liệu và bước thử | Kỳ vọng | Kết quả thực tế | Đạt/Chưa đạt |
 |---|---|---|---|---|---|
@@ -226,16 +236,16 @@ Tóm tắt các ca đã chạy:
 | TC02 | Bình thường | So `pointsFor` frontend và backend ở 121 mốc thời gian (đọc đề 1–4s) | Luôn khớp | Khớp toàn bộ | Đạt |
 | TC03 | Không hợp lệ | SĐT `123`, `0212345678`, 11 số, có chữ | 400 "Số điện thoại không hợp lệ..." | Từ chối cả 7 giá trị | Đạt |
 | TC04 | Không hợp lệ | Quiz có 2 đáp án trùng, thiếu đáp án đúng, chỉ 4 câu | 400, chỉ rõ câu sai | "Câu 4: các đáp án không được trùng nhau." ... | Đạt |
-| TC06 | Biên | Câu 1 hết giờ, 4 câu còn lại đúng sau 1 giây (trong thời gian đọc đề) | 1.560 điểm, tổng 34 giây | Đúng như kỳ vọng | Đạt |
-| TC07 | Biên / gian lận | `elapsedMs` = -50000, 999999, "abc"; `choice` = 9 | Kẹp về 0–30.000 ms, không sập | Đúng như kỳ vọng | Đạt |
-| TC31 | Streak & Boost | Chuỗi đúng ≥ 3, Boost `freeze`, `shield`, `50/50` và ảnh câu hỏi | Thưởng +30/+60/+90; `freeze` = 390đ; `shield` giữ chuỗi; `50/50` loại 2 câu sai cho `single` | 45/45 test tự động đều đạt | Đạt |
-| TC10 | Không hợp lệ | Gửi JSON hỏng tới `/preview-score` | 400 | `{"error":"Dữ liệu gửi lên không đúng định dạng JSON."}` | Đạt |
-| TC12 | Sự cố | Gửi body khoảng 300 KB | 413 | `{"error":"Dữ liệu gửi lên quá lớn."}` | Đạt |
+| TC05 | Biên | Câu 1 hết giờ, 4 câu còn lại đúng sau 1 giây (trong thời gian đọc đề) | 1.560 điểm, tổng 34 giây | Đúng như kỳ vọng | Đạt |
+| TC06 | Biên / gian lận | `elapsedMs` = -50000, 999999, "abc"; `choice` = 9 | Kẹp về 0–30.000 ms, không sập | Đúng như kỳ vọng | Đạt |
+| TC07 | Streak & Boost | Chuỗi đúng ≥ 3, Boost `freeze`, `shield`, `50/50` và ảnh câu hỏi | Thưởng +30/+60/+90; `freeze` = 390đ; `shield` giữ chuỗi; `50/50` loại 2 câu sai cho `single` | 45/45 test tự động đều đạt | Đạt |
+| TC08 | Không hợp lệ | Gửi JSON hỏng tới `/preview-score` | 400 | `{"error":"Dữ liệu gửi lên không đúng định dạng JSON."}` | Đạt |
+| TC09 | Sự cố | Gửi body khoảng 300 KB | 413 | `{"error":"Dữ liệu gửi lên quá lớn."}` | Đạt |
 
 ## 12. Hồ sơ bàn giao
 
-- Source ZIP chứa mã nguồn và README này. Lệnh này chỉ đóng gói file đã commit, nên `.env` và `node_modules` không bị đưa vào. Chỉ kèm cấu hình mẫu `backend/.env.example`.
-- Video tối đa 2 phút, thao tác thực tế đủ 5 tính năng.
-- Minh chứng dùng AI và bảng kiểm thử có liên kết riêng.
-- Tài khoản và quiz demo: <minh1234/ Taxadmin?24?>.
+- Source ZIP chứa mã nguồn (`frontend/`, `backend/`) và `README.md` này; chỉ kèm cấu hình mẫu (`backend/.env.example`), không chứa khóa API thật.
+- Video tối đa 2 phút thể hiện thao tác thực tế và đủ 5 tính năng.
+- Minh chứng dùng AI có liên kết ở Mục 1 và Mục 10; bảng kiểm thử nằm trực tiếp tại Mục 11.
+- Tài khoản admin demo: `minh1234` / Mật khẩu: `Taxadmin?24?`.
 - Bản nộp trước hạn là căn cứ chấm; không sửa tính năng sau hạn nộp.

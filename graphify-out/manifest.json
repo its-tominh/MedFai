@@ -1,0 +1,242 @@
+{
+  ".archify/architecture-quiz-lead-20261026-222056/candidate.json": {
+    "mtime": 1793184675.9781325,
+    "seen": 1793626484.2763124,
+    "ast_hash": "38866da103998be350b10f857f117a2a",
+    "semantic_hash": "38866da103998be350b10f857f117a2a"
+  },
+  ".github/scripts/build-architecture.mjs": {
+    "mtime": 1793184675.99227,
+    "seen": 1793626484.2763238,
+    "ast_hash": "78cdda6da4ea02f4e7e259b5ac65102b",
+    "semantic_hash": "78cdda6da4ea02f4e7e259b5ac65102b"
+  },
+  ".github/workflows/architecture-diagram.yml": {
+    "mtime": 1793184675.9942818,
+    "seen": 1793626484.276329,
+    "ast_hash": "b6fc567f4660ea2532288915124da54d",
+    "semantic_hash": "b6fc567f4660ea2532288915124da54d"
+  },
+  "backend/aiAgent.js": {
+    "mtime": 1793624706.5248044,
+    "seen": 1793626484.2763324,
+    "ast_hash": "36a5a21ad10769dba149c7418eae7e83",
+    "semantic_hash": "36a5a21ad10769dba149c7418eae7e83"
+  },
+  "backend/db.js": {
+    "mtime": 1793465847.3322372,
+    "seen": 1793626484.2763355,
+    "ast_hash": "5598dd7bc8012160dda325d1f4779c2a",
+    "semantic_hash": "5598dd7bc8012160dda325d1f4779c2a"
+  },
+  "backend/errors.js": {
+    "mtime": 1792812400.011991,
+    "seen": 1793626484.2763376,
+    "ast_hash": "0f802ba016c738be9f714fc9ffd41f57",
+    "semantic_hash": "0f802ba016c738be9f714fc9ffd41f57"
+  },
+  "backend/knowledgeSources.js": {
+    "mtime": 1793267330.5575583,
+    "seen": 1793626484.2763402,
+    "ast_hash": "3401dc926dc97b15028b409e4ce87ebe",
+    "semantic_hash": "3401dc926dc97b15028b409e4ce87ebe"
+  },
+  "backend/package.json": {
+    "mtime": 1793184676.0640204,
+    "seen": 1793626484.2763426,
+    "ast_hash": "2bd216e4f46ca2c1f7cc8f4167c8ebf0",
+    "semantic_hash": "2bd216e4f46ca2c1f7cc8f4167c8ebf0"
+  },
+  "backend/quizRules.js": {
+    "mtime": 1793453128.2291873,
+    "seen": 1793626484.2763443,
+    "ast_hash": "2bb12eb28d9238bbe3ede38a3b96f193",
+    "semantic_hash": "2bb12eb28d9238bbe3ede38a3b96f193"
+  },
+  "backend/scripts/createAdmin.js": {
+    "mtime": 1792945080.4513855,
+    "seen": 1793626484.2763462,
+    "ast_hash": "254249a481cb11e91c9e3ba6b9e812bf",
+    "semantic_hash": "254249a481cb11e91c9e3ba6b9e812bf"
+  },
+  "backend/scripts/initDb.js": {
+    "mtime": 1793194677.3530858,
+    "seen": 1793626484.276348,
+    "ast_hash": "06df60142636d1c9df3ab1f0998da093",
+    "semantic_hash": "06df60142636d1c9df3ab1f0998da093"
+  },
+  "backend/scripts/initPinecone.js": {
+    "mtime": 1792812400.0507276,
+    "seen": 1793626484.2763505,
+    "ast_hash": "469a7ba41c82dadf35040a53ed164e8a",
+    "semantic_hash": "469a7ba41c82dadf35040a53ed164e8a"
+  },
+  "backend/server.js": {
+    "mtime": 1793465847.3765516,
+    "seen": 1793626484.2763522,
+    "ast_hash": "1a6bbdeedec42e877cabaf68a05c4f8f",
+    "semantic_hash": "1a6bbdeedec42e877cabaf68a05c4f8f"
+  },
+  "backend/sql/schema.sql": {
+    "mtime": 1793452640.219672,
+    "seen": 1793626484.276354,
+    "ast_hash": "4fb25a6e4aae55c8f7d56eaa9a36e716",
+    "semantic_hash": "4fb25a6e4aae55c8f7d56eaa9a36e716"
+  },
+  "backend/test/quizRules.test.js": {
+    "mtime": 1793456910.3209188,
+    "seen": 1793626484.2763557,
+    "ast_hash": "5c8d22c76559b145bcd283fe1ffa2b50",
+    "semantic_hash": "5c8d22c76559b145bcd283fe1ffa2b50"
+  },
+  "backend/test/unsplash.test.js": {
+    "mtime": 1793532737.7766774,
+    "seen": 1793626484.2763574,
+    "ast_hash": "09cd3c9ce1ba6023f6475ecc66602ff9",
+    "semantic_hash": "09cd3c9ce1ba6023f6475ecc66602ff9"
+  },
+  "backend/vectorDb.js": {
+    "mtime": 1792950500.7040272,
+    "seen": 1793626484.276359,
+    "ast_hash": "302fc051c5d4e7897391619896f1a2f1",
+    "semantic_hash": "302fc051c5d4e7897391619896f1a2f1"
+  },
+  "docs/architecture/architecture.json": {
+    "mtime": 1793267330.6365361,
+    "seen": 1793626484.276361,
+    "ast_hash": "aa70619a558ba88ebdbcb10404408cb4",
+    "semantic_hash": "aa70619a558ba88ebdbcb10404408cb4"
+  },
+  "frontend/js/app.js": {
+    "mtime": 1793465847.5288131,
+    "seen": 1793626484.2763627,
+    "ast_hash": "b0e2e93924be089577ca65c48e634848",
+    "semantic_hash": "b0e2e93924be089577ca65c48e634848"
+  },
+  "frontend/js/celebrate.js": {
+    "mtime": 1793464770.0527341,
+    "seen": 1793626484.2763646,
+    "ast_hash": "ba47efa3c987fb6e9b34482b01f54791",
+    "semantic_hash": "ba47efa3c987fb6e9b34482b01f54791"
+  },
+  "frontend/js/createQuiz.js": {
+    "mtime": 1793532737.7873528,
+    "seen": 1793626484.2763662,
+    "ast_hash": "f6ea8ad0c5f544c9b7920fd3e3f16f95",
+    "semantic_hash": "f6ea8ad0c5f544c9b7920fd3e3f16f95"
+  },
+  "frontend/js/fx.js": {
+    "mtime": 1793465847.5759847,
+    "seen": 1793626484.276368,
+    "ast_hash": "dddfec4121e8e45c2a4bbd54f219eeed",
+    "semantic_hash": "dddfec4121e8e45c2a4bbd54f219eeed"
+  },
+  "frontend/js/leaderboard.js": {
+    "mtime": 1793447565.3910515,
+    "seen": 1793626484.2763715,
+    "ast_hash": "94e0b4b56f8d17b90c0becbaf6d695f0",
+    "semantic_hash": "94e0b4b56f8d17b90c0becbaf6d695f0"
+  },
+  "frontend/js/playQuiz.js": {
+    "mtime": 1793532737.8643913,
+    "seen": 1793626484.2763734,
+    "ast_hash": "19ef8989c039586a41a66ccbc59531a5",
+    "semantic_hash": "19ef8989c039586a41a66ccbc59531a5"
+  },
+  "frontend/js/resultLead.js": {
+    "mtime": 1793465847.7116785,
+    "seen": 1793626484.2763753,
+    "ast_hash": "ff0b90bb8ac7a9b8e26b1889352d99c1",
+    "semantic_hash": "ff0b90bb8ac7a9b8e26b1889352d99c1"
+  },
+  ".archify/architecture-quiz-lead-20261026-222056/quiz-lead-architecture.html": {
+    "mtime": 1793532728.2672575,
+    "seen": 1793626484.2763772,
+    "ast_hash": "741844a41a8ab84c602c1c1a3316f658",
+    "semantic_hash": "741844a41a8ab84c602c1c1a3316f658"
+  },
+  ".archify/pr-body-architecture-ci.md": {
+    "mtime": 1793184675.989269,
+    "seen": 1793626484.276379,
+    "ast_hash": "c123c8f73656b4131b1f5e826b442616",
+    "semantic_hash": "c123c8f73656b4131b1f5e826b442616"
+  },
+  "CLAUDE.md": {
+    "mtime": 1793532737.728344,
+    "seen": 1793626484.2763808,
+    "ast_hash": "a104c8c999cfbb81fbde6b8ca032721a",
+    "semantic_hash": "a104c8c999cfbb81fbde6b8ca032721a"
+  },
+  "GEMINI.md": {
+    "mtime": 1793532737.7313652,
+    "seen": 1793626484.2763824,
+    "ast_hash": "da771d1ccd0e13b036916d8f98712d87",
+    "semantic_hash": "da771d1ccd0e13b036916d8f98712d87"
+  },
+  "README.md": {
+    "mtime": 1793625835.65842,
+    "seen": 1793626484.2763844,
+    "ast_hash": "c03aa68b96d88c9ba21a91074f6267e5",
+    "semantic_hash": "c03aa68b96d88c9ba21a91074f6267e5"
+  },
+  "TESTING.md": {
+    "mtime": 1793465847.3276877,
+    "seen": 1793626484.2763858,
+    "ast_hash": "6574dbb1cc9b206a9f03ec9cc4deff71",
+    "semantic_hash": "6574dbb1cc9b206a9f03ec9cc4deff71"
+  },
+  "docs/architecture/README.md": {
+    "mtime": 1793184676.231233,
+    "seen": 1793626484.2763877,
+    "ast_hash": "5b50c52a2ed78d781e317b767e876249",
+    "semantic_hash": "5b50c52a2ed78d781e317b767e876249"
+  },
+  "docs/minh-chung-ai.md": {
+    "mtime": 1793465847.4627268,
+    "seen": 1793626484.2763891,
+    "ast_hash": "ef1b7ecf2349c625315381a63bbb699c",
+    "semantic_hash": "ef1b7ecf2349c625315381a63bbb699c"
+  },
+  "docs/test-cases.md": {
+    "mtime": 1793532737.7852578,
+    "seen": 1793626484.276391,
+    "ast_hash": "067668db67dde8e17cf070b6a97fa3d4",
+    "semantic_hash": "067668db67dde8e17cf070b6a97fa3d4"
+  },
+  "frontend/index.html": {
+    "mtime": 1793465847.5273013,
+    "seen": 1793626484.276393,
+    "ast_hash": "255f190843b5a688539a53ffb090ae02",
+    "semantic_hash": "255f190843b5a688539a53ffb090ae02"
+  },
+  "docs/minh-chung-ai/anh-1-danh-sach-nhiem-vu.png": {
+    "mtime": 1793465847.4789793,
+    "seen": 1793626484.276395,
+    "ast_hash": "0ecb6617949025ddf515de071b967021",
+    "semantic_hash": "0ecb6617949025ddf515de071b967021"
+  },
+  "docs/minh-chung-ai/anh-2-yeu-cau-hieu-ung-boost.png": {
+    "mtime": 1793465847.49206,
+    "seen": 1793626484.2763965,
+    "ast_hash": "20db23ad46c573db3402243bb3cfe1c5",
+    "semantic_hash": "20db23ad46c573db3402243bb3cfe1c5"
+  },
+  "docs/minh-chung-ai/anh-3-ket-qua-diem-doc-de.png": {
+    "mtime": 1793465847.5021515,
+    "seen": 1793626484.2763982,
+    "ast_hash": "f4d25e147a6f74eeb5a379dd39f53750",
+    "semantic_hash": "f4d25e147a6f74eeb5a379dd39f53750"
+  },
+  "docs/minh-chung-ai/anh-4-yeu-cau-man-tong-ket.png": {
+    "mtime": 1793465847.5108476,
+    "seen": 1793626484.2764,
+    "ast_hash": "72907857d8c4feff626ac78a1a502885",
+    "semantic_hash": "72907857d8c4feff626ac78a1a502885"
+  },
+  "docs/minh-chung-ai/anh-5-ket-qua-3-10-cau.png": {
+    "mtime": 1793465847.5218072,
+    "seen": 1793626484.276402,
+    "ast_hash": "599a0ebdefc76ed74a1c14ae125da3ee",
+    "semantic_hash": "599a0ebdefc76ed74a1c14ae125da3ee"
+  }
+}

@@ -1,0 +1,582 @@
+// Kiểm thử luật chơi trong quizRules.js. Chạy: npm test (dùng node:test có sẵn, không thêm thư viện).
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { AppError } from '../errors.js';
+import { compressContextText, compressContexts, cleanExplanation, normalizeQuizShape } from '../aiAgent.js';
+import {
+  gracePeriodMs, pointsFor, streakBonusFor, computeScore, normalizePhone, normalizeName, normalizePlayId,
+  validateQuestions, validateQuestionImage, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
+  maskPhone, toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
+  pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
+  normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
+} from '../quizRules.js';
+
+// Kiểm tra lỗi là AppError đúng mã HTTP, kèm thông điệp (nếu truyền) để chắc chắn người dùng thấy câu tiếng Việt đúng.
+const appError = (status, pattern) => (err) => {
+  assert.ok(err instanceof AppError, `phải là AppError, nhận được ${err?.constructor?.name}`);
+  assert.equal(err.status, status);
+  if (pattern) assert.match(err.message, pattern);
+  return true;
+};
+
+const makeQuestions = (length = 5) => Array.from({ length }, (_, i) => ({
+  question: `Câu hỏi số ${i + 1} là gì?`,
+  options: ['Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D'],
+  correctIndex: i % 4,
+  explanation: 'Giải thích ngắn.',
+}));
+
+describe('gracePeriodMs & pointsFor — thời gian đọc đề (đã giảm hệ số) và công thức điểm', () => {
+  test('gracePeriodMs kẹp từ 1 giây đến 4 giây theo tổng độ dài câu hỏi + 4 đáp án (80 ký tự/giây)', () => {
+    assert.equal(gracePeriodMs(null), 1_000);
+    assert.equal(gracePeriodMs({ question: 'Ngắn?', options: ['A', 'B', 'C', 'D'] }), 1_000);
+    assert.equal(gracePeriodMs({ question: 'x'.repeat(120), options: ['a'.repeat(10), 'b'.repeat(10), 'c'.repeat(10), 'd'.repeat(10)] }), 2_000);
+    assert.equal(gracePeriodMs({ question: 'x'.repeat(300), options: ['a'.repeat(60), 'b'.repeat(60), 'c'.repeat(60), 'd'.repeat(60)] }), 4_000);
+  });
+
+  test('trong thời gian đọc đề đạt điểm tối đa 390, sau đó giảm tuyến tính về 100', () => {
+    // Mặc định không truyền question -> graceMs = 1_000 ms
+    assert.equal(pointsFor(true, 500), 390);
+    assert.equal(pointsFor(true, 1_000), 390);
+    assert.equal(pointsFor(true, 2_000), 380);
+    assert.equal(pointsFor(true, 15_500), 240);
+
+    // Câu dài có thời gian đọc đề 3_000 ms (200 ký tự / 80 = 2.5 -> ceil = 3s) -> trả lời ở 2.8s vẫn được 390 điểm
+    const longQ = { question: 'x'.repeat(160), options: ['a'.repeat(10), 'b'.repeat(10), 'c'.repeat(10), 'd'.repeat(10)] };
+    assert.equal(gracePeriodMs(longQ), 3_000);
+    assert.equal(pointsFor(true, 2_800, longQ), 390);
+  });
+
+  test('trả lời ở giây cuối vẫn được 100 điểm cơ bản', () => {
+    assert.equal(pointsFor(true, 29_999), 100);
+    assert.equal(pointsFor(true, 30_000), 100);
+  });
+
+  test('sai hoặc hết giờ = 0 điểm', () => {
+    assert.equal(pointsFor(false, 1_000), 0);
+    assert.equal(pointsFor(false, 30_000), 0);
+  });
+
+  test('frontend playQuiz.js dùng đúng công thức của backend (cả thời gian đọc đề)', async () => {
+    // playQuiz.js import app.js (cần DOM) nên đọc mã nguồn hàm gracePeriodMs và pointsFor thay vì import cả module.
+    const src = await readFile(new URL('../../frontend/js/playQuiz.js', import.meta.url), 'utf8');
+    const graceMatch = src.match(/export function gracePeriodMs\(question\) \{[\s\S]*?\n\}/);
+    const pointsMatch = src.match(/export function pointsFor\(isCorrect, elapsedMs, question\) \{([\s\S]*?)\n\}/);
+    assert.ok(graceMatch, 'không tìm thấy gracePeriodMs trong frontend/js/playQuiz.js');
+    assert.ok(pointsMatch, 'không tìm thấy pointsFor trong frontend/js/playQuiz.js');
+    const limit = Number(src.match(/const TIME_LIMIT_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const minGrace = Number(src.match(/const MIN_GRACE_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const maxGrace = Number(src.match(/const MAX_GRACE_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const charsPerSec = Number(src.match(/const CHARS_PER_GRACE_SECOND = ([\d_]+);/)[1].replace(/_/g, ''));
+    const fnBody = `
+      const TIME_LIMIT_MS = ${limit};
+      const MIN_GRACE_MS = ${minGrace};
+      const MAX_GRACE_MS = ${maxGrace};
+      const CHARS_PER_GRACE_SECOND = ${charsPerSec};
+      ${graceMatch[0].replace('export ', '')}
+      ${pointsMatch[1]}
+    `;
+    const frontendPointsFor = new Function('isCorrect', 'elapsedMs', 'question', fnBody);
+    const sampleLongQ = { question: 'x'.repeat(160), options: ['a'.repeat(20), 'b'.repeat(20), 'c'.repeat(20), 'd'.repeat(20)] };
+    for (let ms = 0; ms <= 30_000; ms += 250) {
+      assert.equal(frontendPointsFor(true, ms), pointsFor(true, ms), `lệch điểm câu ngắn tại ${ms} ms`);
+      assert.equal(frontendPointsFor(true, ms, sampleLongQ), pointsFor(true, ms, sampleLongQ), `lệch điểm câu dài tại ${ms} ms`);
+      assert.equal(frontendPointsFor(false, ms), pointsFor(false, ms));
+    }
+  });
+
+  test('thời gian hiện giải thích giữa hai câu của frontend khớp máy chủ (không trừ giờ câu sau)', async () => {
+    const src = await readFile(new URL('../../frontend/js/playQuiz.js', import.meta.url), 'utf8');
+    const delay = Number(src.match(/const NEXT_DELAY_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    assert.equal(delay, NEXT_QUESTION_DELAY_MS);
+  });
+});
+
+describe('computeScore — điểm chính thức do máy chủ tính (kèm Streak & Boost)', () => {
+  const questions = makeQuestions(); // đáp án đúng: 0, 1, 2, 3, 0
+
+  test('đúng cả 5 câu, mỗi câu 1 giây (không bật streak) → 1.950 điểm', () => {
+    const answers = questions.map((q) => ({ choice: q.correctIndex, elapsedMs: 1_000 }));
+    assert.deepEqual(computeScore(questions, answers), { score: 1_950, correctCount: 5, completionTime: 5 });
+  });
+
+  test('streakBonusFor và computeScore khi bật streakBonus: thưởng từ chuỗi 3 (+30, +60, +90)', () => {
+    assert.equal(streakBonusFor(1, true), 0);
+    assert.equal(streakBonusFor(2, true), 0);
+    assert.equal(streakBonusFor(3, true), 30);
+    assert.equal(streakBonusFor(4, true), 60);
+    assert.equal(streakBonusFor(5, true), 90);
+    assert.equal(streakBonusFor(5, false), 0);
+
+    const answers = questions.map((q) => ({ choice: q.correctIndex, elapsedMs: 1_000 }));
+    // 5 câu đúng liên tiếp: 1950 + (30 + 60 + 90) = 2130
+    assert.deepEqual(computeScore(questions, answers, { streakBonus: true }), {
+      score: 2_130,
+      correctCount: 5,
+      completionTime: 5,
+    });
+  });
+
+  test('Boost Đóng băng thời gian (freeze) và Giữ chuỗi (shield) hoạt động đúng trong computeScore', () => {
+    // Câu 0, 1 đúng (streak 2); Câu 2 sai nhưng bật shield (streak giữ nguyên = 2); Câu 3, 4 đúng (streak 3 -> +30, streak 4 -> +60).
+    // Câu 4 trả lời ở 25s nhưng bật freeze -> vẫn được trọn 390 điểm cơ bản + 60 điểm streak.
+    const answers = [
+      { choice: 0, elapsedMs: 1_000 },
+      { choice: 1, elapsedMs: 1_000 },
+      { choice: 0, elapsedMs: 5_000, shield: true }, // câu 2 đáp án đúng là 2 -> trả lời sai nhưng có shield
+      { choice: 3, elapsedMs: 1_000 },
+      { choice: 0, elapsedMs: 25_000, freeze: true },
+    ];
+    const r = computeScore(questions, answers, { streakBonus: true });
+    assert.equal(r.correctCount, 4);
+    assert.equal(r.score, 390 + 390 + 0 + (390 + 30) + (390 + 60));
+
+    // Khi quiz tắt quyền trợ giúp (boostsEnabled: false), cờ freeze và shield gửi lên sẽ bị bỏ qua
+    const rBoostOff = computeScore(questions, answers, { streakBonus: true, boostsEnabled: false });
+    assert.equal(rBoostOff.correctCount, 4);
+    // Câu 2 sai làm đứt chuỗi -> câu 3 và câu 4 không có thưởng chuỗi; câu 4 ở 25s chỉ còn điểm theo thời gian thực
+    assert.equal(rBoostOff.score, 390 + 390 + 0 + 390 + pointsFor(true, 25_000, questions[4]));
+  });
+
+  test('hết giờ (choice null) = 0 điểm và tính đủ 30 giây', () => {
+    const answers = questions.map((q, i) => (i === 0
+      ? { choice: null, elapsedMs: 4_000 }
+      : { choice: q.correctIndex, elapsedMs: 1_000 }));
+    const r = computeScore(questions, answers);
+    assert.equal(r.correctCount, 4);
+    assert.equal(r.score, 4 * 390);
+    assert.equal(r.completionTime, 30 + 4 * 1);
+  });
+
+  test('chọn sai = 0 điểm cho câu đó', () => {
+    const answers = questions.map((q) => ({ choice: (q.correctIndex + 1) % 4, elapsedMs: 1_000 }));
+    assert.deepEqual(computeScore(questions, answers), { score: 0, correctCount: 0, completionTime: 5 });
+  });
+
+  test('elapsedMs âm, quá 30 giây hoặc không phải số bị kẹp về 0–30000', () => {
+    const answers = [
+      { choice: 0, elapsedMs: -50_000 },
+      { choice: 1, elapsedMs: 999_999 },
+      { choice: 2, elapsedMs: 'abc' },
+      { choice: 3 },
+      { choice: 0, elapsedMs: 30_000 },
+    ];
+    const r = computeScore(questions, answers);
+    assert.equal(r.score, 390 + 100 + 390 + 390 + 100);
+    assert.equal(r.completionTime, 60);
+  });
+
+  test('choice ngoài 0–3 bị tính là sai, không làm sập máy chủ', () => {
+    const answers = questions.map(() => ({ choice: 9, elapsedMs: 1_000 }));
+    assert.equal(computeScore(questions, answers).correctCount, 0);
+  });
+
+  test('bài làm thiếu câu hoặc không phải mảng → 400', () => {
+    assert.throws(() => computeScore(questions, questions.slice(0, 4).map(() => ({ choice: 0, elapsedMs: 0 }))),
+      appError(400, /Dữ liệu bài làm không hợp lệ/));
+    assert.throws(() => computeScore(questions, undefined), appError(400));
+    assert.throws(() => computeScore(questions, { choice: 0 }), appError(400));
+  });
+});
+
+describe('pickFiftyFiftyWrongIndices & validateQuestionImage — Boost 50/50 và ảnh minh họa', () => {
+  test('pickFiftyFiftyWrongIndices trả đúng 2 đáp án sai cho câu single và từ chối boolean/multiple', () => {
+    const singleQ = { questionType: 'single', question: 'Câu 4 lựa chọn?', options: ['A', 'B', 'C', 'D'], correctIndex: 2 };
+    const removed = pickFiftyFiftyWrongIndices(singleQ, 'seed-123');
+    assert.equal(removed.length, 2);
+    assert.equal(removed.includes(2), false);
+
+    const boolQ = { questionType: 'boolean', question: 'Đúng hay sai?', options: ['Đúng', 'Sai'], correctIndex: 0 };
+    assert.throws(() => pickFiftyFiftyWrongIndices(boolQ, 'seed'), appError(400, /không áp dụng/));
+
+    const multiQ = { questionType: 'multiple', question: 'Chọn nhiều?', options: ['A', 'B', 'C', 'D'], correctIndices: [0, 1] };
+    assert.throws(() => pickFiftyFiftyWrongIndices(multiQ, 'seed'), appError(400, /không áp dụng/));
+  });
+
+  test('validateQuestionImage chấp nhận URL http(s), data:image base64 và từ chối giao thức lạ', () => {
+    assert.equal(validateQuestionImage('', 1), null);
+    assert.equal(validateQuestionImage('https://example.com/photo.jpg', 1), 'https://example.com/photo.jpg');
+    const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    assert.equal(validateQuestionImage(tinyPng, 2), tinyPng);
+    assert.throws(() => validateQuestionImage('javascript:alert(1)', 3), appError(400, /đường dẫn ảnh phải bắt đầu bằng http/));
+
+    const qs = makeQuestions();
+    qs[0].imageUrl = 'https://example.com/banner.webp';
+    const validated = validateQuestions(qs);
+    assert.equal(validated[0].imageUrl, 'https://example.com/banner.webp');
+    assert.equal('imageUrl' in validated[1], false);
+  });
+});
+
+describe('normalizePhone — số di động Việt Nam', () => {
+  test('chấp nhận 0xxxxxxxxx, +84, 84 và dấu cách/chấm/gạch', () => {
+    assert.equal(normalizePhone('0912345678'), '0912345678');
+    assert.equal(normalizePhone('+84912345678'), '0912345678');
+    assert.equal(normalizePhone('84912345678'), '0912345678');
+    assert.equal(normalizePhone('091 234-56.78'), '0912345678');
+    assert.equal(normalizePhone('0387654321'), '0387654321');
+  });
+
+  test('từ chối số quá ngắn, quá dài, đầu số không phải di động hoặc có chữ', () => {
+    for (const bad of ['123', '', '09123456789', '0212345678', '0112345678', '09123abc78', null]) {
+      assert.throws(() => normalizePhone(bad), appError(400, /Số điện thoại không hợp lệ/), `phải từ chối "${bad}"`);
+    }
+  });
+});
+
+describe('normalizeName — họ tên', () => {
+  test('giữ dấu tiếng Việt và gộp khoảng trắng thừa', () => {
+    assert.equal(normalizeName('  Nguyễn   Văn  Ánh '), 'Nguyễn Văn Ánh');
+  });
+
+  test('từ chối tên quá ngắn hoặc quá dài', () => {
+    assert.throws(() => normalizeName('A'), appError(400, /Họ tên phải dài từ 2 đến 100/));
+    assert.throws(() => normalizeName('a'.repeat(101)), appError(400));
+  });
+
+  test('từ chối ký tự HTML/mã và chuỗi số dài (SĐT nhập nhầm ô)', () => {
+    assert.throws(() => normalizeName('<script>alert(1)</script>'), appError(400, /ký tự không hợp lệ/));
+    assert.throws(() => normalizeName('Lan 0912345678'), appError(400, /ký tự không hợp lệ/));
+  });
+});
+
+describe('validateQuestions — bộ câu hỏi (tự soạn và đầu ra AI)', () => {
+  test('bộ hợp lệ được chuẩn hoá khoảng trắng', () => {
+    const raw = makeQuestions();
+    raw[0].question = '  Câu   hỏi   có  khoảng trắng thừa? ';
+    const out = validateQuestions(raw);
+    assert.equal(out.length, 5);
+    assert.equal(out[0].question, 'Câu hỏi có khoảng trắng thừa?');
+  });
+
+  test('quiz có từ 3 đến 10 câu', () => {
+    assert.equal(validateQuestions(makeQuestions(3)).length, 3);
+    assert.equal(validateQuestions(makeQuestions(10)).length, 10);
+    assert.throws(() => validateQuestions(makeQuestions(2)), appError(400, /từ 3 đến 10 câu/));
+    assert.throws(() => validateQuestions(makeQuestions(11)), appError(400, /từ 3 đến 10 câu/));
+    assert.throws(() => validateQuestions('không phải mảng'), appError(400));
+  });
+
+  test('AI soạn: buộc đúng số câu đã chọn', () => {
+    assert.equal(validateQuestions(makeQuestions(7), { count: 7 }).length, 7);
+    assert.throws(() => validateQuestions(makeQuestions(6), { count: 7 }), appError(400, /đúng 7 câu/));
+  });
+
+  test('câu trắc nghiệm phải có đúng 4 đáp án, không trống', () => {
+    const three = makeQuestions();
+    three[1].options = ['A1', 'B1', 'C1'];
+    assert.throws(() => validateQuestions(three), appError(400, /Câu 2: dạng trắc nghiệm phải có 4 đáp án/));
+    const blank = makeQuestions();
+    blank[2].options[3] = '   ';
+    assert.throws(() => validateQuestions(blank), appError(400, /Câu 3: dạng trắc nghiệm phải có 4 đáp án/));
+    const tooLong = makeQuestions();
+    tooLong[0].options[1] = 'x'.repeat(151);
+    assert.throws(() => validateQuestions(tooLong), appError(400, /Câu 1, đáp án B/));
+  });
+
+  test('các đáp án không được trùng nhau (không phân biệt hoa thường)', () => {
+    const raw = makeQuestions();
+    raw[3].options = ['Hà Nội', 'hà nội', 'Huế', 'Đà Nẵng'];
+    assert.throws(() => validateQuestions(raw), appError(400, /Câu 4: các đáp án không được trùng nhau/));
+  });
+
+  test('câu Đúng/Sai: 2 đáp án, đáp án đúng 0–1', () => {
+    const raw = makeQuestions();
+    raw[0] = { questionType: 'boolean', question: 'Trái đất quay quanh Mặt trời?', options: [], correctIndex: 0 };
+    const out = validateQuestions(raw);
+    assert.equal(out[0].questionType, 'boolean');
+    assert.deepEqual(out[0].options, ['Đúng', 'Sai']);
+    raw[0].correctIndex = 2;
+    assert.throws(() => validateQuestions(raw), appError(400, /Câu 1: chưa chọn đáp án đúng/));
+  });
+
+  test('câu chọn nhiều: lưu correctIndices và mã 100 + bitmask', () => {
+    const raw = makeQuestions();
+    raw[1] = { questionType: 'multiple', question: 'Những màu nào là màu cơ bản?', options: ['Đỏ', 'Xanh lá', 'Vàng', 'Xanh dương'], correctIndices: [2, 0] };
+    const out = validateQuestions(raw);
+    assert.equal(out[1].questionType, 'multiple');
+    assert.deepEqual(out[1].correctIndices, [0, 2]);
+    assert.equal(out[1].correctIndex, encodeMultiChoice([0, 2]));
+    raw[1].correctIndices = [];
+    raw[1].correctIndex = -1;
+    assert.throws(() => validateQuestions(raw), appError(400, /Câu 2 \(Chọn nhiều đáp án\): chưa chọn đáp án đúng/));
+  });
+
+  test('admin chọn rõ "single" thì không tự đổi thành Đúng/Sai khi để trống 2 đáp án', () => {
+    assert.equal(inferQuestionType({ questionType: 'single', options: ['A', 'B', '', ''] }), 'single');
+    assert.equal(inferQuestionType({ options: ['A', 'B', '', ''] }), 'boolean');
+  });
+
+  test('đáp án đúng phải là số nguyên 0–3', () => {
+    for (const bad of [undefined, 4, -1, 1.5, 'x']) {
+      const raw = makeQuestions();
+      raw[4].correctIndex = bad;
+      assert.throws(() => validateQuestions(raw), appError(400, /Câu 5: chưa chọn đáp án đúng/), `phải từ chối ${bad}`);
+    }
+  });
+
+  test('nội dung câu hỏi 5–300 ký tự', () => {
+    const short = makeQuestions();
+    short[0].question = 'Hỏi';
+    assert.throws(() => validateQuestions(short), appError(400, /Câu 1: nội dung câu hỏi/));
+    const long = makeQuestions();
+    long[0].question = 'x'.repeat(301);
+    assert.throws(() => validateQuestions(long), appError(400));
+  });
+
+  test('nguồn tài liệu của AI giữ tối đa 3, giải thích cắt ở 400 ký tự', () => {
+    const raw = makeQuestions();
+    raw[0].sources = ['Tài liệu 1', 'Tài liệu 2', 'Tài liệu 3', 'Tài liệu 4', ''];
+    raw[0].explanation = 'y'.repeat(500);
+    const out = validateQuestions(raw);
+    assert.deepEqual(out[0].sources, ['Tài liệu 1', 'Tài liệu 2', 'Tài liệu 3']);
+    assert.equal(out[0].explanation.length, 400);
+    assert.equal('sources' in out[1], false);
+  });
+});
+
+describe('toPublicQuiz — dữ liệu gửi cho người chơi', () => {
+  test('không lộ correctIndex, explanation, sources', () => {
+    const questions = validateQuestions(makeQuestions().map((q) => ({ ...q, sources: ['Tài liệu mật'] })));
+    const pub = toPublicQuiz({ id: 'id-1', title: 'Quiz thử', topic: null, questions, owner_id: 7 });
+    assert.equal(pub.timeLimitSeconds, 30);
+    assert.deepEqual(Object.keys(pub).sort(), ['id', 'questions', 'timeLimitSeconds', 'title', 'topic']);
+    for (const q of pub.questions) assert.deepEqual(Object.keys(q).sort(), ['options', 'question', 'questionType']);
+    assert.equal(JSON.stringify(pub).includes('correctIndex'), false);
+    assert.equal(JSON.stringify(pub).includes('Tài liệu mật'), false);
+
+    const pubWithSettings = toPublicQuiz({
+      id: 'id-2', title: 'Quiz cài đặt', topic: null, questions, streak_bonus: false, boosts_enabled: false,
+    });
+    assert.equal(pubWithSettings.streakBonus, false);
+    assert.equal(pubWithSettings.boostsEnabled, false);
+  });
+});
+
+describe('normalizeChoice & answerResult — chấm từng câu theo dạng câu hỏi', () => {
+  const single = { questionType: 'single', question: 'Câu đơn?', options: ['A', 'B', 'C', 'D'], correctIndex: 2, explanation: 'Vì C.' };
+  const bool = { questionType: 'boolean', question: 'Đúng hay sai?', options: ['Đúng', 'Sai'], correctIndex: 1, explanation: '' };
+  const multi = validateQuestions([
+    { questionType: 'multiple', question: 'Chọn các số chẵn', options: ['1', '2', '3', '4'], correctIndices: [1, 3] },
+    ...makeQuestions().slice(1),
+  ])[0];
+  const multiOne = { questionType: 'multiple', question: 'Chỉ một đáp án đúng', options: ['A', 'B', 'C', 'D'], correctIndex: 2 };
+
+  test('single: nhận 0–3, từ chối ngoài khoảng, null = hết giờ', () => {
+    assert.equal(normalizeChoice(single, 3), 3);
+    assert.equal(normalizeChoice(single, '1'), 1);
+    assert.equal(normalizeChoice(single, null), null);
+    for (const bad of [4, -1, 1.5, 'x', [1], 101, {}]) {
+      assert.throws(() => normalizeChoice(single, bad), appError(400, /Đáp án không hợp lệ/), `phải từ chối ${JSON.stringify(bad)}`);
+    }
+  });
+
+  test('boolean: chỉ nhận 0 hoặc 1', () => {
+    assert.equal(normalizeChoice(bool, 1), 1);
+    assert.throws(() => normalizeChoice(bool, 2), appError(400));
+  });
+
+  test('multiple: nhận mã 100 + bitmask (cách trình duyệt gửi), mảng chỉ số hoặc 1 chỉ số', () => {
+    const encoded = encodeMultiChoice([1, 3]);
+    assert.equal(normalizeChoice(multi, encoded), encoded);
+    assert.equal(normalizeChoice(multi, [3, 1]), encoded);
+    assert.equal(normalizeChoice(multi, 1), encodeMultiChoice([1]));
+    for (const bad of [100, 116, 999, [], [4], ['x'], 'abc']) {
+      assert.throws(() => normalizeChoice(multi, bad), appError(400), `phải từ chối ${JSON.stringify(bad)}`);
+    }
+  });
+
+  test('multiple: chỉ đúng khi chọn đủ và không thừa đáp án', () => {
+    assert.equal(answerResult(multi, normalizeChoice(multi, [1, 3])).correct, true);
+    assert.equal(answerResult(multi, normalizeChoice(multi, [1])).correct, false);
+    assert.equal(answerResult(multi, normalizeChoice(multi, [1, 2, 3])).correct, false);
+    assert.deepEqual(answerResult(multi, null).correctIndices, [1, 3]);
+  });
+
+  test('câu "chọn nhiều" chỉ có 1 đáp án đúng vẫn trả correctIndices đầy đủ và chấm đúng', () => {
+    assert.deepEqual(correctIndicesOf(multiOne), [2]);
+    assert.equal(isAnswerCorrect(multiOne, encodeMultiChoice([2])), true);
+  });
+
+  test('answerResult của single/boolean trả correctIndex, correctIndices và giải thích', () => {
+    assert.deepEqual(answerResult(single, 2), { correct: true, correctIndex: 2, correctIndices: [2], explanation: 'Vì C.' });
+    assert.equal(answerResult(bool, 0).correct, false);
+  });
+
+  test('computeScore chấm đúng câu chọn nhiều đã lưu dạng mã', () => {
+    const qs = [multi, ...validateQuestions(makeQuestions()).slice(1)];
+    const answers = qs.map((q, i) => ({ choice: i === 0 ? encodeMultiChoice([1, 3]) : q.correctIndex, elapsedMs: 1_000 }));
+    const r = computeScore(qs, answers);
+    assert.equal(r.correctCount, 5);
+    assert.equal(r.score, 5 * 390);
+  });
+});
+
+describe('Trạng thái và thời hạn mở quiz (draft/published, startsAt/endsAt)', () => {
+  test('validateQuizStatus chỉ nhận draft hoặc published', () => {
+    assert.equal(validateQuizStatus(undefined, 'draft'), 'draft');
+    assert.equal(validateQuizStatus('draft'), 'draft');
+    assert.equal(validateQuizStatus('published'), 'published');
+    assert.throws(() => validateQuizStatus('archived'), appError(400, /Trạng thái quiz không hợp lệ/));
+  });
+
+  test('validateSchedule kiểm tra định dạng ngày giờ và bắt buộc giờ kết thúc sau giờ mở', () => {
+    assert.deepEqual(validateSchedule({}), { startsAt: null, endsAt: null });
+    const valid = validateSchedule({ startsAt: '2026-05-01T08:00:00Z', endsAt: '2026-05-02T08:00:00Z' });
+    assert.equal(valid.startsAt, '2026-05-01T08:00:00.000Z');
+    assert.equal(valid.endsAt, '2026-05-02T08:00:00.000Z');
+    assert.throws(
+      () => validateSchedule({ startsAt: '2026-05-02T08:00:00Z', endsAt: '2026-05-01T08:00:00Z' }),
+      appError(400, /phải sau thời gian bắt đầu/),
+    );
+    assert.throws(() => validateSchedule({ startsAt: 'ngay-sai' }), appError(400, /Thời gian bắt đầu không hợp lệ/));
+  });
+
+  test('getQuizAvailability phân loại đúng draft, scheduled, expired, active', () => {
+    const now = new Date('2026-05-10T12:00:00Z');
+    assert.equal(getQuizAvailability({ status: 'draft' }, now).state, 'draft');
+    assert.equal(getQuizAvailability({ status: 'published', starts_at: '2026-05-11T00:00:00Z' }, now).state, 'scheduled');
+    assert.equal(getQuizAvailability({ status: 'published', ends_at: '2026-05-09T00:00:00Z' }, now).state, 'expired');
+    assert.equal(getQuizAvailability({
+      status: 'published',
+      starts_at: '2026-05-01T00:00:00Z',
+      ends_at: '2026-05-20T00:00:00Z',
+    }, now).state, 'active');
+  });
+});
+
+describe('Hàm phụ trợ', () => {
+  test('maskPhone che 4 số giữa', () => {
+    assert.equal(maskPhone('0912345678'), '091****678');
+  });
+
+  test('validateTitle 3–200 ký tự', () => {
+    assert.equal(validateTitle('  Quiz   mùa hè '), 'Quiz mùa hè');
+    assert.throws(() => validateTitle('ab'), appError(400, /Tên quiz/));
+  });
+
+  test('normalizePlayId: trống → null, UUID hợp lệ → chữ thường, sai → 400', () => {
+    assert.equal(normalizePlayId(undefined), null);
+    assert.equal(normalizePlayId(''), null);
+    assert.equal(normalizePlayId('3F2504E0-4F89-11D3-9A0C-0305E82C3301'), '3f2504e0-4f89-11d3-9a0c-0305e82c3301');
+    assert.throws(() => normalizePlayId('khong-phai-uuid'), appError(400, /Mã lượt chơi/));
+  });
+});
+
+describe('Số câu do admin chọn khi tạo bằng AI (3–10) và cơ cấu dạng câu', () => {
+  test('normalizeQuestionCount: 3–10 giữ nguyên, thiếu hoặc không hợp lệ thì về 5', () => {
+    assert.equal(normalizeQuestionCount(3), 3);
+    assert.equal(normalizeQuestionCount('10'), 10);
+    for (const bad of [undefined, null, '', 2, 11, 4.5, 'abc', [], {}]) {
+      assert.equal(normalizeQuestionCount(bad), 5, `phải về 5 với ${JSON.stringify(bad)}`);
+    }
+  });
+
+  test('questionTypeMix: đủ N câu, mỗi dạng ít nhất 1 câu', () => {
+    assert.deepEqual(questionTypeMix(3), { single: 1, boolean: 1, multiple: 1 });
+    assert.deepEqual(questionTypeMix(5), { single: 3, boolean: 1, multiple: 1 });
+    assert.deepEqual(questionTypeMix(10), { single: 6, boolean: 2, multiple: 2 });
+    for (let n = 3; n <= 10; n += 1) {
+      const mix = questionTypeMix(n);
+      assert.equal(mix.single + mix.boolean + mix.multiple, n);
+      assert.ok(mix.single >= 1 && mix.boolean >= 1 && mix.multiple >= 1, `thiếu dạng câu khi N = ${n}`);
+    }
+  });
+
+  test('missingQuestionTypes: chỉ ra dạng còn thiếu trong bộ đề', () => {
+    const qs = makeQuestions(3);
+    assert.deepEqual(missingQuestionTypes(qs), ['boolean', 'multiple']);
+    qs[1] = { questionType: 'boolean', question: 'Đúng hay sai?', options: ['Đúng', 'Sai'], correctIndex: 0 };
+    qs[2] = { questionType: 'multiple', question: 'Chọn các ý đúng', options: ['A', 'B', 'C', 'D'], correctIndices: [0, 2] };
+    assert.deepEqual(missingQuestionTypes(qs), []);
+  });
+
+  test('câu chọn nhiều có thể chỉ có 1 đáp án đúng; phải chọn đúng cả tập', () => {
+    const [q] = validateQuestions([
+      { questionType: 'multiple', question: 'Ý nào sau đây đúng?', options: ['A1', 'B1', 'C1', 'D1'], correctIndices: [2] },
+      ...makeQuestions(2),
+    ]);
+    assert.deepEqual(correctIndicesOf(q), [2]);
+    assert.equal(isAnswerCorrect(q, encodeMultiChoice([2])), true);
+    assert.equal(isAnswerCorrect(q, encodeMultiChoice([2, 3])), false);
+  });
+
+  test('chấm điểm quiz 10 câu đúng hết, có thưởng chuỗi tăng dần', () => {
+    const questions = validateQuestions(makeQuestions(10));
+    const answers = questions.map((q) => ({ choice: q.correctIndex, elapsedMs: 500 }));
+    const bonus = [3, 4, 5, 6, 7, 8, 9, 10].reduce((sum, s) => sum + streakBonusFor(s, true), 0);
+    const r = computeScore(questions, answers, { streakBonus: true });
+    assert.equal(r.correctCount, 10);
+    assert.equal(r.score, 10 * 390 + bonus);
+    assert.equal(bonus, 30 * (1 + 2 + 3 + 4 + 5 + 6 + 7 + 8));
+  });
+});
+
+describe('normalizeHashtags & validateImageCredit — Hashtag chia sẻ và ghi nguồn ảnh Unsplash', () => {
+  test('normalizeHashtags chuẩn hoá dấu #, loại trùng lặp và ký tự nguy hiểm', () => {
+    assert.equal(normalizeHashtags(''), null);
+    assert.equal(normalizeHashtags(null), null);
+    assert.equal(normalizeHashtags('CafeSach, #UuDai  #cafesach #TenShop'), '#CafeSach #UuDai #TenShop');
+    assert.equal(normalizeHashtags('<script> #Sale50%'), '#script #Sale50');
+  });
+
+  test('validateImageCredit giữ tên nhiếp ảnh gia và đường dẫn Unsplash hợp lệ', () => {
+    assert.equal(validateImageCredit(null), null);
+    assert.equal(validateImageCredit({ name: '   ' }), null);
+    const credit = validateImageCredit({
+      name: '  Nguyen Photographer ',
+      authorUrl: 'https://unsplash.com/@nguyen?utm_source=lazifai&utm_medium=referral',
+      unsplashUrl: 'https://unsplash.com/?utm_source=lazifai&utm_medium=referral',
+    });
+    assert.deepEqual(credit, {
+      name: 'Nguyen Photographer',
+      authorUrl: 'https://unsplash.com/@nguyen?utm_source=lazifai&utm_medium=referral',
+      unsplashUrl: 'https://unsplash.com/?utm_source=lazifai&utm_medium=referral',
+    });
+
+    const qs = makeQuestions(3);
+    qs[0].imageUrl = 'https://images.unsplash.com/photo-123';
+    qs[0].imageCredit = credit;
+    const validated = validateQuestions(qs);
+    assert.deepEqual(validated[0].imageCredit, credit);
+
+    const pub = toPublicQuiz({
+      id: 'id-unsplash',
+      title: 'Quiz Cà Phê',
+      topic: 'Cà phê',
+      hashtags: 'CafeSach #MiniGame',
+      questions: validated,
+    });
+    assert.equal(pub.hashtags, '#CafeSach #MiniGame');
+    assert.deepEqual(pub.questions[0].imageCredit, credit);
+
+    const rawDoc = '=== GIỚI THIỆU ===\nTruy cập https://example.com/shop ngay.\nCà phê Arabica Cầu Đất trồng ở độ cao 1600m, vị chua thanh và hương hoa quả.\nCâu trang trí lặp lại nhiều lần không liên quan tới sản phẩm.'.repeat(3);
+    const compressed = compressContextText(rawDoc, 'Cà phê Arabica Cầu Đất', 200);
+    assert.ok(compressed.length <= 200);
+    assert.equal(compressed.includes('https://'), false);
+    assert.ok(compressed.includes('Arabica'));
+
+    const ctxList = compressContexts([
+      { docId: 'd1', title: 'Tài liệu 1', text: rawDoc },
+      { docId: 'd2', title: 'Tài liệu 2', text: rawDoc },
+    ], 'Arabica', { maxPerChunk: 180, maxTotalChars: 300 });
+    assert.ok(ctxList.length >= 1);
+
+    assert.equal(cleanExplanation('Đáp án đúng là vì: hạt Arabica trồng ở độ cao 1600m.'), 'Hạt Arabica trồng ở độ cao 1600m.');
+
+    const compactAiOutput = normalizeQuizShape({
+      t: 'Thử thách Arabica',
+      q: [
+        { k: 's', q: 'Độ cao trồng Arabica Cầu Đất là bao nhiêu?', o: ['800m', '1200m', '1600m', '2000m'], a: [2], e: 'Đáp án đúng là vì: vùng Cầu Đất cao 1600m.' },
+        { k: 'b', q: 'Arabica có vị chua thanh tự nhiên?', a: 0, e: 'Giải thích: đặc trưng của Arabica là chua thanh.' },
+        { k: 'm', q: 'Đặc điểm nào thuộc về Arabica Cầu Đất?', o: ['Cao 1600m', 'Hương hoa quả', 'Đắng gắt', 'Hạt tròn'], a: [0, 1], e: 'Trồng ở 1600m và có hương hoa quả.' },
+      ],
+    });
+    const compactValidated = validateQuestions(compactAiOutput.questions, { count: 3 });
+    assert.equal(compactValidated.length, 3);
+    assert.equal(compactValidated[0].correctIndex, 2);
+    assert.deepEqual(compactValidated[1].options, ['Đúng', 'Sai']);
+    assert.deepEqual(compactValidated[2].correctIndices, [0, 1]);
+  });
+});
