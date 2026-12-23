@@ -27,7 +27,7 @@
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
 | 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#MedFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
-Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+Thanh điều hướng chia ứng dụng thành 3 luồng: **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm), **Study** (lộ trình học giải phẫu 10 chặng, 66 bài tiếng Việt kèm thuật ngữ Latin/Anh; tìm kiếm, lọc theo mức độ và chủ đề, trạng thái Chưa học / Đang học / Đã nắm lưu trên trình duyệt, câu tự kiểm tra; chọn bài thì mô hình 3D phóng tới bộ phận, bấm bộ phận thì mở bài tương ứng) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
 
 Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho AI dùng tên **MedFai** và ngữ cảnh ôn tập của sinh viên y.
 
@@ -36,7 +36,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 | Lớp | Công nghệ (đúng như mã nguồn) |
 |---|---|
 | Giao diện | HTML/CSS/JS thuần. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung) |
-| Đồ họa 3D (Guessing) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`) và bộ mô hình `open-anatomy-3d@0.1.0` (CC BY 4.0) nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing, dọn WebGL khi rời màn |
+| Đồ họa 3D (Guessing, Study) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`) và bộ mô hình `open-anatomy-3d@0.1.0` (CC BY 4.0) nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing hoặc Study, dọn WebGL khi rời màn |
 | Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
 | Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/` |
 | AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
@@ -176,12 +176,17 @@ Chạy như một Web Service Node:
 ```text
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
-│   ├── index.html            # Khung SPA: 6 <section id="screen-..."> (guessing, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
+│   ├── index.html            # Khung SPA: 7 <section id="screen-..."> (guessing, study, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
 │   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
+│   ├── data/
+│   │   ├── study-roadmap.json   # Nội dung 66 bài của trang Study (sửa hoặc thêm bài tại đây)
+│   │   └── study-mesh-map.json  # Ánh xạ id bài <-> tên mesh, lớp hiển thị và góc nhìn trên mô hình 3D
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
 │       ├── guessing.js       # Luồng Guessing (#guessing): mô hình cơ thể người 3D đa lớp tương tác (nạp động Three.js + open-anatomy-3d trong enter(), dọn WebGL trong leave())
-│       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (nạp lười bởi guessing.js)
+│       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (dùng chung cho guessing.js và study.js)
+│       ├── study.js          # Luồng Study (#study): sơ đồ lộ trình, bộ lọc, tiến độ, panel bài học, liên kết hai chiều với mô hình 3D
+│       ├── studyBody3d.js    # Khung 3D của Study, chỉ nạp khi mở Study; vẽ theo nhu cầu, trả WebGL khi rời màn
 │       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
 │       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
@@ -199,7 +204,7 @@ VIBE-CODING-2026/
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, initPinecone.js, createAdmin.js
-│   ├── test/                 # quizRules.test.js, unsplash.test.js (chạy bằng npm test)
+│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
@@ -219,7 +224,8 @@ VIBE-CODING-2026/
 
 ## 8. Giới hạn hiện tại
 
-- Hai màn Guessing và Quiz mặc định mới có khung, chưa có nội dung.
+- Màn Quiz mặc định mới có khung, chưa có nội dung.
+- Study: nội dung 66 bài do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; tiến độ chỉ lưu trên trình duyệt đang dùng. Mô hình 3D tải từ jsDelivr CDN nên cần mạng ở lần mở đầu (khoảng 8 MB mỗi mô hình nam hoặc nữ), khớp chỉ hiện dạng điểm cầu và cơ được gộp theo nhóm.
 - Hạn mức dịch vụ bên ngoài: AI soạn quiz có thể chạy quá 60 giây, nhất là quiz 10 câu (trình duyệt báo quá giờ nhưng máy chủ vẫn có thể tạo xong bản nháp). Gemini miễn phí bị giới hạn số lần gọi mỗi phút, còn Unsplash bản thử nghiệm chỉ có 50 lượt tìm ảnh mỗi giờ. Khi hết lượt, quiz vẫn tạo được nhưng thiếu ảnh hoặc phải tự soạn.
 - Điểm số và quiz được khoá để giữ công bằng: điểm chỉ do máy chủ tính từ lượt chơi do chính máy chủ cấp, không nhận dữ liệu trình duyệt tự gửi. Quiz đã công khai thì không sửa được câu hỏi, chỉ chỉnh được thời hạn mở/đóng hoặc nhân bản sang quiz mới. Xoá quiz là xoá vĩnh viễn.
 - Giới hạn về dữ liệu và nội dung: lịch sử chơi, “Tiếp tục lượt chơi” sau khi tải lại trang và “Xem đáp án” chỉ dùng được trên cùng trình duyệt, cùng phiên. Kho tri thức không đọc được PDF dạng ảnh scan hay bài đăng Facebook/Instagram/TikTok, mỗi tài liệu tối đa 100.000 ký tự. Mỗi quiz có 3–10 câu, mỗi câu tối đa 4 đáp án.
@@ -227,6 +233,8 @@ VIBE-CODING-2026/
 ## 9. Nguồn tham khảo
 
 - Google Fonts: Fraunces, Plus Jakarta Sans.
+- Mô hình 3D: [open-anatomy-3d](https://github.com/MervinR07/open-anatomy-3d) (mã MIT, mô hình CC BY 4.0, từ BodyParts3D, Human Reference Atlas và MakeHuman).
+- Cách tổ chức trang Study tham khảo [AllRoadmap](https://allroadmap.com/) và [Astra Human Body Atlas](https://app.astra-ai.co/en-US/lab/human-body-3d); không dùng mã hay tài nguyên của hai trang này.
 - Tài liệu Google Gen AI SDK (`@google/genai`), Pinecone TypeScript SDK v9, Express 5, node-postgres, Neon.
 - Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (ô đồng ý lưu thông tin trong form).
 - Đề bài và tiêu chí chấm vòng loại Vibe Coding 2026.

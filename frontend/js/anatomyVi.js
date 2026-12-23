@@ -1,4 +1,4 @@
-// Từ điển giải phẫu tiếng Việt cho 147 cấu trúc trong open-anatomy-3d (nạp lười cùng màn Guessing).
+// Từ điển giải phẫu tiếng Việt cho 147 cấu trúc trong open-anatomy-3d (dùng chung cho Guessing và Study).
 
 export const SYSTEM_ORDER = ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves', 'joints'];
 
