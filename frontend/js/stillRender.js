@@ -1,6 +1,7 @@
 // Ảnh đứng yên của khung 3D: khi camera nghỉ, vẽ thêm nhiều lượt rồi lấy trung bình. Mỗi lượt camera lệch dưới một
 // điểm ảnh (cạnh mịn), đèn chính lệch một chút (bóng đổ có viền mềm) và một đèn vòm chiếu từ hướng khác nhau
 // (khe và hốc tối đúng theo những gì đang hiện, kể cả khi tách rời). Có thay đổi là dừng, nên không làm chậm lúc xoay.
+// Bộ phận đang trỏ vào cũng sáng lên ngay trên ảnh này: chỉ vẽ thêm một lớp phủ, không vẽ lại cả mô hình.
 import * as THREE from 'three';
 
 const PASSES = 28;
@@ -12,6 +13,11 @@ const DOME_POWER = 1.5;         // đèn vòm thay cho phần ánh sáng môi tr
 const ENVIRONMENT_KEEP = 0.5;
 const FAST_FRAME_MS = 20;       // khung hình ra nhanh hơn mức này thì gộp thêm lượt, chậm hơn thì mỗi khung một lượt
 const MAX_BURST = 4;
+const HOLD_MS = 160;            // con trỏ còn di chuyển thì chưa dựng thêm, để phần sáng lên và chữ chú thích chạy mượt
+const GLOW_IN_MS = 90;
+const GLOW_OUT_MS = 160;
+export const SOLID_LAYER = 1;   // lớp three.js của các bộ phận đang hiện đặc, dùng khi dò phần bị che
+const GLOW_LAYER = 2;
 
 // Dãy số rải đều (Halton), cho kết quả mịn hơn số ngẫu nhiên với ít lượt.
 function spread(index, base) {
@@ -42,6 +48,16 @@ export function createStillRender(renderer, scene, camera) {
   let steppedAt = 0;
   let stamp = '';               // góc nhìn và lớp đang hiện của ảnh đang dựng
   let lightStamp = '';          // của phần sáng tối đã dựng
+  let resting = false;          // ảnh trên canvas đang là ảnh đứng yên, vẽ đè lớp phủ lên được
+  let building = false;
+  let blend = 0;                // phần ảnh đứng yên đã thay ảnh vẽ thường
+  let holdUntil = 0;
+  let mask = null;              // độ sâu của các bộ phận đặc + hình của bộ phận sáng (đỏ: đang trỏ, lục: vừa rời)
+  let depthStamp = '';
+  let lit = null;               // các lưới đang trỏ vào
+  let fading = null;
+  const glow = new THREE.Vector2();
+  let glowAt = 0;
   let sum = null;
   let light = null;
   let copy = null;
@@ -57,7 +73,7 @@ export function createStillRender(renderer, scene, camera) {
   const material = (body, extra) => new THREE.ShaderMaterial({
     uniforms: { imageA: { value: null }, imageB: { value: null }, imageC: { value: null }, amount: { value: 0 } },
     vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform sampler2D imageA;\nuniform sampler2D imageB;\nuniform sampler2D imageC;\nuniform float amount;\n'
+    fragmentShader: 'uniform sampler2D imageA;\nuniform sampler2D imageB;\nuniform sampler2D imageC;\nuniform float amount;\nuniform vec2 texel;\nuniform vec2 glow;\n'
       + `varying vec2 vUv;\nvoid main() {\nvec4 a = texture2D(imageA, vUv);\n${body}\n}`,
     depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, ...extra,
   });
@@ -67,6 +83,25 @@ export function createStillRender(renderer, scene, camera) {
     blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
   });
   const showMaterial = material('gl_FragColor = mix(a, texture2D(imageB, vUv), amount);');
+  // Như showMaterial, thêm phần sáng lên: cả bộ phận sáng nhẹ và một viền sáng ở mép phần nhìn thấy.
+  const glowMaterial = material(`vec4 color = mix(a, texture2D(imageB, vUv), amount);
+vec2 here = texture2D(imageC, vUv).rg;
+vec2 around = vec2(0.0);
+for (int i = 0; i < 8; i++) {
+  float angle = float(i) * 0.7854;
+  around += texture2D(imageC, vUv + vec2(cos(angle), sin(angle)) * texel).rg;
+}
+around /= 8.0;
+vec2 body = smoothstep(0.1, 0.9, (here + around * 2.0) / 3.0);
+vec2 rim = max(1.0 - abs(around * 2.0 - 1.0), 0.0);
+float lift = dot(body, glow);
+float edge = min(dot(rim, glow), 1.0);
+float add = 0.1 * lift + 0.5 * edge;
+gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) * add * (1.0 - 0.4 * color.rgb), 1.0), min(1.0, color.a + add * (1.0 - color.a)));`);
+  glowMaterial.uniforms.texel = { value: new THREE.Vector2() };
+  glowMaterial.uniforms.glow = { value: glow };
+  const depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const litMaterial = new THREE.MeshBasicMaterial({ toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   // Phần sáng tối đã dựng = ảnh đứng yên / ảnh vẽ thường; nhân lại vào ảnh mới khi chỉ có màu đánh dấu đổi.
   const lightMaterial = material('vec4 shown = mix(a, texture2D(imageB, vUv), amount);\nvec4 plain = texture2D(imageC, vUv);\n'
     + 'gl_FragColor = vec4(clamp((shown.rgb + 0.004) / (plain.rgb + 0.004), 0.0, 4.0), 1.0);');
@@ -89,10 +124,12 @@ export function createStillRender(renderer, scene, camera) {
     renderer.autoClear = autoClear;
   }
 
-  function prepare() {
+  // Bản nhẹ không dựng ảnh đứng yên, chỉ cần ảnh vẽ thường và lớp phủ.
+  function prepare(full) {
     renderer.getDrawingBufferSize(size);
-    if (sum && (sum.width !== size.x || sum.height !== size.y)) release();
-    if (sum) return;
+    if (base && (base.image.width !== size.x || base.image.height !== size.y)) release();
+    base ??= new THREE.FramebufferTexture(size.x, size.y);
+    if (!full || sum) return;
     const target = () => new THREE.WebGLRenderTarget(size.x, size.y, {
       type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false,
     });
@@ -100,13 +137,12 @@ export function createStillRender(renderer, scene, camera) {
     light = target();
     copy = new THREE.FramebufferTexture(size.x, size.y);
     plain = new THREE.FramebufferTexture(size.x, size.y);
-    base = new THREE.FramebufferTexture(size.x, size.y);
   }
 
   function release() {
-    for (const item of [sum, light, copy, plain, base]) item?.dispose();
-    sum = light = copy = plain = base = null;
-    lightStamp = '';
+    for (const item of [sum, light, copy, plain, base, mask]) item?.dispose();
+    sum = light = copy = plain = base = mask = null;
+    lightStamp = depthStamp = '';
   }
 
   // Lượt chẵn đèn chính đổ bóng, lượt lẻ đèn vòm; mỗi đèn sáng gấp đôi vì chỉ góp mặt một nửa số lượt.
@@ -172,24 +208,110 @@ export function createStillRender(renderer, scene, camera) {
     drawQuad(addMaterial, sum, copy);
   }
 
-  function show() {
-    const t = Math.min(1, pass / BLEND_PASSES);
-    showMaterial.uniforms.amount.value = lightMaterial.uniforms.amount.value = t * t * (3 - 2 * t);
-    drawQuad(showMaterial, null, base, sum.texture);
+  // ---------- Bộ phận đang trỏ vào ----------
+
+  // Vẽ những lưới thuộc một lớp three.js bằng một vật liệu duy nhất vào mask.
+  function drawLayer(layer, override, clearDepth) {
+    const { autoClear } = renderer;
+    const { mask: seen } = camera.layers;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(mask);
+    if (clearDepth) renderer.clear(true, true, false);
+    camera.layers.set(layer);
+    scene.overrideMaterial = override;
+    renderer.render(scene, camera);
+    scene.overrideMaterial = null;
+    camera.layers.mask = seen;
+    renderer.setRenderTarget(null);
+    renderer.autoClear = autoClear;
   }
 
-  function step() {
+  // Độ sâu chỉ cần dựng một lần cho mỗi góc nhìn; đổi bộ phận thì chỉ vẽ lại đúng bộ phận đó.
+  function drawMask() {
+    if (!mask) {
+      mask = new THREE.WebGLRenderTarget(size.x, size.y);
+      depthStamp = '';
+    }
+    if (depthStamp !== stamp) {
+      drawLayer(SOLID_LAYER, depthMaterial, true);
+      depthStamp = stamp;
+    } else {
+      const { autoClear } = renderer;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(mask);
+      renderer.clear(true, false, false);
+      renderer.setRenderTarget(null);
+      renderer.autoClear = autoClear;
+    }
+    for (const [meshes, r, g] of [[fading, 0, 1], [lit, 1, 0]]) {
+      if (!meshes) continue;
+      for (const mesh of meshes) mesh.layers.enable(GLOW_LAYER);
+      litMaterial.color.setRGB(r, g, 0, THREE.LinearSRGBColorSpace);
+      drawLayer(GLOW_LAYER, litMaterial, false);
+      for (const mesh of meshes) mesh.layers.disable(GLOW_LAYER);
+    }
+  }
+
+  function stepGlow(now) {
+    const passed = glowAt ? now - glowAt : 0;
+    glowAt = now;
+    glow.x = lit ? Math.min(1, glow.x + passed / GLOW_IN_MS) : 0;
+    glow.y = fading ? Math.max(0, glow.y - passed / GLOW_OUT_MS) : 0;
+    if (!glow.y) fading = null;
+    const moving = Boolean(fading) || (lit && glow.x < 1);
+    if (!moving) glowAt = 0;
+    return moving;
+  }
+
+  // ---------- Đưa ảnh lên màn hình ----------
+
+  function show() {
+    const second = blend ? sum.texture : base;
+    if (!lit && !fading) {
+      showMaterial.uniforms.amount.value = blend;
+      drawQuad(showMaterial, null, base, second);
+      return;
+    }
+    const reach = 1.5 * renderer.getPixelRatio();
+    glowMaterial.uniforms.texel.value.set(reach / size.x, reach / size.y);
+    glowMaterial.uniforms.amount.value = blend;
+    drawQuad(glowMaterial, null, base, second, mask.texture);
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+
+  function step(now) {
     frame = 0;
-    const now = performance.now();
-    burst = now - steppedAt < FAST_FRAME_MS ? Math.min(MAX_BURST, burst + 1) : 1;
-    steppedAt = now;
-    for (let i = 0; i < burst && pass < PASSES; i++) renderPass();
+    if (!resting) return;
+    const glowing = stepGlow(now);
+    const wait = holdUntil - now;
+    if (building && wait <= 0 && depthStamp !== stamp) {
+      drawMask();   // dựng sẵn độ sâu của góc nhìn này, để lần trỏ đầu tiên cũng nhẹ
+    } else if (building && wait <= 0) {
+      burst = now - steppedAt < FAST_FRAME_MS ? Math.min(MAX_BURST, burst + 1) : 1;
+      steppedAt = now;
+      for (let i = 0; i < burst && pass < PASSES; i++) renderPass();
+      const t = Math.min(1, pass / BLEND_PASSES);
+      blend = t * t * (3 - 2 * t);
+      if (pass >= PASSES) {
+        keepLight();
+        building = false;
+      }
+    }
     show();
-    if (pass < PASSES) frame = requestAnimationFrame(step);
-    else keepLight();
+    if (glowing || (building && wait <= 0)) schedule();
+    else if (building) startSoon(wait);
+  }
+
+  function startSoon(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(schedule, ms);
   }
 
   function keepLight() {
+    lightMaterial.uniforms.amount.value = blend;
     drawQuad(lightMaterial, light, base, sum.texture, plain);
     lightStamp = stamp;
     pass = 0;
@@ -200,6 +322,7 @@ export function createStillRender(renderer, scene, camera) {
     cancelAnimationFrame(frame);
     timer = frame = 0;
     if (pass) keepLight();
+    resting = building = false;
   }
 
   return {
@@ -208,26 +331,48 @@ export function createStillRender(renderer, scene, camera) {
       keyPower = light.intensity;
     },
     // Gọi ngay sau khi vẽ thường. nextStamp giống lần trước nghĩa là chỉ có màu đánh dấu đổi: giữ nguyên bóng đã dựng.
-    afterRender(nextStamp, target, resting) {
-      const known = sum && nextStamp === lightStamp;
-      if (!known && !resting) return;
+    // full = false (bản nhẹ): không dựng thêm bóng, chỉ giữ ảnh để làm sáng bộ phận đang trỏ vào.
+    afterRender(nextStamp, target, still, full) {
+      const known = full && sum && nextStamp === lightStamp;
+      if (!known && !still) return;
       stop();
-      prepare();
-      renderer.copyFramebufferToTexture(plain);
-      if (known && lightStamp) drawQuad(relightMaterial, null, plain, light.texture);
-      if (!resting) return;
+      prepare(full);
+      if (full) renderer.copyFramebufferToTexture(plain);
+      if (known) drawQuad(relightMaterial, null, plain, light.texture);
+      if (!still) return;
       renderer.copyFramebufferToTexture(base);
       stamp = nextStamp;
+      blend = 0;
+      resting = true;
+      building = full;
       focus.copy(target);
-      timer = setTimeout(() => { frame = requestAnimationFrame(step); }, START_DELAY_MS);
+      if (lit || fading) {
+        drawMask();
+        show();
+        if (stepGlow(performance.now())) schedule();
+      }
+      if (building) startSoon(START_DELAY_MS);
     },
+    // meshes: các lưới của bộ phận đang trỏ vào, null = không trỏ vào gì. Lúc hình đang chuyển động thì chỉ ghi nhớ.
+    highlight(meshes, instant) {
+      if (meshes === lit) return;
+      fading = instant ? null : lit;
+      glow.set(instant ? 1 : 0, fading ? glow.x : 0);
+      lit = meshes;
+      glowAt = 0;
+      if (!resting) return;
+      if (lit || fading) drawMask();
+      schedule();
+    },
+    // Con trỏ đang đi trên mô hình: nhường card đồ họa cho chữ chú thích và phần sáng lên.
+    hold() { holdUntil = performance.now() + HOLD_MS; },
     stop,
     dispose() {
       stop();
       release();
       lamp.shadow.map?.dispose();
       quad.geometry.dispose();
-      for (const mat of [addMaterial, showMaterial, lightMaterial, relightMaterial]) mat.dispose();
+      for (const mat of [addMaterial, showMaterial, lightMaterial, relightMaterial, glowMaterial, depthMaterial, litMaterial]) mat.dispose();
     },
   };
 }
