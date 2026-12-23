@@ -499,6 +499,9 @@ submandibular_gland|Tuyến dưới hàm|Submandibular gland
 thymus_lobe|Thùy tuyến ức|Lobe of thymus
 main_bronchus|Phế quản chính|Main bronchus
 bronchial_tree|Cây phế quản phân thùy|Segmental bronchial tree
+lung_superior_lobe|Thùy trên phổi|Superior lobe of lung
+lung_middle_lobe|Thùy giữa phổi|Middle lobe of lung
+lung_inferior_lobe|Thùy dưới phổi|Inferior lobe of lung
 sclera|Củng mạc|Sclera
 choroid|Màng mạch|Choroid
 iris|Mống mắt|Iris

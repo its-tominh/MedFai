@@ -122,6 +122,17 @@
   --bad-soft: #fca5a5;
   --warn: #9a3412;
 
+  /* Bản đồ trí nhớ của Study: dùng chung cho lộ trình, chú thích và mô hình 3D (study.js đọc các biến này) */
+  --mem-none: #b4c0cc;
+  --mem-due: #e0233f;
+  --mem-soon: #f5b82e;
+  --mem-good-1: #8fdca2;
+  --mem-good-2: #63c97f;
+  --mem-good-3: #3bb062;
+  --mem-good-4: #1e914a;
+  --mem-good-5: #0f6f36;
+  --mem-line: #4a0510;
+
   /* Chữ: Fraunces cho tiêu đề, Plus Jakarta Sans cho nội dung (đều có dấu tiếng Việt) */
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -3769,6 +3780,55 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-label, .study-labels svg { animation: none; }
 }
 
+/* Bản đồ trí nhớ: nút chuyển, dòng tóm tắt, viền nhấp nháy và màu của lộ trình */
+.study-modes { width: 100%; margin-bottom: 8px; }
+.study-modes .kb-mode { flex: 1 1 0; justify-content: center; }
+.study-memory-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 0 4px; }
+.study-memory-row p { flex: 1; margin: 0; font: 700 14.5px/1.35 var(--font-body); }
+.study-memory-row .btn { flex: none; width: auto; }
+.study-memory-row[hidden], .study-memory-legend[hidden] { display: none; }
+.study-memory-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 8px 6px 0; list-style: none; font: 600 12px/1.3 var(--font-body); }
+.study-memory-legend li { display: flex; align-items: center; gap: 4px; }
+[data-mem="none"] { --mem: var(--mem-none); }
+[data-mem="due"] { --mem: var(--mem-due); }
+[data-mem="soon"] { --mem: var(--mem-soon); }
+[data-mem="good-1"] { --mem: var(--mem-good-1); }
+[data-mem="good-2"] { --mem: var(--mem-good-2); }
+[data-mem="good-3"] { --mem: var(--mem-good-3); }
+[data-mem="good-4"] { --mem: var(--mem-good-4); }
+[data-mem="good-5"] { --mem: var(--mem-good-5); }
+.study-memory-legend span { width: 12px; height: 12px; border-radius: 50%; background: var(--mem); }
+.study-memory-legend [data-mem="due"] { margin: 0 2px; outline: 2px solid var(--mem-line); }
+.study-pulse { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.study-pulse.is-on { animation: memory-pulse 2.4s ease-in-out infinite; }
+@keyframes memory-pulse {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+.study-node em { display: none; font: 700 12px/1.3 var(--font-body); color: var(--text); }
+.is-memory .study-node, .is-memory .study-node.is-main {
+  background: color-mix(in srgb, var(--mem) 24%, var(--surface-solid));
+  border-color: color-mix(in srgb, var(--mem) 65%, var(--surface-solid));
+  transition: background-color 0.9s var(--ease), border-color 0.9s var(--ease);
+  transition-delay: calc(0.62s + var(--flip-order, 0) * 0.16s);
+}
+.is-memory .study-node:not([style]) { transition-delay: 0s; }
+.is-memory .study-node[data-mem="none"], .is-memory .study-node.is-main[data-mem="none"] { background: var(--surface-solid); }
+.is-memory .study-node em:not(:empty) { display: block; }
+.is-memory .study-node > .study-node-mark { background: var(--mem); border-color: var(--mem); outline: none; }
+.is-memory .study-node[data-mem="due"] > .study-node-mark { outline: 2px solid var(--mem-line); outline-offset: 2px; }
+.is-memory .study-lines path { stroke: var(--line-strong); }
+.is-memory .study-stage-step { color: var(--muted); }
+.study-mem-chip { display: inline-flex; align-items: center; gap: 7px; }
+.study-mem-chip::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--mem); }
+.study-mem-facts { display: grid; gap: 4px; margin: 10px 0 0; font-size: 15px; line-height: 1.5; }
+.study-mem-facts div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.study-mem-facts dt { font-weight: 700; }
+.study-mem-facts dt::after { content: ":"; }
+.study-mem-facts dd { margin: 0; }
+.study-detail.is-short { flex: 0 1 auto; }
+.study-detail.is-short > p { margin-top: 6px; }
+
 .study-detail { flex: 1.15 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; background: var(--surface-solid); }
 .study-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .study-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -3854,7 +3914,8 @@ body[data-flow="study"] { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
   .study-detail { animation: none; }
-  .study-node { transition: none; }
+  .study-node, .is-memory .study-node, .is-memory .study-node.is-main { transition: none; }
+  .study-pulse.is-on { animation: none; opacity: 1; }
 }
 
 /* ==========================================================================

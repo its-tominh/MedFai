@@ -356,8 +356,22 @@
 
         <aside class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
           <div class="panel study-stage-panel">
+            <div class="kb-modes study-modes" id="study-modes" role="radiogroup" aria-label="Chế độ xem mô hình">
+              <label class="kb-mode"><input type="radio" name="study-mode" value="body" checked> Giải phẫu</label>
+              <label class="kb-mode"><input type="radio" name="study-mode" value="memory"> Trí nhớ</label>
+            </div>
+            <div class="study-memory-row" id="study-memory-hint" hidden>
+              <p id="study-memory-hint-text"></p>
+              <button type="button" class="btn btn-primary btn-small" id="study-memory-try">Xem thử</button>
+              <button type="button" class="btn btn-ghost btn-small" id="study-memory-later">Để sau</button>
+            </div>
+            <div class="study-memory-row" id="study-memory-bar" hidden>
+              <p id="study-memory-text" role="status"></p>
+              <button type="button" class="btn btn-primary btn-small" id="study-review-due" hidden>Ôn hết</button>
+            </div>
             <div class="anatomy-stage study-3d" id="study-stage">
               <div id="study-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để mở bài học"></div>
+              <canvas class="study-pulse" id="study-pulse" aria-hidden="true"></canvas>
               <details class="study-layer-menu">
                 <summary class="preset-pill">Các lớp</summary>
                 <div id="study-layers"></div>
@@ -385,6 +399,12 @@
                 <button type="button" class="btn btn-primary btn-small" id="study-3d-retry">Thử lại</button>
               </div>
             </div>
+            <ul class="study-memory-legend" id="study-memory-legend" aria-label="Chú thích màu trí nhớ" hidden>
+              <li><span data-mem="none"></span>Chưa học</li>
+              <li><span data-mem="due"></span>Cần ôn</li>
+              <li><span data-mem="soon"></span>Sắp đến hạn</li>
+              <li><span data-mem="good-1"></span><span data-mem="good-3"></span><span data-mem="good-5"></span>Còn nhớ, càng đậm càng vững</li>
+            </ul>
             <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
@@ -1373,7 +1393,8 @@
         study: [
           'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
-          'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.'
+          'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
+          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.'
         ],
         guessing: [
           'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
@@ -1580,7 +1601,12 @@
             {
               el: '#study-stage',
               title: 'Xem trên mô hình 3D',
-              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Cuối mỗi bài có nút sang Guessing hoặc tạo quiz cùng chủ đề.'
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng.'
+            },
+            {
+              el: '#study-modes',
+              title: 'Xem mình còn nhớ gì',
+              body: 'Chuyển sang "Trí nhớ" để tô màu cơ thể theo lịch ôn: đỏ là cần ôn, vàng là sắp đến hạn, xanh là còn nhớ. Bấm một vùng để ôn đúng vùng đó.'
             }
           ]
         },

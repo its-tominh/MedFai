@@ -222,6 +222,7 @@ function onPanelClick(e) {
   else if (act === 'next') nextQuestion();
   else if (act === 'again') restart();
   else if (act === 'home') showScreen('study');
+  else if (act === 'memory') showScreen('study', { memory: true });
   else if (act === 'reload') openToday();
 }
 
@@ -424,6 +425,7 @@ function doneView() {
     <h2 class="shift-subtitle">Học tiếp bài liên quan</h2>
     <div class="shift-actions">${lessonButton(info.lesson, 'btn-primary')}</div>
     ${others.length ? `<h2 class="shift-subtitle">Bài cần ôn lại</h2><div class="shift-actions">${others.map((id) => lessonButton(id, 'btn-ghost')).join('')}</div>` : ''}
+    ${summary.wrong.length ? `<p>Vùng có câu sai đã chuyển đỏ trên bản đồ trí nhớ.</p><div class="shift-actions">${button('memory', 'Xem bản đồ trí nhớ', 'btn-ghost')}</div>` : ''}
     <div class="shift-actions shift-foot">${button('home', 'Về lộ trình', 'btn-ghost')}${button('again', 'Làm lại ca', 'btn-ghost')}</div>`;
 }
 

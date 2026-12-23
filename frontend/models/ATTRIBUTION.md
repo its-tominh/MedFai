@@ -18,7 +18,8 @@ Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lit
 - Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
 - Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
-- Phổi là khối dựng mô phỏng quanh cây phế quản và mạch phổi, không phải bề mặt trong dữ liệu gốc.
+- Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
+- Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
 
 Mô hình chỉ dùng để học, không dùng cho chẩn đoán hay điều trị.

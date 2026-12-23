@@ -12,7 +12,7 @@ const MAX_PER_SIDE = 7;
 
 const sideless = (text) => text.replace(/ \((trái|phải)\)$/, '');
 
-// body: khung 3D (bodyViewer3d.js). wanted(info) trả về { id, name, first? } hoặc null cho từng bộ phận đang hiện.
+// body: khung 3D (bodyViewer3d.js). wanted(info) trả về { id, name, first?, plain? } hoặc null cho từng bộ phận đang hiện.
 export function createLabels(box, body, wanted) {
   let on = true;
   let rows = [];           // { el, line, dot, point, side, x, y }
@@ -61,7 +61,7 @@ export function createLabels(box, body, wanted) {
     stamp = body.viewStamp;
     const chosen = choose();
     box.innerHTML = `<svg>${chosen.map(() => '<path class="halo"/><path/><circle r="3.5"/>').join('')}</svg>${chosen.map((c) =>
-      `<span class="study-label is-${c.side}${c.first ? ' is-picked' : ''}">${escapeHtml(c.name)}</span>`).join('')}`;
+      `<span class="study-label is-${c.side}${c.first && !c.plain ? ' is-picked' : ''}">${escapeHtml(c.name)}</span>`).join('')}`;
     const labels = box.querySelectorAll('.study-label');
     const shapes = box.querySelectorAll('path, circle');
     rows = chosen.map((c, i) => ({

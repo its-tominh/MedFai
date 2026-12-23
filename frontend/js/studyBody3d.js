@@ -8,26 +8,42 @@ const VIEW_BAR_PX = 52;
 const GHOST_OPACITY = 0.16;
 const SKIN_OPACITY = 0.35;
 const FOCUS_MARGIN = 1.22;
+// Bản đồ trí nhớ: chỗ chưa học là khối X-quang xám; chỗ còn nhớ che mất một vùng cần ôn nằm sâu hơn thì mờ bớt.
+const MEMORY_GHOST = 0.2;
+const MEMORY_VEIL = 0.42;
+const MEMORY_MARGIN = 1.42;
+const DEPTH = { skin: 0, muscles: 1, skeleton: 2 };   // lớp ngoài trước; các lớp còn lại nằm trong cùng
+const FLIP_MS = 1100;
+const FLIP_DELAY_MS = 620;       // chờ camera bay tới nơi rồi mới đổi màu
+const FLIP_GAP_MS = 160;
+const PULSE_DELAY_MS = 220;
 const LABEL_SIDE = 0.2;          // phần bề rộng khung chừa cho mỗi cột nhãn
 
 export { ATTRIBUTION };
 
 // callbacks: onPick(key), onHover(info | null, clientX, clientY), onProgress(loaded, total), onLost()
-// labelBox: khung HTML phủ lên canvas để vẽ nhãn tên.
-export function createBodyViewer(host, labelBox, callbacks) {
+// labelBox: khung HTML phủ lên canvas để vẽ nhãn tên. pulseBox: canvas 2D phủ lên canvas để vẽ viền nhấp nháy.
+export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   let labels = null;
   let labelsOn = true;
   const body = createViewer(host, {
     ...callbacks,
     onPick: (key) => { if (key) callbacks.onPick?.(key); },
-    onFrame: () => labels?.follow(),
+    onFrame: () => { labels?.follow(); followPulse(); },
   }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0) });
   let layers = new Set();
   let focusKeys = [];
   let picked = [];
+  let memory = null;               // xem showMemory; khác null khi đang ở chế độ Trí nhớ
+  let flipTimer = 0;
+  let pulseTimer = 0;
+  let pulseStamp = '';
+  let dueKeys = [];
 
   // Bài có bộ phận riêng: gắn nhãn từng cơ, từng xương của bài. Bài tổng quan: gắn nhãn từng nhóm của lớp đầu tiên.
+  // Trí nhớ: chỉ gắn nhãn vùng cần ôn và sắp đến hạn, kèm chữ trạng thái để không phải phân biệt bằng màu.
   function labelFor(info) {
+    if (memory) return memory.labelFor(info);
     const group = info.groupKey || info.key;
     if (focusKeys.length) {
       if (isRestKey(info.key)) return null;   // phần còn lại không có tên riêng để gắn nhãn
@@ -56,8 +72,64 @@ export function createBodyViewer(host, labelBox, callbacks) {
     labels.refresh();
   }
 
+  // ---------- Bản đồ trí nhớ ----------
+
+  const depthOf = (info) => DEPTH[info.systemKey] ?? 3;
+
+  function paintMemory() {
+    const infos = body.infos().filter((info) => layers.has(info.systemKey) && info.systemKey !== 'skin');
+    const colored = infos.filter((info) => memory.stateOf(info) !== 'none');
+    const due = colored.filter((info) => memory.stateOf(info) === 'due');
+    const focused = new Set(focusKeys);
+    const inFocus = (info) => focused.has(info.key) || focused.has(info.groupKey);
+    const wanted = focusKeys.length ? infos.filter(inFocus) : due;
+    // Mờ cả vùng một thể (theo bài), không mờ lẻ từng cơ trong vùng.
+    const inFront = new Set(body.inFrontOf(wanted.map((info) => info.key), depthOf).map((info) => memory.lessonAt(info)));
+    const isWanted = new Set(wanted);
+    const veiled = (info) => !isWanted.has(info) && (focusKeys.length || memory.stateOf(info) !== 'due') && inFront.has(memory.lessonAt(info));
+    const faint = new Map();
+    for (const info of infos) {
+      if (memory.stateOf(info) !== 'none' ? veiled(info) : (colored.length || focusKeys.length) && !inFocus(info)) {
+        faint.set(info.key, memory.stateOf(info) === 'none' ? MEMORY_GHOST : MEMORY_VEIL);
+      }
+    }
+    body.show({
+      solid: [...layers].filter((name) => name !== 'skin'),
+      ghost: layers.has('skin') ? { skin: MEMORY_GHOST } : {},
+      faint, pickGhost: true, prefer: focusKeys.length ? focusKeys : due.map((info) => info.key),
+    });
+    body.mark(Object.fromEntries(picked.map((key) => [key, 'select'])));
+    dueKeys = due.map((info) => info.key);
+    labels.refresh();
+    refreshPulse();
+  }
+
+  const colorsNow = () => new Map(body.infos().filter((info) => info.systemKey !== 'skin')
+    .map((info) => [info.key, memory.colorOf(memory.stateOf(info))]));
+
+  function clearPulse() {
+    pulseStamp = '';
+    clearTimeout(pulseTimer);
+    pulseBox.classList.remove('is-on');
+  }
+
+  function refreshPulse() {
+    clearPulse();
+    followPulse();
+  }
+
+  // Viền chỉ vẽ một lần khi mô hình đứng yên; nhấp nháy là CSS đổi độ mờ của canvas phủ, không vẽ lại 3D.
+  function followPulse() {
+    if (!memory || pulseStamp === body.restStamp) return;
+    clearPulse();
+    pulseStamp = body.restStamp;
+    if (dueKeys.length) {
+      pulseTimer = setTimeout(() => body.traceOutline(pulseBox, dueKeys, memory.lineColor, () => pulseBox.classList.add('is-on')), PULSE_DELAY_MS);
+    }
+  }
+
   function look(view, immediate = false) {
-    if (focusKeys.length && view !== 'reset') body.focus(focusKeys, { view, margin: FOCUS_MARGIN, immediate });
+    if (focusKeys.length && view !== 'reset') body.focus(focusKeys, { view, margin: memory ? MEMORY_MARGIN : FOCUS_MARGIN, immediate });
     else body.look(view, immediate);
   }
 
@@ -70,16 +142,51 @@ export function createBodyViewer(host, labelBox, callbacks) {
     // target = { layers, meshes, view }. keepCamera: người dùng vừa bấm trên mô hình.
     // isolate: chỉ làm rõ các bộ phận trong pick, phần còn lại của bài mờ đi (cơ nằm sâu vẫn thấy được).
     show(target, { pick = [], isolate = false, keepCamera = false, immediate = false } = {}) {
+      if (memory) {
+        memory = null;
+        clearTimeout(flipTimer);
+        body.tint(null);
+        clearPulse();
+      }
       layers = new Set(target.layers);
       focusKeys = isolate ? pick : target.meshes;
       picked = pick;
       paint();
       if (!keepCamera) look(isolate ? body.bestView(pick[0], FOCUS_MARGIN).view : target.view, immediate);
     },
+    // Bản đồ trí nhớ. map = { lessonAt(info), stateOf(info), colorOf(state), labelFor(info), lineColor }.
+    // target = { meshes, view }: vùng cần đưa vào khung, meshes rỗng là cả người.
+    showMemory(map, target, { pick = [], keepCamera = false, immediate = false } = {}) {
+      const entering = !memory;
+      memory = map;
+      clearTimeout(flipTimer);
+      // Các lớp có vùng đã lên màu được bật sẵn; sau đó người dùng tắt lớp nào thì lớp đó tắt tới khi vào lại chế độ này.
+      if (entering) {
+        layers = new Set(['muscles', 'skeleton']);
+        for (const info of body.infos()) if (info.systemKey !== 'skin' && map.stateOf(info) !== 'none') layers.add(info.systemKey);
+      }
+      const wanted = body.infos().find((info) => target.meshes.includes(info.key) || target.meshes.includes(info.groupKey));
+      if (wanted) layers.add(wanted.systemKey);
+      focusKeys = target.meshes;
+      picked = pick;
+      paintMemory();
+      body.tint(colorsNow());
+      if (!keepCamera) look(target.view, immediate);
+    },
+    // Gọi ngay sau showMemory: camera bay tới nơi xong thì các vùng lần lượt đổi sang màu của map. orderOf(info): thứ tự vùng.
+    flipMemory(map, orderOf) {
+      memory = map;
+      dueKeys = [];
+      refreshPulse();
+      const order = new Map(body.infos().map((info) => [info.key, orderOf(info)]));
+      body.tint(colorsNow(), { ms: FLIP_MS, flash: true, delayOf: (key) => FLIP_DELAY_MS + order.get(key) * FLIP_GAP_MS });
+      flipTimer = setTimeout(paintMemory, FLIP_DELAY_MS + Math.max(...order.values()) * FLIP_GAP_MS + FLIP_MS);
+    },
     setLayer(name, visible) {
       if (visible) layers.add(name);
       else layers.delete(name);
-      paint();
+      if (memory) paintMemory();
+      else paint();
     },
     look: (view) => look(view),
     setLabels(on) {
@@ -87,6 +194,8 @@ export function createBodyViewer(host, labelBox, callbacks) {
       labels.setOn(on);
     },
     dispose() {
+      clearTimeout(flipTimer);
+      clearPulse();
       labels.dispose();
       body.dispose();
     },

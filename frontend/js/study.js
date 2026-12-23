@@ -3,17 +3,20 @@
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
+import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
 
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
 const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
-const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due } }: due = thời điểm (ms) cần ôn lại
+const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due, last } }: due = thời điểm (ms) cần ôn lại, last = lần trả lời gần nhất
 const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
-const DAY_MS = 86400000;
-const REVIEW_DAYS = [1, 3, 7, 14, 30];       // đúng liên tiếp thì khoảng cách giữa hai lần ôn dài dần
+const MEMORY_KEY = 'qlv_study_memory';       // true khi đã mở hoặc đã bỏ qua gợi ý bản đồ trí nhớ
+const MEMORY_HINT_FROM = 3;                  // có lịch ôn của chừng này bài mới gợi ý, để bản đồ không toàn màu xám
 const REVIEW_SIZE = 10;
+const ZONE_SIZE = 5;                         // số câu của một lượt "Ôn vùng này"
+const REVIEW_ALL_MAX = 20;                   // "Ôn hết" hỏi nhiều nhất chừng này bài một lượt
 const PER_LESSON = 5;                        // số câu nhiều nhất cho một bài trong một lượt ôn chung
 const PARTS_OPEN = 8;                        // bài có nhiều bộ phận hơn thì danh sách thu gọn sẵn
 const PART_HITS = 8;
@@ -31,9 +34,13 @@ let muscles = {};              // { [cơ, không kèm bên]: { group, origin, in
 let progress = {};
 let reviews = {};
 let seen = {};
-let review = null;             // lượt ôn: { items: [{ id, qid, quiz, order, choice }], at, lesson? }; lesson = chỉ ôn một bài
+// Lượt ôn: { items: [{ id, qid, quiz, order, choice, again? }], at, lesson?, zone?, repeat?, memory? }
+// lesson: làm thêm câu hỏi của một bài; zone: ôn một vùng trên bản đồ; repeat: câu sai được hỏi lại cuối lượt tới khi đúng.
+let review = null;
 let paused = null;             // lượt ôn đang dở khi mở một bài từ lượt đó, để quay lại làm tiếp
 let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
+let mode = 'body';             // 'body' = Giải phẫu, 'memory' = bản đồ trí nhớ
+let held = null;               // lịch ôn lúc bắt đầu lượt ôn: bản đồ giữ màu cũ, xong lượt mới đổi màu một thể
 let filter = noFilter();
 let selectedId = null;
 let active = false;
@@ -63,7 +70,8 @@ export function init() {
   });
   $('#study-map').addEventListener('click', (e) => {
     const node = e.target.closest('[data-node]');
-    if (node) openLesson(node.dataset.node);
+    if (node && mode === 'memory') openZone(node.dataset.node);
+    else if (node) openLesson(node.dataset.node);
     else if (e.target.closest('[data-retry]')) start();
     else if (e.target.closest('[data-clear]')) clearFilter();
   });
@@ -82,6 +90,19 @@ export function init() {
   $('#study-layers').addEventListener('change', (e) => {
     if (viewerReady) viewer.setLayer(e.target.value, e.target.checked);
   });
+  $('#study-modes').addEventListener('change', (e) => pickMode(e.target.value));
+  $('#study-memory-try').addEventListener('click', () => pickMode('memory'));
+  $('#study-memory-later').addEventListener('click', () => {
+    storage.set(MEMORY_KEY, true);
+    renderMemoryBar();
+  });
+  $('#study-review-due').addEventListener('click', reviewDue);
+  document.addEventListener('visibilitychange', () => {
+    // Tab mở qua đêm: có bài vừa đến hạn thì lộ trình và bản đồ phải đổi màu theo.
+    if (document.hidden || !active || !roadmap) return;
+    syncProgress();
+    if (mode === 'memory' && !review) showOnBody({ keepCamera: true });
+  });
   $('#study-3d-retry').addEventListener('click', () => {
     // Trình duyệt có thể nhớ lần import() hỏng, nên lỗi thư viện chỉ tải lại trang mới chắc chắn hết.
     if (libFailed) location.reload();
@@ -98,6 +119,12 @@ export function enter(opts = {}) {
   progress = storage.get(PROGRESS_KEY) || {};
   reviews = storage.get(REVIEW_KEY) || {};
   seen = storage.get(SEEN_KEY) || {};
+  if (opts.memory) {
+    leaveReview();
+    selectedId = null;
+    storage.set(MEMORY_KEY, true);
+  }
+  mode = opts.memory || (review && mode === 'memory') ? 'memory' : 'body';
   escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
@@ -134,6 +161,7 @@ async function start() {
     }
     if (seq !== session) return;
   }
+  syncMode();
   renderFilters();
   renderMap();
   renderProgress();
@@ -198,14 +226,9 @@ function nextLesson() {
 
 const isDue = (id) => reviews[id]?.due <= Date.now();
 
-// Trả lời đúng trước hạn không đẩy lịch đi xa hơn; trả lời sai thì bài cần ôn lại ngay.
 function recordAnswer(id, correct, qid) {
   if (qid !== undefined) markSeen(id, qid, correct);
-  const { step = 0 } = reviews[id] || {};
-  if (!correct) reviews[id] = { step: 0, due: Date.now() };
-  else if (!reviews[id] || isDue(id)) {
-    reviews[id] = { step: Math.min(step + 1, REVIEW_DAYS.length), due: Date.now() + REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)] * DAY_MS };
-  }
+  reviews[id] = nextReview(reviews[id], correct);
   storage.set(REVIEW_KEY, reviews);
   if (statusOf(id) === 'none') setStatus(id, 'learning');
   else syncProgress();
@@ -240,6 +263,7 @@ function renderProgress() {
   button.textContent = due ? `Ôn tập (${due})` : 'Ôn tập';
   $('#study-review-hint').textContent = button.disabled ? 'Học ít nhất 1 bài để mở phần ôn tập.'
     : due ? `${due} bài cần ôn lại.` : 'Chưa có bài nào đến hạn ôn, bạn vẫn có thể ôn thêm.';
+  renderMemoryBar();
 }
 
 function renderFilters() {
@@ -290,7 +314,7 @@ const matches = ({ id }, terms) => {
 
 function nodeHtml(lesson, main) {
   return `<button type="button" class="study-node${main ? ' is-main' : ''}" data-node="${escapeHtml(lesson.id)}">
-    <span class="study-node-text"><b>${escapeHtml(lesson.title)}</b><small>${escapeHtml(lesson.latin)}</small></span>
+    <span class="study-node-text"><b>${escapeHtml(lesson.title)}</b><small>${escapeHtml(lesson.latin)}</small><em data-mem-text></em></span>
     <span class="study-node-mark" aria-hidden="true"></span>
     <span class="study-sr" data-status-text></span>
   </button>`;
@@ -332,6 +356,9 @@ function syncNode(el) {
   const status = statusOf(el.dataset.node);
   el.dataset.status = status;
   el.toggleAttribute('data-due', isDue(el.dataset.node));
+  const memory = shownMemory(el.dataset.node);
+  el.dataset.mem = memory;
+  $('[data-mem-text]', el).textContent = memory === 'none' ? '' : memoryLabel(memory);
   $('[data-status-text]', el).textContent = STATUS[status] + (isDue(el.dataset.node) ? ', cần ôn lại' : '');
   if (el.dataset.node === selectedId) el.setAttribute('aria-current', 'true');
   else el.removeAttribute('aria-current');
@@ -385,9 +412,9 @@ function drawLines() {
 
 function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
-  if (review && !review.lesson && review.at < review.items.length) paused = review;
-  review = null;
+  leaveReview();
   selectedId = id;
+  setMode('body');
   part = pickedPart;
   storage.set(LAST_KEY, id);
   renderDetail();
@@ -403,10 +430,24 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   }
 }
 
+// Lượt ôn chung đang dở thì cất lại để làm tiếp sau.
+function leaveReview() {
+  if (review && !review.lesson && review.at < review.items.length) paused = review;
+  review = null;
+  held = null;
+}
+
 function closeLesson() {
   // Đang làm thêm câu hỏi của một bài thì quay về bài đó.
   if (review?.lesson) {
     openLesson(review.lesson);
+    return;
+  }
+  if (review?.zone && review.at < review.items.length) {
+    const { zone } = review;
+    review = null;
+    held = null;
+    openZone(zone);
     return;
   }
   const id = selectedId;
@@ -414,6 +455,7 @@ function closeLesson() {
   selectedId = null;
   part = null;
   review = null;
+  held = null;
   renderDetail();
   // Đang lọc theo trạng thái thì bài vừa đổi trạng thái có thể không còn khớp bộ lọc.
   if (filter.status === 'all') document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
@@ -429,8 +471,14 @@ function renderDetail() {
   const lesson = lessons.get(selectedId);
   $('#study-side').classList.toggle('has-detail', Boolean(lesson || review));
   box.hidden = !lesson && !review;
+  box.classList.remove('is-short');
+  renderMemoryBar();
   if (review) {
     renderReview();
+    return;
+  }
+  if (lesson && mode === 'memory') {
+    renderZone(lesson);
     return;
   }
   if (!lesson) {
@@ -451,7 +499,7 @@ function renderDetail() {
     <div class="kb-modes study-status" role="radiogroup" aria-label="Trạng thái học">
       ${Object.entries(STATUS).map(([value, label]) => `<label class="kb-mode"><input type="radio" name="study-status" value="${value}"${value === status ? ' checked' : ''}> ${label}</label>`).join('')}
     </div>
-    ${paused ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-resume>Làm tiếp lượt ôn (câu ${resumeAt() + 1}/${paused.items.length})</button></div>` : ''}
+    ${resumeHtml()}
     <button type="button" class="btn btn-ghost btn-small study-to-model" data-to-model>Xem trên mô hình 3D</button>
     <h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
     <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
@@ -477,8 +525,13 @@ function renderDetail() {
 // Câu vừa trả lời đã xem lời giải rồi, nên quay lại ở câu kế tiếp.
 const resumeAt = () => Math.min(paused.at + (paused.items[paused.at].choice === null ? 0 : 1), paused.items.length - 1);
 
+const resumeHtml = () => (paused
+  ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-resume>Làm tiếp lượt ôn (câu ${resumeAt() + 1}/${paused.items.length})</button></div>` : '');
+
 function resumeReview() {
-  openReview({ ...paused, at: resumeAt() });
+  const next = { ...paused, at: resumeAt() };
+  if (next.memory) setMode('memory');
+  openReview(next);
 }
 
 const practiceOf = (lesson) => lesson.practice || lesson.stage.practice;
@@ -564,6 +617,168 @@ function renderPartHits() {
   box.innerHTML = hits.length ? `<span class="hint">Bộ phận trên mô hình</span><div class="study-pills">${hits.map(partButton).join('')}</div>` : '';
 }
 
+// ---------- Bản đồ trí nhớ ----------
+
+const shownReviews = () => held || reviews;
+const shownMemory = (id) => memoryOf(shownReviews()[id]);
+const dueLessons = () => [...lessons.keys()].filter(isDue).sort((a, b) => reviews[a].due - reviews[b].due);
+
+function setMode(next) {
+  if (mode === next) return;
+  mode = next;
+  syncMode();
+}
+
+function syncMode() {
+  for (const input of document.querySelectorAll('#study-modes input')) input.checked = input.value === mode;
+  $('#study-map').classList.toggle('is-memory', mode === 'memory');
+  $('#study-stage').classList.toggle('is-memory', mode === 'memory');
+  renderMemoryBar();
+}
+
+// Người dùng tự đổi chế độ: bài đang chọn được giữ lại, trừ màn hẹp vì ngăn kéo sẽ che mất mô hình.
+function pickMode(next) {
+  if (!roadmap) {
+    syncMode();
+    return;
+  }
+  if (next === 'memory') storage.set(MEMORY_KEY, true);
+  setMode(next);
+  if (narrow.matches && !review) selectedId = null;
+  part = null;
+  renderDetail();
+  document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  showOnBody();
+}
+
+function renderMemoryBar() {
+  if (!roadmap) return;
+  const inMemory = mode === 'memory';
+  const count = Object.keys(reviews).filter((id) => lessons.has(id)).length;
+  $('#study-memory-hint').hidden = inMemory || Boolean(review) || count < MEMORY_HINT_FROM || Boolean(storage.get(MEMORY_KEY));
+  $('#study-memory-hint-text').textContent = `Bạn đã học ${count} bài. Xem vùng nào sắp quên trên mô hình nhé?`;
+  $('#study-memory-legend').hidden = !inMemory;
+  $('#study-memory-bar').hidden = !inMemory || Boolean(review);
+  if (!inMemory) return;
+  const due = dueLessons();
+  const zones = new Set(regionOwners(meshMap, reviews).values());
+  const onBody = due.filter((id) => zones.has(id)).length;
+  const others = due.length - onBody;
+  const next = Object.keys(reviews).filter((id) => lessons.has(id)).sort((a, b) => reviews[a].due - reviews[b].due)[0];
+  $('#study-memory-text').textContent = onBody && others ? `${onBody} vùng và ${others} bài khác cần ôn hôm nay`
+    : onBody ? `${onBody} vùng cần ôn hôm nay`
+      : others ? `${others} bài cần ôn hôm nay`
+        : next ? `Hôm nay không có vùng nào cần ôn. Gần nhất: ${lessons.get(next).title}, ${dayText(reviews[next].due)}.`
+          : 'Chưa có vùng nào lên màu. Học một bài rồi trả lời câu hỏi để bắt đầu.';
+  $('#study-review-due').hidden = !due.length;
+  $('#study-review-due').textContent = due.length > REVIEW_ALL_MAX ? `Ôn ${REVIEW_ALL_MAX} bài đầu` : 'Ôn hết';
+}
+
+function openZone(id, { keepCamera = false, scrollToNode = false } = {}) {
+  if (!lessons.has(id)) return;
+  leaveReview();
+  selectedId = id;
+  part = null;
+  renderDetail();
+  document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'nearest' });
+  if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
+  showOnBody({ keepCamera });
+}
+
+function renderZone(lesson) {
+  const box = $('#study-detail');
+  const record = reviews[lesson.id];
+  const memory = memoryOf(record);
+  const learned = record || statusOf(lesson.id) !== 'none';
+  const facts = [];
+  if (record) {
+    facts.push(['Ôn gần nhất', dayText(lastReviewOf(record))]);
+    if (!record.step) facts.push(['Kết quả', 'có câu trả lời sai, nên ôn lại ngay']);
+    else facts.push([memory === 'due' ? 'Đến hạn' : 'Hạn ôn tiếp theo', dayText(record.due)], ['Độ vững', `mức ${record.step}/5`]);
+  }
+  const reviewButton = `<button type="button" class="btn btn-${memory.startsWith('good') ? 'ghost' : 'primary'} btn-small" data-zone-review>${zoneMeshes(lesson.id).length ? 'Ôn vùng này' : 'Ôn bài này'}</button>`;
+  box.classList.add('is-short');
+  box.innerHTML = `
+    <div class="study-detail-head"><span class="chip study-mem-chip" data-mem="${memory}">${learned && !record ? 'Chưa ôn' : memoryLabel(memory)}</span>
+      <button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button></div>
+    <h2 class="panel-title" id="study-detail-title" tabindex="-1">${escapeHtml(lesson.title)}</h2>
+    ${facts.length ? `<dl class="study-mem-facts">${facts.map(([label, text]) => `<div><dt>${label}</dt><dd>${escapeHtml(text)}</dd></div>`).join('')}</dl>`
+    : `<p>${learned ? 'Bạn đã học bài này nhưng chưa trả lời câu hỏi nào, nên bản đồ chưa biết bạn nhớ tới đâu.' : 'Bạn chưa học bài này. Học và trả lời câu hỏi trong bài thì vùng này sẽ lên màu.'}</p>`}
+    <div class="study-detail-links">${learned ? reviewButton : ''}
+      <button type="button" class="btn btn-${learned ? 'ghost' : 'primary'} btn-small" data-open="${escapeHtml(lesson.id)}">Mở bài</button></div>
+    ${resumeHtml()}`;
+  box.scrollTop = 0;
+}
+
+const zoneMeshes = (id) => (meshMap[id]?.meshes || []).filter((key) => key !== 'skin');
+
+// Câu sai được hỏi lại ở cuối lượt, nên xong lượt là mọi vùng trong lượt đều đã nhớ lại được.
+const startZoneReview = (id) => openReview({ items: pickQuestions(id, ZONE_SIZE), at: 0, zone: id, repeat: true });
+
+function reviewDue() {
+  const ids = dueLessons().slice(0, REVIEW_ALL_MAX);
+  if (ids.length === 1) startZoneReview(ids[0]);
+  else if (ids.length) openReview({ items: roundOf(ids, Math.max(REVIEW_SIZE, ids.length)), at: 0, repeat: true });
+}
+
+const cssColor = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Trạng thái nhớ của từng bộ phận, cho studyBody3d.js. focusId: bài đang được chọn hoặc vừa trả lời.
+function memoryMap(focusId = null) {
+  const owners = regionOwners(meshMap, shownReviews());
+  const states = new Map([...lessons.keys()].map((id) => [id, shownMemory(id)]));
+  const lessonAt = (info) => owners.get(info.key) || owners.get(info.groupKey);
+  const running = review && review.at < review.items.length;
+  const colors = {};
+  return {
+    stateOf: (info) => states.get(lessonAt(info)) || 'none',
+    colorOf: (state) => (colors[state] ??= cssColor(`--mem-${state}`)),
+    lineColor: cssColor('--mem-line'),
+    labelFor(info) {
+      const id = lessonAt(info);
+      if (!id) return null;
+      const state = states.get(id);
+      const focused = id === focusId;
+      // Đang làm câu hỏi thì không hiện tên các vùng khác, vì tên vùng có thể gợi ý đáp án.
+      if (!focused && (running || (state !== 'due' && state !== 'soon'))) return null;
+      return { id, name: `${lessons.get(id).title}: ${memoryLabel(state).toLowerCase()}`, first: focused || state === 'due', plain: state !== 'due' };
+    },
+    lessonAt,
+  };
+}
+
+// Vùng cần đưa vào khung: bài đang chọn, vùng đang ôn, hoặc bài của câu vừa trả lời; không có thì cả người.
+function memoryFocus() {
+  if (!review) return selectedId;
+  if (review.zone) return review.zone;
+  const item = review.items[review.at];
+  return item && item.choice !== null ? item.id : null;
+}
+
+function memoryTarget() {
+  const id = memoryFocus();
+  if (id) return { meshes: zoneMeshes(id), view: meshMap[id].view, sex: zoneMeshes(id).length ? meshMap[id].sex : undefined };
+  // Xong một lượt nhiều vùng: nhìn từ phía thấy được nhiều vùng vừa ôn hơn.
+  const views = review && review.at >= review.items.length ? [...new Set(review.items.map((it) => it.id))].map((it) => meshMap[it].view) : [];
+  return { meshes: [], view: views.filter((v) => v === 'back').length * 2 > views.length ? 'back' : 'front' };
+}
+
+// Xong lượt ôn: mô hình hiện màu cũ, rồi từng vùng đổi sang màu mới; lộ trình đổi màu cùng nhịp.
+async function settleMemory() {
+  if (!held) return;
+  const round = review;
+  const before = new Map([...lessons.keys()].map((id) => [id, shownMemory(id)]));
+  await showOnBody();
+  if (review !== round) return;
+  held = null;
+  const changed = [...lessons.keys()].filter((id) => shownMemory(id) !== before.get(id));
+  const map = memoryMap(memoryFocus());
+  if (mode === 'memory' && viewerReady) viewer.flipMemory(map, (info) => Math.max(0, changed.indexOf(map.lessonAt(info))));
+  changed.forEach((id, i) => nodeEl(id)?.style.setProperty('--flip-order', i));
+  syncProgress();
+}
+
 // ---------- Ôn tập ----------
 
 // Bài đến hạn trước, rồi bài đã học mà chưa trả lời câu nào, cuối cùng là bài sắp đến hạn.
@@ -572,11 +787,13 @@ function startReview() {
   const pool = [...lessons.keys()].filter((id) => reviews[id] || statusOf(id) !== 'none')
     .sort((a, b) => rank(a) - rank(b) || (reviews[a]?.due || 0) - (reviews[b]?.due || 0));
   if (!pool.length) return;
-  // Ít bài thì mỗi bài được hỏi nhiều câu, xoay vòng qua các bài cho đủ lượt.
-  const picked = pool.slice(0, REVIEW_SIZE);
-  const queues = picked.map((id) => pickQuestions(id, PER_LESSON));
-  const items = Array.from({ length: PER_LESSON }, (_, i) => queues.map((queue) => queue[i])).flat().filter(Boolean).slice(0, REVIEW_SIZE);
-  openReview({ items, at: 0 });
+  openReview({ items: roundOf(pool.slice(0, REVIEW_SIZE), REVIEW_SIZE), at: 0 });
+}
+
+// Ít bài thì mỗi bài được hỏi nhiều câu, xoay vòng qua các bài cho đủ lượt.
+function roundOf(ids, size) {
+  const queues = ids.map((id) => pickQuestions(id, PER_LESSON));
+  return Array.from({ length: PER_LESSON }, (_, i) => queues.map((queue) => queue[i])).flat().filter(Boolean).slice(0, size);
 }
 
 const startPractice = (id) => openReview({ items: pickQuestions(id, REVIEW_SIZE), at: 0, lesson: id });
@@ -602,7 +819,8 @@ function pickQuestions(id, count) {
 }
 
 function openReview(next) {
-  review = next;
+  review = { ...next, memory: mode === 'memory' };
+  held = structuredClone(reviews);
   paused = null;
   selectedId = null;
   part = null;
@@ -623,21 +841,25 @@ function renderReview() {
   const close = '<button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button>';
   if (at >= items.length) {
     const wrong = [...new Set(items.filter((it) => it.choice !== it.quiz.answer).map((it) => it.id))];
-    const right = items.filter((it) => it.choice === it.quiz.answer).length;
+    const firstTry = items.filter((it) => !it.again);
+    const right = firstTry.filter((it) => it.choice === it.quiz.answer).length;
+    const onMap = review.memory && mode === 'memory';
+    box.classList.toggle('is-short', onMap);
     box.innerHTML = `
       <div class="study-detail-head"><span class="chip">Xong lượt ôn</span>${close}</div>
-      <h2 class="panel-title" id="study-detail-title" tabindex="-1">Đúng ${right}/${items.length} câu</h2>
+      <h2 class="panel-title" id="study-detail-title" tabindex="-1">Đúng ${right}/${firstTry.length} câu${review.repeat && wrong.length ? ' ngay lần đầu' : ''}</h2>
+      ${onMap ? `<p>${escapeHtml(roundText([...new Set(items.map((it) => it.id))]))}</p>` : ''}
       ${wrong.length ? `<h3>Bài nên xem lại</h3><div class="study-review-list">${wrong.map((id) =>
     `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${escapeHtml(lessons.get(id).title)}</button>`).join('')}</div>`
-    : '<p>Bạn đã trả lời đúng tất cả. Các bài này sẽ quay lại sau vài ngày để bạn nhớ lâu hơn.</p>'}
-      <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-review-again>Ôn lượt nữa</button></div>`;
+    : onMap ? '' : '<p>Bạn đã trả lời đúng tất cả. Các bài này sẽ quay lại sau vài ngày để bạn nhớ lâu hơn.</p>'}
+      <div class="study-detail-links">${onMap ? mapButtons() : '<button type="button" class="btn btn-primary btn-small" data-review-again>Ôn lượt nữa</button>'}</div>`;
   } else {
     const item = items[at];
     const lesson = lessons.get(item.id);
     const done = item.choice !== null;
     // Tên bài chỉ hiện sau khi trả lời để không gợi ý đáp án.
     box.innerHTML = `
-      <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}</span>${close}</div>
+      <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}${item.again ? ' · hỏi lại' : ''}</span>${close}</div>
       <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(item.quiz.muscle ? muscleName(item.quiz.muscle) : lesson.title) : 'Ôn tập'}</h2>
       <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
       ${done ? `<div class="study-detail-links">
@@ -645,6 +867,23 @@ function renderReview() {
         <button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(item.id)}">Mở bài này</button></div>` : ''}`;
   }
   box.scrollTop = 0;
+}
+
+// Lượt ôn vừa làm bản đồ thay đổi ra sao. Gọi khi lịch ôn đã cập nhật.
+function roundText(ids) {
+  const green = ids.filter((id) => memoryOf(reviews[id]).startsWith('good') && !memoryOf(held?.[id]).startsWith('good'));
+  const red = ids.filter(isDue);
+  const parts = [];
+  if (green.length === 1) parts.push(`${lessons.get(green[0]).title} đã chuyển xanh. Hạn ôn tiếp theo: ${dayText(reviews[green[0]].due)}.`);
+  else if (green.length) parts.push(`${green.length} bài đã chuyển xanh.`);
+  if (red.length) parts.push(red.length === 1 ? `${lessons.get(red[0]).title} vẫn cần ôn lại.` : `${red.length} bài vẫn cần ôn lại.`);
+  return parts.join(' ') || 'Các bài này vẫn còn nhớ tốt, lịch ôn giữ nguyên.';
+}
+
+function mapButtons() {
+  const left = dueLessons().length;
+  return left ? `<button type="button" class="btn btn-primary btn-small" data-review-due>Ôn tiếp ${left} bài còn lại</button><button type="button" class="btn btn-ghost btn-small" data-close>Xem bản đồ</button>`
+    : '<button type="button" class="btn btn-primary btn-small" data-close>Xem bản đồ</button>';
 }
 
 function onDetailClick(e) {
@@ -657,12 +896,15 @@ function onDetailClick(e) {
   else if (btn.dataset.answer) answerQuiz(btn);
   else if ('resume' in btn.dataset) resumeReview();
   else if ('practice' in btn.dataset) startPractice(selectedId);
+  else if ('zoneReview' in btn.dataset) startZoneReview(selectedId);
+  else if ('reviewDue' in btn.dataset) reviewDue();
   else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : startReview());
   else if ('reviewNext' in btn.dataset) {
     review.at += 1;
     renderReview();
     $('#study-detail-title').focus({ preventScroll: true });
-    showOnBody();
+    if (review.at < review.items.length) showOnBody();
+    else finishRound();
   } else if ('guessing' in btn.dataset) showScreen('guessing', { guessSet: practiceOf(lessons.get(selectedId)) });
   else if ('makeQuiz' in btn.dataset) makeQuiz();
   else if ('toModel' in btn.dataset) {
@@ -672,12 +914,20 @@ function onDetailClick(e) {
   }
 }
 
+function finishRound() {
+  // Màn hẹp: ngăn kéo che nửa dưới, nên đưa mô hình lên trên để thấy vùng vừa ôn đổi màu.
+  if (mode === 'memory' && narrow.matches) $('#study-stage').scrollIntoView({ block: 'start' });
+  settleMemory();
+}
+
 function answerQuiz(btn) {
   const choice = Number(btn.dataset.answer);
   if (review) {
     const item = review.items[review.at];
     item.choice = choice;
-    recordAnswer(item.id, choice === item.quiz.answer, item.qid);
+    const correct = choice === item.quiz.answer;
+    if (!correct && review.repeat) review.items.push({ ...item, order: shuffledOrder(item.quiz), choice: null, again: true });
+    recordAnswer(item.id, correct, item.qid);
     renderReview();
     $('[data-review-next]').focus({ preventScroll: true });
     showOnBody();
@@ -755,7 +1005,7 @@ async function startViewer() {
   if (seq !== session || viewer) return;
   $('#study-attribution').textContent = lib.ATTRIBUTION;
   try {
-    viewer = lib.createBodyViewer($('#study-canvas-host'), $('#study-labels'), {
+    viewer = lib.createBodyViewer($('#study-canvas-host'), $('#study-labels'), $('#study-pulse'), {
       onPick: pickOnBody,
       onHover: hoverTip,
       onProgress: (loaded, total) => setLoading(`Đang tải mô hình 3D (${(loaded / 1048576).toFixed(1)} MB)...`, total ? loaded / total : 0.4),
@@ -790,7 +1040,7 @@ const OVERVIEW = { layers: ['muscles', 'skeleton'], meshes: [], view: 'front' };
 async function showOnBody(options = {}) {
   if (!viewer) return;
   const current = viewer;
-  const target = bodyTarget();
+  const target = mode === 'memory' ? memoryTarget() : bodyTarget();
   const sex = target.sex || current.sex || 'male';
   let immediate = options.immediate;
   if (sex !== current.sex) {
@@ -809,7 +1059,8 @@ async function showOnBody(options = {}) {
   viewerReady = true;
   // Trong lúc tải, người dùng có thể đã chọn bài khác: luôn hiện bài mới nhất.
   const shown = part || reviewedMuscle();
-  current.show(bodyTarget(), { ...options, immediate, pick: shown?.keys, isolate: shown?.isolate });
+  if (mode === 'memory') current.showMemory(memoryMap(memoryFocus()), memoryTarget(), { ...options, immediate, pick: shown?.keys });
+  else current.show(bodyTarget(), { ...options, immediate, pick: shown?.keys, isolate: shown?.isolate });
   renderLayers();
   renderParts();
   renderPartHits();
@@ -825,6 +1076,10 @@ function pickOnBody(key) {
   if (review) return;
   // Bài học gắn với cả nhóm cơ, còn người dùng bấm vào một cơ trong nhóm.
   const info = viewer.info(key);
+  if (mode === 'memory') {
+    openZone(memoryMap().lessonAt(info), { keepCamera: true, scrollToNode: true });
+    return;
+  }
   const { groupKey = key } = info;
   const { meshes = [] } = meshMap[selectedId] || {};
   const keep = meshes.includes(key) || meshes.includes(groupKey);
@@ -838,6 +1093,15 @@ function hoverTip(info, x, y) {
   if (!info) return;
   $('#study-tooltip-vi').textContent = info.viName;
   $('#study-tooltip-meta').textContent = `${info.groupVi || info.systemVi} (${info.enName})`;
+  if (mode === 'memory') {
+    // Tên bài và trạng thái nhớ; đang làm câu hỏi thì chỉ hiện trạng thái để không gợi ý.
+    const map = memoryMap();
+    const id = map.lessonAt(info);
+    const label = memoryLabel(map.stateOf(info));
+    const running = review && review.at < review.items.length;
+    $('#study-tooltip-vi').textContent = running || !id ? label : lessons.get(id).title;
+    $('#study-tooltip-meta').textContent = running || !id ? '' : label;
+  }
   const stage = $('#study-stage').getBoundingClientRect();
   const left = Math.max(8, Math.min(stage.width - tip.offsetWidth - 8, x - stage.left + 14));
   const above = y - stage.top - tip.offsetHeight - 12;
