@@ -18,10 +18,15 @@ let round = null;      // { setId, items: [{ q, set, tries, wrong, hinted, statu
 let hideMode = false;
 let finishTimer = 0;
 let requestedSet = null;
+// Bấm đúp: cú thứ hai rơi vào câu hoặc nút vừa hiện nên bỏ qua, trừ thao tác bằng bàn phím.
+const STRAY_CLICK_MS = 400;
+let shownAt = 0;
+const isStray = () => performance.now() - shownAt < STRAY_CLICK_MS;
 
 export function init(sharedStage) {
   stage = sharedStage;
   $('#part-side').addEventListener('click', (e) => {
+    if (e.detail > 0 && isStray()) return undefined;
     const start = e.target.closest('button[data-set]');
     if (start) return startRound(start.dataset.set);
     const row = e.target.closest('button[data-question]');
@@ -30,6 +35,7 @@ export function init(sharedStage) {
     return undefined;
   });
   $('#part-prompt').addEventListener('click', (e) => {
+    if (e.detail > 0 && isStray()) return;
     const act = e.target.closest('button[data-act]')?.dataset.act;
     if (act === 'next') nextQuestion();
     else if (act === 'hint') showHint();
@@ -140,6 +146,7 @@ function backToSets() {
 }
 
 function openQuestion(index) {
+  shownAt = performance.now();
   round.index = index;
   setHideMode(false);
   showLayers();
@@ -158,7 +165,7 @@ function nextQuestion() {
 }
 
 export function onPick(key, x, y) {
-  if (!key) return;
+  if (!key || isStray()) return;
   if (hideMode) {
     stage.viewer.hide(key);
     renderTools();
@@ -181,6 +188,7 @@ export function onPick(key, x, y) {
 }
 
 function settle(correct, x, y) {
+  shownAt = performance.now();
   const item = round.items[round.index];
   if (item.status !== 'open') return;
   item.status = correct ? 'good' : 'bad';

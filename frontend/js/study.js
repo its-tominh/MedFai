@@ -600,7 +600,12 @@ function openReview(next) {
   showOnBody();
 }
 
+// Bấm đúp: cú thứ hai rơi vào nút vừa hiện của câu sau nên bỏ qua, trừ thao tác bằng bàn phím.
+const STRAY_CLICK_MS = 400;
+let reviewShownAt = 0;
+
 function renderReview() {
+  reviewShownAt = performance.now();
   const box = $('#study-detail');
   const { items, at } = review;
   const close = '<button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button>';
@@ -632,7 +637,7 @@ function renderReview() {
 
 function onDetailClick(e) {
   const btn = e.target.closest('button');
-  if (!btn) return;
+  if (!btn || (review && e.detail > 0 && performance.now() - reviewShownAt < STRAY_CLICK_MS)) return;
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
   else if (btn.dataset.part) selectPart(btn.dataset.part);

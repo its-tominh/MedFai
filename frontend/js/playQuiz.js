@@ -506,6 +506,10 @@ function playStreakFx({ correct, streakPts, shieldSaved }) {
   if (COMBO_MILESTONES.has(streak)) fx.comboBurst(streak, streakPts);
 }
 
+// Bấm đúp vào "Bắt đầu" thì cú thứ hai rơi trúng đáp án vừa hiện: bỏ qua, trừ thao tác bằng bàn phím.
+const STRAY_CLICK_MS = 400;
+let shownAt = 0;
+
 export function init() {
   startLabel = $('#start-btn').textContent;
   $('#start-btn').addEventListener('click', start);
@@ -530,7 +534,7 @@ export function init() {
   });
 
   $('#q-options').addEventListener('click', (e) => {
-    if (locked) return;
+    if (locked || (e.detail > 0 && performance.now() - shownAt < STRAY_CLICK_MS)) return;
     keyboardPlay = e.detail === 0;
     const submitMultiBtn = e.target.closest('#submit-multi-btn');
     if (submitMultiBtn) {
@@ -809,7 +813,8 @@ function renderQuestion(alreadyElapsedMs = 0) {
   if (keyboardPlay) optsWrap.querySelector('.option')?.focus({ preventScroll: true });
   keyboardPlay = false;
 
-  startedAt = performance.now() - alreadyElapsedMs;
+  shownAt = performance.now();
+  startedAt = shownAt - alreadyElapsedMs;
   tick();
 }
 
