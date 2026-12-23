@@ -3,15 +3,18 @@
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
+import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
 
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
 const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
 const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due } }: due = thời điểm (ms) cần ôn lại
+const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
 const DAY_MS = 86400000;
 const REVIEW_DAYS = [1, 3, 7, 14, 30];       // đúng liên tiếp thì khoảng cách giữa hai lần ôn dài dần
 const REVIEW_SIZE = 10;
+const PER_LESSON = 5;                        // số câu nhiều nhất cho một bài trong một lượt ôn chung
 const PARTS_OPEN = 8;                        // bài có nhiều bộ phận hơn thì danh sách thu gọn sẵn
 const PART_HITS = 8;
 const STATUS = { none: 'Chưa học', learning: 'Đang học', known: 'Đã nắm' };
@@ -24,10 +27,11 @@ let roadmap = null;            // { levels, stages } sau lần tải đầu
 let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
 let lessons = new Map();       // id -> { ...bài học, stage, haystack }
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
-let muscles = {};              // { [cơ, không kèm bên]: { origin, insertion, nerve, action } }
+let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
 let progress = {};
 let reviews = {};
-let review = null;             // lượt ôn: { items: [{ id, quiz, order, choice }], at }
+let seen = {};
+let review = null;             // lượt ôn: { items: [{ id, qid, quiz, order, choice }], at, lesson? }; lesson = chỉ ôn một bài
 let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
 let filter = noFilter();
 let selectedId = null;
@@ -90,6 +94,7 @@ export function enter(opts = {}) {
   session += 1;
   progress = storage.get(PROGRESS_KEY) || {};
   reviews = storage.get(REVIEW_KEY) || {};
+  seen = storage.get(SEEN_KEY) || {};
   escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
@@ -154,6 +159,10 @@ function indexData(content, nodes) {
       if (!prev || nodes[id].meshes.length < nodes[prev].meshes.length) nodeByMesh.set(key, id);
     }
   }
+  for (const [key, { group }] of Object.entries(muscles)) {
+    const lesson = lessons.get(nodeByMesh.get(group) || nodeByMesh.get(`${group}_l`));
+    if (lesson) (lesson.muscles ??= []).push(key);
+  }
 }
 
 // ---------- Bộ lọc và tiến độ ----------
@@ -184,7 +193,8 @@ function nextLesson() {
 const isDue = (id) => reviews[id]?.due <= Date.now();
 
 // Trả lời đúng trước hạn không đẩy lịch đi xa hơn; trả lời sai thì bài cần ôn lại ngay.
-function recordAnswer(id, correct) {
+function recordAnswer(id, correct, qid) {
+  if (qid !== undefined) markSeen(id, qid, correct);
   const { step = 0 } = reviews[id] || {};
   if (!correct) reviews[id] = { step: 0, due: Date.now() };
   else if (!reviews[id] || isDue(id)) {
@@ -193,6 +203,12 @@ function recordAnswer(id, correct) {
   storage.set(REVIEW_KEY, reviews);
   if (statusOf(id) === 'none') setStatus(id, 'learning');
   else syncProgress();
+}
+
+function markSeen(id, qid, correct) {
+  const others = (seen[id] || []).filter((item) => item !== qid);
+  seen[id] = correct ? [...others, qid] : others;
+  storage.set(SEEN_KEY, seen);
 }
 
 function renderProgress() {
@@ -374,6 +390,11 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
 }
 
 function closeLesson() {
+  // Đang làm thêm câu hỏi của một bài thì quay về bài đó.
+  if (review?.lesson) {
+    openLesson(review.lesson);
+    return;
+  }
   const id = selectedId;
   const hadFocus = $('#study-detail').contains(document.activeElement);
   selectedId = null;
@@ -425,6 +446,8 @@ function renderDetail() {
       <h3 id="study-quiz-title-${i}">${i ? 'Câu hỏi lâm sàng' : 'Tự kiểm tra nhanh'}</h3>
       ${quizHtml(quiz, shuffledOrder(quiz), `study-quiz-title-${i}`)}
     </div>`).join('')}
+    <button type="button" class="btn btn-ghost btn-small" data-practice>Làm thêm câu hỏi bài này</button>
+    <p class="hint">${lesson.muscles ? 'Có thêm câu hỏi về nguyên ủy, bám tận và thần kinh của từng cơ. ' : ''}Câu chưa làm đúng được hỏi trước.</p>
     <div class="study-detail-links">
       <button type="button" class="btn btn-primary btn-small" data-make-quiz>Tạo quiz chủ đề này</button>
       <button type="button" class="btn btn-ghost btn-small" data-guessing>${practiceOf(lesson) ? 'Luyện trên mô hình' : 'Mở Guessing'}</button>
@@ -436,14 +459,7 @@ function renderDetail() {
 
 const practiceOf = (lesson) => lesson.practice || lesson.stage.practice;
 
-function shuffledOrder(quiz) {
-  const order = quiz.options.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order;
-}
+const shuffledOrder = (quiz) => shuffle(quiz.options.map((_, i) => i));
 
 // choice khác null: vẽ lại câu đã trả lời.
 function quizHtml(quiz, order, titleId, choice = null) {
@@ -532,15 +548,37 @@ function startReview() {
   const pool = [...lessons.keys()].filter((id) => reviews[id] || statusOf(id) !== 'none')
     .sort((a, b) => rank(a) - rank(b) || (reviews[a]?.due || 0) - (reviews[b]?.due || 0));
   if (!pool.length) return;
-  const ask = (id, name) => {
-    const quiz = lessons.get(id)[name];
-    return { id, quiz, order: shuffledOrder(quiz), choice: null };
+  // Ít bài thì mỗi bài được hỏi nhiều câu, xoay vòng qua các bài cho đủ lượt.
+  const picked = pool.slice(0, REVIEW_SIZE);
+  const queues = picked.map((id) => pickQuestions(id, PER_LESSON));
+  const items = Array.from({ length: PER_LESSON }, (_, i) => queues.map((queue) => queue[i])).flat().filter(Boolean).slice(0, REVIEW_SIZE);
+  openReview({ items, at: 0 });
+}
+
+const startPractice = (id) => openReview({ items: pickQuestions(id, REVIEW_SIZE), at: 0, lesson: id });
+
+// Câu chưa trả lời đúng lên trước; bài về cơ xen kẽ câu của bài với câu về từng cơ.
+function pickQuestions(id, count) {
+  const lesson = lessons.get(id);
+  const done = seen[id] || [];
+  const fresh = (ids) => {
+    const mixed = shuffle(ids);
+    return [...mixed.filter((qid) => !done.includes(qid)), ...mixed.filter((qid) => done.includes(qid))];
   };
-  // Ít bài thì hỏi cả hai câu của mỗi bài, câu cơ bản trước rồi mới tới câu lâm sàng.
-  const items = pool.length * 2 <= REVIEW_SIZE
-    ? ['quiz', 'clinicalQuiz'].flatMap((name) => pool.map((id) => ask(id, name)))
-    : pool.slice(0, REVIEW_SIZE).map((id) => ask(id, Math.random() < 0.5 ? 'quiz' : 'clinicalQuiz'));
-  review = { items, at: 0 };
+  const own = fresh(lessonQuizzes(lesson).map((_, i) => String(i)));
+  const byMuscle = fresh(muscleQuizIds(muscles, lesson.muscles || []));
+  const queue = byMuscle.length && Math.random() < 0.5 ? [byMuscle, own] : [own, byMuscle];
+  const items = [];
+  for (let turn = 0; items.length < count && (own.length || byMuscle.length); turn += 1) {
+    const qid = queue[turn % 2].shift();
+    const quiz = qid && quizById(lesson, muscles, qid);
+    if (quiz) items.push({ id, qid, quiz, order: shuffledOrder(quiz), choice: null });
+  }
+  return items;
+}
+
+function openReview(next) {
+  review = next;
   selectedId = null;
   part = null;
   renderDetail();
@@ -570,7 +608,7 @@ function renderReview() {
     // Tên bài chỉ hiện sau khi trả lời để không gợi ý đáp án.
     box.innerHTML = `
       <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}</span>${close}</div>
-      <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(lesson.title) : 'Ôn tập'}</h2>
+      <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(item.quiz.muscle ? muscleName(item.quiz.muscle) : lesson.title) : 'Ôn tập'}</h2>
       <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
       ${done ? `<div class="study-detail-links">
         <button type="button" class="btn btn-primary btn-small" data-review-next>${at + 1 < items.length ? 'Câu tiếp theo' : 'Xem kết quả'}</button>
@@ -587,7 +625,8 @@ function onDetailClick(e) {
   else if (btn.dataset.part) selectPart(btn.dataset.part);
   else if ('whole' in btn.dataset) selectPart(part.base);
   else if (btn.dataset.answer) answerQuiz(btn);
-  else if ('reviewAgain' in btn.dataset) startReview();
+  else if ('practice' in btn.dataset) startPractice(selectedId);
+  else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : startReview());
   else if ('reviewNext' in btn.dataset) {
     review.at += 1;
     renderReview();
@@ -607,7 +646,7 @@ function answerQuiz(btn) {
   if (review) {
     const item = review.items[review.at];
     item.choice = choice;
-    recordAnswer(item.id, choice === item.quiz.answer);
+    recordAnswer(item.id, choice === item.quiz.answer, item.qid);
     renderReview();
     $('[data-review-next]').focus({ preventScroll: true });
     showOnBody();
@@ -623,7 +662,7 @@ function answerQuiz(btn) {
     else if (i === choice) option.classList.add('is-wrong');
   });
   $('.study-quiz-result', box).textContent = verdict(quiz, choice);
-  recordAnswer(lesson.id, choice === quiz.answer);
+  recordAnswer(lesson.id, choice === quiz.answer, box.dataset.quiz);
   $(`#study-detail [name="study-status"][value="${statusOf(lesson.id)}"]`).checked = true;
 }
 
@@ -708,6 +747,13 @@ function bodyTarget() {
   return meshMap[item && item.choice !== null ? item.id : selectedId] || OVERVIEW;
 }
 
+// Câu hỏi về một cơ: trả lời xong thì tách riêng cơ đó trên mô hình.
+function reviewedMuscle() {
+  const item = review?.items[review.at];
+  const found = item?.choice != null && item.quiz.muscle && partsOf().find((p) => p.base === item.quiz.muscle);
+  return found ? { ...found, isolate: true } : null;
+}
+
 const OVERVIEW = { layers: ['muscles', 'skeleton'], meshes: [], view: 'front' };
 
 async function showOnBody(options = {}) {
@@ -731,7 +777,8 @@ async function showOnBody(options = {}) {
   }
   viewerReady = true;
   // Trong lúc tải, người dùng có thể đã chọn bài khác: luôn hiện bài mới nhất.
-  current.show(bodyTarget(), { ...options, immediate, pick: part?.keys, isolate: part?.isolate });
+  const shown = part || reviewedMuscle();
+  current.show(bodyTarget(), { ...options, immediate, pick: shown?.keys, isolate: shown?.isolate });
   renderLayers();
   renderParts();
   renderPartHits();
