@@ -3835,6 +3835,10 @@ body[data-flow="study"] { overflow-x: clip; }
     animation: rise 0.35s var(--ease) both;
   }
 }
+/* Điện thoại xoay ngang: thanh đầu trang cuộn theo trang để không che nội dung và ngăn kéo bài học */
+@media (max-width: 920px) and (max-height: 480px) {
+  .topbar { position: relative; top: 0; }
+}
 @media (max-width: 640px) {
   .study-roadmap { padding: 16px 14px; }
   .study-progress { flex-basis: 100%; }
