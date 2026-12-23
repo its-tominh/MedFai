@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ANATOMY_BY_KEY, jointAnchor, structuresFor } from 'open-anatomy-3d';
-import { SYSTEM_META, formatAnatomyInfo, formatMuscleInfo, isMuscleKey } from './anatomyVi.js';
+import { SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
@@ -20,6 +20,13 @@ const modelUrl = (sex, lite) => `models/body-${sex}${lite ? '-lite' : ''}.glb`;
 const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
 const EXPLODE_METERS = 0.32;
+const EXPLODE_TALL = 0.2;       // các chuỗi xương giãn thêm theo chiều dọc để hở từng khớp
+const TABLE_FROM = 0.45;        // quá mốc này của thanh kéo, các bộ phận rời cơ thể và xếp thành bảng
+const TABLE_STAGGER = 0.55;     // bộ phận lớn bay trước, nhỏ bay sau
+const TABLE_GAP = 0.016;
+const TABLE_MIN_SIZE = 0.065;    // bộ phận nhỏ hơn được phóng to trong bảng để nhìn rõ và bấm được
+const TABLE_MAX_ZOOM = 4;
+const SPREAD_EASE_MS = 110;
 const SHARPEN_DELAY_MS = 180;
 const VIEW_DIR = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
 const GLOW_MS = 160;
@@ -46,6 +53,62 @@ const MUSCLE_TONE_OF = {
 };
 // Các cơ trong cùng một nhóm sáng tối xen kẽ để thấy ranh giới từng cơ.
 const UNIT_SHADES = [1, 0.8, 1.14, 0.9, 1.06];
+// Nhiễu mượt 3D (đơn vị mét) và ba kiểu vân bề mặt; mỗi tầng vân tắt dần khi nhỏ hơn khoảng 2 điểm ảnh.
+const GRAIN_GLSL = `
+#define GRAIN_TINT 0.34
+#define GRAIN_BUMP 0.0005
+uniform vec4 grainFiber;
+uniform float opened;
+varying vec3 vGrain;
+float grainHash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float grainNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 e = vec2(0.0, 1.0);
+  return mix(
+    mix(mix(grainHash(i), grainHash(i + e.yxx), f.x), mix(grainHash(i + e.xyx), grainHash(i + e.yyx), f.x), f.y),
+    mix(mix(grainHash(i + e.xxy), grainHash(i + e.yxy), f.x), mix(grainHash(i + e.xyy), grainHash(i + e.yyy), f.x), f.y),
+    f.z) - 0.5;
+}
+float grainLayer(vec3 p, float freq) {
+  float fade = 1.0 - smoothstep(0.25, 0.7, length(fwidth(p)) * freq);
+  return fade > 0.0 ? grainNoise(p * freq) * fade : 0.0;
+}
+float grainMuscle(float meat) {
+  vec3 p = vGrain;
+  // Co tọa độ dọc theo trục cơ: nhiễu bị kéo dài thành từng thớ.
+  if (grainFiber.w > 0.5) p -= grainFiber.xyz * dot(p, grainFiber.xyz) * 0.965;
+  float bundle = grainLayer(p, 420.0) + 0.7 * grainLayer(p + 7.1, 1100.0);
+  return bundle * mix(0.35, 1.0, meat) * (grainFiber.w > 0.5 ? 1.0 : 0.45);
+}
+float grainBone(float meat) {
+  return 0.3 * grainLayer(vGrain, 260.0) + 0.34 * grainLayer(vGrain, 1500.0);
+}
+float grainOrgan(float meat) {
+  return 0.22 * grainLayer(vGrain, 380.0) + 0.24 * grainLayer(vGrain, 1700.0);
+}
+vec3 grainNormal(vec3 n, float height) {
+  vec3 dx = dFdx(-vViewPosition);
+  vec3 dy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dy, n);
+  vec3 r2 = cross(n, dx);
+  float det = dot(dx, r1);
+  vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+  return normalize(abs(det) * n - slope);
+}`;
+// Mức tỏa của từng bộ phận khỏi tâm nhóm chứa nó: cơ tỏa ngang, xương và nội tạng tỏa đều.
+const SPREAD_OF = {
+  muscles: new THREE.Vector3(1.4, 0.3, 1.4), skeleton: new THREE.Vector3(0.7, 0.45, 0.7), organs: new THREE.Vector3(1, 1, 1),
+  vessels: new THREE.Vector3(0.6, 0.25, 0.6),
+};
+// Độ sáng (kênh đỏ) của bề mặt không bị che: bóng khe tính sẵn được gỡ dần khi bộ phận rời chỗ.
+const LIT_OF = { muscles: '0.38', skeleton: '0.8' };
+const GRAIN_OF = { muscles: 'Muscle', skeleton: 'Bone', organs: 'Organ' };
 const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò bộ phận đang nhìn thấy
 
 // callbacks: onPick(key, x, y, pointerType), onHover(info | null, x, y), onProgress(loaded, total), onFrame(), onLost()
@@ -62,10 +125,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const renderer = new THREE.WebGLRenderer({
     alpha: true, antialias: true, stencil: true, powerPreference: lowPower ? 'default' : 'high-performance',
   });
-  // Màn hình thường (tỉ lệ 1) vẽ dư 1,5 lần rồi thu nhỏ để cạnh không bị răng cưa.
+  // Đứng yên thì vẽ ở tỉ lệ 2 rồi thu nhỏ để cạnh không bị răng cưa.
   const dpr = window.devicePixelRatio || 1;
-  const sharpRatio = lowPower ? Math.min(dpr, 1.5) : Math.min(Math.max(dpr, 1.5), 2);
-  const movingRatio = lowPower ? 1 : sharpRatio;
+  const sharpRatio = lowPower ? Math.min(dpr, 1.5) : 2;
+  const movingRatio = lowPower ? 1 : Math.min(Math.max(dpr, 1.5), 2);
   renderer.setPixelRatio(sharpRatio);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -96,7 +159,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   controls.enableDamping = !reduceMotion.matches;
   controls.dampingFactor = 0.1;
   controls.minDistance = 0.25;
-  controls.maxDistance = 6;
+  controls.maxDistance = 14;
   controls.zoomToCursor = true;
 
   let model = null;
@@ -112,8 +175,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let hoverKey = null;
   const glowParts = new Set();    // bộ phận đang chuyển màu
   let glowAt = 0;
+  const opened = { value: 0 };    // 0: nằm trong cơ thể, 1: đã tách rời hẳn
   const outlineSize = { value: new THREE.Vector2(1, 1) };
-  let explode = 0;
+  let spread = { apart: 0, table: 0 };         // trạng thái đang vẽ: tách tại chỗ và xếp bảng, mỗi thứ 0..1
+  let spreadTo = { apart: 0, table: 0 };       // trạng thái đích của thanh kéo
+  let spreadAt = 0;
+  let tableBox = new THREE.Box3();
+  let coarse = false;
   let glide = null;
   let frame = 0;
   let hoverFrame = 0;
@@ -143,17 +211,40 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       controls.target.lerpVectors(glide.fromTarget, glide.toTarget, eased);
       if (t >= 1) glide = null;
     }
+    const spreading = stepSpread(now);
     controls.update();   // còn quán tính thì phát "change", tự gọi lại invalidate()
     const glowing = stepGlow(now);
     // Môi trường xoay theo góc nhìn như ba đèn, nếu không lưng và hai bên sẽ tối hơn mặt trước.
     scene.environmentRotation.y = azimuth();
     renderer.render(scene, camera);
     callbacks.onFrame?.();
-    if (glide || glowing) invalidate();
+    if (glide || glowing || spreading) invalidate();
+    else if (coarse && !dragging && !sharpTimer) sharpenSoon();
+  }
+
+  // Mỗi lưới của bản nét có sẵn hai mức chi tiết dùng chung đỉnh: xoay hoặc bay thì vẽ mức thưa cho mượt,
+  // đứng yên thì vẽ đủ.
+  function setCoarse(on) {
+    if (coarse === on) return;
+    coarse = on;
+    for (const part of parts.values()) for (const { geometry } of part.meshes) {
+      const { far } = geometry.userData;
+      if (far) geometry.setDrawRange(on ? far : 0, on ? Infinity : far);
+    }
+    invalidate();
+  }
+
+  function sharpenSoon() {
+    clearTimeout(sharpTimer);
+    sharpTimer = setTimeout(() => {
+      sharpTimer = 0;
+      if (glide || dragging) return;
+      setCoarse(false);
+      setRatio(sharpRatio);
+    }, SHARPEN_DELAY_MS);
   }
 
   function setRatio(ratio) {
-    clearTimeout(sharpTimer);
     if (renderer.getPixelRatio() === ratio) return;
     renderer.setPixelRatio(ratio);
     invalidate();
@@ -168,6 +259,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     outlineSize.value.set(width, height);
+    if (spreadTo.table) {
+      layTable();
+      applySpread();
+    }
     invalidate();
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -186,6 +281,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         fromPos: camera.position.clone(), toPos,
         fromTarget: controls.target.clone(), toTarget,
       };
+      setCoarse(true);
     }
     invalidate();
   }
@@ -207,7 +303,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   function boxOf(keys) {
     const box = new THREE.Box3();
-    for (const key of expand(keys)) for (const mesh of parts.get(key)?.meshes || []) box.expandByObject(mesh);
+    atSpread(spreadTo, () => {
+      for (const key of expand(keys)) for (const mesh of parts.get(key)?.meshes || []) box.expandByObject(mesh);
+    });
     return box;
   }
 
@@ -224,13 +322,29 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // Tối nhẹ ở rìa mỗi khối, nên từng bó cơ và mạch máu tách khỏi bó nằm sau nó.
   // tone chỉ nhuộm phần đỏ của cơ, gân và cân mạc giữ nguyên màu ngà.
-  function solidShader(shader, tone) {
+  // grain: vân bề mặt tính ngay trong shader (thớ cơ dọc theo trục, lỗ xốp của xương, hạt mịn của nội tạng),
+  // tự mờ đi khi nhìn xa nên không bị nhiễu; không cần tải thêm ảnh nào.
+  function solidShader(shader, tone, { system, grain, fiber, size }) {
     shader.uniforms.muscleTone = { value: new THREE.Vector3(...tone) };
-    shader.fragmentShader = `uniform vec3 muscleTone;\n${shader.fragmentShader}`.replace(
+    if (grain) {
+      shader.uniforms.grainFiber = { value: new THREE.Vector4(...(fiber || [0, 1, 0]), fiber ? 1 : 0) };
+      shader.uniforms.grainSize = { value: size };
+      shader.uniforms.opened = opened;
+      shader.vertexShader = `uniform float grainSize;\nvarying vec3 vGrain;\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position * grainSize;'
+      );
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>', `#include <common>\nuniform vec3 muscleTone;\n${grain ? GRAIN_GLSL : ''}`
+    ).replace(
       '#include <color_fragment>',
       '#include <color_fragment>\n'
       + 'float red = 1.0 - diffuseColor.g / max(diffuseColor.r, 0.001);\n'
-      + 'diffuseColor.rgb *= mix(vec3(1.0), muscleTone, smoothstep(0.55, 0.85, red));'
+      + 'float meat = smoothstep(0.55, 0.85, red);\n'
+      + `diffuseColor.rgb *= mix(vec3(1.0), muscleTone, meat);${grain ? `\nfloat grain = grain${grain}(meat);${LIT_OF[system] ? `\ndiffuseColor.rgb *= mix(1.0, clamp(${LIT_OF[system]} / max(diffuseColor.r, 0.01), 1.0, 4.0), opened * 0.8);` : ''}\ndiffuseColor.rgb *= 1.0 + grain * GRAIN_TINT;` : ''}`
+    ).replace(
+      '#include <normal_fragment_maps>',
+      `#include <normal_fragment_maps>${grain ? '\nnormal = grainNormal(normal, grain * GRAIN_BUMP);' : ''}`
     ).replace(
       '#include <opaque_fragment>',
       'float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\n'
@@ -313,6 +427,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   function opacityOf(key, system) {
     if (look.hidden.has(key)) return 0;
+    // Da là một tấm liền, không tách theo được; bảng chỉ xếp bộ phận có tên riêng.
+    if (system === 'skin' && (spreadTo.apart || spreadTo.table)) return 0;
+    if (spreadTo.table && isRestKey(key)) return 0;
     if (look.solid.has(system) || look.extra.has(key) || marks.has(key)) return 1;
     return look.ghost.get(system) || 0;
   }
@@ -335,11 +452,145 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     invalidate();
   }
 
-  function applyExplode() {
-    for (const part of parts.values()) {
-      for (const mesh of part.meshes) mesh.position.copy(mesh.userData.home).addScaledVector(part.offset, explode);
+  // ---------- Tách rời và xếp bảng ----------
+
+  // Xếp các bộ phận đang hiện thành từng hàng quay mặt ra trước, lớn trước nhỏ sau, vừa khít tỉ lệ khung hình.
+  function layTable() {
+    const items = [...parts].filter(([key, part]) => opacityOf(key, part.info.systemKey) > 0)
+      .map(([, part]) => {
+        const size = Math.max(part.size.x, part.size.y);
+        const zoom = THREE.MathUtils.clamp(TABLE_MIN_SIZE / size, 1, TABLE_MAX_ZOOM);
+        return { part, zoom, w: part.size.x * zoom + TABLE_GAP, h: part.size.y * zoom + TABLE_GAP };
+      })
+      .sort((a, b) => b.h - a.h);
+    for (const part of parts.values()) part.slot = null;
+    tableBox.makeEmpty();
+    if (!items.length) return;
+    const pack = (width) => {
+      const rows = [];
+      let row = null;
+      for (const item of items) {
+        if (!row || row.w + item.w > width) rows.push(row = { w: 0, h: item.h, items: [] });
+        row.items.push(item);
+        row.w += item.w;
+      }
+      return { rows, width: Math.max(...rows.map((r) => r.w)), height: rows.reduce((sum, r) => sum + r.h, 0) };
+    };
+    const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
+    const aspect = camera.aspect / usable;
+    let low = Math.max(...items.map((item) => item.w));
+    let high = items.reduce((sum, item) => sum + item.w, 0);
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (low + high) / 2;
+      const { width, height } = pack(mid);
+      if (width / height < aspect) low = mid;
+      else high = mid;
     }
+    const { rows, width, height } = pack(high);
+    let order = 0;
+    let y = height / 2;
+    for (const row of rows) {
+      let x = -row.w / 2;
+      for (const { part, zoom, w } of row.items) {
+        part.slot = { center: new THREE.Vector3(x + w / 2, y - row.h / 2, 0), zoom, delay: (order / items.length) * TABLE_STAGGER };
+        x += w;
+        order += 1;
+      }
+      y -= row.h;
+    }
+    tableBox.set(new THREE.Vector3(-width / 2, -height / 2, -0.05), new THREE.Vector3(width / 2, height / 2, 0.05));
+  }
+
+  const placed = new THREE.Vector3();
+  // Chỗ của tâm bộ phận ở trạng thái đang vẽ; trả về hệ số phóng to.
+  function placePart(part) {
+    placed.copy(part.center).addScaledVector(part.offset, spread.apart);
+    if (!spread.table || !part.slot) return 1;
+    const t = THREE.MathUtils.clamp(spread.table * (1 + TABLE_STAGGER) - part.slot.delay, 0, 1);
+    const eased = t * t * (3 - 2 * t);
+    placed.lerp(part.slot.center, eased);
+    return 1 + (part.slot.zoom - 1) * eased;
+  }
+
+  function applySpread() {
+    opened.value = Math.max(spread.apart * 0.6, spread.table);
+    if (floor) floor.material.opacity = 1 - Math.min(1, spread.table * 3);
+    for (const part of parts.values()) {
+      const zoom = placePart(part);
+      for (const mesh of part.meshes) {
+        const { home, homeScale, fromCenter } = mesh.userData;
+        mesh.position.copy(home).add(placed).sub(part.center).addScaledVector(fromCenter, zoom - 1);
+        mesh.scale.setScalar(homeScale * zoom);
+      }
+    }
+  }
+
+  // Lớp hoặc bộ phận hiện ra đã đổi: xếp lại bảng và đưa camera về vừa khung.
+  function relayTable() {
+    if (!spreadTo.table) return;
+    layTable();
+    applySpread();
+    if (spreadTo.table === 1) frameBox(tableBox, 'front', false, 1.04);
+  }
+
+  // Chạy fn như thể thanh kéo đã tới trạng thái state, rồi trả hình về đúng chỗ đang bay.
+  function atSpread(state, fn) {
+    if (state.apart === spread.apart && state.table === spread.table) return fn();
+    const now = spread;
+    spread = state;
+    applySpread();
+    const result = fn();
+    spread = now;
+    applySpread();
+    return result;
+  }
+
+  function stepSpread(now) {
+    if (spread.apart === spreadTo.apart && spread.table === spreadTo.table) {
+      spreadAt = 0;
+      return false;
+    }
+    const step = spreadAt ? 1 - Math.exp(-Math.min(80, now - spreadAt) / SPREAD_EASE_MS) : 0;
+    spreadAt = now;
+    const ease = (from, to) => (Math.abs(to - from) < 0.002 ? to : from + (to - from) * step);
+    // Kéo về thì ghép bảng lại trước rồi mới khép vào cơ thể.
+    spread = { apart: ease(spread.apart, spreadTo.apart), table: ease(spread.table, spreadTo.table) };
+    applySpread();
+    return true;
+  }
+
+  // amount 0..1. table: nửa sau của thanh kéo đưa các bộ phận ra xếp thành bảng và camera tự lùi cho vừa khung.
+  function setExplode(amount, { table = false, frame: follow = table } = {}) {
+    const wasTable = spreadTo.table > 0;
+    const wasApart = spreadTo.apart > 0;
+    spreadTo = table
+      ? { apart: Math.min(1, amount / TABLE_FROM), table: Math.max(0, (amount - TABLE_FROM) / (1 - TABLE_FROM)) }
+      : { apart: amount, table: 0 };
+    if (spreadTo.table && !wasTable) layTable();
+    if (wasTable !== spreadTo.table > 0 || wasApart !== spreadTo.apart > 0) paint();
+    if (reduceMotion.matches) {
+      spread = spreadTo;
+      applySpread();
+    } else {
+      setCoarse(true);
+    }
+    if (follow && parts.size) frameSpread(spreadTo.table || wasTable ? 'front' : null);
     invalidate();
+  }
+
+  // Đưa cả hình vào khung theo trạng thái đích của thanh kéo.
+  function frameSpread(view, immediate = false) {
+    if (!spreadTo.apart && !spreadTo.table) {
+      frameBox(bodyBox, view, immediate);
+    } else {
+      const box = bodyBox.clone();
+      for (const part of parts.values()) {
+        if (part.info.systemKey !== 'skin') box.expandByPoint(part.center.clone().addScaledVector(part.offset, spreadTo.apart));
+      }
+      box.min.lerp(tableBox.isEmpty() ? box.min : tableBox.min, spreadTo.table);
+      box.max.lerp(tableBox.isEmpty() ? box.max : tableBox.max, spreadTo.table);
+      frameBox(box, view, immediate, spreadTo.table ? 1.04 : 1.1);
+    }
   }
 
   // ---------- Nạp mô hình ----------
@@ -354,7 +605,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     });
   }
 
-  // groupKey khác key khi mesh là một cơ riêng nằm trong nhóm.
+  // groupKey khác key khi mesh là một bộ phận riêng nằm trong nhóm.
   function register(mesh, key, groupKey, material) {
     const baseInfo = groups.get(groupKey)?.info || formatAnatomyInfo(groupKey, ANATOMY_BY_KEY[groupKey]);
     let shade = 1;
@@ -367,8 +618,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     mesh.userData.key = key;
     mesh.userData.solidMaterial = material;
     const tone = (MUSCLE_TONES[MUSCLE_TONE_OF[groupKey.replace(/_[lr]$/, '')]] || [1, 1, 1]).map((v) => v * shade);
-    material.onBeforeCompile = (shader) => solidShader(shader, tone);
-    material.customProgramCacheKey = () => 'medfai-solid';
+    const system = baseInfo.systemKey;
+    const grain = !lowPower && !liteLoaded && mesh.geometry.index && mesh.geometry.attributes.color ? GRAIN_OF[system] : '';
+    const surface = { system, grain, fiber: mesh.userData.fiber, size: mesh.scale.x };
+    material.onBeforeCompile = (shader) => solidShader(shader, tone, surface);
+    material.customProgramCacheKey = () => `medfai-solid-${grain}`;
     material.stencilRef = 1;
     material.stencilZPass = THREE.ReplaceStencilOp;
     mesh.raycast = clusterRaycast;
@@ -380,7 +634,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     mesh.userData.ghostMaterial = ghost;
     mesh.material = material;
     mesh.userData.home = mesh.position.clone();
-    if (!parts.has(key)) parts.set(key, { info: key === groupKey ? baseInfo : formatMuscleInfo(key, baseInfo), meshes: [], center: null, offset: null, glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0 });
+    mesh.userData.homeScale = mesh.scale.x;
+    if (!parts.has(key)) parts.set(key, { info: key === groupKey ? baseInfo : formatUnitInfo(key, baseInfo), meshes: [], center: null, offset: null, glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0 });
     parts.get(key).meshes.push(mesh);
   }
 
@@ -428,6 +683,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     marks = new Map();
     glowParts.clear();
     hoverKey = null;
+    coarse = false;
     sex = nextSex;
     loadedUrl = url;
     liteLoaded = lite;
@@ -445,7 +701,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (!ANATOMY_BY_KEY[groupKey]) continue;
       const system = ANATOMY_BY_KEY[groupKey].system;
       const wet = system === 'organs' || system === 'vessels';
-      register(mesh, isMuscleKey(mesh.name) ? mesh.name : groupKey, groupKey, new THREE.MeshStandardMaterial({
+      register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey, new THREE.MeshStandardMaterial({
         vertexColors: true, metalness: 0, roughness: wet ? 0.42 : system === 'skeleton' ? 0.66 : 0.55,
       }));
     }
@@ -462,6 +718,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }
     scene.add(model);
     model.updateMatrixWorld(true);
+    for (const part of parts.values()) for (const { geometry } of part.meshes) {
+      if (geometry.userData.far) geometry.setDrawRange(0, geometry.userData.far);
+    }
+    const target = spreadTo;
+    spread = spreadTo = { apart: 0, table: 0 };
     bodyBox = new THREE.Box3().setFromObject(root);
 
     for (const group of groups.values()) group.center = boxOf(group.keys).getCenter(new THREE.Vector3());
@@ -471,17 +732,23 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       const box = new THREE.Box3();
       for (const mesh of part.meshes) box.expandByObject(mesh);
       part.center = box.getCenter(new THREE.Vector3());
+      part.size = box.getSize(new THREE.Vector3());
+      for (const mesh of part.meshes) mesh.userData.fromCenter = mesh.getWorldPosition(new THREE.Vector3()).sub(part.center);
       const dir = new THREE.Vector3(part.center.x, part.center.y * 0.08, part.center.z);
       if (dir.length() < 0.02) dir.set(0, 0, part.info.systemKey === 'organs' ? 1 : -1);
       const worldShift = dir.normalize().multiplyScalar(EXPLODE_METERS * (SYSTEM_META[part.info.systemKey]?.explodeRank ?? 0.5));
       // Mesh nén có tỉ lệ riêng nhưng nút cha không xoay hay co giãn, nên dùng thẳng độ dời theo mét.
-      // Từng cơ còn tỏa ra khỏi tâm nhóm để lộ cơ nằm sâu.
+      // Từng bộ phận còn tỏa ra khỏi tâm nhóm để lộ phần nằm sâu.
       const group = groups.get(part.info.groupKey);
-      if (group) worldShift.add(part.center.clone().sub(group.center).multiply(new THREE.Vector3(1.4, 0.3, 1.4)));
+      if (group) worldShift.add(part.center.clone().sub(group.center).multiply(SPREAD_OF[part.info.systemKey] || SPREAD_OF.organs));
+      worldShift.y += part.center.y * EXPLODE_TALL;
       part.offset = worldShift;
     }
     addFloor();
-    applyExplode();
+    spreadTo = target;
+    if (target.table) layTable();
+    spread = spreadTo;
+    applySpread();
     paint();
     warmPicking();
     return true;
@@ -566,7 +833,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         mesh.visible = shown;
         if (line) line.visible = false;
         mesh.userData.idMaterial ??= new THREE.MeshBasicMaterial({ toneMapped: false });
-        mesh.userData.idMaterial.color.setRGB((((i + 1) % 16) * 16 + 8) / 255, (Math.floor((i + 1) / 16) * 8 + 4) / 255, 0);
+        mesh.userData.idMaterial.color.setRGB((((i + 1) % 16) * 16 + 8) / 255, ((Math.floor((i + 1) / 16) % 16) * 16 + 8) / 255, (Math.floor((i + 1) / 256) * 16 + 8) / 255);
         mesh.material = mesh.userData.idMaterial;
       }
     });
@@ -586,7 +853,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
     const idAt = (x, y) => {
       const p = (y * width + x) * 4;
-      return pixels[p + 3] ? Math.floor(pixels[p + 1] / 8) * 16 + Math.floor(pixels[p] / 16) : 0;
+      return pixels[p + 3] ? Math.floor(pixels[p + 2] / 16) * 256 + Math.floor(pixels[p + 1] / 16) * 16 + Math.floor(pixels[p] / 16) : 0;
     };
     const spots = new Map();
     for (let y = 0; y < height; y += 1) {
@@ -624,12 +891,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function bestView(key, margin) {
     const position = camera.position.clone();
     const target = controls.target.clone();
+    const wanted = new Set(expand([key]));
     let best = { view: 'front', share: 0 };
     for (const view of Object.keys(VIEW_DIR)) {
       frameBox(boxOf([key]), view, true, margin);
       camera.lookAt(controls.target);
       camera.updateMatrixWorld();
-      const share = visibleSpots().reduce((sum, spot) => sum + (spot.key === key ? spot.share : 0), 0);
+      const share = atSpread(spreadTo, visibleSpots).reduce((sum, spot) => sum + (wanted.has(spot.key) ? spot.share : 0), 0);
       if (share > best.share * 1.15) best = { view, share };
     }
     camera.position.copy(position);
@@ -644,7 +912,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     raycaster.setFromCamera(new THREE.Vector2((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2), camera);
     const part = parts.get(key);
     const hit = part && raycaster.intersectObjects(part.meshes, false)[0];
-    return hit ? hit.point.clone() : part?.center.clone().addScaledVector(part.offset, explode) || null;
+    return hit ? hit.point.clone() : (part ? (placePart(part), placed.clone()) : null);
   }
 
   function toScreen(point) {
@@ -662,13 +930,15 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     dragging = true;
     host.classList.add('is-dragging');
     setHover(null);
+    clearTimeout(sharpTimer);
+    sharpTimer = 0;
+    setCoarse(true);
     setRatio(movingRatio);
   });
   controls.addEventListener('end', () => {
     dragging = false;
     host.classList.remove('is-dragging');
-    clearTimeout(sharpTimer);
-    sharpTimer = setTimeout(() => setRatio(sharpRatio), SHARPEN_DELAY_MS);
+    sharpenSoon();
   });
 
   let pointer = null;
@@ -704,6 +974,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     get sex() { return sex; },
     get lite() { return liteLoaded; },
     infos: () => [...parts.values()].map((part) => part.info),
+    groupInfos: () => [...groups.values()].map((group) => group.info),
     info: (key) => (parts.get(key) || groups.get(key))?.info || null,
     isShown: (key) => expand([key]).some((unit) => parts.has(unit) && opacityOf(unit, parts.get(unit).info.systemKey) === 1),
     visibleSpots,
@@ -717,6 +988,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     show({ solid = [], ghost = {}, extra = [], pickGhost = false, prefer = [] }) {
       look = { solid: new Set(solid), ghost: new Map(Object.entries(ghost)), extra: new Set(expand(extra)), hidden: new Set(), pickGhost, prefer: new Set(expand(prefer)) };
       hoverKey = null;
+      relayTable();
       paint();
     },
     hide(key) {
@@ -736,12 +1008,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         .flatMap(([key, kind]) => expand([key]).map((unit) => [unit, kind])));
       paint();
     },
-    setExplode(amount) {
-      explode = amount;
-      applyExplode();
-    },
+    setExplode,
+    get inTable() { return spreadTo.table > 0; },
+    refit: resize,
     look(view, immediate = false) {
-      frameBox(bodyBox, view === 'reset' ? 'front' : view, immediate);
+      frameSpread(view === 'reset' ? 'front' : view, immediate);
     },
     focus(keys, { view = null, margin = 2.2, immediate = false } = {}) {
       frameBox(boxOf(keys), view, immediate, margin);
@@ -749,7 +1020,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     // Vị trí trên khung hình (px) của tâm bộ phận, để đặt nút dấu hiệu lên trên canvas.
     locate(key) {
       const part = parts.get(key);
-      const center = part ? part.center.clone().addScaledVector(part.offset, explode) : groups.get(key)?.center;
+      if (part) placePart(part);
+      const center = part ? placed : groups.get(key)?.center;
       return center ? toScreen(center) : null;
     },
     dispose() {

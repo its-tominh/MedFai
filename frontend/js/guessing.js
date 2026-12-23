@@ -10,6 +10,7 @@ import * as caseGame from './caseGame.js';
 const PAGE_TITLE = 'Guessing — MedFai';
 const SKIN_DEFAULT = 0.35;
 const CAMERA_BAR_PX = 60;
+const EXPLODE_BAR_PX = 56;      // thanh tách rời ở đáy khung, chỉ có trong Khám phá
 const FOCUS_MARGIN = 2.2;
 const MIN_VISIBLE = 0.012;      // nhìn thấy ít hơn mức này thì coi như bị che
 const REVEAL_GHOST = 0.16;
@@ -97,10 +98,9 @@ export function init() {
     paintExplore();
   });
   $('#anatomy-explode').addEventListener('input', (e) => {
-    explodeAmount = Number(e.target.value) / 100;
-    $('#anatomy-explode-val').textContent = `${e.target.value}%`;
-    stage.viewer?.setExplode(explodeAmount);
+    setExplodeAmount(Number(e.target.value) / 100);
   });
+  $('#anatomy-explode-toggle').addEventListener('click', () => setExplodeAmount(explodeAmount > 0 ? 0 : 1));
   $('#anatomy-search').addEventListener('input', onSearchInput);
   $('#anatomy-search-results').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-part-key]');
@@ -215,7 +215,7 @@ async function boot3D(seq) {
       },
     }, {
       // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
-      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0),
+      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (tab === 'explore' ? EXPLODE_BAR_PX : 0),
     });
   } catch {
     showError('Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.');
@@ -244,7 +244,9 @@ async function loadModel(seq) {
   if (seq !== sessionSeq || viewer !== current) return;
   modelReady = true;
   setLoading(false);
-  current.setExplode(tab === 'explore' ? explodeAmount : 0);
+  current.refit();
+  current.setExplode(tab === 'explore' ? explodeAmount : 0, { table: tab === 'explore', frame: false });
+  $('#anatomy-stage').classList.toggle('is-table', current.inTable);
   current.mark({});
   current.look('front', firstLoad);
   if (tab === 'explore') startExplore();
@@ -267,6 +269,11 @@ function onPick(key, x, y, pointerType) {
     return;
   }
   if (tab === 'cases') return;
+  // Bấm một bộ phận trong bảng: ghép cơ thể lại và chỉ ra chỗ của nó.
+  if (key && viewer.inTable) {
+    selectAndFocusPart(key);
+    return;
+  }
   selectedKey = key;
   viewer.mark(key ? { [key]: 'select' } : {});
   updatePartCard(key);
@@ -330,6 +337,26 @@ function applyLayerPreset(preset) {
   paintExplore();
 }
 
+// Nửa đầu tách tại chỗ, nửa sau xếp các bộ phận đang hiện thành bảng (bodyViewer3d.js).
+function setExplodeAmount(value) {
+  explodeAmount = value;
+  const percent = Math.round(value * 100);
+  $('#anatomy-explode').value = String(percent);
+  $('#anatomy-explode-val').textContent = `${percent}%`;
+  $('#anatomy-explode-toggle').textContent = percent ? 'Ghép lại' : 'Tách hết';
+  hideTooltip();
+  if (!stage.viewer) return;
+  // Bắt đầu tách thì bỏ dấu chọn, nếu không các lớp đang mờ quanh bộ phận vừa chọn sẽ mờ cả trong bảng.
+  if (value && selectedKey) {
+    selectedKey = null;
+    viewer.mark({});
+    paintExplore();
+    updatePartCard(null);
+  }
+  viewer.setExplode(value, { table: true });
+  $('#anatomy-stage').classList.toggle('is-table', viewer.inTable);
+}
+
 function setSkinOpacity(value) {
   skinOpacity = value;
   const percent = Math.round(value * 100);
@@ -380,6 +407,7 @@ function selectAndFocusPart(key) {
     paintExplore();
   }
   selectedKey = key;
+  if (viewer.inTable) setExplodeAmount(0);
   paintExplore();
   const { view, share } = viewer.bestView(key, FOCUS_MARGIN);
   if (share < MIN_VISIBLE) paintExplore(key);
@@ -404,7 +432,8 @@ function renderSearchResults(rawQuery) {
     const at = libs.vi.normalizeSearchText(info.viName).indexOf(query);
     return at === 0 ? 0 : at > 0 ? 1 : 2;
   };
-  const matches = viewer.infos().filter((info) => info.searchHaystack.includes(query))
+  // Nhóm (Tim, Gan, Cột sống cổ...) cũng tìm được, chọn vào thì chỉ ra cả nhóm.
+  const matches = [...viewer.groupInfos(), ...viewer.infos()].filter((info) => info.searchHaystack.includes(query))
     .sort((a, b) => rank(a) - rank(b) || a.viName.localeCompare(b.viName, 'vi')).slice(0, 12);
   box.innerHTML = matches.map((info) => `
     <button type="button" class="anatomy-search-item" data-part-key="${escapeHtml(info.key)}">

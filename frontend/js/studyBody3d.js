@@ -1,6 +1,7 @@
 // Mô hình 3D của trang Study: đổi ánh xạ bài học (study-mesh-map.json) thành lệnh cho khung 3D dùng chung.
 // Chỉ được import() động từ study.js, nên mở Quiz không phải tải mã 3D.
 import { ATTRIBUTION, createBodyViewer as createViewer } from './bodyViewer3d.js';
+import { isRestKey } from './anatomyVi.js';
 import { createLabels } from './studyLabels.js';
 
 const VIEW_BAR_PX = 52;
@@ -29,6 +30,7 @@ export function createBodyViewer(host, labelBox, callbacks) {
   function labelFor(info) {
     const group = info.groupKey || info.key;
     if (focusKeys.length) {
+      if (isRestKey(info.key)) return null;   // phần còn lại không có tên riêng để gắn nhãn
       if (!focusKeys.includes(info.key) && !focusKeys.includes(group) && !picked.includes(info.key)) return null;
       return { id: info.key.replace(/_[lr]$/, ''), name: info.viName, first: picked.includes(info.key) };
     }

@@ -187,7 +187,7 @@
         <div class="hero-copy-col">
           <p class="eyebrow">Giải phẫu 3D tương tác</p>
           <h1 class="screen-title">Khám phá <i>cơ thể người.</i></h1>
-          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và tách rời để quan sát.</p>
+          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và kéo thanh Tách rời để xếp hàng trăm bộ phận ra bảng.</p>
         </div>
         <div class="guessing-hero-controls">
           <div class="kb-modes" id="anatomy-sex-switch" data-guess-for="explore" hidden role="radiogroup" aria-label="Chọn mô hình giới tính">
@@ -210,6 +210,12 @@
               <button type="button" class="preset-pill" data-cam="right">Phải</button>
               <button type="button" class="preset-pill" data-cam="reset">Đặt lại</button>
             </div>
+            <div class="explode-bar" data-guess-for="explore" hidden>
+              <label for="anatomy-explode">Tách rời</label>
+              <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="1" aria-describedby="anatomy-explode-val">
+              <b id="anatomy-explode-val">0%</b>
+              <button type="button" class="preset-pill" id="anatomy-explode-toggle">Tách hết</button>
+            </div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
             <div class="layer-picker" data-guess-for="cases" hidden>
               <span class="layer-picker-label" id="layer-roller-label">Lăn để đổi lớp</span>
@@ -227,7 +233,7 @@
               <div class="anatomy-progress-track" aria-hidden="true">
                 <div class="anatomy-progress-fill" id="anatomy-progress-fill"></div>
               </div>
-              <p class="hint">Lần đầu tải khoảng 5 đến 6 MB (bản nhẹ khoảng 2 MB) và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
+              <p class="hint">Lần đầu tải khoảng 10 MB (bản nhẹ khoảng 3 MB) và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
             </div>
 
             <div id="anatomy-error" class="anatomy-overlay" hidden>
@@ -278,10 +284,6 @@
               <label class="anatomy-slider-label">
                 <span class="anatomy-slider-head"><span>Độ mờ lớp da (nhìn xuyên)</span><b id="anatomy-skin-opacity-val">35%</b></span>
                 <input type="range" id="anatomy-skin-opacity" min="0" max="100" value="35" step="5">
-              </label>
-              <label class="anatomy-slider-label">
-                <span class="anatomy-slider-head"><span>Tách lớp quan sát</span><b id="anatomy-explode-val">0%</b></span>
-                <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="5">
               </label>
             </div>
 

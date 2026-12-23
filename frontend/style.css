@@ -3149,6 +3149,41 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
 }
 .anatomy-camera-bar .preset-pill { padding: 0 14px; font-size: 13.5px; }
 
+/* Khi xếp bảng, các nút góc nhìn sẽ che mất bộ phận và không cần đến. */
+@media (min-width: 641px) { .anatomy-stage.is-table .anatomy-camera-bar { display: none; } }
+
+/* Thanh tách rời nằm ngay trên khung 3D, như một dụng cụ của mô hình. */
+.explode-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(460px, calc(100% - 210px));
+  padding: 4px 4px 4px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  font-size: 13.5px;
+  transform: translateX(-50%);
+}
+.explode-bar[hidden] { display: none; }
+.explode-bar label { flex: none; font-weight: 600; }
+.explode-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  box-shadow: none;
+}
+.explode-bar b { flex: none; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+.explode-bar .preset-pill { flex: none; padding: 0 14px; font-size: 13.5px; }
+
 .guessing-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -3375,6 +3410,8 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   /* Hàng ngang dưới đáy để không che thân người trên màn hẹp. */
   .anatomy-camera-bar { left: 8px; right: 8px; bottom: 8px; flex-direction: row; justify-content: center; gap: 4px; }
   .anatomy-camera-bar .preset-pill { padding: 0 9px; font-size: 13px; }
+  .explode-bar { bottom: 60px; width: calc(100% - 16px); }
+  .explode-bar label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .anatomy-preset-row .preset-pill { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
