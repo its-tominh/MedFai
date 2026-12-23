@@ -849,10 +849,7 @@
           introEl.style.display = 'none';
           let prompted = false;
           try { prompted = Boolean(sessionStorage.getItem('qv_tour_prompted')); } catch { prompted = false; }
-          const onCreateScreen = !document.getElementById('screen-create').hidden;
-          if (onCreateScreen && !prompted) {
-            onboardingModal.hidden = false;
-          }
+          if (!prompted) onboardingModal.hidden = false;
         }, 1250);
       }
 
@@ -1300,28 +1297,85 @@
       const stepTitle = document.getElementById('tour-step-title');
       const stepBody = document.getElementById('tour-step-body');
 
-      const steps = [
-        {
-          el: '#account-btn',
-          title: 'Đăng nhập',
-          body: 'Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.'
+      // Mỗi luồng một bộ hướng dẫn riêng (khóa trùng body[data-flow]); nav là mục được mở khi xem các bước.
+      const tours = {
+        study: {
+          nav: 'study',
+          steps: [
+            {
+              el: '#study-continue',
+              title: 'Bắt đầu từ đây',
+              body: 'Bấm nút này để mở bài kế tiếp mà bạn chưa nắm. Thanh phía trên cho biết bạn đã nắm bao nhiêu bài.'
+            },
+            {
+              el: '.study-search-row',
+              title: 'Tìm và lọc bài',
+              body: 'Gõ tên bài, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ và chủ đề.'
+            },
+            {
+              el: '#study-map .study-stage',
+              title: 'Đi theo lộ trình',
+              body: 'Bấm một bài để đọc nội dung, làm câu tự kiểm tra và đánh dấu "Đang học" hoặc "Đã nắm".'
+            },
+            {
+              el: '#study-stage',
+              title: 'Xem trên mô hình 3D',
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Cuối mỗi bài có nút sang Guessing hoặc tạo quiz cùng chủ đề.'
+            }
+          ]
         },
-        {
-          el: '#tour-step-tabs',
-          title: 'Nạp tài liệu ôn tập',
-          body: 'Ở mục "Tài liệu ôn tập", dán bài giảng, giáo trình hoặc ghi chú lâm sàng. Câu hỏi trong quiz sẽ sát với nội dung bạn học.'
+        guessing: {
+          nav: 'guessing',
+          steps: [
+            {
+              el: '.guessing-hero-controls',
+              title: 'Chọn mô hình và góc nhìn',
+              body: 'Đổi giữa cơ thể nam và nữ, rồi chọn nhìn từ trước, sau, trái hoặc phải. Bấm "Đặt lại" để về góc nhìn ban đầu.'
+            },
+            {
+              el: '#anatomy-stage',
+              title: 'Khám phá bộ phận',
+              body: 'Rê chuột hoặc chạm vào mô hình để xem tên bộ phận. Kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng.'
+            },
+            {
+              el: '#anatomy-part-card',
+              title: 'Xem tên và tìm nhanh',
+              body: 'Tên và nhóm của bộ phận hiện ở thẻ này. Muốn tìm theo tên, dùng ô "Tìm nhanh bộ phận" ở cuối trang, mô hình sẽ phóng tới đó.'
+            },
+            {
+              el: '#anatomy-layers',
+              title: 'Bật tắt các lớp',
+              body: 'Chọn lớp muốn hiện, hoặc bấm "Chỉ xem" để giữ lại một lớp. Hai thanh trượt bên dưới chỉnh độ mờ da và tách lớp.'
+            }
+          ]
         },
-        {
-          el: '#tour-step-ai',
-          title: 'Tạo quiz bằng AI',
-          body: 'Nhập chủ đề y khoa, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
-        },
-        {
-          el: '#tour-step-tabs',
-          title: 'Chia sẻ link và theo dõi kết quả',
-          body: 'Sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
+        quiz: {
+          nav: 'create',
+          steps: [
+            {
+              el: '#account-btn',
+              title: 'Đăng nhập',
+              body: 'Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.'
+            },
+            {
+              el: '#tour-step-tabs',
+              title: 'Nạp tài liệu ôn tập',
+              body: 'Ở mục "Tài liệu ôn tập", dán bài giảng, giáo trình hoặc ghi chú lâm sàng. Câu hỏi trong quiz sẽ sát với nội dung bạn học.'
+            },
+            {
+              el: '#tour-step-ai',
+              title: 'Tạo quiz bằng AI',
+              body: 'Nhập chủ đề y khoa, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
+            },
+            {
+              el: '#tour-step-tabs',
+              title: 'Chia sẻ link và theo dõi kết quả',
+              body: 'Sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
+            }
+          ]
         }
-      ];
+      };
+      let tourKey = 'quiz';
       let stepIdx = 0;
 
       function clearSpotlight() {
@@ -1330,10 +1384,11 @@
 
       function showTourStep(i) {
         clearSpotlight();
+        const { nav, steps } = tours[tourKey];
         const item = steps[i];
         if (!item) return;
-        const createNavBtn = navBtns.find((b) => b.dataset.nav === 'create');
-        if (createNavBtn && !createNavBtn.classList.contains('active')) createNavBtn.click();
+        const tourNavBtn = navBtns.find((b) => b.dataset.nav === nav);
+        if (tourNavBtn && !tourNavBtn.classList.contains('active')) tourNavBtn.click();
 
         const target = document.querySelector(item.el);
         if (target) {
@@ -1355,6 +1410,7 @@
         markTourPrompted();
         onboardingModal.hidden = true;
         tourPopover.hidden = false;
+        tourKey = tours[document.body.dataset.flow] ? document.body.dataset.flow : 'quiz';
         stepIdx = 0;
         showTourStep(0);
         nextTourBtn.focus({ preventScroll: true });
@@ -1368,6 +1424,13 @@
         clearSpotlight();
         if (wasOpen && openTourBtn) openTourBtn.focus({ preventScroll: true });
       }
+
+      // Sang luồng khác giữa chừng thì đóng hướng dẫn của luồng cũ.
+      document.addEventListener('qlv:screen', () => {
+        if (tourPopover.hidden || document.body.dataset.flow === tourKey) return;
+        tourPopover.hidden = true;
+        clearSpotlight();
+      });
 
       // Popup hướng dẫn: đưa focus vào trong, giữ Tab trong hộp thoại, Esc để đóng.
       new MutationObserver(() => {
@@ -1398,7 +1461,7 @@
       }
       if (nextTourBtn) {
         nextTourBtn.addEventListener('click', () => {
-          if (stepIdx < steps.length - 1) { stepIdx++; showTourStep(stepIdx); }
+          if (stepIdx < tours[tourKey].steps.length - 1) { stepIdx++; showTourStep(stepIdx); }
           else endTour();
         });
       }

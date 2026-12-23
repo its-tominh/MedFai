@@ -27,7 +27,7 @@
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
 | 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#MedFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
-Thanh điều hướng chia ứng dụng thành 3 luồng: **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm), **Study** (lộ trình học giải phẫu 10 chặng, 66 bài tiếng Việt kèm thuật ngữ Latin/Anh; tìm kiếm, lọc theo mức độ và chủ đề, trạng thái Chưa học / Đang học / Đã nắm lưu trên trình duyệt, câu tự kiểm tra; chọn bài thì mô hình 3D phóng tới bộ phận, bấm bộ phận thì mở bài tương ứng) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng thì vào thẳng Study; nút "Hướng dẫn" chạy bộ 4 bước riêng của luồng đang mở): **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm), **Study** (lộ trình học giải phẫu 10 chặng, 66 bài tiếng Việt kèm thuật ngữ Latin/Anh; tìm kiếm, lọc theo mức độ và chủ đề, trạng thái Chưa học / Đang học / Đã nắm lưu trên trình duyệt, câu tự kiểm tra; chọn bài thì mô hình 3D phóng tới bộ phận, bấm bộ phận thì mở bài tương ứng) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
 
 Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho AI dùng tên **MedFai** và ngữ cảnh ôn tập của sinh viên y.
 
@@ -176,7 +176,7 @@ Chạy như một Web Service Node:
 ```text
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
-│   ├── index.html            # Khung SPA: 7 <section id="screen-..."> (guessing, study, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
+│   ├── index.html            # Khung SPA: 7 <section id="screen-..."> (guessing, study, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước riêng cho Study, Guessing và Quiz, dải thẻ vuốt lặp vô hạn
 │   ├── style.css             # Giao diện sáng tông hồng đào, biến màu trong :root
 │   ├── mascot-doctor.svg     # Linh vật mèo tam thể mặc áo blouse trắng (màn chào, góc màn hình)
 │   ├── mascot-logo.svg       # Đầu mèo áo blouse: logo thanh trên và biểu tượng tab
