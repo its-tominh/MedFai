@@ -31,7 +31,7 @@ const DEFAULT_PAGE_TITLE = 'MedFai — Tạo quiz ôn tập cho sinh viên y';
 
 // Tự nhận diện thông minh loại câu hỏi & các đáp án đúng (kể cả khi AI hoặc bản nháp cũ thiếu trường)
 function detectSmartQuestionMeta(q) {
-  if (!q || typeof q !== 'object') return { qType: 'single', correctList: [0] };
+  if (!q || typeof q !== 'object') return { qType: 'single', correctList: [] };   // câu mới: người soạn tự đánh dấu đáp án đúng
   const opts = Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()).filter(Boolean) : [];
   let qType = normalizeQuestionType(q.questionType);
 
@@ -1010,6 +1010,20 @@ function syncQuestionEditorType(fs, rawType) {
   }
 }
 
+// Đưa người soạn tới câu còn thiếu đáp án đúng; quiz dài thì chỉ báo số câu là chưa đủ.
+function reportMissingAnswer(rootSelector, i) {
+  toast(`Câu ${i + 1}: chưa chọn đáp án đúng.`, 'error');
+  const editor = document.querySelectorAll(rootSelector)[i];
+  editor.scrollIntoView({ block: 'center' });
+  $('.q-correct-input', editor).focus({ preventScroll: true });
+}
+
+function resetManualForm() {
+  $('#manual-form').reset();
+  buildEditors();
+  unsaved.manual = false;
+}
+
 function buildEditors() {
   const wrap = $('#question-editors');
   wrap.innerHTML = Array.from({ length: DEFAULT_QUESTIONS }, (_, i) => renderEditorFieldset(i, 'correct', null, DEFAULT_QUESTIONS)).join('');
@@ -1088,7 +1102,7 @@ async function onManualSave(e) {
     return toast(`Quiz phải có từ ${MIN_QUESTIONS} đến ${MAX_QUESTIONS} câu hỏi.`, 'error');
   }
   const missing = questions.findIndex((q) => q.correctIndex < 0);
-  if (missing >= 0) return toast(`Câu ${missing + 1}: chưa chọn đáp án đúng.`, 'error');
+  if (missing >= 0) return reportMissingAnswer('#question-editors .q-editor', missing);
   const streakBonus = Boolean($('#manual-streak-bonus')?.checked ?? true);
   const boostsEnabled = Boolean($('#manual-boosts-enabled')?.checked ?? true);
   const hashtags = $('#manual-hashtags')?.value.trim() || undefined;
@@ -1102,7 +1116,8 @@ async function onManualSave(e) {
       body: { title: $('#manual-title').value, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
     });
     toast('Đã lưu bản nháp! Hãy kiểm tra và cài thời hạn trước khi Công khai.', 'success');
-    unsaved.manual = false;
+    // Bản nháp mở ngay bên dưới để sửa tiếp; dọn ô soạn để bấm lưu lần nữa không tạo quiz trùng.
+    resetManualForm();
     renderCreated(quiz);
     loadMyQuizzes();
   } catch (err) {
@@ -1648,7 +1663,8 @@ function readReviewDraftPayload(targetStatus) {
   }
   const missing = questions.findIndex((q) => q.correctIndex < 0);
   if (missing >= 0) {
-    throw new Error(`Câu ${missing + 1}: chưa chọn đáp án đúng.`);
+    reportMissingAnswer('#review-editors .review-q-editor', missing);
+    return null;
   }
   // Nguồn đi theo từng khung câu hỏi, nên xoá một câu ở giữa không làm lệch nguồn của các câu sau.
   document.querySelectorAll('#review-editors .review-q-editor').forEach((fs, i) => {
@@ -1665,6 +1681,7 @@ async function saveDraftOrPublish(id, targetStatus, btn) {
     toast(err.message, 'error');
     return;
   }
+  if (!payload) return;
   setBusy(btn, true, targetStatus === 'published' ? 'Đang công khai...' : 'Đang lưu nháp...');
   try {
     const { quiz } = await api(`/api/quizzes/${id}`, {

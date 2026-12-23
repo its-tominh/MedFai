@@ -3287,7 +3287,8 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   gap: 8px;
 }
 .anatomy-card-head .panel-title { margin: 0; }
-.anatomy-card-head .btn { width: auto; flex: none; }
+.anatomy-card-head .btn,
+.review-head-row .btn { width: auto; flex: none; }
 .anatomy-part-vi { margin-bottom: 4px; font-size: 21px; overflow-wrap: anywhere; }
 .anatomy-part-en { margin-bottom: 10px; }
 .anatomy-part-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
