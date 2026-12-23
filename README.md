@@ -177,7 +177,9 @@ Chạy như một Web Service Node:
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
 │   ├── index.html            # Khung SPA: 7 <section id="screen-..."> (guessing, study, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
-│   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
+│   ├── style.css             # Giao diện sáng tông hồng đào, biến màu trong :root
+│   ├── mascot-doctor.svg     # Linh vật mèo tam thể mặc áo blouse trắng (màn chào, góc màn hình)
+│   ├── mascot-logo.svg       # Đầu mèo áo blouse: logo thanh trên và biểu tượng tab
 │   ├── data/
 │   │   ├── study-roadmap.json   # Nội dung 66 bài của trang Study (sửa hoặc thêm bài tại đây)
 │   │   └── study-mesh-map.json  # Ánh xạ id bài <-> tên mesh, lớp hiển thị và góc nhìn trên mô hình 3D
@@ -190,8 +192,9 @@ VIBE-CODING-2026/
 │       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
 │       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
-│       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, pháo hoa chuỗi, kim tuyến rơi
-│       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo tam thể SVG, hào quang, xu bay, âm thanh Web Audio, xem đáp án
+│       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, nổ chuỗi điểm, kim tuyến rơi
+│       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo đất nặn áo blouse, đường điện tim, kim tuyến, âm thanh tổng hợp bằng Web Audio, xem đáp án
+│       ├── clayCat.js        # Mèo đất nặn tách lớp SVG cho màn tổng kết
 │       ├── resultLead.js     # Màn Kết quả: /preview-score, form lead, lưu localStorage, chia sẻ
 │       └── leaderboard.js    # Màn Bảng xếp hạng (độc lập cho khách qua link /?quiz= và nhúng trong tab Bảng xếp hạng của Tạo quiz): Top 10, tự làm mới 10 giây
 ├── backend/

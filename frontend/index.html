@@ -18,6 +18,7 @@
   <meta name="description" content="Quiz ôn tập y khoa: giải phẫu, sinh lý, bệnh học, dược lý. Trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
   <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
   <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
+  <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -45,23 +46,11 @@
       <div class="poster-hero-stage">
         <h1 class="poster-giant-word" aria-hidden="true"><span class="giant-left">Med</span><span class="giant-right">Fai</span></h1>
 
-        <!-- Linh vật Mèo Tam Thể 3D Claymorphism nổi bật ở trung tâm -->
+        <!-- Linh vật mèo tam thể mặc áo blouse trắng -->
         <div class="clay-mascot-wrap" id="intro-rub-target" title="Xoa hoặc kéo để mở khóa Studio">
           <div class="clay-halo"></div>
           <div class="clay-cat-3d" id="intro-clay-cat">
-            <div class="clay-ear ear-left"></div>
-            <div class="clay-ear ear-right"></div>
-            <div class="clay-head">
-              <div class="clay-patch patch-orange"></div>
-              <div class="clay-patch patch-dark"></div>
-              <div class="clay-eyes">
-                <span class="clay-eye"></span>
-                <span class="clay-eye"></span>
-              </div>
-              <div class="clay-nose"></div>
-              <div class="clay-cheeks"></div>
-              <div class="clay-paw-lick"></div>
-            </div>
+            <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
           </div>
           <div class="floating-sparks" id="intro-sparks"></div>
         </div>
@@ -100,7 +89,7 @@
   <!-- ===== FLOATING DOCK NAVIGATION (THANH ĐIỀU HƯỚNG NỔI KIỂU AMIE / CRAFT) ===== -->
   <header class="topbar">
     <a class="brand" href="/" aria-label="Về trang chủ">
-      <span class="brand-mark">M</span>
+      <img class="brand-mark" src="mascot-logo.svg" alt="" width="40" height="40">
       <span class="brand-text">Med<b>Fai</b> <small>VIPER</small></span>
     </a>
 
@@ -742,15 +731,7 @@
   <button type="button" id="floating-companion" class="floating-companion" aria-label="Xem mẹo sử dụng tiếp theo">
     <span class="companion-tooltip" id="companion-bubble" aria-live="polite">Bấm vào mèo để xem mẹo nhỏ.</span>
     <div class="mini-clay-cat" id="mini-clay-cat" aria-hidden="true">
-      <div class="mc-ear mc-ear-l"></div>
-      <div class="mc-ear mc-ear-r"></div>
-      <div class="mc-face">
-        <span class="mc-patch-o"></span>
-        <span class="mc-patch-b"></span>
-        <span class="mc-eye l"></span>
-        <span class="mc-eye r"></span>
-        <span class="mc-nose"></span>
-      </div>
+      <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
     </div>
   </button>
 
@@ -1267,6 +1248,19 @@
         reasonTrack.addEventListener('lostpointercapture', endReasonDrag);
         window.addEventListener('blur', () => endReasonDrag());
         reasonTrack.addEventListener('dragstart', (e) => e.preventDefault());
+
+        // Tự lật thẻ mỗi 4,5 giây khi dải đang nằm trong màn hình. Người dùng chạm, kéo, cuộn, bấm chấm hoặc dùng phím
+        // là tắt hẳn; rê chuột hoặc focus vào khung thì tạm dừng; bật giảm chuyển động thì không chạy.
+        let reasonAutoOff = false;
+        const stopReasonAuto = () => { reasonAutoOff = true; clearInterval(reasonAuto); };
+        const reasonAuto = setInterval(() => {
+          if (reasonAutoOff || document.hidden || reduceMotion.matches || !reasonTrack.clientWidth) return;
+          if (reasonGlideFrame || reasonDrag || reasonTouching || reasonPanel.matches(':hover, :focus-within')) return;
+          const box = reasonTrack.getBoundingClientRect();
+          if (box.top < 0 || box.bottom > window.innerHeight) return;
+          glideToReasonCard(nearestPhysical(reasonTrack.scrollLeft) + 1);
+        }, 4500);
+        ['pointerdown', 'wheel', 'keydown'].forEach((type) => reasonPanel.addEventListener(type, stopReasonAuto, { passive: true }));
       }
 
       /* Chọn nhanh chủ đề mẫu */
