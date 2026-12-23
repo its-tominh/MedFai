@@ -1140,6 +1140,8 @@ label.check input {
 .option.wrong { background: var(--bad-bg); border-color: var(--bad); animation: shake 0.4s ease; }
 .option.wrong .opt-letter { background: var(--bad); color: var(--on-ink); }
 
+/* Thuật ngữ hoặc đường dẫn dài liền một từ vẫn xuống dòng, không bị cắt trên điện thoại */
+.option, .feedback, .panel-title, .result-banner-card, .preview-q, .celebrate-review { overflow-wrap: anywhere; }
 .feedback { min-height: 1.6em; margin: 18px 0 0; font-weight: 700; font-size: 16px; }
 .feedback small { display: block; font-weight: 500; color: var(--muted); margin-top: 6px; }
 .feedback.good { color: var(--good); }
