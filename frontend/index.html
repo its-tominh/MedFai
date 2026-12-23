@@ -22,6 +22,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "open-anatomy-3d": "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/dist/index.js"
+      }
+    }
+  </script>
 </head>
 <body>
 
@@ -175,12 +185,104 @@
       <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
     </nav>
 
-    <!-- ===== Luồng Guessing: đoán nhóm cơ (màn trống, chờ mô hình 3D) ===== -->
+    <!-- ===== Luồng Guessing: mô hình cơ thể người 3D đa lớp tương tác ===== -->
     <section id="screen-guessing" class="screen" hidden>
-      <div class="panel center editorial-empty-card">
-        <p class="eyebrow">Giải phẫu cơ</p>
-        <h1 class="screen-title">Guessing.</h1>
-        <p class="lead">Phần đoán nhóm cơ trên mô hình 3D đang được xây dựng.</p>
+      <div class="editorial-hero-banner compact-banner guessing-hero">
+        <div class="hero-copy-col">
+          <p class="eyebrow">Giải phẫu 3D tương tác</p>
+          <h1 class="screen-title">Khám phá <i>cơ thể người.</i></h1>
+          <p class="lead">Rê chuột (hoặc chạm trên điện thoại) để xem tên từng bộ phận. Kéo để xoay 360°, cuộn để phóng to, bật tắt các lớp từ da, cơ, xương đến nội tạng.</p>
+        </div>
+        <div class="guessing-hero-controls">
+          <div class="kb-modes" id="anatomy-sex-switch" role="radiogroup" aria-label="Chọn mô hình giới tính">
+            <label class="kb-mode"><input type="radio" name="anatomy-sex" value="male" checked> Cơ thể nam</label>
+            <label class="kb-mode"><input type="radio" name="anatomy-sex" value="female"> Cơ thể nữ</label>
+          </div>
+          <div class="anatomy-camera-bar" role="group" aria-label="Góc nhìn nhanh">
+            <button type="button" class="preset-pill" data-cam="front">Trước</button>
+            <button type="button" class="preset-pill" data-cam="back">Sau</button>
+            <button type="button" class="preset-pill" data-cam="left">Trái</button>
+            <button type="button" class="preset-pill" data-cam="right">Phải</button>
+            <button type="button" class="preset-pill" data-cam="reset">Đặt lại</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="guessing-layout">
+        <div class="panel anatomy-stage-panel">
+          <div class="anatomy-stage" id="anatomy-stage">
+            <div id="anatomy-canvas-host" class="anatomy-canvas-host" aria-label="Khung mô hình cơ thể người 3D"></div>
+
+            <div id="anatomy-tooltip" class="anatomy-tooltip" role="status" aria-live="polite" hidden>
+              <strong class="anatomy-tooltip-vi" id="anatomy-tooltip-vi"></strong>
+              <span class="anatomy-tooltip-meta" id="anatomy-tooltip-meta"></span>
+            </div>
+
+            <div id="anatomy-loading" class="anatomy-overlay" aria-busy="true">
+              <span class="spinner"></span>
+              <p class="anatomy-overlay-title" id="anatomy-loading-text">Đang tải mô hình 3D...</p>
+              <div class="anatomy-progress-track" aria-hidden="true">
+                <div class="anatomy-progress-fill" id="anatomy-progress-fill"></div>
+              </div>
+              <p class="hint">Lần đầu tải khoảng 6 MB và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
+            </div>
+
+            <div id="anatomy-error" class="anatomy-overlay" hidden>
+              <p class="anatomy-overlay-title" id="anatomy-error-text">Không tải được mô hình 3D.</p>
+              <button type="button" class="btn btn-primary btn-small" id="anatomy-retry-btn">Thử lại</button>
+            </div>
+          </div>
+
+          <div class="anatomy-stage-foot">
+            <span class="hint">Chuột trái / 1 ngón: xoay · Chuột phải / 2 ngón: dịch khung · Cuộn / chụm: thu phóng</span>
+            <p class="anatomy-attribution" id="anatomy-attribution"></p>
+          </div>
+        </div>
+
+        <aside class="stack anatomy-sidebar" aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
+          <div class="panel anatomy-card" id="anatomy-part-card">
+            <span class="card-kicker">Bộ phận đang chỉ</span>
+            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Rê chuột vào mô hình</h2>
+            <p class="hint anatomy-part-en" id="anatomy-part-en">Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.</p>
+            <div class="anatomy-part-tags" id="anatomy-part-tags" hidden></div>
+            <button type="button" class="btn btn-ghost btn-small anatomy-focus-btn" id="anatomy-focus-btn" hidden>Phóng tới bộ phận này</button>
+          </div>
+
+          <div class="panel anatomy-card stack">
+            <div class="anatomy-card-head">
+              <h2 class="panel-title">Các lớp cơ thể</h2>
+              <span class="hint" id="anatomy-visible-count"></span>
+            </div>
+
+            <div class="anatomy-preset-row" role="group" aria-label="Chế độ xem lớp nhanh">
+              <button type="button" class="preset-pill" data-layer-preset="all">Tất cả</button>
+              <button type="button" class="preset-pill" data-layer-preset="musculoskeletal">Cơ & Xương</button>
+              <button type="button" class="preset-pill" data-layer-preset="organs">Nội tạng</button>
+              <button type="button" class="preset-pill" data-layer-preset="skeleton">Chỉ xương</button>
+            </div>
+
+            <div id="anatomy-layers" class="anatomy-layer-list"></div>
+
+            <div class="anatomy-sliders stack">
+              <label class="anatomy-slider-label">
+                <span class="anatomy-slider-head"><span>Độ mờ lớp da (nhìn xuyên)</span><b id="anatomy-skin-opacity-val">35%</b></span>
+                <input type="range" id="anatomy-skin-opacity" min="0" max="100" value="35" step="5">
+              </label>
+              <label class="anatomy-slider-label">
+                <span class="anatomy-slider-head"><span>Tách lớp quan sát</span><b id="anatomy-explode-val">0%</b></span>
+                <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="5">
+              </label>
+            </div>
+          </div>
+
+          <div class="panel anatomy-card stack">
+            <h2 class="panel-title">Tìm nhanh bộ phận</h2>
+            <input type="search" id="anatomy-search" placeholder="VD: tim, phổi, xương đùi, cơ ngực..." aria-label="Tìm bộ phận cơ thể">
+            <div id="anatomy-search-results" class="anatomy-search-results">
+              <p class="hint">Nhập tên tiếng Việt hoặc tiếng Anh để lọc và phóng tới bộ phận.</p>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
 

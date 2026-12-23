@@ -27,7 +27,7 @@
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
 | 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#MedFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
-Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (đoán nhóm cơ trên mô hình 3D, hiện là màn trống) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
 
 Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho AI dùng tên **MedFai** và ngữ cảnh ôn tập của sinh viên y.
 
@@ -36,6 +36,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 | Lớp | Công nghệ (đúng như mã nguồn) |
 |---|---|
 | Giao diện | HTML/CSS/JS thuần. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung) |
+| Đồ họa 3D (Guessing) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`) và bộ mô hình `open-anatomy-3d@0.1.0` (CC BY 4.0) nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing, dọn WebGL khi rời màn |
 | Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
 | Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/` |
 | AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
@@ -179,7 +180,8 @@ VIBE-CODING-2026/
 │   ├── style.css             # Giao diện sáng kiểu editorial, biến màu trong :root
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
-│       ├── guessing.js       # Luồng Guessing (#guessing): màn trống, chờ mô hình 3D đoán nhóm cơ
+│       ├── guessing.js       # Luồng Guessing (#guessing): mô hình cơ thể người 3D đa lớp tương tác (nạp động Three.js + open-anatomy-3d trong enter(), dọn WebGL trong leave())
+│       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (nạp lười bởi guessing.js)
 │       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
 │       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
