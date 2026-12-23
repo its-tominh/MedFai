@@ -1066,7 +1066,9 @@
         const cardLeft = (p) => clampScroll(allCards[p].offsetLeft - padLeft());
         const reasonStep = () => allCards[1].offsetLeft - allCards[0].offsetLeft;
         const physicalAt = (left) => (left - cardLeft(0)) / reasonStep();   // vị trí thực, tính theo số thẻ (có phần lẻ)
-        const nearestPhysical = (left) => clampPhysical(Math.round(physicalAt(left)));
+        // Dải vừa bị ẩn (đổi màn giữa lúc trượt) thì bước = 0, không đo được: giữ thẻ đang chọn.
+        const nearestPhysical = (left) => (reasonStep()
+          ? clampPhysical(Math.round(physicalAt(left))) : firstReal + Math.max(0, activeDot));
 
         let activeDot = -1;
         const markReasonDot = (idx) => {

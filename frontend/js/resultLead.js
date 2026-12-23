@@ -132,7 +132,8 @@ export function buildShareText(score) {
 // Lưu lịch sử trên máy để người chơi không mất thông tin khi mạng/máy chủ lỗi.
 function saveLocal(lead, synced) {
   storage.set('qlv_lead', lead);
-  const history = storage.get('qlv_history', []);
+  const saved = storage.get('qlv_history', []);
+  const history = Array.isArray(saved) ? saved : [];
   history.unshift({
     quizId: state.quiz.id,
     quizTitle: state.quiz.title,
