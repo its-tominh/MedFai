@@ -287,7 +287,9 @@ gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) 
     if (!resting) return;
     const glowing = stepGlow(now);
     const wait = holdUntil - now;
-    if (building && wait <= 0) {
+    if (building && wait <= 0 && depthStamp !== stamp) {
+      drawMask();   // dựng sẵn độ sâu của góc nhìn này, để lần trỏ đầu tiên cũng nhẹ
+    } else if (building && wait <= 0) {
       burst = now - steppedAt < FAST_FRAME_MS ? Math.min(MAX_BURST, burst + 1) : 1;
       steppedAt = now;
       for (let i = 0; i < burst && pass < PASSES; i++) renderPass();
