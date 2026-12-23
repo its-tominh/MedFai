@@ -170,7 +170,7 @@ function getClient() {
   return client;
 }
 
-// ---------- Nén ngữ cảnh RAG (giảm token INPUT mà giữ nguyên dữ kiện sản phẩm) ----------
+// ---------- Nén ngữ cảnh RAG (giảm token INPUT mà giữ nguyên dữ kiện trong tài liệu) ----------
 
 function tokenizeKeywords(text) {
   return String(text || '')
@@ -204,9 +204,9 @@ export function compressContextText(text, topic = '', maxChars = 420) {
     for (const w of topicWords) {
       if (lower.includes(w)) score += 3;
     }
-    // Ưu tiên câu chứa số liệu, phần trăm, giá, đơn vị hoặc thông tin định lượng.
+    // Ưu tiên câu chứa số liệu, phần trăm, đơn vị y khoa hoặc thông tin định lượng.
     if (/\d/.test(sentence)) score += 2;
-    if (/%|đ|vnd|kg|ml|g|giờ|ngày|tháng|năm/i.test(sentence)) score += 1.5;
+    if (/%|(?<!\p{L})(?:mcg|µg|mg|kg|g|ml|dl|mmol|mmhg|meq|iu|bpm|giờ|ngày|tuần|tháng|năm)(?!\p{L})/iu.test(sentence)) score += 1.5;
     if (index === 0) score += 1;
     return { sentence, index, score };
   });
@@ -322,13 +322,14 @@ function quizSchema(count, { hasContext = false, needImages = false } = {}) {
 function systemInstruction(count, { hasContext = false, needImages = false } = {}) {
   const mix = questionTypeMix(count);
   const rules = [
-    'Bạn là chuyên gia nội dung minigame marketing cho fanpage Việt Nam.',
+    'Bạn là giảng viên y khoa biên soạn câu hỏi ôn tập cho sinh viên y Việt Nam.',
     `Soạn ĐÚNG ${count} câu tiếng Việt có dấu, ngắn gọn, tự nhiên, xen kẽ đủ 3 dạng ("questionType"):`,
     `- "single" (${mix.single} câu): 4 đáp án khác nhau, correctIndices có 1 chỉ số [0..3].`,
     `- "boolean" (${mix.boolean} câu): options=["Đúng","Sai"], correctIndices=[0] hoặc [1].`,
     `- "multiple" (${mix.multiple} câu): 4 đáp án khác nhau, correctIndices có 2-3 chỉ số đúng (VD [0,2]).`,
     '- "explanation": 1 câu ngắn (≤140 ký tự) nêu thẳng lý do, bỏ cụm "Đáp án đúng là vì...".',
-    '- Không dùng "Tất cả đáp án trên"/"Không đáp án nào", không bịa số liệu/giá cả, tránh nội dung nhạy cảm.',
+    '- Không dùng "Tất cả đáp án trên"/"Không đáp án nào", không bịa số liệu, liều thuốc hay khuyến cáo điều trị.',
+    '- Dùng thuật ngữ y khoa tiếng Việt chuẩn (giải phẫu, sinh lý, bệnh học, dược lý, lâm sàng); chỉ hỏi kiến thức đã được thừa nhận rộng rãi, đáp án không gây tranh cãi, văn phong học thuật.',
   ];
   if (hasContext) {
     rules.push(`- Ưu tiên tối thiểu ${Math.min(count, Math.max(3, Math.ceil(count * 0.6)))} câu từ TÀI LIỆU THAM KHẢO và gắn "sourceRefs": [n].`);
@@ -341,7 +342,7 @@ function systemInstruction(count, { hasContext = false, needImages = false } = {
 }
 
 function buildCompactJsonShape({ hasContext = false, needImages = false } = {}) {
-  const extra = `${hasContext ? ', "sourceRefs": []' : ''}${needImages ? ', "imageQuery": "coffee cup"' : ''}`;
+  const extra = `${hasContext ? ', "sourceRefs": []' : ''}${needImages ? ', "imageQuery": "human heart"' : ''}`;
   return `{"title": "Tên quiz", "questions": [
   {"questionType": "single", "question": "...", "options": ["...", "...", "...", "..."], "correctIndices": [2], "explanation": "..."${extra}},
   {"questionType": "boolean", "question": "...", "options": ["Đúng", "Sai"], "correctIndices": [0], "explanation": "..."${extra}},
@@ -491,23 +492,23 @@ async function expandQueries(topic) {
 
 async function retrieveContexts(topic, ownerId, documentCount, warnings) {
   if (!isPineconeConfigured()) {
-    warnings.push('Chưa cấu hình Pinecone — AI dùng kiến thức chung, chưa có ngữ cảnh riêng của fanpage.');
+    warnings.push('Chưa cấu hình Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
     return [];
   }
   if (!documentCount) {
-    warnings.push('Kho tri thức của tài khoản này chưa có tài liệu — AI dùng kiến thức chung. Hãy nạp tài liệu ở tab "Kho tri thức".');
+    warnings.push('Bạn chưa nạp tài liệu nào — AI dùng kiến thức chung. Hãy nạp bài giảng ở tab "Tài liệu ôn tập".');
     return [];
   }
   try {
     const rawContexts = await searchContext(ownerId, [topic, ...(await expandQueries(topic))]);
     if (rawContexts.length === 0) {
-      warnings.push('Kho tri thức chưa có tài liệu liên quan đến chủ đề này — AI dùng kiến thức chung.');
+      warnings.push('Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
     }
     return compressContexts(rawContexts, topic);
   } catch (err) {
     console.error('[aiAgent] Truy vấn Pinecone thất bại:', err.message);
-    warnings.push('Không truy vấn được Pinecone — AI dùng kiến thức chung, chưa có ngữ cảnh riêng của fanpage.');
+    warnings.push('Không truy vấn được Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
     return [];
   }
 }

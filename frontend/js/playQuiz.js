@@ -589,7 +589,7 @@ export function enter(opts = {}) {
     if (boostNote) boostNote.hidden = !isBoostsEnabled();
     const streakNote = $('#intro-streak-note');
     if (streakNote) streakNote.hidden = !isStreakBonusEnabled();
-    document.title = `${state.quiz.title} — LaziFai`;
+    document.title = `${state.quiz.title} — MedFai`;
     const unfinished = readLastPlay(state.quiz.id);
     $('#start-btn').textContent = unfinished && !unfinished.completed ? 'Tiếp tục lượt chơi' : startLabel;
     preloadQuestionImage(state.quiz.questions[0]?.imageUrl);

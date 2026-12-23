@@ -107,7 +107,7 @@ function setScore(score) {
 }
 
 export function formatShareHashtags(customHashtags) {
-  const base = ['#LaziFai', '#Minigame'];
+  const base = ['#MedFai', '#OnTapYKhoa'];
   const seen = new Set(base.map((h) => h.toLowerCase()));
   const extra = String(customHashtags || '')
     .split(/[\s,;]+/)
@@ -175,7 +175,7 @@ async function onSubmitLead(e) {
 
   if (fullName.length < 2) return showLeadError('#lead-name', 'Vui lòng nhập họ và tên (ít nhất 2 ký tự).');
   if (!PHONE_RE.test(phone)) return showLeadError('#lead-phone', 'Số điện thoại không hợp lệ. Vui lòng nhập số di động 10 chữ số, VD: 0912345678.');
-  if (!$('#lead-consent').checked) return showLeadError('#lead-consent', 'Vui lòng đồng ý để fanpage lưu thông tin của bạn.');
+  if (!$('#lead-consent').checked) return showLeadError('#lead-consent', 'Vui lòng đồng ý để người tạo quiz lưu thông tin của bạn.');
   clearLeadErrors();
 
   const lead = { fullName, phone };

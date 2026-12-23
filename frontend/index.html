@@ -14,10 +14,10 @@
       } catch (e) { /* trình duyệt chặn navigator: giữ giao diện đầy đủ */ }
     })();
   </script>
-  <title>LaziFai — Tạo mini game quiz thu tương tác cho fanpage</title>
-  <meta name="description" content="Minigame trắc nghiệm siêu tốc: trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
-  <meta property="og:title" content="LaziFai — Bạn có vượt qua được tôi?">
-  <meta property="og:description" content="Quiz vui 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
+  <title>MedFai — Tạo quiz ôn tập cho sinh viên y</title>
+  <meta name="description" content="Quiz ôn tập y khoa: giải phẫu, sinh lý, bệnh học, dược lý. Trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
+  <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
+  <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@
     <div class="intro-poster-card" id="intro-poster">
       <!-- Chữ khổng lồ xếp lớp phía sau vật thể 3D (Lấy cảm hứng từ mẫu COFFEE) -->
       <div class="poster-hero-stage">
-        <h1 class="poster-giant-word" aria-hidden="true"><span class="giant-left">Lazi</span><span class="giant-right">Fai</span></h1>
+        <h1 class="poster-giant-word" aria-hidden="true"><span class="giant-left">Med</span><span class="giant-right">Fai</span></h1>
 
         <!-- Linh vật Mèo Tam Thể 3D Claymorphism nổi bật ở trung tâm -->
         <div class="clay-mascot-wrap" id="intro-rub-target" title="Xoa hoặc kéo để mở khóa Studio">
@@ -68,7 +68,7 @@
       </div>
 
       <p class="poster-subtext" id="intro-status-text">
-        Xoa nhẹ chú mèo hoặc kéo thanh bên dưới để vào trang quản lý quiz của shop.
+        Xoa nhẹ chú mèo hoặc kéo thanh bên dưới để vào trang ôn tập y khoa của bạn.
       </p>
 
       <!-- Thanh kéo mở khóa vật lý đàn hồi (Spring Drag-to-Unlock) -->
@@ -100,8 +100,8 @@
   <!-- ===== FLOATING DOCK NAVIGATION (THANH ĐIỀU HƯỚNG NỔI KIỂU AMIE / CRAFT) ===== -->
   <header class="topbar">
     <a class="brand" href="/" aria-label="Về trang chủ">
-      <span class="brand-mark">L</span>
-      <span class="brand-text">Lazi<b>Fai</b> <small>VIPER</small></span>
+      <span class="brand-mark">M</span>
+      <span class="brand-text">Med<b>Fai</b> <small>VIPER</small></span>
     </a>
 
     <!-- Thanh điều hướng: bấm để chuyển mục, chỉ báo trượt theo mục đang mở -->
@@ -126,7 +126,7 @@
       <div class="account-area" id="account-area">
         <button type="button" class="btn btn-primary btn-small account-btn" id="account-btn"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">Đăng nhập</button>
-        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản của shop" hidden>
+        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" hidden>
           <form id="admin-form" class="stack">
             <input id="admin-username" autocomplete="username" placeholder="Tên đăng nhập hoặc email" aria-label="Tên đăng nhập hoặc email" required>
             <input id="admin-password" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
@@ -179,7 +179,7 @@
   <!-- ===== WORKSPACE CHÍNH ===== -->
   <main class="container" id="gesture-workspace">
 
-    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing hoặc khi khách mở link quiz -->
+    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing hoặc khi người chơi mở link quiz -->
     <nav class="quiz-nav" id="quiz-nav" aria-label="Các mục trong Quiz" hidden>
       <button class="nav-btn" data-nav="create">Tạo quiz</button>
       <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
@@ -300,8 +300,8 @@
       <!-- Banner Editorial chữ lớn xếp lớp -->
       <div class="editorial-hero-banner">
         <div class="hero-copy-col">
-          <p class="eyebrow">Mini game thu tương tác</p>
-          <h1 class="screen-title">Tạo mini game quiz <i>cho fanpage của bạn.</i></h1>
+          <p class="eyebrow">Ngân hàng câu hỏi y khoa</p>
+          <h1 class="screen-title">Tạo quiz ôn tập <i>cho sinh viên y.</i></h1>
           <ol class="kpi-glass-stack">
             <li class="kpi-item">
               <span class="kpi-num">1.</span>
@@ -313,7 +313,7 @@
             </li>
             <li class="kpi-item">
               <span class="kpi-num">3.</span>
-              <span class="kpi-label">Tải danh sách khách</span>
+              <span class="kpi-label">Tải kết quả người chơi</span>
             </li>
           </ol>
         </div>
@@ -325,32 +325,32 @@
           <div class="tabs" role="tablist" id="tour-step-tabs" aria-label="Công cụ tạo quiz">
             <button class="tab active" role="tab" id="tab-ai" data-tab="ai" aria-selected="true" aria-controls="tour-step-ai" tabindex="0">Tạo nhanh bằng AI</button>
             <button class="tab" role="tab" id="tab-manual" data-tab="manual" aria-selected="false" aria-controls="panel-manual" tabindex="-1">Tự soạn</button>
-            <button class="tab" role="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1">Thông tin sản phẩm</button>
+            <button class="tab" role="tab" id="tab-knowledge" data-tab="knowledge" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1">Tài liệu ôn tập</button>
             <button class="tab" role="tab" id="tab-mine" data-tab="mine" aria-selected="false" aria-controls="panel-mine" tabindex="-1">Quiz của tôi</button>
             <button class="tab" role="tab" id="tab-play" data-tab="play" aria-selected="false" aria-controls="panel-play" tabindex="-1">Chơi thử</button>
             <button class="tab" role="tab" id="tab-leaderboard" data-tab="leaderboard" aria-selected="false" aria-controls="panel-leaderboard" tabindex="-1">Bảng xếp hạng</button>
           </div>
 
           <div class="panel tab-panel" data-panel="ai" id="tour-step-ai" role="tabpanel" aria-labelledby="tab-ai">
-            <!-- Form tạo bằng AI bên trái, dải thẻ "Khách được gì khi chơi?" bên phải (lý do thu số để ở thẻ cuối) -->
+            <!-- Form tạo bằng AI bên trái, dải thẻ "Ôn tập được gì với quiz?" bên phải -->
             <div class="ai-layout">
               <form id="ai-form" class="stack">
                 <div class="preset-bar">
                   <span class="preset-title">Chủ đề mẫu:</span>
-                  <button type="button" class="preset-pill" data-topic="Cà phê Specialty & Gu thưởng thức Gen Z">Cà phê</button>
-                  <button type="button" class="preset-pill" data-topic="Trà sữa & Thử thách phản xạ">Trà sữa</button>
-                  <button type="button" class="preset-pill" data-topic="Chăm sóc da Routine chuẩn khoa học">Mỹ phẩm</button>
-                  <button type="button" class="preset-pill" data-topic="Thời trang Local Brand Streetwear">Thời trang</button>
+                  <button type="button" class="preset-pill" data-topic="Giải phẫu các nhóm cơ chi trên">Giải phẫu</button>
+                  <button type="button" class="preset-pill" data-topic="Sinh lý tuần hoàn: chu kỳ tim và huyết áp">Sinh lý</button>
+                  <button type="button" class="preset-pill" data-topic="Bệnh học tăng huyết áp: cơ chế và biến chứng">Bệnh học</button>
+                  <button type="button" class="preset-pill" data-topic="Dược lý các nhóm thuốc hạ huyết áp">Dược lý</button>
                 </div>
 
                 <label>Chủ đề quiz
-                  <input id="ai-topic" maxlength="150" placeholder="VD: Cà phê sạch, Bất động sản, Chăm sóc da..." required>
+                  <input id="ai-topic" maxlength="150" placeholder="VD: Nhóm cơ chi dưới, Sinh lý hô hấp, Dược lý kháng sinh..." required>
                 </label>
                 <label>Tên quiz (không bắt buộc — để trống AI sẽ tự đặt)
-                  <input id="ai-title" maxlength="200" placeholder="VD: Thử thách hiểu biết Cà phê sạch">
+                  <input id="ai-title" maxlength="200" placeholder="VD: Ôn tập giải phẫu chi trên">
                 </label>
                 <label>Hashtag chia sẻ khi chơi xong (không bắt buộc)
-                  <input id="ai-hashtags" maxlength="200" placeholder="VD: #CafeSach #UuDai #TenShop (hiện cùng #LaziFai #Minigame)">
+                  <input id="ai-hashtags" maxlength="200" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
                 </label>
                 <label>Số lượng câu hỏi
                   <select id="ai-count" aria-describedby="ai-count-hint">
@@ -370,9 +370,9 @@
                 </label>
                 <p class="hint" id="ai-count-hint">Chọn từ 3 đến 10 câu. Bộ đề luôn có đủ 3 dạng: Đúng/Sai, chọn 1 đáp án và chọn nhiều đáp án.</p>
                 <button class="btn btn-primary btn-xl" type="submit" id="ai-submit">Tạo 5 câu hỏi (Bản nháp)</button>
-                <p class="hint">Quiz tạo ra ở chế độ Bản nháp để bạn rà soát câu hỏi và cài đặt thời hạn trước khi Công khai.</p>
+                <p class="hint">Quiz tạo ra ở chế độ Bản nháp để bạn đối chiếu đáp án với giáo trình và cài đặt thời hạn trước khi Công khai.</p>
               </form>
-              <aside class="ai-side" aria-label="Khách được gì khi chơi">
+              <aside class="ai-side" aria-label="Ôn tập được gì với quiz">
                 <div class="panel reason-panel">
                   <div class="reason-bubbles" aria-hidden="true">
                     <span class="reason-bubble bubble-sky"></span>
@@ -380,34 +380,34 @@
                     <span class="reason-bubble bubble-mint"></span>
                     <span class="reason-bubble bubble-coral"></span>
                   </div>
-                  <h3 class="panel-title" id="reason-title">Khách được gì khi chơi?</h3>
+                  <h3 class="panel-title" id="reason-title">Ôn tập được gì với quiz?</h3>
                   <ol class="reason-track" id="reason-track" tabindex="0" aria-labelledby="reason-title">
                     <li class="reason-card" aria-label="Thẻ 1 trên 4">
                       <span class="reason-num">1</span>
-                      <h4 class="reason-name">Đố vui có thưởng</h4>
-                      <p class="reason-text">Khách chơi vài câu đố ngắn, trả lời nhanh được điểm cao, có quà cho người đứng đầu.</p>
+                      <h4 class="reason-name">Ôn từng phần ngắn</h4>
+                      <p class="reason-text">Mỗi bộ 3–10 câu, 30 giây một câu, hợp để ôn giữa các buổi học.</p>
                     </li>
                     <li class="reason-card" aria-label="Thẻ 2 trên 4">
                       <span class="reason-num">2</span>
-                      <h4 class="reason-name">Thi đấu vui vẻ</h4>
-                      <p class="reason-text">Bảng xếp hạng Top 10, khách rủ bạn bè vào vượt điểm.</p>
+                      <h4 class="reason-name">Thi đua cùng lớp</h4>
+                      <p class="reason-text">Bảng xếp hạng Top 10, rủ bạn cùng nhóm học vào vượt điểm.</p>
                     </li>
                     <li class="reason-card" aria-label="Thẻ 3 trên 4">
                       <span class="reason-num">3</span>
-                      <h4 class="reason-name">Hiểu sản phẩm qua trò chơi</h4>
-                      <p class="reason-text">Câu hỏi lấy từ thông tin sản phẩm của shop, chơi xong là nhớ sản phẩm.</p>
+                      <h4 class="reason-name">Bám sát tài liệu của bạn</h4>
+                      <p class="reason-text">AI ưu tiên soạn câu hỏi từ bài giảng, giáo trình bạn đã nạp.</p>
                     </li>
                     <li class="reason-card" aria-label="Thẻ 4 trên 4">
                       <span class="reason-num">4</span>
-                      <h4 class="reason-name">Shop nhận khách thật</h4>
-                      <p class="reason-text">Muốn lưu điểm thì khách tự để lại tên và số, có đánh dấu đồng ý rõ ràng.</p>
+                      <h4 class="reason-name">Biết phần cần ôn thêm</h4>
+                      <p class="reason-text">Làm xong xem lại từng câu sai kèm đáp án đúng.</p>
                     </li>
                   </ol>
                   <div class="reason-dots" id="reason-dots" role="group" aria-label="Chọn thẻ lý do">
-                    <button type="button" class="reason-dot" data-index="0" aria-label="Thẻ 1: Đố vui có thưởng" aria-current="true"></button>
-                    <button type="button" class="reason-dot" data-index="1" aria-label="Thẻ 2: Thi đấu vui vẻ"></button>
-                    <button type="button" class="reason-dot" data-index="2" aria-label="Thẻ 3: Hiểu sản phẩm qua trò chơi"></button>
-                    <button type="button" class="reason-dot" data-index="3" aria-label="Thẻ 4: Shop nhận khách thật"></button>
+                    <button type="button" class="reason-dot" data-index="0" aria-label="Thẻ 1: Ôn từng phần ngắn" aria-current="true"></button>
+                    <button type="button" class="reason-dot" data-index="1" aria-label="Thẻ 2: Thi đua cùng lớp"></button>
+                    <button type="button" class="reason-dot" data-index="2" aria-label="Thẻ 3: Bám sát tài liệu của bạn"></button>
+                    <button type="button" class="reason-dot" data-index="3" aria-label="Thẻ 4: Biết phần cần ôn thêm"></button>
                   </div>
                 </div>
               </aside>
@@ -417,10 +417,10 @@
           <div class="panel tab-panel" data-panel="manual" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
             <form id="manual-form" class="stack">
               <label>Tên quiz
-                <input id="manual-title" maxlength="200" placeholder="VD: Bạn hiểu cà phê đến đâu?" required>
+                <input id="manual-title" maxlength="200" placeholder="VD: Bạn nhớ các nhóm cơ chi trên đến đâu?" required>
               </label>
               <label>Hashtag chia sẻ khi chơi xong (không bắt buộc)
-                <input id="manual-hashtags" maxlength="200" placeholder="VD: #CafeSach #UuDai #TenShop (hiện cùng #LaziFai #Minigame)">
+                <input id="manual-hashtags" maxlength="200" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
               </label>
               <label class="check streak-setting-toggle">
                 <input type="checkbox" id="manual-streak-bonus" checked>
@@ -441,14 +441,14 @@
 
           <div class="panel tab-panel" data-panel="knowledge" id="panel-knowledge" role="tabpanel" aria-labelledby="tab-knowledge" hidden>
             <form id="knowledge-form" class="stack">
-              <p class="hint">Nạp mô tả sản phẩm, bảng giá, câu hỏi khách hay hỏi. Câu hỏi sẽ sát với shop của bạn hơn.</p>
+              <p class="hint">Nạp bài giảng, giáo trình hoặc ghi chú lâm sàng để câu hỏi sát với nội dung bạn học. Không nạp thông tin nhận dạng người bệnh.</p>
               <div class="kb-modes" role="radiogroup" aria-label="Nguồn tài liệu">
                 <label class="kb-mode"><input type="radio" name="kb-mode" value="text" checked> Dán văn bản</label>
                 <label class="kb-mode"><input type="radio" name="kb-mode" value="file"> Tải file</label>
                 <label class="kb-mode"><input type="radio" name="kb-mode" value="url"> Từ link</label>
               </div>
               <label>Tiêu đề tài liệu <span class="hint" id="kb-title-hint"></span>
-                <input id="kb-title" maxlength="150" placeholder="VD: Giới thiệu cà phê Arabica Cầu Đất">
+                <input id="kb-title" maxlength="150" placeholder="VD: Bài giảng Giải phẫu chi trên">
               </label>
               <label data-kb="text">Nội dung
                 <textarea id="kb-text" rows="8" placeholder="Dán nội dung tại đây (tối thiểu 50 ký tự)..."></textarea>
@@ -457,13 +457,13 @@
                 <input id="kb-file" type="file" accept=".pdf,.docx,.txt,.md">
               </label>
               <label data-kb="url" hidden>Link trang web hoặc file PDF
-                <input id="kb-url" type="url" inputmode="url" placeholder="https://website-cua-ban.vn/gioi-thieu">
-                <span class="hint">Bài viết Facebook cần đăng nhập nên không đọc được từ link — hãy sao chép nội dung và chọn "Dán văn bản".</span>
+                <input id="kb-url" type="url" inputmode="url" placeholder="https://website-cua-truong.vn/bai-giang">
+                <span class="hint">Trang cần đăng nhập (VD: hệ thống học trực tuyến, Facebook) không đọc được từ link — hãy sao chép nội dung và chọn "Dán văn bản".</span>
               </label>
-              <button class="btn btn-primary" type="submit">Lưu thông tin sản phẩm</button>
+              <button class="btn btn-primary" type="submit">Lưu tài liệu ôn tập</button>
             </form>
-            <h3 class="panel-title kb-list-title">Thông tin đã nạp</h3>
-            <div id="kb-docs" class="stack"><p class="hint">Đăng nhập để xem thông tin sản phẩm đã nạp.</p></div>
+            <h3 class="panel-title kb-list-title">Tài liệu đã nạp</h3>
+            <div id="kb-docs" class="stack"><p class="hint">Đăng nhập để xem tài liệu ôn tập đã nạp.</p></div>
           </div>
 
           <div class="panel tab-panel" data-panel="mine" id="panel-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
@@ -504,7 +504,7 @@
 
     <!-- ===== Màn 2: Chơi ===== -->
     <section id="screen-play" class="screen" hidden>
-      <!-- #play-workspace được gắn vào #panel-play khi chủ shop chơi thử trong "Tạo quiz", và gắn ở đây khi khách mở link quiz -->
+      <!-- #play-workspace được gắn vào #panel-play khi người tạo quiz chơi thử trong "Tạo quiz", và gắn ở đây khi người chơi mở link quiz -->
       <div id="play-workspace">
       <!-- Skeleton lúc đang tải quiz từ link -->
       <div id="play-loading" class="panel center skeleton-card" aria-busy="true" hidden>
@@ -520,7 +520,7 @@
 
       <div id="play-empty" class="panel center editorial-empty-card" hidden>
         <h1 class="screen-title">Chọn quiz <i>để chơi.</i></h1>
-        <p class="lead">Hãy mở đường dẫn quiz mà fanpage đã chia sẻ, hoặc dán mã quiz vào ô dưới đây để bắt đầu.</p>
+        <p class="lead">Hãy mở đường dẫn quiz được chia sẻ, hoặc dán mã quiz vào ô dưới đây để bắt đầu.</p>
         <form id="open-quiz-form" class="row max-w-row">
           <input id="open-quiz-input" placeholder="Dán đường dẫn hoặc mã quiz..." required>
           <button class="btn btn-primary" type="submit">Mở quiz →</button>
@@ -603,9 +603,9 @@
 
       <div class="result-split-grid">
         <div class="panel" id="lead-panel">
-          <span class="card-kicker">Nhận ưu đãi</span>
+          <span class="card-kicker">Ghi danh</span>
           <h2 class="panel-title">Lưu điểm lên bảng xếp hạng</h2>
-          <p class="hint">Để lại thông tin để ghi danh bảng vàng và nhận mã ưu đãi từ fanpage (Cam kết bảo mật, không spam).</p>
+          <p class="hint">Nhập họ tên và số điện thoại để ghi điểm lên bảng xếp hạng. Bảng xếp hạng chỉ hiện số điện thoại đã che.</p>
           <form id="lead-form" class="stack" novalidate>
             <label>Họ và tên
               <input id="lead-name" autocomplete="name" maxlength="100" placeholder="VD: Nguyễn Văn An" required>
@@ -615,7 +615,7 @@
             </label>
             <label class="check">
               <input type="checkbox" id="lead-consent" required>
-              <span>Tôi đồng ý để fanpage lưu thông tin và liên hệ tư vấn, gửi ưu đãi.</span>
+              <span>Tôi đồng ý để người tạo quiz lưu họ tên, số điện thoại và kết quả của tôi.</span>
             </label>
             <p class="form-error" id="lead-error" role="alert"></p>
             <button class="btn btn-primary btn-xl" type="submit" id="lead-submit">Gửi & lưu điểm</button>
@@ -642,7 +642,7 @@
 
     <!-- ===== Màn 4: Bảng xếp hạng ===== -->
     <section id="screen-leaderboard" class="screen" hidden>
-      <!-- #leaderboard-workspace được gắn vào #panel-leaderboard khi chủ shop xem trong "Tạo quiz", và gắn ở đây khi khách mở link quiz -->
+      <!-- #leaderboard-workspace được gắn vào #panel-leaderboard khi người tạo quiz xem trong "Tạo quiz", và gắn ở đây khi người chơi mở link quiz -->
       <div id="leaderboard-workspace">
         <div class="editorial-hero-banner compact-banner">
           <div>
@@ -720,7 +720,7 @@
       <button type="button" class="tour-close" id="close-tour-btn">Đóng</button>
     </div>
     <h4 id="tour-step-title">Đăng nhập</h4>
-    <p id="tour-step-body">Đăng nhập tài khoản của shop để tạo quiz và xem danh sách khách.</p>
+    <p id="tour-step-body">Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.</p>
     <div class="tour-foot">
       <button type="button" class="btn btn-ghost btn-small" id="prev-tour-btn">← Quay lại</button>
       <button type="button" class="btn btn-primary btn-small" id="next-tour-btn">Tiếp theo →</button>
@@ -1214,9 +1214,9 @@
 
       /* Gợi ý khi bấm vào linh vật góc màn hình */
       const tips = [
-        'Mẹo: nạp mô tả sản phẩm và bảng giá để câu hỏi sát với shop của bạn hơn.',
-        'Mẹo: kiểm tra kỹ câu hỏi và cài thời hạn mở trước khi bấm Công khai quiz.',
-        'Mẹo: vào "Quiz của tôi" để lọc, tìm kiếm và tải danh sách khách đã để lại số điện thoại.'
+        'Mẹo: nạp bài giảng hoặc giáo trình để câu hỏi sát với nội dung bạn học.',
+        'Mẹo: đối chiếu đáp án với giáo trình và cài thời hạn mở trước khi bấm Công khai quiz.',
+        'Mẹo: vào "Quiz của tôi" để lọc, tìm kiếm và tải kết quả của người đã lưu điểm.'
       ];
       let tipCursor = 0;
       if (companion) {
@@ -1242,22 +1242,22 @@
         {
           el: '#account-btn',
           title: 'Đăng nhập',
-          body: 'Đăng nhập tài khoản của shop để tạo quiz và xem danh sách khách.'
+          body: 'Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.'
         },
         {
           el: '#tour-step-tabs',
-          title: 'Nạp thông tin sản phẩm',
-          body: 'Ở mục "Thông tin sản phẩm", dán mô tả, bảng giá, câu hỏi khách hay hỏi. Câu hỏi trong quiz sẽ sát với shop của bạn hơn.'
+          title: 'Nạp tài liệu ôn tập',
+          body: 'Ở mục "Tài liệu ôn tập", dán bài giảng, giáo trình hoặc ghi chú lâm sàng. Câu hỏi trong quiz sẽ sát với nội dung bạn học.'
         },
         {
           el: '#tour-step-ai',
           title: 'Tạo quiz bằng AI',
-          body: 'Nhập chủ đề sản phẩm, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
+          body: 'Nhập chủ đề y khoa, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
         },
         {
           el: '#tour-step-tabs',
-          title: 'Đăng link và theo dõi khách',
-          body: 'Sao chép link quiz đăng lên fanpage. Mở tab "Chơi thử" để thử như khách, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
+          title: 'Chia sẻ link và theo dõi kết quả',
+          body: 'Sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
         }
       ];
       let stepIdx = 0;

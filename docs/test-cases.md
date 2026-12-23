@@ -84,6 +84,12 @@ Chạy `backend/server.js` thật nhưng thay `db.js` bằng bản giả trong b
 | TC41 | Điều hướng | Máy chủ local không có CSDL, API quiz là phản hồi giả trong trình duyệt, Chromium ở 1440px và 375px: mở `/`; bấm Quiz mặc định, Guessing, Quiz; Back/Forward; F5 ở `#guessing`; mở Hướng dẫn từ Quiz mặc định; đang chơi thử thì sang Guessing rồi quay lại | Đúng màn, đúng mục sáng; mục con chỉ hiện trong Quiz; bấm Quiz về lại mục vừa mở; không cuộn ngang; nút cao ≥ 44px; không lỗi JS | Đúng như kỳ vọng ở cả 2 cỡ màn hình. Chưa thử với CSDL/AI thật và điện thoại thật | Đạt (phần đã chạy) |
 | TC42 | Điều hướng | Cùng môi trường: khách mở `/?quiz=<id>`, chơi 3 câu, F5 sau câu 1, xem kết quả rồi bảng xếp hạng | Không thấy Guessing, Quiz và mục con; "Tiếp tục lượt chơi" sau F5; tới được kết quả và bảng xếp hạng | Đúng như kỳ vọng ở cả 2 cỡ màn hình | Đạt (phần đã chạy) |
 
+## G. Nội dung MedFai cho sinh viên y (23/12/2026)
+
+| Mã ca | Loại ca | Dữ liệu và bước thử | Kỳ vọng | Kết quả thực tế | Đạt/Chưa đạt |
+|---|---|---|---|---|---|
+| TC43 | Nội dung | Máy chủ local không có CSDL, API là phản hồi giả trong trình duyệt, Chromium ở 1440px và 375px: quét toàn bộ chữ (kể cả placeholder, tooltip, nhãn) ở 6 tab, khung duyệt nháp, hộp xoá, 4 bước hướng dẫn; tạo bằng AI, tự soạn, công khai, nạp tài liệu, xoá | Không còn chữ LaziFai, shop, fanpage, khách, sản phẩm, ưu đãi trên màn; tạo, lưu, công khai, xoá vẫn chạy | Đúng như kỳ vọng ở cả 2 cỡ màn hình, không lỗi JS, 56/56 test tự động đạt. Chưa thử với AI, CSDL thật và điện thoại thật | Đạt (phần đã chạy) |
+
 ## Giới hạn đã biết (ghi trung thực, chuẩn bị cho phần hỏi đáp)
 
 - Máy chủ cấp `attemptId` qua `POST /attempts`, lưu thứ tự câu hỏi và tự đo thời gian từ `question_started_at`; `/check`, `/preview-score` và `/leads` đều yêu cầu attempt hợp lệ. Client không còn được gửi `answers`/`elapsedMs` để quyết định điểm.

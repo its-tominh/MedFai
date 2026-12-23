@@ -25,9 +25,11 @@
 | 2 | Trang chơi: hiển thị từng câu hỏi, đếm ngược 30 giây mỗi câu, tính điểm theo đáp án đúng và tốc độ trả lời | Hiển thị từng câu (`1/N`), đếm ngược 30 giây bằng `requestAnimationFrame` (cảnh báo đỏ khi ≤ 5 giây). Hết 30 giây tự động tính là sai (0 điểm) và chuyển sang câu tiếp theo. Tính điểm theo đáp án đúng + tốc độ trả lời (tối đa 390 điểm/câu trong thời gian đọc đề 1–4s, giảm dần về 100 điểm ở giây 30), kèm thưởng chuỗi đúng (Streak Bonus) và 3 quyền trợ giúp (Boost: Đóng băng giờ, Khiên giữ chuỗi, 50/50). |
 | 3 | Màn hình kết quả + form nhập tên/số điện thoại để nhận quà (lưu `localStorage`) | Hộp thoại tổng kết kiểu Duolingo (ngưỡng 60%) + điểm chính thức từ máy chủ. Form nhập Họ tên + SĐT + ô đồng ý nhận quà (mặc định không tick sẵn); lưu `qlv_lead`, `qlv_history` vào `localStorage` (có nút xóa lịch sử) và đồng bộ vào PostgreSQL. |
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
-| 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#LaziFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
+| 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#MedFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
 Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (mô hình giải phẫu cơ thể người 3D đa lớp tương tác: Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, xoay 360°, tách lớp và tìm kiếm) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+
+Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho AI dùng tên **MedFai** và ngữ cảnh ôn tập của sinh viên y.
 
 ## 3. Công nghệ sử dụng
 
@@ -48,7 +50,7 @@ Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (mô hì
 - **Chế độ đang dùng**: API thật (không có Mock).
   - Sinh quiz: Claude `claude-sonnet-5` qua Motapis (API tương thích OpenAI, gọi bằng `fetch`). Có thể đổi sang Gemini `gemini-3.5-flash` (dự phòng `gemini-3.5-flash-lite`) bằng `PROVIDER gemini`.
   - Embedding và tách câu truy vấn: Gemini `gemini-embedding-001` (768 chiều).
-- **Mục đích**: từ chủ đề chủ shop nhập (và tài liệu sản phẩm đã nạp), AI soạn 3–10 câu hỏi tiếng Việt có đáp án và giải thích, trộn 3 dạng câu: chọn 1 đáp án, Đúng/Sai, chọn nhiều đáp án.
+- **Mục đích**: từ chủ đề y khoa người tạo quiz nhập (và bài giảng, giáo trình đã nạp), AI soạn 3–10 câu hỏi tiếng Việt có đáp án và giải thích, trộn 3 dạng câu: chọn 1 đáp án, Đúng/Sai, chọn nhiều đáp án.
 
 **Luồng xử lý** (`backend/aiAgent.js`, `backend/vectorDb.js`):
 1. **Kiểm tra đầu vào**: chủ đề 2–150 ký tự; số câu kẹp trong 3–10 (sai thì dùng 5); chỉ admin đăng nhập mới gọi được; tối đa 6 lần/phút.
@@ -62,12 +64,12 @@ Thanh điều hướng chia ứng dụng thành 2 luồng: **Guessing** (mô hì
 - Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.
 - Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật; số nào không tồn tại thì bỏ.
 - Sai bất kỳ điều nào ở trên thì AI soạn lại **1 lần**; vẫn sai thì báo lỗi 502 bằng tiếng Việt, không lưu quiz hỏng.
-- Quiz AI luôn lưu ở trạng thái **Bản nháp**: chủ shop xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
+- Quiz AI luôn lưu ở trạng thái **Bản nháp**: người tạo quiz xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
 
 **Khi AI hoặc dịch vụ ngoài lỗi**:
 - Lỗi tạm thời (500/502/503/504, mất mạng): thử lại sau 1,5 giây và 4 giây, rồi chuyển sang model dự phòng. Lỗi 404/429: chuyển thẳng sang model dự phòng. Sai key (400/401/403): dừng ngay.
 - Mọi lỗi đổi thành câu tiếng Việt: hết hạn mức → 429; sai key, sai model, quá tải → 502; thiếu key → 503 (tab "Tự soạn" vẫn dùng được).
-- Pinecone lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho chủ shop. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
+- Pinecone lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho người tạo quiz. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
 - Unsplash hết lượt hoặc lỗi: quiz vẫn tạo được, câu thiếu ảnh có cảnh báo.
 
 - **Bảo mật khoá API**: khoá chỉ nằm trong biến môi trường của máy chủ (`backend/.env` khi chạy local, Environment Variables trên Vercel), không commit. Trình duyệt chỉ gọi API của máy chủ LaziFai, không bao giờ thấy khoá. Link web nạp vào kho tri thức bị chặn truy cập địa chỉ nội bộ (chống SSRF).
@@ -181,7 +183,7 @@ VIBE-CODING-2026/
 │       ├── guessing.js       # Luồng Guessing (#guessing): mô hình cơ thể người 3D đa lớp tương tác (nạp động Three.js + open-anatomy-3d trong enter(), dọn WebGL trong leave())
 │       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (nạp lười bởi guessing.js)
 │       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
-│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Thông tin sản phẩm, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
+│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, pháo hoa chuỗi, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo tam thể SVG, hào quang, xu bay, âm thanh Web Audio, xem đáp án
@@ -206,9 +208,9 @@ VIBE-CODING-2026/
 ## 7. Truy cập và phân quyền
 
 - **Người chơi**: không cần tài khoản hay đăng nhập.
-  - Khi mở bằng link `/?quiz=<id>`, giao diện tự động ẩn phần dành cho chủ shop (menu tạo quiz, đăng nhập, hướng dẫn).
+  - Khi mở bằng link `/?quiz=<id>`, giao diện tự động ẩn phần dành cho người tạo quiz (menu tạo quiz, đăng nhập, hướng dẫn).
   - Bấm chọn trên thanh điều hướng để chuyển sang màn quản trị ngay trên cùng ứng dụng.
-- **Admin (chủ fanpage)**:
+- **Admin (người tạo quiz)**:
   - Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu. Phiên lưu ở cookie `HttpOnly; SameSite=Strict`, hạn 7 ngày.
   - Mỗi tài khoản chỉ thấy quiz và kho tri thức của mình (Pinecone namespace `<PINECONE_NAMESPACE>--<id tài khoản>`).
 - **Tài khoản demo cho Ban Giám Khảo**:

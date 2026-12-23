@@ -1,7 +1,7 @@
 // Luồng Guessing: mô hình cơ thể người 3D đa lớp tương tác (nạp lười Three.js + open-anatomy-3d trong enter(), dọn sạch trong leave()).
 import { $, debounce, escapeHtml } from './app.js';
 
-const GUESSING_PAGE_TITLE = 'Giải phẫu 3D — LaziFai';
+const GUESSING_PAGE_TITLE = 'Giải phẫu 3D — MedFai';
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const SKIN_RAYCAST_THRESHOLD = 0.85;
 const TAP_MAX_MOVE_PX = 6;

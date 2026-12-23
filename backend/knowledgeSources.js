@@ -133,7 +133,7 @@ function getOnce(url) {
       lookup: safeLookup,
       timeout: FETCH_TIMEOUT_MS,
       headers: {
-        'User-Agent': 'LaziFai-KnowledgeImporter/1.0',
+        'User-Agent': 'MedFai-KnowledgeImporter/1.0',
         Accept: 'text/html,application/xhtml+xml,text/plain,application/pdf;q=0.9',
         'Accept-Encoding': 'identity',
       },

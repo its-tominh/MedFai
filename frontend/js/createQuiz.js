@@ -15,7 +15,7 @@ const DEFAULT_QUESTIONS = 5;
 const MAX_KB_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_FILE_BYTES = 4 * 1024 * 1024;
 const KB_SOURCE_LABELS = { text: 'Văn bản', file: 'File', url: 'Link' };
-const aiSteps = (count) => ['Đọc thông tin sản phẩm', 'Chọn ý chính', `Soạn ${count} câu hỏi`, 'Kiểm tra đáp án', 'Lưu bản nháp'];
+const aiSteps = (count) => ['Đọc tài liệu ôn tập', 'Chọn kiến thức trọng tâm', `Soạn ${count} câu hỏi`, 'Kiểm tra đáp án', 'Lưu bản nháp'];
 const AI_STEP_MS = 3_500;
 const unsplashClientCache = new Map();
 const MINE_SEARCH_DEBOUNCE_MS = 150;
@@ -27,7 +27,7 @@ let myQuizzes = [];
 let mineFilter = { query: '', status: 'all', pageSize: 5, page: 1 };
 let activeTab = 'ai';
 let tabRestoreSeq = 0;
-const DEFAULT_PAGE_TITLE = 'LaziFai — Tạo mini game quiz thu tương tác cho fanpage';
+const DEFAULT_PAGE_TITLE = 'MedFai — Tạo quiz ôn tập cho sinh viên y';
 
 // Tự nhận diện thông minh loại câu hỏi & các đáp án đúng (kể cả khi AI hoặc bản nháp cũ thiếu trường)
 function detectSmartQuestionMeta(q) {
@@ -480,7 +480,7 @@ async function onLogoutAdmin() {
     toggleAccountMenu(false);
     $('#my-quizzes').innerHTML = '<p class="hint">Đăng nhập để xem danh sách quiz.</p>';
     $('#mine-pagination').hidden = true;
-    $('#kb-docs').innerHTML = '<p class="hint">Đăng nhập để xem thông tin sản phẩm đã nạp.</p>';
+    $('#kb-docs').innerHTML = '<p class="hint">Đăng nhập để xem tài liệu ôn tập đã nạp.</p>';
     toast('Đã đăng xuất.', 'success');
   }
 }
@@ -522,7 +522,7 @@ async function refreshHealth() {
     const problems = [
       [h.database, 'Chưa lưu được dữ liệu'],
       [aiService, 'Chưa tạo được câu hỏi bằng AI'],
-      [h.pinecone, 'Chưa dùng được thông tin sản phẩm'],
+      [h.pinecone, 'Chưa dùng được tài liệu ôn tập'],
     ].filter(([s]) => !s?.ok);
     box.innerHTML = problems
       .map(([s, label]) => `<span class="chip bad" title="${escapeHtml(s?.message || '')}">${label}</span>`)
@@ -697,7 +697,7 @@ async function searchUnsplashForEditor(fs, btn, autoPickFirst = false) {
   }
 
   if (!Array.isArray(photos) || photos.length === 0) {
-    if (resultsBox) resultsBox.innerHTML = '<p class="hint">Không tìm thấy ảnh phù hợp. Hãy thử từ khoá ngắn hơn (ưu tiên tiếng Anh, VD: coffee, skincare).</p>';
+    if (resultsBox) resultsBox.innerHTML = '<p class="hint">Không tìm thấy ảnh phù hợp. Hãy thử từ khoá ngắn hơn (ưu tiên tiếng Anh, VD: heart anatomy, stethoscope).</p>';
     return;
   }
   if (autoPickFirst) {
@@ -817,7 +817,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
             ${disableRemove ? 'disabled title="Quiz cần tối thiểu 3 câu hỏi"' : 'title="Xoá câu hỏi này"'}>Xoá câu</button>
         </div>
       </div>
-      <input class="q-text" maxlength="300" value="${escapeHtml(q?.question || '')}" placeholder="Nhập câu hỏi ${i + 1}" required>
+      <input class="q-text" maxlength="300" value="${escapeHtml(q?.question || '')}" placeholder="Nhập câu hỏi y khoa ${i + 1} (VD: Cơ nào gấp cẳng tay?)" required>
       <div class="q-image-box">
         <div class="q-image-controls">
           <input class="q-image-url" type="url" value="${escapeHtml(imageUrl)}" placeholder="Dán URL hình ảnh minh họa (https://...), tải ảnh hoặc tìm trên Unsplash">
@@ -858,7 +858,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
             <input class="q-opt" maxlength="150" value="${escapeHtml(defaultVal)}" placeholder="Đáp án ${l}" ${hiddenRow ? '' : 'required'}>
           </div>`;
       }).join('')}
-      <input class="q-explanation" maxlength="400" value="${escapeHtml(q?.explanation || '')}" placeholder="Giải thích ngắn vì sao đáp án đúng (không bắt buộc)">
+      <input class="q-explanation" maxlength="400" value="${escapeHtml(q?.explanation || '')}" placeholder="Giải thích cơ chế hoặc lý do đáp án đúng (không bắt buộc)">
       <p class="hint q-type-hint">${
         isMulti
           ? 'Đang ở chế độ Chọn nhiều đáp án: Hãy tích vào các ô vuông bên cạnh TẤT CẢ những đáp án đúng (tối thiểu 2 ô).'
@@ -887,7 +887,7 @@ function reindexEditorContainer(containerSelector = '#question-editors', prefix 
       syncCustomSelect(select.closest('.cselect')?.cselect);
     }
     const textInput = fs.querySelector('.q-text');
-    if (textInput) textInput.placeholder = `Nhập câu hỏi ${idx + 1}`;
+    if (textInput) textInput.placeholder = `Nhập câu hỏi y khoa ${idx + 1} (VD: Cơ nào gấp cẳng tay?)`;
     const previewImg = fs.querySelector('.q-image-preview');
     if (previewImg) previewImg.alt = `Ảnh minh họa câu ${idx + 1}`;
     fs.querySelectorAll('.q-correct-input').forEach((inp) => {
@@ -1298,7 +1298,7 @@ async function onGenerate(e) {
       },
     });
     stopGenerating();
-    toast('Đã tạo bản nháp quiz! Hãy kiểm tra câu hỏi và bấm Công khai.', 'success');
+    toast('Đã tạo bản nháp quiz! Hãy đối chiếu đáp án với giáo trình rồi bấm Công khai.', 'success');
     renderCreated(quiz, { warnings, sources });
     loadMyQuizzes();
   } catch (err) {
@@ -1394,7 +1394,7 @@ async function onIngest(e) {
   try {
     const body = await buildKnowledgeBody();
     const { document, warnings } = await api('/api/knowledge', { method: 'POST', admin: true, body });
-    toast(`Đã lưu "${document.title}" vào thông tin sản phẩm.`, 'success');
+    toast(`Đã lưu "${document.title}" vào tài liệu ôn tập.`, 'success');
     warnings.forEach((w) => toast(w, 'info', 7000));
     e.target.reset();
     showKnowledgeMode();
@@ -1426,7 +1426,7 @@ async function loadKnowledgeDocs() {
           </div>
           <button class="btn btn-ghost btn-small" data-action="kb-delete" data-id="${d.id}" data-title="${escapeHtml(d.title)}">Xoá</button>
         </div>`).join('')
-      : '<p class="hint">Chưa có thông tin sản phẩm nào. Nạp mô tả sản phẩm đầu tiên để câu hỏi sát với shop của bạn hơn.</p>';
+      : '<p class="hint">Chưa có tài liệu nào. Nạp bài giảng hoặc giáo trình đầu tiên để câu hỏi sát với nội dung bạn học.</p>';
   } catch (err) {
     box.innerHTML = `<p class="form-error">${escapeHtml(err.message)}</p>`;
   }
@@ -1435,11 +1435,11 @@ async function loadKnowledgeDocs() {
 async function onKnowledgeListClick(e) {
   const btn = e.target.closest('button[data-action="kb-delete"]');
   if (!btn) return;
-  if (!window.confirm(`Xoá "${btn.dataset.title}" khỏi thông tin sản phẩm? Quiz mới sẽ không dùng nội dung này nữa.`)) return;
+  if (!window.confirm(`Xoá "${btn.dataset.title}" khỏi tài liệu ôn tập? Quiz mới sẽ không dùng nội dung này nữa.`)) return;
   setBusy(btn, true, 'Đang xoá...');
   try {
     await api(`/api/knowledge/${btn.dataset.id}`, { method: 'DELETE', admin: true });
-    toast('Đã xoá khỏi thông tin sản phẩm.', 'success');
+    toast('Đã xoá khỏi tài liệu ôn tập.', 'success');
     loadKnowledgeDocs();
   } catch (err) {
     toast(err.message, 'error');
@@ -1506,7 +1506,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
   if (isDraft) {
     box.innerHTML = `
       <div class="review-head-row">
-        <span class="status-badge ${st.badgeClass}">${st.label} · Chưa mở cho khách</span>
+        <span class="status-badge ${st.badgeClass}">${st.label} · Chưa mở cho người chơi</span>
         <button class="btn btn-ghost btn-small" type="button" data-action="close-review">Thu gọn</button>
       </div>
       <h2 class="panel-title">Kiểm tra & Cài đặt trước khi Công khai</h2>
@@ -1523,8 +1523,8 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
             <input id="review-topic" maxlength="150" value="${escapeHtml(quiz.topic || '')}" placeholder="Không bắt buộc">
           </label>
         </div>
-        <label>Hashtag chia sẻ khi khách hoàn thành quiz (không bắt buộc)
-          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #CafeSach #UuDai #TenShop (hiện cùng #LaziFai #Minigame)">
+        <label>Hashtag chia sẻ khi người chơi hoàn thành quiz (không bắt buộc)
+          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
         </label>
         <div class="schedule-grid">
           <label>Thời gian bắt đầu mở (để trống = mở ngay)
@@ -1565,7 +1565,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       <h2 class="panel-title">Quiz đã công khai: ${escapeHtml(quiz.title)}</h2>
       ${warnings.map((w) => `<p class="warn">${escapeHtml(w)}</p>`).join('')}
       ${sources.length ? `<p class="hint">Dựa trên: ${sources.map(escapeHtml).join(', ')}</p>` : ''}
-      <p class="hint">Đường dẫn chia sẻ lên fanpage (${escapeHtml(formatScheduleSummary(quiz))} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Cho dùng Boost' : 'Tắt Boost'}):</p>
+      <p class="hint">Đường dẫn chia sẻ cho lớp, nhóm học (${escapeHtml(formatScheduleSummary(quiz))} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Cho dùng Boost' : 'Tắt Boost'}):</p>
       <div class="link-box">
         <input value="${escapeHtml(url)}" readonly aria-label="Đường dẫn quiz">
         <button class="btn btn-ghost btn-small" type="button" data-action="copy" data-id="${quiz.id}">Sao chép</button>
@@ -1580,8 +1580,8 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       <div class="review-settings-box stack">
         <h3 class="panel-title">Thời hạn & Hashtag chia sẻ</h3>
         <p class="hint">Chỉ cho phép người chơi tham gia trong khoảng thời gian này. Bộ câu hỏi đã khóa sau khi công khai để đảm bảo công bằng trên bảng xếp hạng.</p>
-        <label>Hashtag chia sẻ khi khách hoàn thành quiz
-          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #CafeSach #UuDai #TenShop (hiện cùng #LaziFai #Minigame)">
+        <label>Hashtag chia sẻ khi người chơi hoàn thành quiz
+          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
         </label>
         <div class="schedule-grid">
           <label>Thời gian bắt đầu mở
@@ -1661,7 +1661,7 @@ async function saveDraftOrPublish(id, targetStatus, btn) {
     });
     toast(
       targetStatus === 'published'
-        ? 'Đã công khai quiz! Giờ bạn có thể chia sẻ link cho khách chơi.'
+        ? 'Đã công khai quiz! Giờ bạn có thể chia sẻ link cho lớp hoặc nhóm học.'
         : 'Đã lưu cập nhật bản nháp!',
       'success'
     );
@@ -1722,7 +1722,7 @@ async function openQuizManager(id, btn) {
 function buildSamplePost(quiz) {
   const subject = quiz.topic || quiz.title;
   const hashtagLine = formatShareHashtags(quiz.hashtags);
-  return `Thử thách ${quiz.questions?.length || 5} câu về ${subject}! Ai đạt điểm cao nhất nhận ưu đãi. Chơi ngay: ${quizUrl(quiz.id)}\n${hashtagLine}`;
+  return `Ôn tập ${quiz.questions?.length || 5} câu về ${subject} cùng MedFai! Bạn đúng được bao nhiêu câu? Làm bài tại: ${quizUrl(quiz.id)}\n${hashtagLine}`;
 }
 
 async function loadMyQuizzes() {
@@ -1817,8 +1817,8 @@ function renderMyQuizzes() {
           <small>${escapeHtml(formatScheduleSummary(q))}</small>
           <dl class="quiz-stats">
             <div><dt>Lượt chơi</dt><dd>${Number(q.playCount).toLocaleString('vi-VN')}</dd></div>
-            <div><dt>SĐT thu được</dt><dd>${Number(q.leadCount).toLocaleString('vi-VN')}</dd></div>
-            ${q.playCount > 0 ? `<div><dt>Tỷ lệ để lại SĐT</dt><dd>${Math.round((q.leadCount / q.playCount) * 100)}%</dd></div>` : ''}
+            <div><dt>Người lưu điểm</dt><dd>${Number(q.leadCount).toLocaleString('vi-VN')}</dd></div>
+            ${q.playCount > 0 ? `<div><dt>Tỷ lệ lưu điểm</dt><dd>${Math.round((q.leadCount / q.playCount) * 100)}%</dd></div>` : ''}
           </dl>
         </div>
         <div class="row">
@@ -1828,7 +1828,7 @@ function renderMyQuizzes() {
                <button class="btn btn-ghost btn-small" type="button" data-action="play" data-id="${q.id}" ${!st.playable ? 'disabled title="Quiz hiện đang ngoài thời hạn mở"' : ''}>Chơi thử</button>
                <button class="btn btn-ghost btn-small" type="button" data-action="board" data-id="${q.id}">Bảng xếp hạng</button>
                <button class="btn btn-ghost btn-small" type="button" data-action="manage" data-id="${q.id}">Thời hạn & Chi tiết</button>
-               <button class="btn btn-primary btn-small" type="button" data-action="csv" data-id="${q.id}">Tải danh sách khách (CSV)</button>`}
+               <button class="btn btn-primary btn-small" type="button" data-action="csv" data-id="${q.id}">Tải kết quả (CSV)</button>`}
           <button class="btn btn-ghost btn-small btn-delete" type="button" data-action="delete" data-id="${q.id}">Xoá</button>
         </div>
       </div>`;
@@ -1877,7 +1877,7 @@ async function onQuizListClick(e) {
       toast((await copyText(quizUrl(id))) ? 'Đã sao chép đường dẫn quiz!' : 'Không sao chép được, hãy chọn và sao chép thủ công.');
     } else if (action === 'copy-post' && lastCreated) {
       const ok = await copyText(buildSamplePost(lastCreated));
-      toast(ok ? 'Đã sao chép bài đăng mẫu. Dán vào fanpage rồi chỉnh theo ý bạn.' : 'Không sao chép được, hãy thử lại.', ok ? 'success' : 'error');
+      toast(ok ? 'Đã sao chép bài đăng mẫu. Dán vào nhóm lớp rồi chỉnh theo ý bạn.' : 'Không sao chép được, hãy thử lại.', ok ? 'success' : 'error');
     } else if (action === 'play') {
       await loadQuiz(id);
       showScreen('play');
@@ -1964,8 +1964,8 @@ async function deleteQuiz(id, btn) {
   const ok = await confirmDialog({
     title: 'Xoá quiz này?',
     body: `"${quiz.title}" sẽ bị xoá vĩnh viễn cùng ${plays.toLocaleString('vi-VN')} lượt chơi và `
-      + `${leads.toLocaleString('vi-VN')} số điện thoại khách đã để lại. Không thể khôi phục.`
-      + (leads > 0 ? ' Nếu cần giữ danh sách khách, hãy tải CSV trước khi xoá.' : ''),
+      + `kết quả của ${leads.toLocaleString('vi-VN')} người đã lưu điểm. Không thể khôi phục.`
+      + (leads > 0 ? ' Nếu cần giữ kết quả, hãy tải CSV trước khi xoá.' : ''),
     confirmLabel: 'Xoá vĩnh viễn',
   });
   if (!ok) return;
@@ -1993,12 +1993,12 @@ async function downloadLeads(id, btn) {
     const res = await fetch(`/api/quizzes/${id}/leads.csv`, { credentials: 'same-origin' });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Không tải được danh sách khách.');
+      throw new Error(data.error || 'Không tải được kết quả người chơi.');
     }
     const blobUrl = URL.createObjectURL(await res.blob());
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = `khach-hang-quiz-${id.slice(0, 8)}.csv`;
+    a.download = `ket-qua-quiz-${id.slice(0, 8)}.csv`;
     document.body.append(a);
     a.click();
     a.remove();

@@ -601,7 +601,7 @@ app.use((err, _req, res, _next) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`LaziFai đang chạy tại http://localhost:${PORT}`);
+  console.log(`MedFai đang chạy tại http://localhost:${PORT}`);
   if (!db.isDbConfigured()) console.warn('  ⚠ Thiếu DATABASE_URL — chưa thể lưu quiz/lead.');
   const aiStatus = getAiGenerationStatus();
   if (!aiStatus.ok) {
