@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing -->
+  <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing hoặc Study -->
   <script type="importmap">
     {
       "imports": {
@@ -110,6 +110,7 @@
         <div class="dock-active-indicator" id="dock-indicator"></div>
         <nav class="nav" aria-label="Điều hướng chính">
           <button class="nav-btn" data-nav="guessing">Guessing</button>
+          <button class="nav-btn" data-nav="study">Study</button>
           <button class="nav-btn active" data-nav="quiz">Quiz</button>
           <button class="nav-btn" data-nav="play">Chơi</button>
           <button class="nav-btn" data-nav="leaderboard">Bảng xếp hạng</button>
@@ -179,7 +180,7 @@
   <!-- ===== WORKSPACE CHÍNH ===== -->
   <main class="container" id="gesture-workspace">
 
-    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing hoặc khi người chơi mở link quiz -->
+    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing, Study hoặc khi người chơi mở link quiz -->
     <nav class="quiz-nav" id="quiz-nav" aria-label="Các mục trong Quiz" hidden>
       <button class="nav-btn" data-nav="create">Tạo quiz</button>
       <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
@@ -282,6 +283,73 @@
               <p class="hint">Nhập tên tiếng Việt hoặc tiếng Anh để lọc và phóng tới bộ phận.</p>
             </div>
           </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== Luồng Study: lộ trình học giải phẫu + mô hình cơ thể 3D (study.js) ===== -->
+    <section id="screen-study" class="screen" hidden>
+      <div class="editorial-hero-banner compact-banner study-hero">
+        <div class="hero-copy-col">
+          <p class="eyebrow">Lộ trình giải phẫu</p>
+          <h1 class="screen-title">Học theo <i>từng chặng.</i></h1>
+          <p class="lead">Chọn một bài trên lộ trình để xem bộ phận đó trên mô hình 3D, hoặc bấm vào mô hình để mở bài tương ứng.</p>
+        </div>
+        <div class="study-progress">
+          <p class="study-progress-line"><b id="study-progress-percent">0%</b><span class="hint" id="study-progress-text"></span></p>
+          <div class="anatomy-progress-track" id="study-progress-bar" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="anatomy-progress-fill" id="study-progress-fill"></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="study-continue">Bắt đầu học</button>
+        </div>
+      </div>
+
+      <div class="study-layout">
+        <div class="panel study-roadmap">
+          <div class="study-search-row">
+            <input type="search" id="study-search" placeholder="Tìm bài: tim, thần kinh quay, femoris..." aria-label="Tìm bài trong lộ trình">
+            <span class="hint" id="study-result-count" role="status"></span>
+          </div>
+          <div class="study-pills" id="study-levels" role="group" aria-label="Lọc theo mức độ"></div>
+          <div class="study-pills" id="study-stages" role="group" aria-label="Lọc theo chủ đề"></div>
+          <p class="study-legend hint"><span data-status="none">Chưa học</span><span data-status="learning">Đang học</span><span data-status="known">Đã nắm</span></p>
+          <div class="study-map" id="study-map"></div>
+          <p class="hint study-disclaimer">Nội dung dùng để ôn tập, hãy đối chiếu với giáo trình của trường bạn. Không dùng để chẩn đoán hay điều trị.</p>
+          <p class="anatomy-attribution" id="study-attribution"></p>
+        </div>
+
+        <aside class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
+          <div class="panel study-stage-panel">
+            <div class="anatomy-stage study-3d" id="study-stage">
+              <div id="study-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để mở bài học"></div>
+              <details class="study-layer-menu">
+                <summary class="preset-pill">Các lớp</summary>
+                <div id="study-layers"></div>
+              </details>
+              <div class="study-views" id="study-views" role="group" aria-label="Góc nhìn">
+                <button type="button" class="preset-pill" data-view="front">Trước</button>
+                <button type="button" class="preset-pill" data-view="back">Sau</button>
+                <button type="button" class="preset-pill" data-view="left">Trái</button>
+                <button type="button" class="preset-pill" data-view="right">Phải</button>
+                <button type="button" class="preset-pill" data-view="reset">Đặt lại</button>
+              </div>
+              <div id="study-tooltip" class="anatomy-tooltip" hidden>
+                <strong class="anatomy-tooltip-vi" id="study-tooltip-vi"></strong>
+                <span class="anatomy-tooltip-meta" id="study-tooltip-meta"></span>
+              </div>
+              <div id="study-3d-loading" class="anatomy-overlay">
+                <span class="spinner"></span>
+                <p class="anatomy-overlay-title" id="study-3d-loading-text">Đang tải mô hình 3D...</p>
+                <div class="anatomy-progress-track" aria-hidden="true"><div class="anatomy-progress-fill" id="study-3d-fill"></div></div>
+              </div>
+              <div id="study-3d-error" class="anatomy-overlay" role="alert" hidden>
+                <p class="anatomy-overlay-title" id="study-3d-error-text"></p>
+                <button type="button" class="btn btn-primary btn-small" id="study-3d-retry">Thử lại</button>
+              </div>
+            </div>
+            <p class="anatomy-attribution">Mô hình: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
+          </div>
+          <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
       </div>
     </section>
@@ -750,10 +818,10 @@
       let isUnlocked = false;
       let draggingUnlock = false;
 
-      // Người chơi mở link quiz, vào thẳng Guessing, hoặc admin đã xem intro một lần: bỏ qua màn intro.
+      // Người chơi mở link quiz, vào thẳng Guessing hay Study, hoặc admin đã xem intro một lần: bỏ qua màn intro.
       let introSeen = false;
       try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || introSeen) {
+      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || introSeen) {
         introEl.remove();
         isUnlocked = true;
       }

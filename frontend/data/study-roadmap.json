@@ -1,0 +1,1645 @@
+{
+  "levels": {
+    "co-ban": "Cơ bản",
+    "trung-cap": "Trung cấp",
+    "nang-cao": "Nâng cao"
+  },
+  "stages": [
+    {
+      "short": "Nền tảng",
+      "id": "nen-tang",
+      "title": "Tổng quan giải phẫu",
+      "latin": "Introduction to anatomy",
+      "level": "co-ban",
+      "overview": "Giải phẫu học mô tả hình thể, cấu tạo và liên quan của các bộ phận cơ thể. Mọi mô tả đều dựa trên một tư thế chuẩn, ba mặt phẳng và một bộ từ định hướng thống nhất.",
+      "location": "Áp dụng cho toàn bộ cơ thể, từ da ở ngoài đến xương và nội tạng ở trong.",
+      "function": "Tạo ngôn ngữ chung để đọc sách, đọc phim X-quang, CT, MRI và trao đổi lâm sàng chính xác.",
+      "landmarks": [
+        "Có thể học theo hệ cơ quan (hệ xương, hệ cơ...) hoặc theo vùng (đầu cổ, ngực, bụng...).",
+        "Phải và trái luôn tính theo cơ thể được mô tả, không theo người quan sát."
+      ],
+      "quiz": {
+        "question": "Khi mô tả \"tay phải\" trên hình giải phẫu nhìn từ trước, đó là tay ở phía nào của người quan sát?",
+        "options": [
+          "Bên trái",
+          "Bên phải",
+          "Tùy tư thế người quan sát",
+          "Tùy mặt phẳng cắt"
+        ],
+        "answer": 0,
+        "explain": "Phải và trái tính theo cơ thể được mô tả, nên khi nhìn đối diện, tay phải nằm bên trái người quan sát."
+      },
+      "topics": [
+        {
+          "id": "tu-the-giai-phau",
+          "title": "Tư thế giải phẫu",
+          "latin": "Anatomical position",
+          "level": "co-ban",
+          "overview": "Tư thế quy ước để mô tả mọi vị trí: người đứng thẳng, mắt nhìn ra trước, hai tay buông dọc thân, lòng bàn tay hướng ra trước.",
+          "location": "Hai bàn chân đặt gần nhau, mũi chân hướng ra trước.",
+          "function": "Giữ cho mô tả vị trí không đổi dù người bệnh đang nằm, ngồi hay nghiêng.",
+          "landmarks": [
+            "Lòng bàn tay hướng ra trước nên ngón cái nằm phía ngoài.",
+            "Ở tư thế này xương quay và xương trụ nằm song song."
+          ],
+          "quiz": {
+            "question": "Ở tư thế giải phẫu, lòng bàn tay hướng về phía nào?",
+            "options": [
+              "Ra trước",
+              "Ra sau",
+              "Vào đùi",
+              "Xuống đất"
+            ],
+            "answer": 0,
+            "explain": "Lòng bàn tay hướng ra trước, tức cẳng tay ở tư thế ngửa."
+          }
+        },
+        {
+          "id": "mat-phang",
+          "title": "Các mặt phẳng giải phẫu",
+          "latin": "Anatomical planes",
+          "level": "co-ban",
+          "overview": "Ba mặt phẳng vuông góc nhau dùng để cắt và mô tả cơ thể: đứng dọc, đứng ngang và nằm ngang.",
+          "location": "Mặt phẳng đứng dọc giữa đi qua đường giữa, chia cơ thể thành hai nửa phải và trái.",
+          "function": "Là cơ sở để đọc lát cắt CT, MRI và mô tả động tác của khớp.",
+          "landmarks": [
+            "Đứng dọc (sagittal): chia phải và trái; gấp và duỗi diễn ra trong mặt phẳng này.",
+            "Đứng ngang (coronal): chia trước và sau; dạng và khép diễn ra trong mặt phẳng này.",
+            "Nằm ngang (axial): chia trên và dưới; động tác xoay diễn ra trong mặt phẳng này."
+          ],
+          "quiz": {
+            "question": "Mặt phẳng nào chia cơ thể thành phần trước và phần sau?",
+            "options": [
+              "Đứng dọc",
+              "Đứng ngang",
+              "Nằm ngang",
+              "Đứng dọc giữa"
+            ],
+            "answer": 1,
+            "explain": "Mặt phẳng đứng ngang (coronal) chia cơ thể thành phần trước và phần sau."
+          }
+        },
+        {
+          "id": "thuat-ngu-dinh-huong",
+          "title": "Thuật ngữ định hướng",
+          "latin": "Directional terms",
+          "level": "co-ban",
+          "overview": "Các cặp từ đối nghĩa dùng để so sánh vị trí hai cấu trúc: trên và dưới, trước và sau, trong và ngoài, gần và xa, nông và sâu.",
+          "location": "Trong và ngoài tính theo đường giữa; gần và xa tính theo gốc chi.",
+          "function": "Giúp mô tả vị trí tổn thương ngắn gọn và không nhầm lẫn.",
+          "landmarks": [
+            "Gần (proximal) và xa (distal) chủ yếu dùng cho chi: khuỷu ở gần hơn so với cổ tay.",
+            "Trong (medial) là gần đường giữa, ngoài (lateral) là xa đường giữa.",
+            "Nông (superficial) là gần bề mặt da, sâu (deep) là xa bề mặt da."
+          ],
+          "quiz": {
+            "question": "So với khớp cổ tay, khớp khuỷu nằm ở vị trí nào?",
+            "options": [
+              "Xa hơn (distal)",
+              "Gần hơn (proximal)",
+              "Trong hơn (medial)",
+              "Nông hơn (superficial)"
+            ],
+            "answer": 1,
+            "explain": "Khuỷu gần gốc chi hơn cổ tay nên gọi là gần (proximal)."
+          }
+        },
+        {
+          "id": "da",
+          "title": "Da và các lớp bề mặt",
+          "latin": "Integument",
+          "level": "co-ban",
+          "overview": "Da là cơ quan lớn nhất của cơ thể, gồm thượng bì và bì; bên dưới là mô dưới da (hạ bì) chứa mỡ và mạch.",
+          "location": "Bao phủ toàn bộ bề mặt cơ thể; dày nhất ở lòng bàn tay, gan bàn chân và vùng lưng.",
+          "function": "Bảo vệ, điều hòa thân nhiệt, cảm giác và tổng hợp vitamin D.",
+          "landmarks": [
+            "Thượng bì không có mạch máu, được nuôi bằng khuếch tán từ lớp bì.",
+            "Từ ngoài vào trong thường gặp: da, mô dưới da, mạc sâu, cơ, xương."
+          ],
+          "quiz": {
+            "question": "Lớp nào của da không có mạch máu?",
+            "options": [
+              "Bì",
+              "Thượng bì",
+              "Hạ bì",
+              "Mạc sâu"
+            ],
+            "answer": 1,
+            "explain": "Thượng bì là biểu mô không có mạch, nhận dinh dưỡng nhờ khuếch tán từ bì."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Hệ xương",
+      "id": "he-xuong",
+      "title": "Hệ xương",
+      "latin": "Skeletal system",
+      "level": "co-ban",
+      "overview": "Bộ xương người trưởng thành thường có 206 xương, chia thành xương trục (sọ, cột sống, lồng ngực) và xương chi (chi trên, chi dưới và các đai).",
+      "location": "Tạo khung nâng đỡ ở trung tâm, cơ bám quanh và nội tạng nằm trong các khoang xương.",
+      "function": "Nâng đỡ, bảo vệ, làm đòn bẩy cho vận động, dự trữ calci và tạo máu.",
+      "landmarks": [
+        "Theo hình thể: xương dài, ngắn, dẹt, không đều và xương vừng.",
+        "Xương bánh chè là xương vừng lớn nhất.",
+        "Tủy đỏ tạo máu ở người lớn tập trung ở xương dẹt, thân đốt sống và đầu gần xương dài."
+      ],
+      "quiz": {
+        "question": "Xương nào sau đây thuộc bộ xương trục?",
+        "options": [
+          "Xương đòn",
+          "Xương ức",
+          "Xương bả vai",
+          "Xương chậu"
+        ],
+        "answer": 1,
+        "explain": "Xương ức thuộc lồng ngực nên là xương trục; ba xương còn lại thuộc các đai của chi."
+      },
+      "topics": [
+        {
+          "id": "xuong-so",
+          "title": "Xương sọ và mặt",
+          "latin": "Cranium",
+          "level": "trung-cap",
+          "overview": "Hộp sọ có 22 xương: 8 xương sọ não tạo hộp chứa não và 14 xương mặt.",
+          "location": "Khớp với đốt đội (C1) qua hai lồi cầu xương chẩm.",
+          "function": "Bảo vệ não và giác quan, tạo khung cho đường thở trên và bộ máy nhai.",
+          "landmarks": [
+            "Xương hàm dưới là xương di động chính của khối sọ mặt, khớp với xương thái dương.",
+            "Lỗ lớn xương chẩm là nơi hành não liên tiếp với tủy sống.",
+            "Vùng thóp bên (pterion) mỏng, ngay trong là động mạch màng não giữa."
+          ],
+          "quiz": {
+            "question": "Chấn thương vùng pterion dễ làm rách mạch nào?",
+            "options": [
+              "Động mạch não trước",
+              "Động mạch màng não giữa",
+              "Tĩnh mạch cảnh ngoài",
+              "Động mạch mặt"
+            ],
+            "answer": 1,
+            "explain": "Động mạch màng não giữa chạy ngay mặt trong pterion, khi rách thường gây tụ máu ngoài màng cứng."
+          }
+        },
+        {
+          "id": "cot-song",
+          "title": "Cột sống",
+          "latin": "Columna vertebralis",
+          "level": "co-ban",
+          "overview": "Cột sống gồm 7 đốt cổ, 12 đốt ngực, 5 đốt thắt lưng, xương cùng (5 đốt dính) và xương cụt.",
+          "location": "Nằm ở đường giữa phía sau thân mình, từ nền sọ đến chậu hông.",
+          "function": "Chịu trọng lượng, cho phép cử động thân và bảo vệ tủy sống.",
+          "landmarks": [
+            "Đốt cổ có lỗ mỏm ngang; động mạch đốt sống thường đi qua từ C6 đến C1.",
+            "Đốt ngực có diện khớp với xương sườn.",
+            "Cong lõm ra sau ở cổ và thắt lưng, cong lồi ra sau ở ngực và cùng."
+          ],
+          "quiz": {
+            "question": "Đặc điểm nào giúp nhận ra đốt sống cổ?",
+            "options": [
+              "Có diện khớp sườn",
+              "Có lỗ mỏm ngang",
+              "Thân đốt lớn nhất",
+              "Dính thành một khối"
+            ],
+            "answer": 1,
+            "explain": "Lỗ mỏm ngang chỉ có ở các đốt sống cổ."
+          }
+        },
+        {
+          "id": "long-nguc",
+          "title": "Lồng ngực",
+          "latin": "Cavea thoracis",
+          "level": "co-ban",
+          "overview": "Lồng ngực gồm xương ức, 12 đôi xương sườn, sụn sườn và 12 đốt sống ngực.",
+          "location": "Bao quanh tim, phổi và che phần trên của gan, lách.",
+          "function": "Bảo vệ tạng ngực và thay đổi thể tích để thông khí.",
+          "landmarks": [
+            "Sườn 1–7 là sườn thật, 8–10 là sườn giả, 11–12 là sườn cụt.",
+            "Góc ức ngang mức sụn sườn 2, là mốc để đếm khoang liên sườn.",
+            "Bó mạch thần kinh liên sườn chạy ở bờ dưới xương sườn."
+          ],
+          "quiz": {
+            "question": "Góc ức là mốc để xác định sụn sườn số mấy?",
+            "options": [
+              "Sườn 1",
+              "Sườn 2",
+              "Sườn 4",
+              "Sườn 6"
+            ],
+            "answer": 1,
+            "explain": "Sụn sườn 2 bám ngang mức góc ức, nên đếm sườn bắt đầu từ đây."
+          }
+        },
+        {
+          "id": "xuong-chi-tren",
+          "title": "Xương đai vai và chi trên",
+          "latin": "Ossa membri superioris",
+          "level": "trung-cap",
+          "overview": "Gồm xương đòn, xương bả vai, xương cánh tay, xương quay, xương trụ và các xương cổ tay, bàn tay.",
+          "location": "Gắn với thân mình qua khớp ức đòn, là khớp xương duy nhất nối chi trên với bộ xương trục.",
+          "function": "Tạo tầm vận động rộng để bàn tay tiếp cận và cầm nắm.",
+          "landmarks": [
+            "Cổ phẫu thuật xương cánh tay liên quan thần kinh nách.",
+            "Rãnh thần kinh quay ở mặt sau thân xương cánh tay.",
+            "Xương thuyền là xương cổ tay hay gãy nhất, đau ở hõm lào giải phẫu."
+          ],
+          "quiz": {
+            "question": "Gãy thân xương cánh tay dễ tổn thương dây thần kinh nào?",
+            "options": [
+              "Thần kinh giữa",
+              "Thần kinh trụ",
+              "Thần kinh quay",
+              "Thần kinh nách"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh quay chạy sát rãnh ở mặt sau thân xương cánh tay."
+          }
+        },
+        {
+          "id": "xuong-chi-duoi",
+          "title": "Khung chậu và chi dưới",
+          "latin": "Pelvis et membrum inferius",
+          "level": "trung-cap",
+          "overview": "Gồm hai xương chậu, xương cùng, xương đùi, xương bánh chè, xương chày, xương mác và các xương bàn chân.",
+          "location": "Khung chậu truyền trọng lượng từ cột sống xuống hai xương đùi.",
+          "function": "Chịu lực, giữ thăng bằng và di chuyển.",
+          "landmarks": [
+            "Mỗi xương chậu do xương cánh chậu, xương ngồi và xương mu hợp thành, gặp nhau ở ổ cối.",
+            "Gãy cổ xương đùi có thể làm mất nuôi dưỡng chỏm đùi.",
+            "Thần kinh mác chung vòng quanh cổ xương mác nên dễ bị chèn ép."
+          ],
+          "quiz": {
+            "question": "Ba phần của xương chậu gặp nhau ở đâu?",
+            "options": [
+              "Khớp mu",
+              "Ổ cối",
+              "Gai chậu trước trên",
+              "Ụ ngồi"
+            ],
+            "answer": 1,
+            "explain": "Xương cánh chậu, xương ngồi và xương mu hợp nhất tại ổ cối."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Hệ khớp",
+      "id": "he-khop",
+      "title": "Hệ khớp",
+      "latin": "Articulationes",
+      "level": "co-ban",
+      "overview": "Khớp là nơi hai hay nhiều xương nối với nhau, chia thành khớp sợi, khớp sụn và khớp hoạt dịch.",
+      "location": "Phần lớn khớp vận động ở chi là khớp hoạt dịch.",
+      "function": "Cho phép cử động hoặc giữ vững các xương với nhau.",
+      "landmarks": [
+        "Khớp hoạt dịch có sụn khớp, bao khớp, màng hoạt dịch và ổ khớp chứa dịch.",
+        "Khớp càng di động thì thường càng kém vững."
+      ],
+      "quiz": {
+        "question": "Thành phần nào tiết ra dịch khớp?",
+        "options": [
+          "Sụn khớp",
+          "Màng hoạt dịch",
+          "Bao xơ",
+          "Dây chằng"
+        ],
+        "answer": 1,
+        "explain": "Màng hoạt dịch lót mặt trong bao khớp và tiết dịch bôi trơn, nuôi sụn."
+      },
+      "topics": [
+        {
+          "id": "khop-vai",
+          "title": "Khớp vai",
+          "latin": "Articulatio humeri",
+          "level": "trung-cap",
+          "overview": "Khớp chỏm cầu giữa chỏm xương cánh tay và ổ chảo xương bả vai, có tầm vận động lớn nhất cơ thể.",
+          "location": "Phía ngoài đai vai, dưới vòm cùng quạ.",
+          "function": "Gấp, duỗi, dạng, khép, xoay trong, xoay ngoài và quay vòng.",
+          "landmarks": [
+            "Ổ chảo nông, được sụn viền làm sâu thêm.",
+            "Độ vững dựa nhiều vào nhóm cơ chóp xoay.",
+            "Trật khớp vai phần lớn là trật ra trước."
+          ],
+          "quiz": {
+            "question": "Trật khớp vai thường gặp nhất theo hướng nào?",
+            "options": [
+              "Ra trước",
+              "Ra sau",
+              "Lên trên",
+              "Vào trong"
+            ],
+            "answer": 0,
+            "explain": "Trật ra trước chiếm đa số, cần kiểm tra thần kinh nách kèm theo."
+          }
+        },
+        {
+          "id": "khop-khuyu-co-tay",
+          "title": "Khớp khuỷu và cổ tay",
+          "latin": "Articulatio cubiti et radiocarpea",
+          "level": "trung-cap",
+          "overview": "Khớp khuỷu gồm ba khớp trong một bao: cánh tay trụ, cánh tay quay và quay trụ gần. Khớp cổ tay nối xương quay với hàng gần xương cổ tay.",
+          "location": "Khuỷu nằm giữa cánh tay và cẳng tay; cổ tay nằm giữa cẳng tay và bàn tay.",
+          "function": "Khuỷu gấp và duỗi; khớp quay trụ sấp và ngửa cẳng tay; cổ tay gấp, duỗi, nghiêng quay và nghiêng trụ.",
+          "landmarks": [
+            "Dây chằng vòng giữ chỏm xương quay.",
+            "Thần kinh trụ đi sau mỏm trên lồi cầu trong.",
+            "Xương trụ không khớp trực tiếp với xương cổ tay, giữa chúng có đĩa khớp."
+          ],
+          "quiz": {
+            "question": "Dây thần kinh nào chạy sau mỏm trên lồi cầu trong?",
+            "options": [
+              "Thần kinh quay",
+              "Thần kinh giữa",
+              "Thần kinh trụ",
+              "Thần kinh cơ bì"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh trụ nằm nông ở rãnh sau mỏm trên lồi cầu trong nên dễ bị va chạm."
+          }
+        },
+        {
+          "id": "khop-hang",
+          "title": "Khớp háng",
+          "latin": "Articulatio coxae",
+          "level": "trung-cap",
+          "overview": "Khớp chỏm cầu giữa chỏm xương đùi và ổ cối, rất vững nhờ ổ khớp sâu và dây chằng khỏe.",
+          "location": "Nằm sâu ở vùng bẹn, giữa khung chậu và xương đùi.",
+          "function": "Chịu trọng lượng thân và cho phép gấp, duỗi, dạng, khép, xoay đùi.",
+          "landmarks": [
+            "Dây chằng chậu đùi là dây chằng khỏe nhất, hạn chế duỗi quá mức.",
+            "Chỏm đùi được nuôi chủ yếu bởi nhánh của động mạch mũ đùi trong."
+          ],
+          "quiz": {
+            "question": "Dây chằng nào khỏe nhất ở khớp háng?",
+            "options": [
+              "Dây chằng mu đùi",
+              "Dây chằng chậu đùi",
+              "Dây chằng ngồi đùi",
+              "Dây chằng chỏm đùi"
+            ],
+            "answer": 1,
+            "explain": "Dây chằng chậu đùi nằm phía trước, chống duỗi háng quá mức."
+          }
+        },
+        {
+          "id": "khop-goi",
+          "title": "Khớp gối",
+          "latin": "Articulatio genus",
+          "level": "trung-cap",
+          "overview": "Khớp hoạt dịch lớn nhất cơ thể, gồm khớp giữa xương đùi với xương chày và khớp giữa xương đùi với xương bánh chè.",
+          "location": "Giữa đùi và cẳng chân, phía sau là hố khoeo.",
+          "function": "Chủ yếu gấp và duỗi, xoay nhẹ khi gối gấp.",
+          "landmarks": [
+            "Dây chằng chéo trước giữ xương chày không trượt ra trước so với xương đùi.",
+            "Dây chằng chéo sau giữ xương chày không trượt ra sau.",
+            "Sụn chêm trong kém di động hơn nên dễ tổn thương hơn sụn chêm ngoài."
+          ],
+          "quiz": {
+            "question": "Nghiệm pháp ngăn kéo trước dương tính gợi ý tổn thương gì?",
+            "options": [
+              "Dây chằng chéo trước",
+              "Dây chằng chéo sau",
+              "Dây chằng bên ngoài",
+              "Gân bánh chè"
+            ],
+            "answer": 0,
+            "explain": "Xương chày trượt ra trước quá mức gợi ý đứt dây chằng chéo trước."
+          }
+        },
+        {
+          "id": "khop-co-chan",
+          "title": "Khớp cổ chân",
+          "latin": "Articulatio talocruralis",
+          "level": "co-ban",
+          "overview": "Khớp bản lề giữa mộng chày mác và xương sên.",
+          "location": "Nằm giữa cẳng chân và bàn chân, hai bên có mắt cá trong và mắt cá ngoài.",
+          "function": "Gấp mu chân và gấp gan chân.",
+          "landmarks": [
+            "Động tác nghiêng trong và nghiêng ngoài diễn ra chủ yếu ở khớp dưới sên.",
+            "Bong gân do lật bàn chân vào trong thường tổn thương dây chằng sên mác trước."
+          ],
+          "quiz": {
+            "question": "Bong gân cổ chân do lật vào trong thường tổn thương dây chằng nào?",
+            "options": [
+              "Dây chằng delta",
+              "Dây chằng sên mác trước",
+              "Dây chằng chéo trước",
+              "Dây chằng gan chân dài"
+            ],
+            "answer": 1,
+            "explain": "Dây chằng sên mác trước thuộc nhóm ngoài và thường bị tổn thương đầu tiên."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Hệ cơ",
+      "id": "he-co",
+      "title": "Hệ cơ",
+      "latin": "Systema musculare",
+      "level": "co-ban",
+      "overview": "Hệ cơ vân gồm hơn 600 cơ, bám vào xương qua gân và vận động theo ý muốn.",
+      "location": "Bao quanh bộ xương; xếp thành lớp nông và lớp sâu ở từng vùng.",
+      "function": "Tạo cử động, giữ tư thế, sinh nhiệt và hỗ trợ tuần hoàn tĩnh mạch.",
+      "landmarks": [
+        "Học mỗi cơ theo bốn ý: nguyên ủy, bám tận, động tác, thần kinh chi phối.",
+        "Cơ chủ vận tạo động tác, cơ đối vận tạo động tác ngược lại."
+      ],
+      "quiz": {
+        "question": "Cơ tạo ra động tác ngược với cơ chủ vận gọi là gì?",
+        "options": [
+          "Cơ hiệp đồng",
+          "Cơ đối vận",
+          "Cơ cố định",
+          "Cơ vòng"
+        ],
+        "answer": 1,
+        "explain": "Cơ đối vận có động tác ngược chiều, ví dụ cơ tam đầu so với cơ nhị đầu khi gấp khuỷu."
+      },
+      "topics": [
+        {
+          "id": "co-co-thang",
+          "title": "Cơ cổ và cơ thang",
+          "latin": "Mm. colli et m. trapezius",
+          "level": "trung-cap",
+          "overview": "Cơ ức đòn chũm và cơ thang là hai cơ nông lớn của vùng cổ, đều do thần kinh phụ (XI) chi phối vận động.",
+          "location": "Cơ ức đòn chũm chạy chéo từ xương ức, xương đòn lên mỏm chũm; cơ thang phủ gáy và phần trên lưng.",
+          "function": "Xoay và nghiêng đầu; nâng, kéo và hạ xương bả vai.",
+          "landmarks": [
+            "Cơ ức đòn chũm chia cổ thành tam giác cổ trước và tam giác cổ sau.",
+            "Một bên cơ ức đòn chũm co làm mặt quay sang bên đối diện."
+          ],
+          "quiz": {
+            "question": "Cơ ức đòn chũm bên phải co sẽ làm mặt quay về phía nào?",
+            "options": [
+              "Bên phải",
+              "Bên trái",
+              "Ra sau",
+              "Không quay"
+            ],
+            "answer": 1,
+            "explain": "Cơ co một bên làm đầu nghiêng cùng bên và mặt quay sang bên đối diện."
+          }
+        },
+        {
+          "id": "co-lung",
+          "title": "Cơ lưng",
+          "latin": "Mm. dorsi",
+          "level": "trung-cap",
+          "overview": "Cơ lưng gồm lớp nông vận động chi trên (như cơ lưng rộng) và lớp sâu giữ thẳng cột sống (nhóm cơ dựng sống).",
+          "location": "Nằm hai bên cột sống, từ gáy đến mào chậu.",
+          "function": "Duỗi và nghiêng cột sống, giữ tư thế; cơ lưng rộng duỗi, khép và xoay trong cánh tay.",
+          "landmarks": [
+            "Cơ dựng sống do nhánh sau thần kinh gai sống chi phối.",
+            "Cơ lưng rộng do thần kinh ngực lưng chi phối."
+          ],
+          "quiz": {
+            "question": "Nhóm cơ dựng sống do thần kinh nào chi phối?",
+            "options": [
+              "Nhánh trước thần kinh gai sống",
+              "Nhánh sau thần kinh gai sống",
+              "Thần kinh phụ",
+              "Thần kinh ngực lưng"
+            ],
+            "answer": 1,
+            "explain": "Các cơ lưng nội tại được chi phối bởi nhánh sau thần kinh gai sống."
+          }
+        },
+        {
+          "id": "co-nguc",
+          "title": "Cơ ngực và cơ liên sườn",
+          "latin": "Mm. thoracis",
+          "level": "co-ban",
+          "overview": "Cơ ngực lớn là cơ nông lớn của thành ngực trước; cơ liên sườn lấp các khoang giữa hai xương sườn.",
+          "location": "Cơ ngực lớn đi từ xương đòn, xương ức, sụn sườn đến xương cánh tay.",
+          "function": "Cơ ngực lớn khép và xoay trong cánh tay; cơ liên sườn hỗ trợ hô hấp.",
+          "landmarks": [
+            "Cơ ngực lớn do thần kinh ngực trong và ngực ngoài chi phối.",
+            "Cơ liên sườn ngoài giúp hít vào; phần gian sườn của cơ liên sườn trong giúp thở ra gắng sức."
+          ],
+          "quiz": {
+            "question": "Động tác chính của cơ ngực lớn là gì?",
+            "options": [
+              "Dạng và xoay ngoài cánh tay",
+              "Khép và xoay trong cánh tay",
+              "Duỗi khuỷu",
+              "Nâng xương bả vai"
+            ],
+            "answer": 1,
+            "explain": "Cơ ngực lớn khép và xoay trong cánh tay tại khớp vai."
+          }
+        },
+        {
+          "id": "co-hoanh",
+          "title": "Cơ hoành",
+          "latin": "Diaphragma",
+          "level": "trung-cap",
+          "overview": "Cơ hình vòm ngăn cách khoang ngực và khoang bụng, là cơ hít vào quan trọng nhất.",
+          "location": "Bám quanh lỗ dưới lồng ngực, phần giữa là gân trung tâm; vòm phải thường cao hơn vòm trái.",
+          "function": "Khi co, vòm hoành hạ xuống làm tăng thể tích lồng ngực.",
+          "landmarks": [
+            "Do thần kinh hoành chi phối, xuất phát từ C3, C4, C5.",
+            "Tĩnh mạch chủ dưới qua ngang T8, thực quản qua T10, động mạch chủ qua T12."
+          ],
+          "quiz": {
+            "question": "Thần kinh hoành xuất phát từ các đoạn tủy nào?",
+            "options": [
+              "C1–C3",
+              "C3–C5",
+              "C5–T1",
+              "T1–T4"
+            ],
+            "answer": 1,
+            "explain": "Thần kinh hoành nhận sợi từ C3, C4, C5."
+          }
+        },
+        {
+          "id": "co-thanh-bung",
+          "title": "Cơ thành bụng",
+          "latin": "Mm. abdominis",
+          "level": "trung-cap",
+          "overview": "Thành bụng trước bên gồm cơ thẳng bụng, cơ chéo ngoài, cơ chéo trong và cơ ngang bụng.",
+          "location": "Từ bờ sườn đến mào chậu và xương mu, hai bên gặp nhau ở đường trắng.",
+          "function": "Gấp và xoay thân, tăng áp lực ổ bụng khi ho, rặn, bảo vệ tạng.",
+          "landmarks": [
+            "Từ nông vào sâu: chéo ngoài, chéo trong, ngang bụng.",
+            "Ống bẹn đi chéo qua phần dưới thành bụng, là nơi hay gặp thoát vị."
+          ],
+          "quiz": {
+            "question": "Cơ nào nằm sâu nhất trong ba cơ rộng của thành bụng?",
+            "options": [
+              "Cơ chéo ngoài",
+              "Cơ chéo trong",
+              "Cơ ngang bụng",
+              "Cơ thẳng bụng"
+            ],
+            "answer": 2,
+            "explain": "Thứ tự từ nông vào sâu là chéo ngoài, chéo trong, ngang bụng."
+          }
+        },
+        {
+          "id": "co-vai",
+          "title": "Cơ delta và chóp xoay",
+          "latin": "M. deltoideus et rotator cuff",
+          "level": "nang-cao",
+          "overview": "Cơ delta tạo ụ vai. Chóp xoay gồm bốn cơ: trên gai, dưới gai, tròn bé và dưới vai.",
+          "location": "Cơ delta phủ ngoài khớp vai; chóp xoay ôm sát chỏm xương cánh tay.",
+          "function": "Cơ delta là cơ dạng cánh tay chính; chóp xoay giữ chỏm xương cánh tay áp vào ổ chảo.",
+          "landmarks": [
+            "Cơ delta do thần kinh nách chi phối.",
+            "Cơ trên gai khởi động động tác dạng và là gân chóp xoay hay rách nhất.",
+            "Cơ dưới vai xoay trong; cơ dưới gai và tròn bé xoay ngoài."
+          ],
+          "quiz": {
+            "question": "Gân nào của chóp xoay hay bị rách nhất?",
+            "options": [
+              "Trên gai",
+              "Dưới gai",
+              "Tròn bé",
+              "Dưới vai"
+            ],
+            "answer": 0,
+            "explain": "Gân cơ trên gai chạy dưới vòm cùng quạ nên dễ bị chèn ép và rách."
+          }
+        },
+        {
+          "id": "co-canh-tay",
+          "title": "Cơ cánh tay",
+          "latin": "Mm. brachii",
+          "level": "co-ban",
+          "overview": "Khoang trước có cơ nhị đầu, cơ cánh tay, cơ quạ cánh tay; khoang sau có cơ tam đầu.",
+          "location": "Bao quanh xương cánh tay, từ vai đến khuỷu.",
+          "function": "Khoang trước gấp khuỷu, khoang sau duỗi khuỷu.",
+          "landmarks": [
+            "Khoang trước do thần kinh cơ bì, khoang sau do thần kinh quay chi phối.",
+            "Cơ nhị đầu còn là cơ ngửa cẳng tay mạnh khi khuỷu gấp."
+          ],
+          "quiz": {
+            "question": "Thần kinh nào chi phối cơ tam đầu cánh tay?",
+            "options": [
+              "Thần kinh cơ bì",
+              "Thần kinh quay",
+              "Thần kinh giữa",
+              "Thần kinh trụ"
+            ],
+            "answer": 1,
+            "explain": "Cơ tam đầu thuộc khoang sau, do thần kinh quay chi phối."
+          }
+        },
+        {
+          "id": "co-cang-tay",
+          "title": "Cơ cẳng tay và bàn tay",
+          "latin": "Mm. antebrachii et manus",
+          "level": "nang-cao",
+          "overview": "Khoang trước cẳng tay chủ yếu gấp và sấp; khoang sau chủ yếu duỗi và ngửa. Bàn tay có các cơ nội tại làm động tác tinh vi.",
+          "location": "Từ vùng khuỷu đến các ngón tay, gân đi qua cổ tay.",
+          "function": "Cử động cổ tay, ngón tay và cầm nắm.",
+          "landmarks": [
+            "Khoang trước do thần kinh giữa và một phần do thần kinh trụ chi phối; khoang sau do thần kinh quay.",
+            "Ống cổ tay chứa thần kinh giữa và chín gân gấp.",
+            "Phần lớn cơ nội tại bàn tay do thần kinh trụ chi phối."
+          ],
+          "quiz": {
+            "question": "Dây thần kinh nào bị chèn ép trong hội chứng ống cổ tay?",
+            "options": [
+              "Thần kinh quay",
+              "Thần kinh trụ",
+              "Thần kinh giữa",
+              "Thần kinh nách"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh giữa đi trong ống cổ tay cùng chín gân gấp."
+          }
+        },
+        {
+          "id": "co-mong",
+          "title": "Cơ mông và thắt lưng chậu",
+          "latin": "Mm. glutei et m. iliopsoas",
+          "level": "trung-cap",
+          "overview": "Vùng mông có cơ mông lớn, mông nhỡ, mông bé; cơ thắt lưng chậu nằm phía trước khớp háng.",
+          "location": "Cơ mông ở mặt sau ngoài khung chậu; cơ thắt lưng chậu đi từ cột sống thắt lưng và hố chậu đến mấu chuyển nhỏ.",
+          "function": "Cơ mông lớn duỗi háng; mông nhỡ và mông bé dạng háng, giữ vững khung chậu; cơ thắt lưng chậu gấp háng.",
+          "landmarks": [
+            "Cơ mông nhỡ và mông bé do thần kinh mông trên chi phối.",
+            "Tổn thương thần kinh mông trên gây dấu hiệu Trendelenburg."
+          ],
+          "quiz": {
+            "question": "Cơ nào là cơ gấp háng mạnh nhất?",
+            "options": [
+              "Cơ mông lớn",
+              "Cơ mông nhỡ",
+              "Cơ thắt lưng chậu",
+              "Cơ khép lớn"
+            ],
+            "answer": 2,
+            "explain": "Cơ thắt lưng chậu bám vào mấu chuyển nhỏ và là cơ gấp háng chính."
+          }
+        },
+        {
+          "id": "co-dui",
+          "title": "Cơ đùi",
+          "latin": "Mm. femoris",
+          "level": "trung-cap",
+          "overview": "Đùi chia ba khoang: khoang trước (cơ tứ đầu), khoang trong (nhóm khép) và khoang sau (nhóm gân kheo).",
+          "location": "Bao quanh xương đùi, từ khung chậu đến gối.",
+          "function": "Khoang trước duỗi gối, khoang trong khép đùi, khoang sau gấp gối và duỗi háng.",
+          "landmarks": [
+            "Khoang trước do thần kinh đùi, khoang trong chủ yếu do thần kinh bịt, khoang sau do thần kinh ngồi.",
+            "Phản xạ gân bánh chè kiểm tra chủ yếu các đoạn L3–L4."
+          ],
+          "quiz": {
+            "question": "Thần kinh nào chi phối cơ tứ đầu đùi?",
+            "options": [
+              "Thần kinh bịt",
+              "Thần kinh đùi",
+              "Thần kinh chày",
+              "Thần kinh mông trên"
+            ],
+            "answer": 1,
+            "explain": "Cơ tứ đầu thuộc khoang trước đùi, do thần kinh đùi chi phối."
+          }
+        },
+        {
+          "id": "co-cang-chan",
+          "title": "Cơ cẳng chân và bàn chân",
+          "latin": "Mm. cruris et pedis",
+          "level": "trung-cap",
+          "overview": "Cẳng chân có khoang trước (duỗi), khoang ngoài (mác) và khoang sau (bắp chân, gồm cơ bụng chân và cơ dép).",
+          "location": "Từ gối đến bàn chân; cơ bụng chân và cơ dép hợp thành gân gót.",
+          "function": "Khoang trước gấp mu chân, khoang sau gấp gan chân, khoang ngoài nghiêng bàn chân ra ngoài.",
+          "landmarks": [
+            "Khoang trước do thần kinh mác sâu, khoang sau do thần kinh chày chi phối.",
+            "Tổn thương thần kinh mác chung gây bàn chân rủ.",
+            "Phản xạ gân gót kiểm tra chủ yếu đoạn S1."
+          ],
+          "quiz": {
+            "question": "Bàn chân rủ thường do tổn thương thần kinh nào?",
+            "options": [
+              "Thần kinh chày",
+              "Thần kinh mác chung",
+              "Thần kinh đùi",
+              "Thần kinh bịt"
+            ],
+            "answer": 1,
+            "explain": "Thần kinh mác chung cho nhánh mác sâu chi phối các cơ gấp mu chân."
+          }
+        },
+        {
+          "id": "co-san-chau",
+          "title": "Cơ sàn chậu",
+          "latin": "Diaphragma pelvis",
+          "level": "nang-cao",
+          "overview": "Sàn chậu gồm cơ nâng hậu môn và cơ cụt, tạo tấm cơ đóng phía dưới chậu hông.",
+          "location": "Căng từ xương mu đến xương cụt, có niệu đạo và ống hậu môn đi qua, ở nữ có thêm âm đạo.",
+          "function": "Nâng đỡ tạng chậu và giữ tự chủ tiểu tiện, đại tiện.",
+          "landmarks": [
+            "Thần kinh thẹn (S2–S4) chi phối phần lớn vùng đáy chậu.",
+            "Yếu sàn chậu có thể gây sa tạng chậu và són tiểu."
+          ],
+          "quiz": {
+            "question": "Thần kinh thẹn xuất phát từ các đoạn nào?",
+            "options": [
+              "L1–L2",
+              "L4–S1",
+              "S2–S4",
+              "S4–S5"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh thẹn nhận sợi từ S2, S3, S4."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Tuần hoàn",
+      "id": "he-tuan-hoan",
+      "title": "Hệ tuần hoàn",
+      "latin": "Systema cardiovasculare",
+      "level": "co-ban",
+      "overview": "Hệ tuần hoàn gồm tim, động mạch, mao mạch và tĩnh mạch, tạo hai vòng: vòng hệ thống và vòng phổi.",
+      "location": "Tim nằm trong trung thất, mạch máu tỏa đến hầu hết các mô.",
+      "function": "Vận chuyển oxy, chất dinh dưỡng, hormone và chất thải.",
+      "landmarks": [
+        "Động mạch dẫn máu rời tim, tĩnh mạch dẫn máu về tim, không phụ thuộc máu giàu hay nghèo oxy.",
+        "Tĩnh mạch chi có van giúp máu không chảy ngược."
+      ],
+      "quiz": {
+        "question": "Mạch nào dẫn máu nghèo oxy rời tim?",
+        "options": [
+          "Tĩnh mạch phổi",
+          "Động mạch phổi",
+          "Động mạch chủ",
+          "Động mạch vành"
+        ],
+        "answer": 1,
+        "explain": "Động mạch phổi đưa máu nghèo oxy từ thất phải lên phổi."
+      },
+      "topics": [
+        {
+          "id": "tim",
+          "title": "Tim",
+          "latin": "Cor",
+          "level": "co-ban",
+          "overview": "Tim là khối cơ rỗng có bốn buồng: hai tâm nhĩ và hai tâm thất.",
+          "location": "Trong trung thất giữa, lệch trái; mỏm tim thường ở khoang liên sườn 5 đường giữa đòn trái.",
+          "function": "Bơm máu vào vòng phổi (thất phải) và vòng hệ thống (thất trái).",
+          "landmarks": [
+            "Van ba lá ở bên phải, van hai lá ở bên trái.",
+            "Thành thất trái dày nhất.",
+            "Nút xoang nằm ở tâm nhĩ phải, gần lỗ tĩnh mạch chủ trên."
+          ],
+          "quiz": {
+            "question": "Buồng tim nào có thành dày nhất?",
+            "options": [
+              "Tâm nhĩ phải",
+              "Tâm nhĩ trái",
+              "Tâm thất phải",
+              "Tâm thất trái"
+            ],
+            "answer": 3,
+            "explain": "Thất trái phải bơm máu vào vòng hệ thống áp lực cao nên thành dày nhất."
+          }
+        },
+        {
+          "id": "dong-mach-vanh",
+          "title": "Động mạch vành",
+          "latin": "Aa. coronariae",
+          "level": "nang-cao",
+          "overview": "Hai động mạch vành phải và trái là những nhánh đầu tiên của động mạch chủ lên, nuôi cơ tim.",
+          "location": "Xuất phát ngay trên van động mạch chủ, chạy trong các rãnh trên bề mặt tim.",
+          "function": "Cấp máu cho cơ tim, chủ yếu trong thì tâm trương đối với thất trái.",
+          "landmarks": [
+            "Động mạch vành trái chia thành nhánh gian thất trước (LAD) và nhánh mũ.",
+            "Nhánh gian thất trước nuôi thành trước thất trái và phần lớn vách liên thất.",
+            "Ở đa số người, động mạch vành phải cho nhánh gian thất sau."
+          ],
+          "quiz": {
+            "question": "Tắc nhánh gian thất trước thường gây nhồi máu vùng nào?",
+            "options": [
+              "Thành trước thất trái",
+              "Thành dưới thất trái",
+              "Tâm nhĩ phải",
+              "Thành sau thất phải"
+            ],
+            "answer": 0,
+            "explain": "Nhánh này nuôi thành trước thất trái và phần trước vách liên thất."
+          }
+        },
+        {
+          "id": "dong-mach-chu",
+          "title": "Động mạch chủ và nhánh",
+          "latin": "Aorta",
+          "level": "trung-cap",
+          "overview": "Động mạch lớn nhất cơ thể, gồm đoạn lên, cung, đoạn ngực và đoạn bụng.",
+          "location": "Rời thất trái, vòng sang trái rồi xuống trước cột sống, chia đôi ngang L4.",
+          "function": "Dẫn máu giàu oxy đến toàn thân.",
+          "landmarks": [
+            "Cung động mạch chủ thường cho ba nhánh: thân cánh tay đầu, cảnh chung trái, dưới đòn trái.",
+            "Ba nhánh tạng đơn ở bụng: thân tạng, mạc treo tràng trên, mạc treo tràng dưới."
+          ],
+          "quiz": {
+            "question": "Động mạch chủ bụng thường chia đôi ngang mức đốt nào?",
+            "options": [
+              "T12",
+              "L2",
+              "L4",
+              "S1"
+            ],
+            "answer": 2,
+            "explain": "Động mạch chủ bụng chia thành hai động mạch chậu chung ngang mức L4."
+          }
+        },
+        {
+          "id": "dong-mach-dau-co",
+          "title": "Động mạch cảnh và đầu cổ",
+          "latin": "Aa. carotides",
+          "level": "nang-cao",
+          "overview": "Động mạch cảnh chung chia thành cảnh trong (nuôi não, mắt) và cảnh ngoài (nuôi mặt, cổ, da đầu).",
+          "location": "Đi trong bao cảnh cùng tĩnh mạch cảnh trong và thần kinh lang thang.",
+          "function": "Cấp máu cho đầu, mặt, cổ và phần lớn bán cầu đại não.",
+          "landmarks": [
+            "Chỗ chia đôi thường ngang bờ trên sụn giáp, khoảng C4.",
+            "Động mạch cảnh trong không cho nhánh ở vùng cổ.",
+            "Xoang cảnh nhận cảm áp lực, tiểu thể cảnh nhận cảm hóa học."
+          ],
+          "quiz": {
+            "question": "Mạch nào không cho nhánh bên ở vùng cổ?",
+            "options": [
+              "Cảnh ngoài",
+              "Cảnh trong",
+              "Dưới đòn",
+              "Giáp trên"
+            ],
+            "answer": 1,
+            "explain": "Động mạch cảnh trong chỉ cho nhánh khi đã vào trong sọ."
+          }
+        },
+        {
+          "id": "mach-phoi",
+          "title": "Mạch máu phổi",
+          "latin": "Vasa pulmonalia",
+          "level": "trung-cap",
+          "overview": "Vòng tuần hoàn phổi đưa máu nghèo oxy lên phổi rồi trả máu giàu oxy về tim.",
+          "location": "Thân động mạch phổi rời thất phải và chia hai nhánh; thường có bốn tĩnh mạch phổi đổ vào nhĩ trái.",
+          "function": "Trao đổi khí tại mao mạch quanh phế nang.",
+          "landmarks": [
+            "Áp lực vòng phổi thấp hơn nhiều so với vòng hệ thống.",
+            "Cục máu đông từ tĩnh mạch sâu chi dưới có thể gây thuyên tắc phổi."
+          ],
+          "quiz": {
+            "question": "Các tĩnh mạch phổi đổ vào buồng tim nào?",
+            "options": [
+              "Nhĩ phải",
+              "Nhĩ trái",
+              "Thất phải",
+              "Thất trái"
+            ],
+            "answer": 1,
+            "explain": "Tĩnh mạch phổi mang máu giàu oxy về tâm nhĩ trái."
+          }
+        },
+        {
+          "id": "tinh-mach-chu",
+          "title": "Tĩnh mạch chủ và tĩnh mạch lớn",
+          "latin": "Venae cavae",
+          "level": "trung-cap",
+          "overview": "Tĩnh mạch chủ trên gom máu nửa trên cơ thể, tĩnh mạch chủ dưới gom máu nửa dưới, cùng đổ vào nhĩ phải.",
+          "location": "Tĩnh mạch chủ dưới nằm bên phải động mạch chủ bụng, qua cơ hoành ngang T8.",
+          "function": "Đưa máu nghèo oxy về tim.",
+          "landmarks": [
+            "Hai tĩnh mạch cánh tay đầu hợp thành tĩnh mạch chủ trên.",
+            "Hai tĩnh mạch chậu chung hợp thành tĩnh mạch chủ dưới, ngang L5."
+          ],
+          "quiz": {
+            "question": "Tĩnh mạch chủ dưới qua cơ hoành ngang mức nào?",
+            "options": [
+              "T8",
+              "T10",
+              "T12",
+              "L2"
+            ],
+            "answer": 0,
+            "explain": "Lỗ tĩnh mạch chủ ngang T8, lỗ thực quản T10, lỗ động mạch chủ T12."
+          }
+        },
+        {
+          "id": "mach-chi",
+          "title": "Mạch máu tay và chân",
+          "latin": "Vasa membrorum",
+          "level": "trung-cap",
+          "overview": "Chi trên nhận máu từ động mạch dưới đòn, nách, cánh tay rồi quay và trụ. Chi dưới nhận máu từ động mạch đùi, khoeo rồi chày và mác.",
+          "location": "Đi theo trục chi, thường ở mặt gấp của khớp để ít bị kéo căng.",
+          "function": "Cấp máu và dẫn máu về từ các chi.",
+          "landmarks": [
+            "Các vị trí bắt mạch: quay, cánh tay, đùi, khoeo, chày sau, mu chân.",
+            "Tĩnh mạch hiển lớn đi trước mắt cá trong."
+          ],
+          "quiz": {
+            "question": "Tĩnh mạch hiển lớn đi ở vị trí nào tại cổ chân?",
+            "options": [
+              "Sau mắt cá ngoài",
+              "Trước mắt cá trong",
+              "Sau mắt cá trong",
+              "Trước gân gót"
+            ],
+            "answer": 1,
+            "explain": "Tĩnh mạch hiển lớn đi ngay trước mắt cá trong, là mốc bộc lộ tĩnh mạch."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Hô hấp",
+      "id": "he-ho-hap",
+      "title": "Hệ hô hấp",
+      "latin": "Systema respiratorium",
+      "level": "co-ban",
+      "overview": "Hệ hô hấp gồm đường dẫn khí và phổi. Khí đi qua mũi, hầu, thanh quản, khí quản, phế quản đến phế nang.",
+      "location": "Từ mặt xuống lồng ngực, phổi nằm hai bên trung thất.",
+      "function": "Trao đổi oxy và CO₂, tham gia điều hòa toan kiềm và phát âm.",
+      "landmarks": [
+        "Đường dẫn khí trên thường tính đến thanh quản.",
+        "Trao đổi khí chỉ diễn ra ở vùng có phế nang."
+      ],
+      "quiz": {
+        "question": "Trao đổi khí diễn ra chủ yếu ở đâu?",
+        "options": [
+          "Khí quản",
+          "Phế quản chính",
+          "Phế nang",
+          "Thanh quản"
+        ],
+        "answer": 2,
+        "explain": "Màng phế nang mao mạch rất mỏng, là nơi trao đổi oxy và CO₂."
+      },
+      "topics": [
+        {
+          "id": "hau-thanh-quan",
+          "title": "Hầu và thanh quản",
+          "latin": "Pharynx et larynx",
+          "level": "trung-cap",
+          "overview": "Hầu là ngã tư của đường thở và đường ăn. Thanh quản có khung sụn và dây thanh, vừa dẫn khí vừa phát âm.",
+          "location": "Thanh quản ở cổ trước, khoảng C3–C6 ở người lớn, tiếp với khí quản ở dưới.",
+          "function": "Dẫn khí, phát âm và bảo vệ đường thở khi nuốt.",
+          "landmarks": [
+            "Nắp thanh môn che đường vào thanh quản khi nuốt.",
+            "Thần kinh thanh quản quặt ngược chi phối hầu hết cơ nội tại thanh quản, trừ cơ nhẫn giáp.",
+            "Màng nhẫn giáp là vị trí mở khí đạo cấp cứu."
+          ],
+          "quiz": {
+            "question": "Cơ thanh quản nào không do thần kinh quặt ngược chi phối?",
+            "options": [
+              "Cơ nhẫn phễu sau",
+              "Cơ nhẫn giáp",
+              "Cơ giáp phễu",
+              "Cơ phễu ngang"
+            ],
+            "answer": 1,
+            "explain": "Cơ nhẫn giáp do nhánh ngoài của thần kinh thanh quản trên chi phối."
+          }
+        },
+        {
+          "id": "khi-quan",
+          "title": "Khí quản và phế quản",
+          "latin": "Trachea et bronchi",
+          "level": "co-ban",
+          "overview": "Khí quản là ống có 16–20 vòng sụn hình chữ C hở phía sau, chia thành hai phế quản chính.",
+          "location": "Bắt đầu ngang C6, chia đôi ở carina khoảng ngang T4–T5; phía sau là thực quản.",
+          "function": "Dẫn, làm ấm, làm ẩm và lọc khí.",
+          "landmarks": [
+            "Phế quản chính phải ngắn, rộng và dốc hơn bên trái.",
+            "Vì vậy dị vật đường thở thường rơi vào bên phải."
+          ],
+          "quiz": {
+            "question": "Dị vật đường thở ở người lớn thường rơi vào phế quản nào?",
+            "options": [
+              "Phế quản chính trái",
+              "Phế quản chính phải",
+              "Phế quản lưỡi",
+              "Như nhau hai bên"
+            ],
+            "answer": 1,
+            "explain": "Phế quản chính phải rộng, ngắn và gần thẳng đứng hơn."
+          }
+        },
+        {
+          "id": "phoi",
+          "title": "Phổi",
+          "latin": "Pulmones",
+          "level": "co-ban",
+          "overview": "Phổi phải có ba thùy, phổi trái có hai thùy và thêm phần lưỡi.",
+          "location": "Hai bên trung thất, đáy tựa trên cơ hoành, đỉnh nhô lên trên xương đòn.",
+          "function": "Trao đổi khí giữa không khí và máu.",
+          "landmarks": [
+            "Màng phổi có lá thành và lá tạng, giữa là khoang màng phổi.",
+            "Khe chếch có ở cả hai phổi, khe ngang chỉ có ở phổi phải.",
+            "Tế bào phế nang loại II tiết surfactant."
+          ],
+          "quiz": {
+            "question": "Khe ngang có ở phổi nào?",
+            "options": [
+              "Phổi phải",
+              "Phổi trái",
+              "Cả hai phổi",
+              "Không phổi nào"
+            ],
+            "answer": 0,
+            "explain": "Phổi phải có khe ngang ngăn thùy trên với thùy giữa."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Tiêu hóa",
+      "id": "he-tieu-hoa",
+      "title": "Hệ tiêu hóa",
+      "latin": "Systema digestorium",
+      "level": "co-ban",
+      "overview": "Gồm ống tiêu hóa từ miệng đến hậu môn và các tuyến phụ: tuyến nước bọt, gan, túi mật, tụy.",
+      "location": "Phần lớn nằm trong ổ bụng, được phúc mạc bao phủ hoặc che phía trước.",
+      "function": "Tiêu hóa, hấp thu và thải bã.",
+      "landmarks": [
+        "Ruột trước do thân tạng, ruột giữa do mạc treo tràng trên, ruột sau do mạc treo tràng dưới cấp máu.",
+        "Máu từ ống tiêu hóa về gan qua tĩnh mạch cửa."
+      ],
+      "quiz": {
+        "question": "Động mạch nào nuôi chủ yếu phần ruột giữa?",
+        "options": [
+          "Thân tạng",
+          "Mạc treo tràng trên",
+          "Mạc treo tràng dưới",
+          "Động mạch thận"
+        ],
+        "answer": 1,
+        "explain": "Động mạch mạc treo tràng trên nuôi ruột giữa, từ phần dưới tá tràng đến hai phần ba đầu đại tràng ngang."
+      },
+      "topics": [
+        {
+          "id": "mieng-thuc-quan",
+          "title": "Miệng và thực quản",
+          "latin": "Os et oesophagus",
+          "level": "co-ban",
+          "overview": "Khoang miệng có lưỡi, răng và tuyến nước bọt; thực quản là ống cơ dài khoảng 25 cm nối hầu với dạ dày.",
+          "location": "Thực quản đi sau khí quản, qua cơ hoành ngang T10.",
+          "function": "Nhai, trộn nước bọt và đẩy thức ăn xuống dạ dày bằng nhu động.",
+          "landmarks": [
+            "Tuyến mang tai, tuyến dưới hàm và tuyến dưới lưỡi là ba đôi tuyến nước bọt chính.",
+            "Các chỗ hẹp sinh lý của thực quản là nơi dị vật hay mắc lại."
+          ],
+          "quiz": {
+            "question": "Thực quản nằm ở vị trí nào so với khí quản?",
+            "options": [
+              "Phía trước",
+              "Phía sau",
+              "Bên phải",
+              "Bên ngoài lồng ngực"
+            ],
+            "answer": 1,
+            "explain": "Thực quản đi ngay sau khí quản, phần hở của vòng sụn chữ C quay về phía thực quản."
+          }
+        },
+        {
+          "id": "da-day",
+          "title": "Dạ dày",
+          "latin": "Gaster",
+          "level": "co-ban",
+          "overview": "Đoạn phình của ống tiêu hóa, gồm tâm vị, đáy vị, thân vị, hang vị và môn vị.",
+          "location": "Ở vùng thượng vị và hạ sườn trái, giữa thực quản và tá tràng.",
+          "function": "Chứa và nhào trộn thức ăn, bắt đầu tiêu hóa protein.",
+          "landmarks": [
+            "Tế bào viền tiết HCl và yếu tố nội.",
+            "Tế bào chính tiết pepsinogen.",
+            "Thiếu yếu tố nội làm giảm hấp thu vitamin B12."
+          ],
+          "quiz": {
+            "question": "Tế bào nào của dạ dày tiết yếu tố nội?",
+            "options": [
+              "Tế bào chính",
+              "Tế bào viền",
+              "Tế bào G",
+              "Tế bào nhầy"
+            ],
+            "answer": 1,
+            "explain": "Tế bào viền tiết cả HCl và yếu tố nội cần cho hấp thu vitamin B12."
+          }
+        },
+        {
+          "id": "ruot-non",
+          "title": "Ruột non",
+          "latin": "Intestinum tenue",
+          "level": "trung-cap",
+          "overview": "Ruột non gồm tá tràng, hỗng tràng và hồi tràng, là nơi tiêu hóa và hấp thu chính.",
+          "location": "Tá tràng uốn hình chữ C quanh đầu tụy; hỗng tràng và hồi tràng treo bởi mạc treo.",
+          "function": "Hấp thu phần lớn chất dinh dưỡng, nước và điện giải.",
+          "landmarks": [
+            "Nhung mao và vi nhung mao làm tăng diện tích hấp thu.",
+            "Hồi tràng đoạn cuối hấp thu vitamin B12 và muối mật."
+          ],
+          "quiz": {
+            "question": "Vitamin B12 được hấp thu chủ yếu ở đâu?",
+            "options": [
+              "Tá tràng",
+              "Hỗng tràng",
+              "Đoạn cuối hồi tràng",
+              "Đại tràng"
+            ],
+            "answer": 2,
+            "explain": "Phức hợp B12 và yếu tố nội được hấp thu ở đoạn cuối hồi tràng."
+          }
+        },
+        {
+          "id": "dai-trang",
+          "title": "Đại tràng và ruột thừa",
+          "latin": "Colon et appendix",
+          "level": "trung-cap",
+          "overview": "Ruột già gồm manh tràng, đại tràng lên, ngang, xuống, xích ma, trực tràng và ống hậu môn; ruột thừa gắn vào manh tràng.",
+          "location": "Tạo khung bao quanh ruột non; ruột thừa thường ở hố chậu phải.",
+          "function": "Hấp thu nước, điện giải và tạo phân.",
+          "landmarks": [
+            "Nhận biết đại tràng nhờ dải cơ dọc, bướu đại tràng và túi thừa mạc nối.",
+            "Điểm McBurney ở chỗ nối một phần ba ngoài với hai phần ba trong của đường từ gai chậu trước trên phải đến rốn."
+          ],
+          "quiz": {
+            "question": "Điểm McBurney gợi ý vị trí của gốc cấu trúc nào?",
+            "options": [
+              "Túi mật",
+              "Ruột thừa",
+              "Lách",
+              "Buồng trứng trái"
+            ],
+            "answer": 1,
+            "explain": "Đau khu trú ở điểm McBurney gợi ý viêm ruột thừa."
+          }
+        },
+        {
+          "id": "gan-mat",
+          "title": "Gan và đường mật",
+          "latin": "Hepar et vesica biliaris",
+          "level": "trung-cap",
+          "overview": "Gan là tạng đặc lớn nhất, tạo mật; túi mật cô đặc và dự trữ mật.",
+          "location": "Ở hạ sườn phải, ngay dưới cơ hoành; túi mật áp mặt dưới gan.",
+          "function": "Chuyển hóa, giải độc, tổng hợp protein huyết tương và tạo mật.",
+          "landmarks": [
+            "Cuống gan có tĩnh mạch cửa, động mạch gan riêng và ống mật chủ.",
+            "Tĩnh mạch cửa cung cấp khoảng 70–75% lưu lượng máu đến gan.",
+            "Phân chia Couinaud gồm tám hạ phân thùy."
+          ],
+          "quiz": {
+            "question": "Mạch nào cung cấp phần lớn lưu lượng máu đến gan?",
+            "options": [
+              "Động mạch gan",
+              "Tĩnh mạch cửa",
+              "Tĩnh mạch gan",
+              "Động mạch lách"
+            ],
+            "answer": 1,
+            "explain": "Tĩnh mạch cửa mang máu giàu chất dinh dưỡng từ ống tiêu hóa, chiếm phần lớn lưu lượng."
+          }
+        },
+        {
+          "id": "tuy",
+          "title": "Tụy",
+          "latin": "Pancreas",
+          "level": "trung-cap",
+          "overview": "Tụy vừa là tuyến ngoại tiết (enzym tiêu hóa) vừa là tuyến nội tiết (đảo tụy).",
+          "location": "Nằm ngang sau dạ dày, phần lớn sau phúc mạc; đầu tụy nằm trong khung tá tràng, đuôi hướng về rốn lách.",
+          "function": "Tiết dịch tụy vào tá tràng và tiết insulin, glucagon vào máu.",
+          "landmarks": [
+            "Tế bào beta tiết insulin, tế bào alpha tiết glucagon.",
+            "U đầu tụy có thể chèn ống mật chủ gây vàng da."
+          ],
+          "quiz": {
+            "question": "Tế bào nào của đảo tụy tiết insulin?",
+            "options": [
+              "Alpha",
+              "Beta",
+              "Delta",
+              "PP"
+            ],
+            "answer": 1,
+            "explain": "Tế bào beta tiết insulin làm hạ đường huyết."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Tiết niệu, sinh dục",
+      "id": "he-tiet-nieu-sinh-duc",
+      "title": "Hệ tiết niệu và sinh dục",
+      "latin": "Systema urogenitale",
+      "level": "co-ban",
+      "overview": "Hệ tiết niệu tạo và thải nước tiểu; hệ sinh dục đảm nhiệm sinh sản. Hai hệ liên quan chặt về phôi thai và giải phẫu.",
+      "location": "Thận nằm sau phúc mạc; bàng quang và phần lớn cơ quan sinh dục trong nằm ở chậu hông.",
+      "function": "Điều hòa nước, điện giải, thải chất cặn bã và sinh sản.",
+      "landmarks": [
+        "Đường đi của nước tiểu: thận, niệu quản, bàng quang, niệu đạo.",
+        "Niệu đạo nữ ngắn hơn nam nên dễ nhiễm khuẩn tiết niệu hơn."
+      ],
+      "quiz": {
+        "question": "Thứ tự đúng của đường dẫn niệu là gì?",
+        "options": [
+          "Thận, bàng quang, niệu quản, niệu đạo",
+          "Thận, niệu quản, bàng quang, niệu đạo",
+          "Thận, niệu đạo, bàng quang, niệu quản",
+          "Niệu quản, thận, bàng quang, niệu đạo"
+        ],
+        "answer": 1,
+        "explain": "Nước tiểu từ thận xuống niệu quản, đến bàng quang rồi ra niệu đạo."
+      },
+      "topics": [
+        {
+          "id": "than",
+          "title": "Thận",
+          "latin": "Ren",
+          "level": "trung-cap",
+          "overview": "Tạng hình hạt đậu, mỗi thận có khoảng một triệu nephron.",
+          "location": "Hai bên cột sống, sau phúc mạc, khoảng T12–L3; thận phải thường thấp hơn thận trái.",
+          "function": "Lọc máu, điều hòa nước, điện giải, huyết áp và tiết erythropoietin.",
+          "landmarks": [
+            "Rốn thận từ trước ra sau: tĩnh mạch, động mạch, bể thận.",
+            "Vỏ thận chứa cầu thận, tủy thận chứa các tháp thận."
+          ],
+          "quiz": {
+            "question": "Vì sao thận phải thường thấp hơn thận trái?",
+            "options": [
+              "Do gan nằm phía trên",
+              "Do lách nằm phía trên",
+              "Do dạ dày đè xuống",
+              "Do động mạch thận phải ngắn"
+            ],
+            "answer": 0,
+            "explain": "Gan chiếm chỗ phía trên thận phải nên thận phải thường thấp hơn."
+          }
+        },
+        {
+          "id": "nieu-quan-bang-quang",
+          "title": "Niệu quản và bàng quang",
+          "latin": "Ureter et vesica urinaria",
+          "level": "trung-cap",
+          "overview": "Niệu quản là ống cơ dài khoảng 25–30 cm dẫn nước tiểu xuống bàng quang; bàng quang là túi cơ chứa nước tiểu.",
+          "location": "Niệu quản chạy trước cơ thắt lưng lớn; bàng quang nằm sau xương mu.",
+          "function": "Dẫn, chứa và tống xuất nước tiểu.",
+          "landmarks": [
+            "Ba chỗ hẹp niệu quản: khúc nối bể thận, chỗ bắt chéo mạch chậu, đoạn vào thành bàng quang.",
+            "Cơ detrusor co nhờ phó giao cảm S2–S4."
+          ],
+          "quiz": {
+            "question": "Sỏi niệu quản dễ kẹt ở vị trí nào sau đây?",
+            "options": [
+              "Đoạn xuyên thành bàng quang",
+              "Đỉnh bàng quang",
+              "Niệu đạo màng",
+              "Đài thận nhỏ"
+            ],
+            "answer": 0,
+            "explain": "Đoạn xuyên thành bàng quang là một trong các chỗ hẹp của niệu quản."
+          }
+        },
+        {
+          "id": "sinh-duc-nam",
+          "title": "Cơ quan sinh dục nam",
+          "latin": "Organa genitalia masculina",
+          "level": "trung-cap",
+          "overview": "Gồm tinh hoàn, mào tinh, ống dẫn tinh, túi tinh, tuyến tiền liệt và dương vật.",
+          "location": "Tuyến tiền liệt nằm ngay dưới bàng quang, bao quanh phần đầu niệu đạo.",
+          "function": "Sinh tinh trùng, tiết testosterone và dẫn tinh.",
+          "landmarks": [
+            "Phì đại lành tính thường xuất phát từ vùng chuyển tiếp, gây tiểu khó.",
+            "Ung thư tuyến tiền liệt thường xuất phát từ vùng ngoại vi, có thể sờ qua trực tràng."
+          ],
+          "quiz": {
+            "question": "Phì đại lành tính tuyến tiền liệt thường xuất phát từ vùng nào?",
+            "options": [
+              "Vùng ngoại vi",
+              "Vùng chuyển tiếp",
+              "Vỏ tuyến",
+              "Túi tinh"
+            ],
+            "answer": 1,
+            "explain": "Vùng chuyển tiếp bao quanh niệu đạo nên khi phì đại dễ gây tắc nghẽn đường tiểu."
+          }
+        },
+        {
+          "id": "sinh-duc-nu",
+          "title": "Cơ quan sinh dục nữ",
+          "latin": "Organa genitalia feminina",
+          "level": "trung-cap",
+          "overview": "Gồm buồng trứng, vòi trứng, tử cung, âm đạo và cơ quan sinh dục ngoài.",
+          "location": "Tử cung ở giữa bàng quang và trực tràng, thường gập và ngả ra trước.",
+          "function": "Tạo trứng, tiết hormone sinh dục, và mang thai.",
+          "landmarks": [
+            "Thụ tinh thường xảy ra ở bóng vòi trứng.",
+            "Niệu quản đi dưới động mạch tử cung, dễ tổn thương khi cắt tử cung."
+          ],
+          "quiz": {
+            "question": "Thụ tinh thường xảy ra ở đoạn nào?",
+            "options": [
+              "Buồng tử cung",
+              "Bóng vòi trứng",
+              "Eo vòi trứng",
+              "Cổ tử cung"
+            ],
+            "answer": 1,
+            "explain": "Bóng vòi trứng là đoạn rộng và dài nhất, nơi trứng thường gặp tinh trùng."
+          }
+        },
+        {
+          "id": "tuyen-vu",
+          "title": "Tuyến vú",
+          "latin": "Glandula mammaria",
+          "level": "trung-cap",
+          "overview": "Tuyến vú gồm khoảng 15–20 thùy tuyến, ống dẫn sữa và mô mỡ, phát triển mạnh ở nữ sau dậy thì.",
+          "location": "Ở thành ngực trước, nằm trên mạc cơ ngực lớn, khoảng từ xương sườn 2 đến xương sườn 6.",
+          "function": "Tạo và tiết sữa sau sinh.",
+          "landmarks": [
+            "Phần lớn bạch huyết của vú đổ về hạch nách.",
+            "Ung thư vú hay gặp nhất ở một phần tư trên ngoài.",
+            "Prolactin kích thích tạo sữa, oxytocin giúp tống sữa."
+          ],
+          "quiz": {
+            "question": "Phần lớn bạch huyết của vú đổ về nhóm hạch nào?",
+            "options": [
+              "Hạch cổ sâu",
+              "Hạch nách",
+              "Hạch bẹn",
+              "Hạch trung thất sau"
+            ],
+            "answer": 1,
+            "explain": "Khoảng ba phần tư bạch huyết của vú đổ về hạch nách, nên cần khám nách khi khám vú."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Thần kinh",
+      "id": "he-than-kinh",
+      "title": "Hệ thần kinh",
+      "latin": "Systema nervosum",
+      "level": "trung-cap",
+      "overview": "Gồm hệ thần kinh trung ương (não, tủy sống) và hệ thần kinh ngoại biên (dây thần kinh sọ, dây thần kinh gai sống, hạch).",
+      "location": "Não trong hộp sọ, tủy sống trong ống sống, dây thần kinh tỏa ra khắp cơ thể.",
+      "function": "Tiếp nhận, xử lý thông tin và điều khiển hoạt động cơ thể.",
+      "landmarks": [
+        "Chất xám chứa chủ yếu thân tế bào, chất trắng chứa chủ yếu sợi trục có myelin.",
+        "Ba lớp màng não từ ngoài vào trong: màng cứng, màng nhện, màng mềm."
+      ],
+      "quiz": {
+        "question": "Dịch não tủy lưu thông chủ yếu ở khoang nào?",
+        "options": [
+          "Khoang ngoài màng cứng",
+          "Khoang dưới màng cứng",
+          "Khoang dưới nhện",
+          "Khoang màng phổi"
+        ],
+        "answer": 2,
+        "explain": "Dịch não tủy nằm trong khoang dưới nhện, giữa màng nhện và màng mềm."
+      },
+      "topics": [
+        {
+          "id": "dai-nao",
+          "title": "Đại não",
+          "latin": "Cerebrum",
+          "level": "nang-cao",
+          "overview": "Hai bán cầu đại não được chia thành các thùy: trán, đỉnh, thái dương, chẩm.",
+          "location": "Chiếm phần lớn hộp sọ, nằm trên lều tiểu não.",
+          "function": "Vận động chủ động, cảm giác, ngôn ngữ, trí nhớ và nhận thức.",
+          "landmarks": [
+            "Hồi trước trung tâm là vùng vận động nguyên phát, hồi sau trung tâm là vùng cảm giác thân thể.",
+            "Vùng Broca thuộc hồi trán dưới, vùng Wernicke thuộc phần sau hồi thái dương trên, thường ở bán cầu trái.",
+            "Thùy chẩm chứa vỏ não thị giác."
+          ],
+          "quiz": {
+            "question": "Vùng vận động nguyên phát nằm ở đâu?",
+            "options": [
+              "Hồi sau trung tâm",
+              "Hồi trước trung tâm",
+              "Thùy chẩm",
+              "Hồi hải mã"
+            ],
+            "answer": 1,
+            "explain": "Hồi trước trung tâm thuộc thùy trán, điều khiển vận động nửa thân đối bên."
+          }
+        },
+        {
+          "id": "tieu-nao",
+          "title": "Tiểu não",
+          "latin": "Cerebellum",
+          "level": "trung-cap",
+          "overview": "Tiểu não gồm hai bán cầu và thùy nhộng ở giữa.",
+          "location": "Hố sọ sau, phía sau cầu não và hành não.",
+          "function": "Phối hợp động tác, giữ thăng bằng và điều chỉnh trương lực cơ.",
+          "landmarks": [
+            "Tổn thương bán cầu tiểu não gây triệu chứng cùng bên.",
+            "Dấu hiệu thường gặp: thất điều, rối tầm, run khi vận động chủ ý."
+          ],
+          "quiz": {
+            "question": "Tổn thương bán cầu tiểu não phải gây triệu chứng ở bên nào?",
+            "options": [
+              "Bên trái",
+              "Bên phải",
+              "Cả hai bên",
+              "Chỉ ở mặt"
+            ],
+            "answer": 1,
+            "explain": "Triệu chứng tiểu não xuất hiện cùng bên với tổn thương."
+          }
+        },
+        {
+          "id": "than-nao",
+          "title": "Thân não",
+          "latin": "Truncus encephali",
+          "level": "nang-cao",
+          "overview": "Thân não gồm trung não, cầu não và hành não.",
+          "location": "Nối đại não với tủy sống, nằm trước tiểu não.",
+          "function": "Điều hòa hô hấp, tim mạch, ý thức và chứa nhân của nhiều dây thần kinh sọ.",
+          "landmarks": [
+            "Dây III, IV thuộc trung não; V đến VIII thuộc cầu não và rãnh hành cầu; IX, X, XII thuộc hành não.",
+            "Phần lớn bó tháp bắt chéo ở phần thấp hành não."
+          ],
+          "quiz": {
+            "question": "Phần lớn bó tháp bắt chéo ở đâu?",
+            "options": [
+              "Trung não",
+              "Cầu não",
+              "Hành não",
+              "Tủy ngực"
+            ],
+            "answer": 2,
+            "explain": "Bắt chéo tháp nằm ở phần thấp hành não, vì vậy vỏ não vận động điều khiển nửa thân đối bên."
+          }
+        },
+        {
+          "id": "tuy-song",
+          "title": "Tủy sống",
+          "latin": "Medulla spinalis",
+          "level": "trung-cap",
+          "overview": "Tủy sống là phần thần kinh trung ương nằm trong ống sống, cho ra 31 đôi dây thần kinh gai sống.",
+          "location": "Từ lỗ lớn xương chẩm đến khoảng L1–L2 ở người lớn, bên dưới là chùm đuôi ngựa.",
+          "function": "Dẫn truyền cảm giác, vận động và thực hiện phản xạ.",
+          "landmarks": [
+            "Rễ sau dẫn cảm giác, rễ trước dẫn vận động.",
+            "Chọc dò thắt lưng thường làm ở khe L3–L4 hoặc L4–L5 để tránh tủy sống."
+          ],
+          "quiz": {
+            "question": "Ở người lớn, chọc dò thắt lưng thường chọn khe nào?",
+            "options": [
+              "T12–L1",
+              "L1–L2",
+              "L3–L4",
+              "S1–S2"
+            ],
+            "answer": 2,
+            "explain": "Tủy sống tận cùng khoảng L1–L2 nên khe L3–L4 hoặc L4–L5 an toàn hơn."
+          }
+        },
+        {
+          "id": "than-kinh-so-mat",
+          "title": "Dây thần kinh sọ và mắt",
+          "latin": "Nervi craniales et oculus",
+          "level": "nang-cao",
+          "overview": "Có 12 đôi dây thần kinh sọ. Mắt nhận ánh sáng ở võng mạc và truyền về não qua dây thị giác (II).",
+          "location": "Các dây đi qua những lỗ ở nền sọ; nhãn cầu nằm trong ổ mắt.",
+          "function": "Cảm giác đặc biệt, vận động đầu mặt cổ và phó giao cảm.",
+          "landmarks": [
+            "Dây I, II, VIII chủ yếu là cảm giác.",
+            "Vận nhãn: dây IV chi phối cơ chéo trên, dây VI chi phối cơ thẳng ngoài, còn lại do dây III.",
+            "Chèn ép giao thoa thị giác gây bán manh hai bên thái dương."
+          ],
+          "quiz": {
+            "question": "Cơ thẳng ngoài của mắt do dây thần kinh nào chi phối?",
+            "options": [
+              "Dây III",
+              "Dây IV",
+              "Dây V",
+              "Dây VI"
+            ],
+            "answer": 3,
+            "explain": "Dây giạng (VI) chi phối cơ thẳng ngoài, đưa mắt ra ngoài."
+          }
+        }
+      ]
+    },
+    {
+      "short": "Nội tiết, miễn dịch",
+      "id": "noi-tiet-mien-dich",
+      "title": "Nội tiết và miễn dịch",
+      "latin": "Systema endocrinum et lymphaticum",
+      "level": "trung-cap",
+      "overview": "Tuyến nội tiết tiết hormone vào máu; hệ bạch huyết gồm mạch, hạch và các cơ quan lympho như tuyến ức, lách.",
+      "location": "Phân bố rải rác từ đầu đến chậu hông.",
+      "function": "Điều hòa chuyển hóa, tăng trưởng, sinh sản và bảo vệ cơ thể.",
+      "landmarks": [
+        "Tủy xương và tuyến ức là cơ quan lympho trung ương.",
+        "Hạch và lách là cơ quan lympho ngoại vi."
+      ],
+      "quiz": {
+        "question": "Cơ quan nào là cơ quan lympho trung ương?",
+        "options": [
+          "Lách",
+          "Hạch bạch huyết",
+          "Tuyến ức",
+          "Amidan"
+        ],
+        "answer": 2,
+        "explain": "Tuyến ức và tủy xương là nơi lympho bào trưởng thành."
+      },
+      "topics": [
+        {
+          "id": "tuyen-yen",
+          "title": "Tuyến yên",
+          "latin": "Hypophysis",
+          "level": "nang-cao",
+          "overview": "Tuyến nhỏ gồm thùy trước và thùy sau, chịu điều khiển của vùng hạ đồi.",
+          "location": "Trong hố yên của xương bướm, ngay dưới giao thoa thị giác.",
+          "function": "Thùy trước tiết GH, TSH, ACTH, FSH, LH, prolactin; thùy sau giải phóng ADH và oxytocin.",
+          "landmarks": [
+            "ADH và oxytocin được tổng hợp ở vùng hạ đồi, thùy sau chỉ dự trữ và giải phóng.",
+            "U tuyến yên lớn có thể chèn giao thoa thị giác."
+          ],
+          "quiz": {
+            "question": "ADH được tổng hợp ở đâu?",
+            "options": [
+              "Thùy trước tuyến yên",
+              "Thùy sau tuyến yên",
+              "Vùng hạ đồi",
+              "Tuyến thượng thận"
+            ],
+            "answer": 2,
+            "explain": "ADH do vùng hạ đồi tổng hợp rồi đưa xuống thùy sau tuyến yên để dự trữ."
+          }
+        },
+        {
+          "id": "tuyen-thuong-than",
+          "title": "Tuyến thượng thận",
+          "latin": "Glandula suprarenalis",
+          "level": "nang-cao",
+          "overview": "Mỗi tuyến gồm vỏ và tủy với nguồn gốc phôi và chức năng khác nhau.",
+          "location": "Áp phía trên trong hai thận, sau phúc mạc.",
+          "function": "Vỏ tiết aldosterone, cortisol, androgen; tủy tiết adrenalin và noradrenalin.",
+          "landmarks": [
+            "Ba lớp vỏ từ ngoài vào trong: lớp cầu (aldosterone), lớp bó (cortisol), lớp lưới (androgen)."
+          ],
+          "quiz": {
+            "question": "Lớp nào của vỏ thượng thận tiết aldosterone?",
+            "options": [
+              "Lớp cầu",
+              "Lớp bó",
+              "Lớp lưới",
+              "Tủy"
+            ],
+            "answer": 0,
+            "explain": "Lớp cầu nằm ngoài cùng, tiết aldosterone giúp giữ natri và nước."
+          }
+        },
+        {
+          "id": "tuyen-uc",
+          "title": "Tuyến ức",
+          "latin": "Thymus",
+          "level": "trung-cap",
+          "overview": "Cơ quan lympho hai thùy, phát triển mạnh ở trẻ em và thoái triển dần sau dậy thì.",
+          "location": "Ở trung thất trước, sau xương ức.",
+          "function": "Là nơi lympho T trưởng thành và được chọn lọc.",
+          "landmarks": [
+            "U tuyến ức có liên quan với bệnh nhược cơ."
+          ],
+          "quiz": {
+            "question": "Loại tế bào nào trưởng thành ở tuyến ức?",
+            "options": [
+              "Lympho B",
+              "Lympho T",
+              "Hồng cầu",
+              "Tiểu cầu"
+            ],
+            "answer": 1,
+            "explain": "Tiền thân lympho T từ tủy xương di chuyển đến tuyến ức để trưởng thành."
+          }
+        },
+        {
+          "id": "lach",
+          "title": "Lách",
+          "latin": "Splen",
+          "level": "trung-cap",
+          "overview": "Cơ quan lympho lớn nhất, gồm tủy trắng (miễn dịch) và tủy đỏ (lọc máu).",
+          "location": "Ở hạ sườn trái, dọc theo xương sườn 9–11, dưới cơ hoành.",
+          "function": "Lọc máu, loại hồng cầu già và tham gia đáp ứng miễn dịch.",
+          "landmarks": [
+            "Gãy các xương sườn dưới bên trái có thể gây vỡ lách.",
+            "Người đã cắt lách dễ nhiễm vi khuẩn có vỏ như phế cầu."
+          ],
+          "quiz": {
+            "question": "Lách nằm dọc theo các xương sườn nào?",
+            "options": [
+              "Sườn 5–7 bên trái",
+              "Sườn 9–11 bên trái",
+              "Sườn 9–11 bên phải",
+              "Sườn 11–12 bên phải"
+            ],
+            "answer": 1,
+            "explain": "Trục lách chạy dọc xương sườn 10, giữa sườn 9 và sườn 11 bên trái."
+          }
+        }
+      ]
+    }
+  ]
+}

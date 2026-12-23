@@ -1,5 +1,6 @@
 // Trạng thái toàn cục, tiện ích dùng chung và điều hướng giữa các màn hình (SPA).
 import * as guessing from './guessing.js';
+import * as study from './study.js';
 import * as questionBank from './questionBank.js';
 import * as createQuiz from './createQuiz.js';
 import * as playQuiz from './playQuiz.js';
@@ -12,10 +13,10 @@ export const state = {
   current: null,     // tên màn hình đang hiển thị
 };
 
-const SCREENS = { guessing, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
-const HASH_BY_SCREEN = { guessing: '#guessing', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
+const SCREENS = { guessing, study, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
+const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
-const SCREEN_ORDER = ['guessing', 'create', 'bank', 'play', 'result', 'leaderboard'];
+const SCREEN_ORDER = ['guessing', 'study', 'create', 'bank', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -213,8 +214,8 @@ export function isPlayerMode() {
   return document.body.classList.contains('is-player');
 }
 
-// Hai luồng độc lập của MedFai: "guessing" và "quiz" (mọi màn còn lại).
-const flowOf = (name) => (name === 'guessing' ? 'guessing' : 'quiz');
+// Ba luồng độc lập của MedFai: "guessing", "study" và "quiz" (mọi màn còn lại).
+const flowOf = (name) => (name === 'guessing' || name === 'study' ? name : 'quiz');
 let lastQuizScreen = 'create';   // bấm "Quiz" thì về lại mục con vừa mở
 
 let swapping = false;
@@ -233,7 +234,7 @@ export function showScreen(name, opts = {}) {
   const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
   const adminContext = opts.adminContext
     ?? history.state?.adminContext
-    ?? (name === 'create' || name === 'bank' || name === 'guessing');
+    ?? (name === 'create' || name === 'bank' || name === 'guessing' || name === 'study');
   const tab = name === 'create' ? (opts.tab ?? history.state?.tab) : undefined;
 
   const params = new URLSearchParams();
@@ -285,12 +286,13 @@ async function onPopState(e) {
   const id = parseQuizId(params.get('quiz'));
   let target = e.state?.screen
     || (location.hash === '#guessing' && !isPlayerMode() ? 'guessing'
+      : location.hash === '#study' && !isPlayerMode() ? 'study'
       : location.hash === '#bo-cau-hoi' && !isPlayerMode() ? 'bank'
       : location.hash === '#tao-quiz' ? 'create'
       : location.hash === '#bang-xep-hang' ? 'leaderboard'
       : id ? 'play' : 'create');
   let tab = e.state?.tab;
-  if (isPlayerMode() && (target === 'guessing' || target === 'bank' || target === 'create')) target = 'play';
+  if (isPlayerMode() && (target === 'guessing' || target === 'study' || target === 'bank' || target === 'create')) target = 'play';
   if (id && state.quiz?.id !== id) {
     try {
       await loadQuiz(id);
@@ -329,9 +331,10 @@ async function boot() {
   // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
   document.body.classList.toggle(
     'is-player',
-    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing'
+    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study'
   );
   if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });
+  if (location.hash === '#study') return showScreen('study', { history: 'replace' });
   if (id) {
     const loadingScreen = !isPlayerMode() && (tabBeforeReload === 'leaderboard' || location.hash === '#bang-xep-hang')
       ? 'leaderboard'
