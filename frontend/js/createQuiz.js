@@ -90,7 +90,20 @@ function onCreateImageError(e) {
   }
 }
 
+// Chữ đang soạn chỉ nằm trên trang: tải lại hoặc đóng tab khi chưa lưu thì trình duyệt hỏi lại.
+const unsaved = { manual: false, review: false };
+
+function markUnsaved(e) {
+  if (e.target.closest('#manual-form')) unsaved.manual = true;
+  else if (e.target.closest('#created-result')) unsaved.review = true;
+}
+
 export function init() {
+  document.addEventListener('input', markUnsaved);
+  document.addEventListener('change', markUnsaved);
+  window.addEventListener('beforeunload', (e) => {
+    if (unsaved.manual || unsaved.review) e.preventDefault();
+  });
   buildEditors();
   initCustomSelects();
   $('#screen-create').addEventListener('error', onCreateImageError, true);
@@ -801,6 +814,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
     <fieldset
       class="q-editor stack ${prefix === 'review-correct' ? 'review-q-editor' : ''}"
       data-q="${i}"
+      ${q?.sources?.length ? `data-sources="${escapeHtml(JSON.stringify(q.sources))}"` : ''}
       ${credit ? `data-credit-name="${escapeHtml(credit.name)}" data-credit-author-url="${escapeHtml(credit.authorUrl || '')}" data-credit-unsplash-url="${escapeHtml(credit.unsplashUrl || '')}"` : ''}>
       <div class="q-editor-head">
         <legend class="q-editor-legend">Câu ${i + 1}</legend>
@@ -817,10 +831,10 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
             ${disableRemove ? 'disabled title="Quiz cần tối thiểu 3 câu hỏi"' : 'title="Xoá câu hỏi này"'}>Xoá câu</button>
         </div>
       </div>
-      <input class="q-text" maxlength="300" value="${escapeHtml(q?.question || '')}" placeholder="Nhập câu hỏi y khoa ${i + 1} (VD: Cơ nào gấp cẳng tay?)" required>
+      <input class="q-text" aria-label="Nội dung câu hỏi" maxlength="300" value="${escapeHtml(q?.question || '')}" placeholder="Nhập câu hỏi y khoa ${i + 1} (VD: Cơ nào gấp cẳng tay?)" required>
       <div class="q-image-box">
         <div class="q-image-controls">
-          <input class="q-image-url" type="url" value="${escapeHtml(imageUrl)}" placeholder="Dán URL hình ảnh minh họa (https://...), tải ảnh hoặc tìm trên Unsplash">
+          <input class="q-image-url" type="url" aria-label="Đường dẫn ảnh minh họa" value="${escapeHtml(imageUrl)}" placeholder="Dán URL hình ảnh minh họa (https://...), tải ảnh hoặc tìm trên Unsplash">
           <label class="btn btn-ghost btn-small q-image-upload-btn">
             <span>Tải ảnh lên</span>
             <input type="file" class="q-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -830,7 +844,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
         </div>
         <div class="q-unsplash-picker" hidden>
           <div class="q-unsplash-search-row">
-            <input type="search" class="q-unsplash-query" maxlength="100" placeholder="Nhập từ khoá ảnh (để trống sẽ tự lấy theo câu hỏi)...">
+            <input type="search" class="q-unsplash-query" aria-label="Từ khoá tìm ảnh" maxlength="100" placeholder="Nhập từ khoá ảnh (để trống sẽ tự lấy theo câu hỏi)...">
             <button type="button" class="btn btn-primary btn-small" data-action="search-unsplash">Tìm trên Unsplash</button>
             <button type="button" class="btn btn-ghost btn-small" data-action="auto-unsplash">Chọn tự động 1 ảnh</button>
           </div>
@@ -855,10 +869,10 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
               aria-label="Chọn ${l} là đáp án đúng"
               ${checked ? 'checked' : ''}>
             <span class="opt-letter">${l}</span>
-            <input class="q-opt" maxlength="150" value="${escapeHtml(defaultVal)}" placeholder="Đáp án ${l}" ${hiddenRow ? '' : 'required'}>
+            <input class="q-opt" aria-label="Đáp án ${l}" maxlength="150" value="${escapeHtml(defaultVal)}" placeholder="Đáp án ${l}" ${hiddenRow ? '' : 'required'}>
           </div>`;
       }).join('')}
-      <input class="q-explanation" maxlength="400" value="${escapeHtml(q?.explanation || '')}" placeholder="Giải thích cơ chế hoặc lý do đáp án đúng (không bắt buộc)">
+      <input class="q-explanation" aria-label="Giải thích đáp án" maxlength="400" value="${escapeHtml(q?.explanation || '')}" placeholder="Giải thích cơ chế hoặc lý do đáp án đúng (không bắt buộc)">
       <p class="hint q-type-hint">${
         isMulti
           ? 'Đang ở chế độ Chọn nhiều đáp án: Hãy tích vào các ô vuông bên cạnh TẤT CẢ những đáp án đúng (tối thiểu 2 ô).'
@@ -1088,6 +1102,7 @@ async function onManualSave(e) {
       body: { title: $('#manual-title').value, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
     });
     toast('Đã lưu bản nháp! Hãy kiểm tra và cài thời hạn trước khi Công khai.', 'success');
+    unsaved.manual = false;
     renderCreated(quiz);
     loadMyQuizzes();
   } catch (err) {
@@ -1492,6 +1507,7 @@ function formatScheduleSummary(q) {
 }
 
 function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
+  unsaved.review = false;
   lastCreated = quiz;
   const box = $('#created-result');
   const url = quizUrl(quiz.id);
@@ -1634,13 +1650,10 @@ function readReviewDraftPayload(targetStatus) {
   if (missing >= 0) {
     throw new Error(`Câu ${missing + 1}: chưa chọn đáp án đúng.`);
   }
-  if (lastCreated?.questions) {
-    questions.forEach((q, i) => {
-      if (lastCreated.questions[i]?.sources?.length) {
-        q.sources = lastCreated.questions[i].sources;
-      }
-    });
-  }
+  // Nguồn đi theo từng khung câu hỏi, nên xoá một câu ở giữa không làm lệch nguồn của các câu sau.
+  document.querySelectorAll('#review-editors .review-q-editor').forEach((fs, i) => {
+    if (fs.dataset.sources) questions[i].sources = JSON.parse(fs.dataset.sources);
+  });
   return { title, topic: topic || null, hashtags, questions, streakBonus, boostsEnabled, startsAt, endsAt, status: targetStatus };
 }
 
@@ -1902,6 +1915,7 @@ async function onQuizListClick(e) {
     } else if (action === 'clear-schedule') {
       await savePublishedSchedule(id, true, btn);
     } else if (action === 'close-review') {
+      unsaved.review = false;
       $('#created-result').hidden = true;
     } else if (action === 'csv') {
       await downloadLeads(id, btn);

@@ -387,7 +387,7 @@ function paintExplore(reveal = null) {
 
 function updatePartCard(key) {
   const info = key ? viewer?.info(key) : null;
-  $('#anatomy-part-vi').textContent = info ? info.viName : 'Rê chuột vào mô hình';
+  $('#anatomy-part-vi').textContent = info ? info.viName : 'Chọn một bộ phận';
   $('#anatomy-part-en').textContent = info
     ? `Thuật ngữ quốc tế: ${info.enName}`
     : 'Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.';

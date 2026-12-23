@@ -333,10 +333,12 @@ async function boot() {
     'is-player',
     Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study'
   );
+  // Đọc trước khi showScreen() bên dưới đổi địa chỉ trang.
+  const wantsBoard = location.hash === '#bang-xep-hang';
   if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });
   if (location.hash === '#study') return showScreen('study', { history: 'replace' });
   if (id) {
-    const loadingScreen = !isPlayerMode() && (tabBeforeReload === 'leaderboard' || location.hash === '#bang-xep-hang')
+    const loadingScreen = wantsBoard || (!isPlayerMode() && tabBeforeReload === 'leaderboard')
       ? 'leaderboard'
       : 'play';
     showScreen(loadingScreen, { loading: true, history: 'replace', adminContext });
@@ -347,7 +349,7 @@ async function boot() {
     }
   }
   if (!isPlayerMode() && location.hash === '#bo-cau-hoi') return showScreen('bank', { history: 'replace' });
-  if (location.hash === '#bang-xep-hang' && state.quiz) return showScreen('leaderboard', { history: 'replace' });
+  if (wantsBoard && state.quiz) return showScreen('leaderboard', { history: 'replace' });
   // F5 ở màn kết quả: resultLead.enter() khôi phục lượt chơi từ qlv_last_play, không có thì quay về màn chơi.
   if (screenBeforeReload === 'result' && state.quiz) return showScreen('result', { history: 'replace' });
   if (location.hash === '#tao-quiz') {

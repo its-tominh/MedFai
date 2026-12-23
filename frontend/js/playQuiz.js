@@ -3,6 +3,7 @@ import {
   $, state, api, toast, toastError, escapeHtml, loadQuiz, clearSelectedQuiz, showScreen, parseQuizId, setBusy,
   saveLastPlay, readLastPlay,
 } from './app.js';
+import { isSoundOn } from './celebrate.js';
 import * as fx from './fx.js';
 
 const TIME_LIMIT_MS = 30_000;
@@ -35,6 +36,7 @@ let retryTimer = 0;
 let audioCtx = null;
 let selectedMulti = new Set();
 let startLabel = '';
+let keyboardPlay = false;   // câu vừa rồi trả lời bằng bàn phím: sang câu mới thì đưa focus vào đáp án đầu
 let boostsUsed = { freeze: false, shield: false, fifty: false };
 let activeBoosts = { freeze: false, shield: false, fifty: false };
 let frozenElapsedMs = 0;
@@ -90,6 +92,7 @@ function getAudioContext() {
 }
 
 function playBoostSound(type) {
+  if (!isSoundOn()) return;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -138,6 +141,7 @@ function playBoostSound(type) {
 }
 
 function playAnswerSound(isCorrect) {
+  if (!isSoundOn()) return;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -458,11 +462,16 @@ async function onBoostClick(e) {
     const q = state.quiz?.questions?.[index];
     if (boostsUsed.fifty || normalizeQuestionType(q?.questionType) !== 'single') return;
     btn.disabled = true;
+    const askedIndex = index;
+    const askedAttempt = attemptId;
+    const isStale = () => !active || locked || index !== askedIndex || attemptId !== askedAttempt;
     try {
       const { removeIndices } = await api(`/api/quizzes/${state.quiz.id}/boost-fifty`, {
         method: 'POST',
         body: { attemptId, questionIndex: index },
       });
+      // Đã trả lời hoặc sang câu khác trong lúc chờ: không gạch nhầm đáp án, quyền trợ giúp vẫn còn.
+      if (isStale()) return;
       boostsUsed.fifty = true;
       activeBoosts.fifty = true;
       playBoostSound('fifty');
@@ -480,7 +489,8 @@ async function onBoostClick(e) {
       updateBoostToolbar();
       toast('Đã loại 2 đáp án sai!', 'info');
     } catch (err) {
-      btn.disabled = false;
+      if (isStale()) return;
+      updateBoostToolbar();
       toast(err.message, 'error');
     }
   }
@@ -521,6 +531,7 @@ export function init() {
 
   $('#q-options').addEventListener('click', (e) => {
     if (locked) return;
+    keyboardPlay = e.detail === 0;
     const submitMultiBtn = e.target.closest('#submit-multi-btn');
     if (submitMultiBtn) {
       if (selectedMulti.size === 0) {
@@ -620,7 +631,13 @@ function beginStage() {
 async function resumeAttempt(saved) {
   try {
     const { attempt } = await api(`/api/quizzes/${state.quiz.id}/attempts/${saved.attemptId}`);
-    if (attempt.completed) return false;
+    if (attempt.completed) {
+      // Máy chủ đã nhận câu cuối nhưng trang bị tải lại trước khi báo về: xem kết quả thay vì mở lượt mới.
+      saveLastPlay({ ...saved, completed: true });
+      state.lastPlay = null;
+      showScreen('result');
+      return true;
+    }
     attemptId = attempt.attemptId;
     playId = attemptId;
     index = attempt.currentIndex;
@@ -788,6 +805,9 @@ function renderQuestion(alreadyElapsedMs = 0) {
         </button>`)
       .join('');
   }
+
+  if (keyboardPlay) optsWrap.querySelector('.option')?.focus({ preventScroll: true });
+  keyboardPlay = false;
 
   startedAt = performance.now() - alreadyElapsedMs;
   tick();

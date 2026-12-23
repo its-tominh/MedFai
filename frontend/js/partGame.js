@@ -34,6 +34,7 @@ export function init(sharedStage) {
     if (act === 'next') nextQuestion();
     else if (act === 'hint') showHint();
     else if (act === 'skip') settle(false);
+    else if (act === 'redo') redoMissed();
     else if (act === 'retry-data') enter();
   });
   $('#part-hide').addEventListener('click', () => setHideMode(!hideMode));
@@ -59,6 +60,11 @@ function startRequested() {
 }
 
 export async function enter() {
+  // Thời gian ở màn khác không tính vào lượt chơi.
+  if (round?.pausedAt) {
+    round.startedAt += performance.now() - round.pausedAt;
+    round.pausedAt = 0;
+  }
   render();
   if (data) {
     startRequested();
@@ -80,6 +86,7 @@ export async function enter() {
 
 export function leave() {
   clearTimeout(finishTimer);
+  if (round && !round.pausedAt) round.pausedAt = performance.now();
   setHideMode(false);
   fx.clearFx();
 }
@@ -105,11 +112,21 @@ function shuffled(list) {
 }
 
 function startRound(setId) {
-  clearTimeout(finishTimer);
   const pool = (setId === MIX_ID ? data.sets : [setOf(setId)]).flatMap((set) => set.questions.map((q) => ({ q, set })));
-  const items = shuffled(pool).slice(0, data.roundSize)
-    .map((item) => ({ ...item, tries: 0, wrong: [], hinted: false, status: 'open', points: 0 }));
-  round = { setId, items, index: 0, streak: 0, startedAt: performance.now(), done: false };
+  beginRound(setId, shuffled(pool).slice(0, data.roundSize));
+}
+
+// Chỉ hỏi lại các câu chưa đúng; không ghi vào điểm cao nhất vì lượt này ngắn hơn và đã biết đáp án.
+const missedItems = () => round.items.filter((it) => it.status === 'bad');
+
+function redoMissed() {
+  if (round?.done && missedItems().length) beginRound(round.setId, shuffled(missedItems()), true);
+}
+
+function beginRound(setId, picked, redo = false) {
+  clearTimeout(finishTimer);
+  const items = picked.map(({ q, set }) => ({ q, set, tries: 0, wrong: [], hinted: false, status: 'open', points: 0 }));
+  round = { setId, redo, pausedAt: 0, items, index: 0, streak: 0, startedAt: performance.now(), done: false };
   openQuestion(0);
   $('#guess-tabs').scrollIntoView({ block: 'start' });
 }
@@ -196,15 +213,15 @@ function finish() {
   round.done = true;
   const score = round.items.reduce((sum, it) => sum + it.points, 0);
   const correctCount = round.items.filter((it) => it.status === 'good').length;
-  const { setId } = round;
+  const { setId, redo, items } = round;
   const best = storage.get(BEST_KEY, {}) || {};
-  if (score > (best[setId]?.score ?? -1)) storage.set(BEST_KEY, { ...best, [setId]: { score, correctCount, total: round.items.length } });
+  if (!redo && score > (best[setId]?.score ?? -1)) storage.set(BEST_KEY, { ...best, [setId]: { score, correctCount, total: round.items.length } });
   render();
   openCelebration({
     correctCount, total: round.items.length, score,
     completionTime: (performance.now() - round.startedAt) / 1000,
-    labels: { kicker: `Xong bộ "${titleOf(setId)}"!` },
-    onReplay: () => startRound(setId),
+    labels: { kicker: redo ? 'Xong lượt luyện câu sai!' : `Xong bộ "${titleOf(setId)}"!` },
+    onReplay: () => (redo ? beginRound(setId, shuffled(items), true) : startRound(setId)),
   });
 }
 
@@ -281,7 +298,8 @@ function renderQuestion() {
     const head = item.status === 'good' ? `Chính xác! ${answerName(item.q)}.` : `Đáp án: ${answerName(item.q)}.`;
     note = `<p class="feedback ${item.status} feedback-reveal">${escapeHtml(head)}<small>${escapeHtml(item.q.explain)}</small></p>`;
     const open = items.some((it) => it.status === 'open');
-    actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>`;
+    actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>${round.done && missedItems().length
+      ? `<button type="button" class="btn btn-ghost btn-small" data-act="redo">Luyện lại ${missedItems().length} câu sai</button>` : ''}`;
   }
   $('#part-prompt').innerHTML = `
     <div class="guess-meta"><span class="chip">Câu ${index + 1}/${items.length}</span><span class="chip">${score} điểm</span></div>

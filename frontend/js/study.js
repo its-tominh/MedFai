@@ -32,6 +32,7 @@ let progress = {};
 let reviews = {};
 let seen = {};
 let review = null;             // lượt ôn: { items: [{ id, qid, quiz, order, choice }], at, lesson? }; lesson = chỉ ôn một bài
+let paused = null;             // lượt ôn đang dở khi mở một bài từ lượt đó, để quay lại làm tiếp
 let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
 let filter = noFilter();
 let selectedId = null;
@@ -372,6 +373,7 @@ function drawLines() {
 
 function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  if (review && !review.lesson && review.at < review.items.length) paused = review;
   review = null;
   selectedId = id;
   part = pickedPart;
@@ -435,6 +437,7 @@ function renderDetail() {
     <div class="kb-modes study-status" role="radiogroup" aria-label="Trạng thái học">
       ${Object.entries(STATUS).map(([value, label]) => `<label class="kb-mode"><input type="radio" name="study-status" value="${value}"${value === status ? ' checked' : ''}> ${label}</label>`).join('')}
     </div>
+    ${paused ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-resume>Làm tiếp lượt ôn (câu ${resumeAt() + 1}/${paused.items.length})</button></div>` : ''}
     <button type="button" class="btn btn-ghost btn-small study-to-model" data-to-model>Xem trên mô hình 3D</button>
     <h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
     <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
@@ -455,6 +458,13 @@ function renderDetail() {
     <div class="study-detail-links">${step(order[at - 1], 'Bài trước')}${step(order[at + 1], 'Bài tiếp')}</div>`;
   box.scrollTop = 0;
   renderParts();
+}
+
+// Câu vừa trả lời đã xem lời giải rồi, nên quay lại ở câu kế tiếp.
+const resumeAt = () => Math.min(paused.at + (paused.items[paused.at].choice === null ? 0 : 1), paused.items.length - 1);
+
+function resumeReview() {
+  openReview({ ...paused, at: resumeAt() });
 }
 
 const practiceOf = (lesson) => lesson.practice || lesson.stage.practice;
@@ -579,6 +589,7 @@ function pickQuestions(id, count) {
 
 function openReview(next) {
   review = next;
+  paused = null;
   selectedId = null;
   part = null;
   renderDetail();
@@ -625,6 +636,7 @@ function onDetailClick(e) {
   else if (btn.dataset.part) selectPart(btn.dataset.part);
   else if ('whole' in btn.dataset) selectPart(part.base);
   else if (btn.dataset.answer) answerQuiz(btn);
+  else if ('resume' in btn.dataset) resumeReview();
   else if ('practice' in btn.dataset) startPractice(selectedId);
   else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : startReview());
   else if ('reviewNext' in btn.dataset) {

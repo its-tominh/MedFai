@@ -49,11 +49,12 @@ export async function enter() {
   $('#lead-form').hidden = false;
   $('#lead-done').hidden = true;
   clearLeadErrors();
+  // Mỗi quiz có thể thuộc người tạo khác nhau: người chơi tự đồng ý lại ở từng lượt.
+  $('#lead-consent').checked = false;
   const saved = storage.get('qlv_lead');
   if (saved) {
     $('#lead-name').value = saved.fullName || '';
     $('#lead-phone').value = saved.phone || '';
-    $('#lead-consent').checked = true;
   }
 
   setScore(state.lastPlay.localScore);

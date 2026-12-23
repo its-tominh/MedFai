@@ -32,7 +32,7 @@ export function enter(opts = {}) {
   }
   if (!state.quiz) {
     $('#lb-quiz-title').textContent = 'Chưa chọn quiz. Hãy chọn quiz bên dưới hoặc mở đường dẫn quiz trước.';
-    $('#lb-list').innerHTML = '';
+    $('#lb-list').innerHTML = '<li class="hint">Bảng xếp hạng sẽ hiện ở đây sau khi bạn chọn quiz.</li>';
     $('#lb-updated').textContent = '';
     return;
   }
@@ -80,6 +80,9 @@ async function refresh() {
       : '<li class="hint">Chưa có ai ghi danh. Hãy là người đầu tiên!</li>';
     $('#lb-updated').textContent = `Cập nhật lúc ${new Date(updatedAt).toLocaleTimeString('vi-VN')} · tự làm mới mỗi 10 giây`;
   } catch (err) {
+    if (!active || state.quiz?.id !== quizId) return;
+    // Lần tải đầu bị lỗi: bỏ khung chờ; đã có danh sách thì giữ lại danh sách cũ.
+    if ($('#lb-list .lb-skeleton')) $('#lb-list').innerHTML = '<li class="hint">Chưa tải được bảng xếp hạng, đang tự thử lại.</li>';
     $('#lb-updated').textContent = `Không tải được bảng xếp hạng: ${err.message}`;
   }
   if (active && !document.hidden) timer = setTimeout(refresh, REFRESH_MS);
