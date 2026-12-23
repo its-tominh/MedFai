@@ -1,5 +1,5 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Thần kinh và động tác từng cơ: /data/study-muscles.json.
+// Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
@@ -24,7 +24,7 @@ let roadmap = null;            // { levels, stages } sau lần tải đầu
 let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
 let lessons = new Map();       // id -> { ...bài học, stage, haystack }
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
-let muscles = {};              // { [cơ, không kèm bên]: { nerve, action } }
+let muscles = {};              // { [cơ, không kèm bên]: { origin, insertion, nerve, action } }
 let progress = {};
 let reviews = {};
 let review = null;             // lượt ôn: { items: [{ id, quiz, order, choice }], at }
@@ -480,24 +480,29 @@ function partsOf(meshes = null) {
 const partButton = (p) =>
   `<button type="button" class="preset-pill" data-part="${escapeHtml(p.base)}" aria-pressed="${p.base === part?.base}">${escapeHtml(p.name)}</button>`;
 
+const FACT_ROWS = [['origin', 'Nguyên ủy'], ['insertion', 'Bám tận'], ['nerve', 'Thần kinh chi phối'], ['action', 'Động tác']];
+
 function renderParts() {
   const box = $('#study-parts');
   if (!box || !selectedId) return;
   const parts = partsOf(meshMap[selectedId].meshes);
-  const chosen = part && parts.find((p) => p.base === part.base);
-  if (parts.length < 2) {
+  // Bài chỉ có một cơ (cơ hoành): hiện luôn thẻ của cơ đó, không cần danh sách để chọn.
+  const single = parts.length === 1;
+  const chosen = single ? parts[0] : part && parts.find((p) => p.base === part.base);
+  const facts = chosen && muscles[chosen.base];
+  if (!parts.length || (single && !facts)) {
     box.innerHTML = '';
     return;
   }
-  const facts = chosen && muscles[chosen.base];
   const wasOpen = $('details', box)?.open;
-  box.innerHTML = `
+  const list = single ? '' : `
     <details${wasOpen ?? parts.length <= PARTS_OPEN ? ' open' : ''}><summary>Từng bộ phận trong bài (${parts.length})</summary>
-      <div class="study-pills">${parts.map(partButton).join('')}</div></details>
+      <div class="study-pills">${parts.map(partButton).join('')}</div></details>`;
+  box.innerHTML = `${list}
     <div class="study-part-card" role="status"${chosen ? '' : ' hidden'}>${chosen ? `
       <p><b>${escapeHtml(chosen.name)}</b> <i>(${escapeHtml(chosen.info.enName)})</i></p>
-      ${facts ? `<p><b>Thần kinh chi phối:</b> ${escapeHtml(facts.nerve)}</p><p><b>Động tác:</b> ${escapeHtml(facts.action)}</p>` : ''}
-      <button type="button" class="btn btn-ghost btn-small" data-whole>Xem lại cả bài</button>` : ''}
+      ${facts ? FACT_ROWS.map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('') : ''}
+      ${single ? '' : '<button type="button" class="btn btn-ghost btn-small" data-whole>Xem lại cả bài</button>'}` : ''}
     </div>`;
 }
 

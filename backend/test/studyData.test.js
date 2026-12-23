@@ -32,11 +32,16 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
-  test('thần kinh và động tác chỉ ghi cho cơ có trong từ điển', async () => {
+  test('mỗi cơ có đủ nguyên ủy, bám tận, thần kinh và động tác', async () => {
     const facts = JSON.parse(await read('data/study-muscles.json'));
-    for (const [key, { nerve, action }] of Object.entries(facts)) {
-      assert.ok(MUSCLE_VI[key], `cơ "${key}"`);
-      assert.ok(nerve?.trim() && action?.trim(), `${key}: thiếu nerve hoặc action`);
+    for (const [key, fact] of Object.entries(facts)) {
+      assert.ok(MUSCLE_VI[key] || PART_VI[key] || PART_VI[`${key}_l`], `cơ "${key}"`);
+      for (const field of ['origin', 'insertion', 'nerve', 'action']) assert.ok(fact[field]?.trim(), `${key}: thiếu ${field}`);
+    }
+    const notMuscles = ['linea_alba', 'iliotibial_tract', 'calcaneal_tendon', 'long_plantar_ligament'];
+    const wholeMuscles = ['trapezius', 'deltoid', 'chest_muscles', 'diaphragm'];
+    for (const key of [...Object.keys(MUSCLE_VI), ...wholeMuscles]) {
+      assert.ok(facts[key] || notMuscles.includes(key), `thiếu dữ liệu cho cơ "${key}"`);
     }
   });
 
