@@ -43,6 +43,21 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
+  test('bộ phận của mỗi bài có trong mô hình 3D sẽ được nạp', async () => {
+    const joint = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;   // khớp do bodyViewer3d.js dựng, không nằm trong GLB
+    const models = {};
+    for (const sex of ['male', 'female']) {
+      const glb = await readFile(new URL(`../../frontend/models/body-${sex}.glb`, import.meta.url));
+      const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+      models[sex] = new Set(json.nodes.map((node) => node.name));
+    }
+    for (const [id, node] of Object.entries(nodes)) {
+      // Bài không ghi sex có thể mở trên cả hai mô hình, nhưng phải đủ trên mô hình nam mặc định.
+      const model = models[node.sex || 'male'];
+      for (const mesh of node.meshes) assert.ok(model.has(mesh) || joint.test(mesh), `${id}: mô hình không có "${mesh}"`);
+    }
+  });
+
   test('bấm vào bất kỳ bộ phận nào trên mô hình cũng có bài để mở', () => {
     const mapped = new Set(Object.values(nodes).flatMap((n) => n.meshes));
     assert.deepEqual(Object.keys(PART_VI).filter((key) => !mapped.has(key)), []);

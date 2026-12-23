@@ -357,7 +357,7 @@
                 <button type="button" class="btn btn-primary btn-small" id="study-3d-retry">Thử lại</button>
               </div>
             </div>
-            <p class="anatomy-attribution">Mô hình: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
+            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
@@ -749,11 +749,18 @@
   </main>
 
   <!-- ===== LINH VẬT MÈO TAM THỂ 3D ĐỒNG HÀNH GÓC MÀN HÌNH (INTERACTIVE 3D WIDGET) ===== -->
-  <button type="button" id="floating-companion" class="floating-companion" aria-label="Xem mẹo sử dụng tiếp theo">
-    <span class="companion-tooltip" id="companion-bubble" aria-live="polite">Bấm vào mèo để xem mẹo nhỏ.</span>
-    <div class="mini-clay-cat" id="mini-clay-cat" aria-hidden="true">
-      <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
-    </div>
+  <!-- Bấm để xem mẹo, kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại -->
+  <div id="floating-companion" class="floating-companion">
+    <button type="button" class="companion-cat" id="companion-cat" aria-label="Mèo gợi ý: bấm để xem mẹo, kéo hoặc dùng phím mũi tên để di chuyển">
+      <span class="mini-clay-cat" id="mini-clay-cat" aria-hidden="true">
+        <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
+      </span>
+    </button>
+    <button type="button" class="companion-hide" id="companion-hide" aria-label="Ẩn mèo gợi ý" title="Ẩn mèo gợi ý"><span aria-hidden="true">×</span></button>
+    <span class="companion-tooltip" id="companion-bubble" role="status" hidden></span>
+  </div>
+  <button type="button" class="companion-show" id="companion-show" aria-label="Hiện mèo gợi ý" title="Hiện mèo gợi ý" hidden>
+    <img src="mascot-logo.svg" alt="" width="36" height="36" draggable="false">
   </button>
 
   <!-- ===== PROGRESSIVE ONBOARDING (HƯỚNG DẪN TỪNG BƯỚC CHO ADMIN, CÓ THỂ TỪ CHỐI) ===== -->
@@ -871,6 +878,7 @@
           let prompted = false;
           try { prompted = Boolean(sessionStorage.getItem('qv_tour_prompted')); } catch { prompted = false; }
           if (!prompted) onboardingModal.hidden = false;
+          greetCompanion();
         }, 1250);
       }
 
@@ -946,8 +954,6 @@
       const navBtns = Array.from(document.querySelectorAll('.nav-btn[data-nav]'));
       const dockBtns = navBtns.filter((b) => b.closest('#dock-track'));
       const dockIndicator = document.getElementById('dock-indicator');
-      const companion = document.getElementById('floating-companion');
-      const companionBubble = document.getElementById('companion-bubble');
 
       function activeIndex() {
         const i = navBtns.findIndex((b) => b.classList.contains('active'));
@@ -1292,19 +1298,164 @@
         });
       });
 
-      /* Gợi ý khi bấm vào linh vật góc màn hình */
-      const tips = [
-        'Mẹo: nạp bài giảng hoặc giáo trình để câu hỏi sát với nội dung bạn học.',
-        'Mẹo: đối chiếu đáp án với giáo trình và cài thời hạn mở trước khi bấm Công khai quiz.',
-        'Mẹo: vào "Quiz của tôi" để lọc, tìm kiếm và tải kết quả của người đã lưu điểm.'
-      ];
-      let tipCursor = 0;
-      if (companion) {
-        companion.addEventListener('click', () => {
-          tipCursor = (tipCursor + 1) % tips.length;
-          if (companionBubble) companionBubble.textContent = tips[tipCursor];
-        });
+      /* Mèo gợi ý: có mặt ở mọi trang của người tạo quiz, mẹo đổi theo trang; kéo để dời chỗ, ẩn/hiện tuỳ ý.
+         Vị trí lưu theo tỉ lệ khoảng trống (0..1) nên đổi cỡ cửa sổ mèo vẫn nằm trong màn hình. */
+      const companion = document.getElementById('floating-companion');
+      const companionCat = document.getElementById('companion-cat');
+      const companionBubble = document.getElementById('companion-bubble');
+      const companionShow = document.getElementById('companion-show');
+      const tipsByFlow = {
+        study: [
+          'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
+          'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
+          'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.'
+        ],
+        guessing: [
+          'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
+          'Mẹo: ở "Đoán bệnh", tìm đủ dấu hiệu rồi mới đoán thì điểm cao hơn.',
+          'Mẹo: vào "Khám phá" để xem tên từng bộ phận trước khi chơi.'
+        ],
+        quiz: [
+          'Mẹo: nạp bài giảng hoặc giáo trình để câu hỏi sát với nội dung bạn học.',
+          'Mẹo: đối chiếu đáp án với giáo trình và cài thời hạn mở trước khi bấm Công khai quiz.',
+          'Mẹo: vào "Quiz của tôi" để lọc, tìm kiếm và tải kết quả của người đã lưu điểm.'
+        ]
+      };
+      const COMPANION_KEY = 'qlv_companion';
+      const BUBBLE_MS = 8000;
+      const EDGE = 12;           // khoảng cách tối thiểu tới mép màn hình
+      const DRAG_THRESHOLD = 6;  // dưới ngưỡng này là bấm, không phải kéo
+      const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
+      let companionState = { hidden: false, rx: 0, ry: 1 };
+      let companionSeen = false;
+      let companionPos = { x: 0, y: 0 };
+      let companionDrag = null;
+      let skipCompanionClick = false;
+      let bubbleTimer = 0;
+      let tipCursor = -1;
+      try {
+        const saved = JSON.parse(localStorage.getItem(COMPANION_KEY));
+        if (saved && Number.isFinite(saved.rx) && Number.isFinite(saved.ry)) {
+          companionState = { hidden: saved.hidden === true, rx: clamp(saved.rx, 0, 1), ry: clamp(saved.ry, 0, 1) };
+          companionSeen = true;
+        }
+      } catch { /* dữ liệu hỏng hoặc trình duyệt chặn bộ nhớ: dùng mặc định */ }
+
+      function saveCompanion() {
+        companionSeen = true;
+        try { localStorage.setItem(COMPANION_KEY, JSON.stringify(companionState)); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
       }
+
+      const companionRoom = () => ({
+        w: Math.max(1, document.documentElement.clientWidth - companion.offsetWidth - EDGE * 2),
+        h: Math.max(1, window.innerHeight - companion.offsetHeight - EDGE * 2)
+      });
+
+      function moveCompanion(x, y) {
+        const room = companionRoom();
+        companionPos = { x: clamp(x, EDGE, EDGE + room.w), y: clamp(y, EDGE, EDGE + room.h) };
+        companionState.rx = (companionPos.x - EDGE) / room.w;
+        companionState.ry = (companionPos.y - EDGE) / room.h;
+        companion.style.transform = `translate(${companionPos.x}px, ${companionPos.y}px)`;
+        placeBubble();
+      }
+
+      function placeCompanion() {
+        companion.hidden = companionState.hidden;
+        companionShow.hidden = !companionState.hidden;
+        if (companion.hidden || !companion.offsetWidth) return;
+        const room = companionRoom();
+        moveCompanion(EDGE + companionState.rx * room.w, EDGE + companionState.ry * room.h);
+      }
+
+      // Bong bóng nằm trên đầu mèo, hết chỗ thì xuống dưới; luôn nằm gọn trong bề ngang màn hình.
+      function placeBubble() {
+        if (companionBubble.hidden) return;
+        const w = companionBubble.offsetWidth;
+        const h = companionBubble.offsetHeight;
+        const left = clamp(companionPos.x, EDGE, document.documentElement.clientWidth - w - EDGE);
+        const above = companionPos.y - h - 20 >= EDGE;
+        companionBubble.style.left = `${left - companionPos.x}px`;
+        companionBubble.style.top = `${above ? -h - 20 : companion.offsetHeight + 8}px`;
+      }
+
+      function closeBubble() {
+        clearTimeout(bubbleTimer);
+        companionBubble.hidden = true;
+      }
+
+      function openBubble(text) {
+        clearTimeout(bubbleTimer);
+        companionBubble.hidden = false;
+        companionBubble.textContent = text;
+        placeBubble();
+        bubbleTimer = setTimeout(closeBubble, BUBBLE_MS);
+      }
+
+      function greetCompanion() {
+        if (companionSeen || companionState.hidden) return;
+        openBubble('Bấm vào mèo để xem mẹo nhỏ, kéo để đổi chỗ, bấm × để ẩn.');
+      }
+
+      function setCompanionHidden(hidden) {
+        companionState.hidden = hidden;
+        closeBubble();
+        placeCompanion();
+        saveCompanion();
+        (hidden ? companionShow : companionCat).focus({ preventScroll: true });
+      }
+
+      companionCat.addEventListener('click', () => {
+        if (skipCompanionClick) { skipCompanionClick = false; return; }
+        const tips = tipsByFlow[document.body.dataset.flow] || tipsByFlow.quiz;
+        tipCursor = (tipCursor + 1) % tips.length;
+        openBubble(tips[tipCursor]);
+        saveCompanion();
+      });
+      companionCat.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || companionDrag) return;
+        skipCompanionClick = false;
+        companionDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: companionPos, moved: false };
+        companionCat.setPointerCapture(e.pointerId);
+      });
+      companionCat.addEventListener('pointermove', (e) => {
+        if (!companionDrag || e.pointerId !== companionDrag.id) return;
+        const dx = e.clientX - companionDrag.x;
+        const dy = e.clientY - companionDrag.y;
+        if (!companionDrag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        companionDrag.moved = true;
+        companion.classList.add('is-dragging');
+        moveCompanion(companionDrag.from.x + dx, companionDrag.from.y + dy);
+      });
+      const endCompanionDrag = (e) => {
+        if (!companionDrag || e.pointerId !== companionDrag.id) return;
+        skipCompanionClick = companionDrag.moved && e.type === 'pointerup';
+        if (companionDrag.moved) saveCompanion();
+        companionDrag = null;
+        companion.classList.remove('is-dragging');
+      };
+      companionCat.addEventListener('pointerup', endCompanionDrag);
+      companionCat.addEventListener('pointercancel', endCompanionDrag);
+      companionCat.addEventListener('keydown', (e) => {
+        skipCompanionClick = false;
+        const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        moveCompanion(companionPos.x + step[0], companionPos.y + step[1]);
+        saveCompanion();
+      });
+      document.getElementById('companion-hide').addEventListener('click', () => setCompanionHidden(true));
+      companionShow.addEventListener('click', () => setCompanionHidden(false));
+      window.addEventListener('resize', placeCompanion, { passive: true });
+      let companionFlow = null;
+      document.addEventListener('qlv:screen', () => {
+        placeCompanion();
+        const flow = document.body.dataset.flow;
+        if (companionFlow && companionFlow !== flow) { closeBubble(); tipCursor = -1; }
+        companionFlow = flow;
+      });
+      placeCompanion();
+      if (isUnlocked) greetCompanion();
 
       /* 4. PROGRESSIVE ONBOARDING (CÓ THỂ TỪ CHỐI HOẶC XEM TỪNG BƯỚC) */
       const tourPopover = document.getElementById('tour-popover');
@@ -1318,10 +1469,10 @@
       const stepTitle = document.getElementById('tour-step-title');
       const stepBody = document.getElementById('tour-step-body');
 
-      // Mỗi luồng một bộ hướng dẫn riêng (khóa trùng body[data-flow]); nav là mục được mở khi xem các bước.
+      // Mỗi trang một bộ hướng dẫn riêng, Guessing thì mỗi tab một bộ (xem tourKeyNow). Bước có tab: mở tab đó của
+      // màn Tạo quiz trước khi chỉ vào. Chỉ trỏ vào phần tử tĩnh, không trỏ vào nội dung được vẽ lại.
       const tours = {
         study: {
-          nav: 'study',
           steps: [
             {
               el: '#study-continue',
@@ -1345,28 +1496,84 @@
             }
           ]
         },
-        guessing: {
-          nav: 'guessing',
+        'guessing-parts': {
           steps: [
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do.'
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
             },
             {
-              el: '.anatomy-camera-bar',
-              title: 'Đổi góc nhìn',
-              body: 'Chọn nhìn từ trước, sau, trái hoặc phải. Bấm "Đặt lại" để về góc nhìn ban đầu.'
+              el: '#part-side',
+              title: 'Chọn bộ câu hỏi',
+              body: 'Bấm một bộ để bắt đầu, mỗi lượt tối đa 10 câu. Trong lúc chơi, danh sách câu và kết quả từng câu hiện ở đây.'
+            },
+            {
+              el: '#part-prompt',
+              title: 'Đọc câu hỏi',
+              body: 'Câu hỏi và điểm hiện ở đây. Khi bí, bấm "Gợi ý" (trừ điểm) hoặc "Xem đáp án".'
             },
             {
               el: '#anatomy-stage',
-              title: 'Bấm thẳng vào mô hình',
-              body: 'Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to. Ở "Đoán bộ phận", bấm vào bộ phận để trả lời. Ở "Đoán bệnh", lăn cột lớp bên trái rồi bấm điểm sáng.'
+              title: 'Bấm vào mô hình để trả lời',
+              body: 'Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to, rồi bấm vào bộ phận bạn chọn. Mỗi câu được bấm 2 lần.'
+            }
+          ]
+        },
+        'guessing-cases': {
+          steps: [
+            {
+              el: '#guess-tabs',
+              title: 'Chọn cách chơi',
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
             },
             {
-              el: '#screen-guessing .anatomy-sidebar:not([hidden])',
-              title: 'Theo dõi ở cột bên',
-              body: 'Danh sách câu hỏi, dấu hiệu đã tìm và phần chọn bệnh nằm ở đây. Xong lượt chơi sẽ có màn tổng kết điểm.'
+              el: '#case-prompt',
+              title: 'Đọc ca bệnh',
+              body: 'Thông tin bệnh nhân và số dấu hiệu bạn đã tìm được hiện ở đây.'
+            },
+            {
+              el: '#anatomy-stage',
+              title: 'Tìm dấu hiệu trên cơ thể',
+              body: 'Lăn cột bên trái để đổi lớp cơ thể, rồi bấm các điểm sáng trên mô hình để thu dấu hiệu.'
+            },
+            {
+              el: '#case-side',
+              title: 'Chọn bệnh',
+              body: 'Tìm được ít nhất 1 dấu hiệu thì chọn được bệnh. Bạn có 2 lần đoán, tìm đủ dấu hiệu thì điểm cao hơn.'
+            }
+          ]
+        },
+        'guessing-explore': {
+          steps: [
+            {
+              el: '#guess-tabs',
+              title: 'Chọn cách chơi',
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
+            },
+            {
+              el: '#anatomy-stage',
+              title: 'Xem tên bộ phận',
+              body: 'Rê chuột hoặc chạm vào mô hình để xem tên. Kéo để xoay, dùng các nút trên khung để đổi góc nhìn.'
+            },
+            {
+              el: '#anatomy-layers',
+              title: 'Bật tắt các lớp',
+              body: 'Chọn lớp muốn hiện, hoặc bấm "Chỉ xem" để giữ lại một lớp. Hai thanh trượt bên dưới chỉnh độ mờ da và tách lớp.'
+            },
+            {
+              el: '#anatomy-search',
+              title: 'Tìm nhanh bộ phận',
+              body: 'Gõ tên tiếng Việt hoặc tiếng Anh rồi chọn kết quả, mô hình sẽ phóng tới bộ phận đó.'
+            }
+          ]
+        },
+        bank: {
+          steps: [
+            {
+              el: '#quiz-nav',
+              title: 'Quiz mặc định',
+              body: 'Trang này hiện chưa có quiz. Bấm "Tạo quiz" để tự tạo, ở đó cũng có hướng dẫn từng bước.'
             }
           ]
         },
@@ -1379,19 +1586,22 @@
               body: 'Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.'
             },
             {
-              el: '#tour-step-tabs',
+              el: '#tab-knowledge',
+              tab: 'knowledge',
               title: 'Nạp tài liệu ôn tập',
               body: 'Ở mục "Tài liệu ôn tập", dán bài giảng, giáo trình hoặc ghi chú lâm sàng. Câu hỏi trong quiz sẽ sát với nội dung bạn học.'
             },
             {
-              el: '#tour-step-ai',
+              el: '#tab-ai',
+              tab: 'ai',
               title: 'Tạo quiz bằng AI',
               body: 'Nhập chủ đề y khoa, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
             },
             {
-              el: '#tour-step-tabs',
+              el: '#tab-mine',
+              tab: 'mine',
               title: 'Chia sẻ link và theo dõi kết quả',
-              body: 'Sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
+              body: 'Ở "Quiz của tôi", sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
             }
           ]
         }
@@ -1403,24 +1613,90 @@
         document.querySelectorAll('.is-spotlight').forEach((n) => n.classList.remove('is-spotlight'));
       }
 
+      function tourKeyNow() {
+        const flow = document.body.dataset.flow;
+        if (flow === 'study') return 'study';
+        if (flow === 'guessing') {
+          const tab = document.querySelector('#guess-tabs button.active');
+          return `guessing-${tab ? tab.dataset.guessTab : 'parts'}`;
+        }
+        return document.getElementById('screen-bank').hidden ? 'quiz' : 'bank';
+      }
+
+      const TOUR_GAP = 14;
+      const TOUR_EDGE = 16;
+      let tourTarget = null;
+      let tourRaf = 0;
+
+      // Vùng nhìn thấy bên dưới thanh trên cùng (trên màn rất hẹp thanh này cuộn theo trang nên không chiếm chỗ).
+      function tourTop() {
+        const bar = document.querySelector('.topbar');
+        const css = getComputedStyle(bar);
+        return css.position === 'sticky' ? parseFloat(css.top) + bar.offsetHeight + TOUR_EDGE : TOUR_EDGE;
+      }
+
+      // Đặt bảng hướng dẫn sát phần đang được chỉ: bên dưới, bên trên, rồi hai bên. Không đủ chỗ thì nằm ở đáy màn hình.
+      function placeTour() {
+        if (tourPopover.hidden || !tourTarget) return;
+        const vw = document.documentElement.clientWidth;
+        const vh = window.innerHeight;
+        const top = tourTop();
+        const w = tourPopover.offsetWidth;
+        const h = tourPopover.offsetHeight;
+        const r = tourTarget.getBoundingClientRect();
+        let x = clamp(r.left + (r.width - w) / 2, TOUR_EDGE, vw - w - TOUR_EDGE);
+        let y = vh - h - TOUR_EDGE;
+        if (r.bottom + TOUR_GAP + h <= vh - TOUR_EDGE) y = Math.max(top, r.bottom + TOUR_GAP);
+        else if (r.top - TOUR_GAP - h >= top) y = r.top - TOUR_GAP - h;
+        else {
+          const right = r.right + TOUR_GAP + w <= vw - TOUR_EDGE;
+          if (right || r.left - TOUR_GAP - w >= TOUR_EDGE) {
+            x = right ? r.right + TOUR_GAP : r.left - TOUR_GAP - w;
+            y = clamp(Math.max(r.top, top), top, vh - h - TOUR_EDGE);
+          }
+        }
+        tourPopover.style.left = `${Math.round(x)}px`;
+        tourPopover.style.top = `${Math.round(y)}px`;
+      }
+
+      function queueTourPlace() {
+        if (tourRaf || tourPopover.hidden) return;
+        tourRaf = requestAnimationFrame(() => { tourRaf = 0; placeTour(); });
+      }
+
+      // Cuộn vừa đủ để thấy phần được chỉ cùng bảng hướng dẫn; phần quá cao thì canh mép trên của nó.
+      function scrollToTour() {
+        const r = tourTarget.getBoundingClientRect();
+        const top = tourTop();
+        const room = window.innerHeight - TOUR_EDGE - top;
+        const both = r.height + TOUR_GAP + tourPopover.offsetHeight;
+        const block = both <= room ? both : r.height;
+        if (r.top >= top && r.top + block <= top + room) return;
+        window.scrollBy({ top: r.top - top - Math.max(0, (room - block) / 2), behavior: 'instant' });
+      }
+
       function showTourStep(i) {
         clearSpotlight();
         const { nav, steps } = tours[tourKey];
         const item = steps[i];
         if (!item) return;
-        const tourNavBtn = navBtns.find((b) => b.dataset.nav === nav);
-        if (tourNavBtn && !tourNavBtn.classList.contains('active')) tourNavBtn.click();
-
-        const target = document.querySelector(item.el);
-        if (target) {
-          target.classList.add('is-spotlight');
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (nav && !document.querySelector(`.nav-btn.active[data-nav="${nav}"]`)) {
+          navBtns.find((b) => b.dataset.nav === nav).click();
         }
+        const tabBtn = item.tab && document.getElementById(`tab-${item.tab}`);
+        if (tabBtn && !tabBtn.classList.contains('active')) tabBtn.click();
+
         stepNum.textContent = `Bước ${i + 1}/${steps.length}`;
         stepTitle.textContent = item.title;
         stepBody.textContent = item.body;
         prevTourBtn.disabled = i === 0;
         nextTourBtn.textContent = i === steps.length - 1 ? 'Xong' : 'Tiếp theo →';
+
+        tourTarget = document.querySelector(item.el);
+        if (!tourTarget) return;
+        tourTarget.classList.add('is-spotlight');
+        scrollToTour();
+        placeTour();
       }
 
       function markTourPrompted() {
@@ -1431,7 +1707,7 @@
         markTourPrompted();
         onboardingModal.hidden = true;
         tourPopover.hidden = false;
-        tourKey = tours[document.body.dataset.flow] ? document.body.dataset.flow : 'quiz';
+        tourKey = tourKeyNow();
         stepIdx = 0;
         showTourStep(0);
         nextTourBtn.focus({ preventScroll: true });
@@ -1446,12 +1722,26 @@
         if (wasOpen && openTourBtn) openTourBtn.focus({ preventScroll: true });
       }
 
-      // Sang luồng khác giữa chừng thì đóng hướng dẫn của luồng cũ.
+      // Sang trang khác giữa chừng thì đóng hướng dẫn của trang cũ.
       document.addEventListener('qlv:screen', () => {
-        if (tourPopover.hidden || document.body.dataset.flow === tourKey) return;
+        if (tourPopover.hidden) return;
+        if (tourKeyNow() === tourKey) {
+          showTourStep(stepIdx);
+          return;
+        }
         tourPopover.hidden = true;
         clearSpotlight();
       });
+      // Đổi tab trong Guessing khi đang xem hướng dẫn: chuyển sang bộ của tab mới, từ đầu.
+      document.addEventListener('click', (e) => {
+        if (tourPopover.hidden || !e.target.closest('[data-guess-tab]') || tourKeyNow() === tourKey) return;
+        tourKey = tourKeyNow();
+        stepIdx = 0;
+        showTourStep(0);
+      });
+      window.addEventListener('scroll', queueTourPlace, { passive: true });
+      window.addEventListener('resize', queueTourPlace, { passive: true });
+      new ResizeObserver(queueTourPlace).observe(document.getElementById('gesture-workspace'));
 
       // Popup hướng dẫn: đưa focus vào trong, giữ Tab trong hộp thoại, Esc để đóng.
       new MutationObserver(() => {

@@ -1,4 +1,4 @@
-// Khung cơ thể người 3D của luồng Guessing (hai trò chơi và phần Khám phá). Chỉ được import() động từ guessing.js.
+// Khung cơ thể người 3D dùng chung cho Guessing (guessing.js) và Study (studyBody3d.js). Chỉ được import() động.
 // Mô hình ở frontend/models/: hình khối BodyParts3D (CC BY 4.0), màu và bóng khe đã tính sẵn vào từng đỉnh.
 // Chỉ vẽ khi có thay đổi (không có vòng lặp nền); dispose() trả lại WebGL context ngay.
 import * as THREE from 'three';
@@ -23,10 +23,12 @@ const MARKS = {
   good: { color: 0x1f9d4d, power: 0.85 },
   bad: { color: 0xb91c1c, power: 0.7 },
   hint: { color: 0xf0a51e, power: 0.7 },
+  focus: { color: 0xc81e3a, power: 0.12 },
 };
 
 // callbacks: onPick(key, x, y, pointerType), onHover(info | null, x, y), onProgress(loaded, total), onFrame(), onLost()
-export function createBodyViewer(host, callbacks) {
+// bottomBar: chiều cao (px) hàng nút nằm đè ở đáy khung, hình được dời lên để không bị che.
+export function createBodyViewer(host, callbacks, { bottomBar = 0 } = {}) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const lowPower = document.documentElement.classList.contains('is-low-power');
   const abort = new AbortController();
@@ -77,7 +79,7 @@ export function createBodyViewer(host, callbacks) {
   let bodyBox = new THREE.Box3();
   let sex = null;
   let parts = new Map();          // key -> { info, meshes, center, offset }
-  let look = { solid: new Set(), ghost: new Map(), extra: new Set(), hidden: new Set(), pickGhost: false };
+  let look = { solid: new Set(), ghost: new Map(), extra: new Set(), hidden: new Set(), pickGhost: false, prefer: new Set() };
   let marks = new Map();
   let hoverKey = null;
   let explode = 0;
@@ -122,6 +124,7 @@ export function createBodyViewer(host, callbacks) {
     const width = Math.max(1, Math.round(host.clientWidth));
     const height = Math.max(1, Math.round(host.clientHeight));
     camera.aspect = width / height;
+    if (bottomBar) camera.setViewOffset(width, height, 0, bottomBar / 2, width, height);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
     invalidate();
@@ -155,7 +158,8 @@ export function createBodyViewer(host, callbacks) {
       : camera.position.clone().sub(controls.target).normalize();
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(size.y / (2 * tan), across / (2 * tan * camera.aspect)) * margin + Math.min(size.x, size.z) / 2;
+    const usable = Math.max(0.5, 1 - bottomBar / Math.max(1, host.clientHeight));
+    const dist = Math.max(size.y / (2 * tan * usable), across / (2 * tan * camera.aspect)) * margin + Math.min(size.x, size.z) / 2;
     moveCamera(center.clone().addScaledVector(dir, Math.max(0.5, dist)), center, immediate);
   }
 
@@ -336,14 +340,18 @@ export function createBodyViewer(host, callbacks) {
     const targets = [];
     for (const [key, part] of parts) {
       const opacity = opacityOf(key, part.info.systemKey);
-      if (opacity === 1 || (opacity > 0 && look.pickGhost)) targets.push(...part.meshes);
+      const ghostPick = look.pickGhost && part.info.systemKey !== 'skin';
+      if (opacity === 1 || (opacity > 0 && ghostPick)) targets.push(...part.meshes);
     }
     const cast = (dx, dy) => {
       raycaster.setFromCamera(new THREE.Vector2(
         ((clientX + dx - rect.left) / rect.width) * 2 - 1,
         -((clientY + dy - rect.top) / rect.height) * 2 + 1
       ), camera);
-      return raycaster.intersectObjects(targets, false)[0]?.object.userData.key || null;
+      const hits = raycaster.intersectObjects(targets, false);
+      // Bộ phận đang học nằm sau lớp mờ vẫn phải bấm trúng được.
+      const hit = hits.find((h) => look.prefer.has(h.object.userData.key)) || hits[0];
+      return hit?.object.userData.key || null;
     };
     const direct = cast(0, 0);
     if (direct || !reach) return direct;
@@ -416,9 +424,10 @@ export function createBodyViewer(host, callbacks) {
     infos: () => [...parts.values()].map((part) => part.info),
     info: (key) => parts.get(key)?.info || null,
     isShown: (key) => parts.has(key) && opacityOf(key, parts.get(key).info.systemKey) === 1,
-    // solid: lớp hiện rõ; ghost: { lớp: độ mờ }; extra: bộ phận hiện thêm; pickGhost: bấm được cả lớp mờ.
-    show({ solid = [], ghost = {}, extra = [], pickGhost = false }) {
-      look = { solid: new Set(solid), ghost: new Map(Object.entries(ghost)), extra: new Set(extra), hidden: new Set(), pickGhost };
+    // solid: lớp hiện rõ; ghost: { lớp: độ mờ }; extra: bộ phận hiện thêm; pickGhost: bấm được cả lớp mờ
+    // (trừ da); prefer: bộ phận được ưu tiên khi nhiều lớp chồng lên nhau.
+    show({ solid = [], ghost = {}, extra = [], pickGhost = false, prefer = [] }) {
+      look = { solid: new Set(solid), ghost: new Map(Object.entries(ghost)), extra: new Set(extra), hidden: new Set(), pickGhost, prefer: new Set(prefer) };
       hoverKey = null;
       paint();
     },
@@ -432,7 +441,7 @@ export function createBodyViewer(host, callbacks) {
       paint();
     },
     get hiddenCount() { return look.hidden.size; },
-    // entries: { key: 'select' | 'good' | 'bad' | 'hint' }
+    // entries: { key: 'select' | 'good' | 'bad' | 'hint' | 'focus' }
     mark(entries) {
       marks = new Map(Object.entries(entries));
       paint();

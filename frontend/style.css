@@ -1207,24 +1207,71 @@ label.check input {
    ========================================================================== */
 .floating-companion {
   position: fixed;
-  bottom: 20px;
-  left: 20px;
+  top: 0;
+  left: 0;
   z-index: 45;
   view-transition-name: floating-companion;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  text-align: left;
 }
-.mini-clay-cat { width: 80px; height: 96px; transition: transform 0.2s ease-out; }
+.companion-cat {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.floating-companion.is-dragging .companion-cat { cursor: grabbing; }
+.mini-clay-cat { display: block; width: 80px; height: 96px; transition: transform 0.2s ease-out; }
+.is-dragging .mini-clay-cat { transform: scale(1.06); }
 .mini-clay-cat img { display: block; width: 100%; height: 100%; }
 
+/* Vùng chạm 44px, phần nhìn thấy chỉ là chấm tròn 24px để không che mèo */
+.companion-hide {
+  position: absolute;
+  top: -20px;
+  right: -20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.companion-hide span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font: 700 16px/1 var(--font-body);
+}
+.companion-show {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  cursor: pointer;
+}
+.companion-show img { display: block; border-radius: 999px; }
+
 .companion-tooltip {
+  position: absolute;
+  width: max-content;
   background: var(--surface-solid);
   border: 1px solid var(--line-strong);
   border-radius: 16px;
@@ -1234,6 +1281,7 @@ label.check input {
   color: var(--text);
   max-width: 260px;
   box-shadow: var(--shadow-subtle);
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -1353,8 +1401,6 @@ label.check input {
 
 .tour-popover {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
   z-index: 9100;
   view-transition-name: tour-popover;
   width: min(calc(100vw - 32px), 360px);
@@ -1380,9 +1426,8 @@ label.check input {
 .tour-popover p { font-size: 14.5px; color: var(--muted); margin: 0 0 16px; }
 .tour-foot { display: flex; justify-content: space-between; gap: 10px; }
 
+/* Chỉ vẽ viền: đổi position ở đây sẽ làm xô lệch các phần tử đang absolute/sticky */
 .is-spotlight {
-  position: relative;
-  z-index: 9050 !important;
   outline: 3px solid var(--accent) !important;
   outline-offset: 4px;
 }
@@ -1483,6 +1528,7 @@ label.check input {
 .is-player #open-tour-btn,
 .is-player #account-area,
 .is-player .floating-companion,
+.is-player .companion-show,
 .is-player #play-quick-picks,
 .is-player #lb-quick-picks { display: none; }
 
@@ -1503,9 +1549,6 @@ body:not(.is-player) .nav-btn[data-nav="leaderboard"] { display: none; }
   border-radius: 999px;
 }
 .quiz-nav .nav-btn.active { background: var(--accent); }
-/* Mèo mẹo nhỏ chỉ nói về quiz */
-[data-flow="guessing"] .floating-companion,
-[data-flow="study"] .floating-companion { display: none; }
 
 /* ----- Skeleton (chờ tải) ----- */
 .skeleton {
@@ -1619,8 +1662,8 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .tabs, .kb-modes { width: 100%; }
   .tab { flex: 1 1 calc(50% - 4px); padding: 0 10px; }
   .brand-text small { display: none; }
-  /* Linh vật che nút bấm chính trên màn 375px */
-  .floating-companion { display: none; }
+  /* Linh vật nhỏ lại để bớt che nội dung trên màn 375px */
+  .mini-clay-cat { width: 56px; height: 68px; }
   .sk-rules { grid-template-columns: minmax(0, 1fr); }
   .sk-tile { height: 64px; }
   .account-btn.btn { width: auto; max-width: 150px; }
