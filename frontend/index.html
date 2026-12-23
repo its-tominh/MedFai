@@ -227,7 +227,7 @@
               <div class="anatomy-progress-track" aria-hidden="true">
                 <div class="anatomy-progress-fill" id="anatomy-progress-fill"></div>
               </div>
-              <p class="hint">Lần đầu tải khoảng 5 đến 6 MB và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
+              <p class="hint">Lần đầu tải khoảng 5 đến 6 MB (bản nhẹ khoảng 2 MB) và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
             </div>
 
             <div id="anatomy-error" class="anatomy-overlay" hidden>
@@ -284,6 +284,15 @@
                 <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="5">
               </label>
             </div>
+
+            <div class="anatomy-quality">
+              <span id="anatomy-quality-label">Chất lượng mô hình</span>
+              <div class="kb-modes" id="anatomy-quality" role="radiogroup" aria-labelledby="anatomy-quality-label">
+                <label class="kb-mode"><input type="radio" name="anatomy-quality" value="full"> Nét</label>
+                <label class="kb-mode"><input type="radio" name="anatomy-quality" value="lite"> Nhẹ</label>
+              </div>
+              <p class="hint">Bản nhẹ dành cho điện thoại yếu. MedFai tự chọn theo máy, bạn có thể đổi lại ở đây.</p>
+            </div>
           </div>
 
           <div class="panel anatomy-card stack">
@@ -336,6 +345,8 @@
                 <summary class="preset-pill">Các lớp</summary>
                 <div id="study-layers"></div>
               </details>
+              <div class="study-labels" id="study-labels" aria-hidden="true"></div>
+              <button type="button" class="preset-pill study-labels-btn" id="study-labels-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận quanh mô hình">Nhãn tên</button>
               <div class="study-views" id="study-views" role="group" aria-label="Góc nhìn">
                 <button type="button" class="preset-pill" data-view="front">Trước</button>
                 <button type="button" class="preset-pill" data-view="back">Sau</button>

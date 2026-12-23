@@ -3658,6 +3658,9 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-stage-panel .anatomy-attribution a { color: inherit; }
 .study-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+.anatomy-quality { display: grid; gap: 6px; font-size: 14px; }
+.anatomy-quality .hint { margin: 0; }
+
 /* Cột phải: mô hình luôn trong tầm mắt khi cuộn lộ trình, nội dung bài cuộn riêng bên dưới */
 .study-side {
   position: sticky;
@@ -3687,6 +3690,34 @@ body[data-flow="study"] { overflow-x: clip; }
 }
 .study-layer-menu label { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
 .study-layer-menu input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+
+/* Nhãn tên quanh mô hình: phủ trên canvas, không chặn thao tác xoay và bấm */
+.study-labels { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.study-labels svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: fade 0.2s var(--ease); }
+.study-labels path { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-linejoin: round; }
+.study-labels path.halo { stroke: var(--surface-solid); stroke-width: 3.5; opacity: 0.75; }
+.study-labels circle { fill: var(--surface-solid); stroke: var(--text); stroke-width: 1.5; }
+.study-label {
+  position: absolute;
+  top: 0;
+  width: max-content;
+  max-width: 27%;
+  padding: 4px 9px;
+  font: 600 12px/1.25 var(--font-body);
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  animation: fade 0.2s var(--ease);
+}
+.study-label.is-left { left: 8px; }
+.study-label.is-right { right: 8px; text-align: right; }
+.study-label.is-picked { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
+.study-labels-btn { position: absolute; top: 8px; right: 8px; z-index: 6; padding: 0 12px; font-size: 13px; }
+.study-labels-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .study-label, .study-labels svg { animation: none; }
+}
 
 .study-detail { flex: 1.15 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; background: var(--surface-solid); }
 .study-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }

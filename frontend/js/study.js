@@ -1,10 +1,12 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
 // Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
+import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
 
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
+const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
 const STATUS = { none: 'Chưa học', learning: 'Đang học', known: 'Đã nắm' };
 const narrow = window.matchMedia('(max-width: 920px)');    // panel chi tiết thành ngăn kéo từ dưới lên
 const singleColumn = window.matchMedia('(max-width: 640px)');
@@ -46,6 +48,10 @@ export function init() {
   $('#study-views').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-view]');
     if (btn && viewerReady) viewer.look(btn.dataset.view);
+  });
+  $('#study-labels-btn').addEventListener('click', () => {
+    storage.set(LABELS_KEY, !labelsOn());
+    syncLabels();
   });
   $('#study-layers').addEventListener('change', (e) => {
     if (viewerReady) viewer.setLayer(e.target.value, e.target.checked);
@@ -407,6 +413,13 @@ function show3dError(message) {
   $('#study-3d-error').hidden = false;
 }
 
+const labelsOn = () => storage.get(LABELS_KEY, true) !== false;
+
+function syncLabels() {
+  $('#study-labels-btn').setAttribute('aria-pressed', String(labelsOn()));
+  viewer?.setLabels(labelsOn());
+}
+
 async function startViewer() {
   const seq = session;
   stopViewer();
@@ -422,16 +435,20 @@ async function startViewer() {
   if (seq !== session || viewer) return;
   $('#study-attribution').textContent = lib.ATTRIBUTION;
   try {
-    viewer = lib.createBodyViewer($('#study-canvas-host'), {
+    viewer = lib.createBodyViewer($('#study-canvas-host'), $('#study-labels'), {
       onPick: pickOnBody,
       onHover: hoverTip,
       onProgress: (loaded, total) => setLoading(`Đang tải mô hình 3D (${(loaded / 1048576).toFixed(1)} MB)...`, total ? loaded / total : 0.4),
-      onLost: () => show3dError('Trình duyệt vừa dừng khung 3D vì thiếu bộ nhớ đồ họa. Đóng bớt tab rồi bấm "Thử lại".'),
+      onLost: () => {
+        setModelQuality('lite');
+        show3dError('Trình duyệt vừa dừng khung 3D vì thiếu bộ nhớ đồ họa. Bấm "Thử lại" để mở bản mô hình nhẹ hơn.');
+      },
     });
   } catch {
     show3dError('Trình duyệt hoặc thiết bị này không bật được WebGL nên chưa xem được mô hình 3D. Lộ trình bên cạnh vẫn dùng bình thường.');
     return;
   }
+  syncLabels();
   await showOnBody({ immediate: true });
 }
 
@@ -448,7 +465,7 @@ async function showOnBody(options = {}) {
     immediate = true;
     setLoading('Đang tải mô hình 3D...');
     try {
-      if (!await current.load(sex)) return;
+      if (!await current.load(sex, { lite: isLiteModel() })) return;
     } catch {
       if (current === viewer) show3dError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại". Lộ trình bên cạnh vẫn dùng bình thường.');
       return;
@@ -469,8 +486,11 @@ function renderLayers() {
 }
 
 function pickOnBody(key) {
-  const keep = selectedId && meshMap[selectedId].meshes.includes(key);
-  openLesson(keep ? selectedId : nodeByMesh.get(key), { picked: key });
+  // Bài học gắn với cả nhóm cơ, còn người dùng bấm vào một cơ trong nhóm.
+  const { groupKey = key } = viewer.info(key);
+  const { meshes = [] } = meshMap[selectedId] || {};
+  const keep = meshes.includes(key) || meshes.includes(groupKey);
+  openLesson(keep ? selectedId : nodeByMesh.get(key) || nodeByMesh.get(groupKey), { picked: key });
   if (!narrow.matches) nodeEl(selectedId)?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -479,7 +499,7 @@ function hoverTip(info, x, y) {
   tip.hidden = !info;
   if (!info) return;
   $('#study-tooltip-vi').textContent = info.viName;
-  $('#study-tooltip-meta').textContent = `${info.systemVi} (${info.enName})`;
+  $('#study-tooltip-meta').textContent = `${info.groupVi || info.systemVi} (${info.enName})`;
   const stage = $('#study-stage').getBoundingClientRect();
   const left = Math.max(8, Math.min(stage.width - tip.offsetWidth - 8, x - stage.left + 14));
   const above = y - stage.top - tip.offsetHeight - 12;

@@ -128,7 +128,7 @@ export function onPick(key, x, y) {
   }
   const item = round?.items[round.index];
   if (!item || item.status !== 'open') return;
-  if (item.q.keys.includes(key)) {
+  if (item.q.keys.includes(key) || item.q.keys.includes(stage.viewer.info(key)?.groupKey)) {
     settle(true, x, y);
     return;
   }
@@ -211,7 +211,8 @@ function renderTools() {
 
 const nameOf = (key) => stage.viewer?.info(key)?.viName || 'bộ phận khác';
 // Đáp án có cả hai bên thì đọc tên chung, bỏ phần "(trái)".
-const answerName = (keys) => nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
+// Câu hỏi về cả nhóm cơ ghi sẵn tên chung trong "answer".
+const answerName = ({ keys, answer }) => answer || nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
 
 function render() {
   if (!data) {
@@ -256,7 +257,7 @@ function renderQuestion() {
     actions = `${item.hinted ? '' : `<button type="button" class="btn btn-ghost btn-small" data-act="hint">Gợi ý (−${HINT_COST} điểm)</button>`}
       <button type="button" class="btn btn-ghost btn-small" data-act="skip">Xem đáp án</button>`;
   } else {
-    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q.keys)}.` : `Đáp án: ${answerName(item.q.keys)}.`;
+    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q)}.` : `Đáp án: ${answerName(item.q)}.`;
     note = `<p class="feedback ${item.status} feedback-reveal">${escapeHtml(head)}<small>${escapeHtml(item.q.explain)}</small></p>`;
     const open = items.some((it) => it.status === 'open');
     actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>`;

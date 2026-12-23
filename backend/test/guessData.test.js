@@ -1,14 +1,14 @@
 // Kiểm tra dữ liệu hai trò chơi Guessing: sửa guess-parts.json, guess-cases.json hoặc thay mô hình 3D xong thì chạy npm test.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 
 const file = (path) => new URL(`../../frontend/${path}`, import.meta.url);
 const read = (path) => readFile(file(path), 'utf8');
 const parts = JSON.parse(await read('data/guess-parts.json'));
 const cases = JSON.parse(await read('data/guess-cases.json'));
 const source = await read('js/anatomyVi.js');
-const { PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { PART_VI, MUSCLE_VI, SYSTEM_ORDER, isMuscleKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
 // Tên các bộ phận nằm trong phần JSON ở đầu tệp GLB.
@@ -18,6 +18,7 @@ async function modelKeys(name) {
   const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
   return new Set(json.nodes.map((node) => node.name).filter(Boolean));
 }
+const named = (key) => Boolean(PART_VI[key]) || isMuscleKey(key);
 const male = await modelKeys('body-male');
 const female = await modelKeys('body-female');
 // Khớp không nằm trong GLB: bodyViewer3d.js dựng quả cầu tại tọa độ khớp.
@@ -47,7 +48,7 @@ describe('Dữ liệu trò Đoán bộ phận', () => {
       assert.ok(q.keys.length > 0, q.id);
       for (const key of q.keys) {
         assert.ok(male.has(key), `${q.id}: mô hình không có "${key}"`);
-        assert.ok(PART_VI[key], `${q.id}: "${key}" chưa có tên tiếng Việt`);
+        assert.ok(named(key), `${q.id}: "${key}" chưa có tên tiếng Việt`);
       }
     }
   });
@@ -76,6 +77,26 @@ describe('Dữ liệu trò Đoán bệnh', () => {
         assert.ok(clue.title && clue.text, c.id);
         for (const key of [clue.anchor, ...clue.marks]) assert.ok(shown(key), `${c.id}: mô hình không có "${key}"`);
       }
+    }
+  });
+});
+
+describe('Từng cơ riêng và bản mô hình nhẹ', () => {
+  test('mọi bộ phận trong mô hình có tên tiếng Việt', () => {
+    for (const key of [...male, ...female]) assert.ok(named(key), key);
+  });
+
+  test('mọi cơ trong bảng tên đều có trong cả hai mô hình', () => {
+    const units = (model) => [...new Set([...model].filter(isMuscleKey).map((key) => key.replace(/_[lr]$/, '')))].sort();
+    assert.deepEqual(units(male), Object.keys(MUSCLE_VI).sort());
+    assert.deepEqual(units(female), units(male));
+  });
+
+  test('bản nhẹ có đúng các bộ phận của bản nét và nhỏ hơn một nửa', async () => {
+    for (const [sex, full] of [['male', male], ['female', female]]) {
+      assert.deepEqual([...await modelKeys(`body-${sex}-lite`)].sort(), [...full].sort(), sex);
+      const [big, small] = await Promise.all([`body-${sex}`, `body-${sex}-lite`].map(async (name) => (await stat(file(`models/${name}.glb`))).size));
+      assert.ok(small < big / 2, `${sex}: ${small} so với ${big}`);
     }
   });
 });

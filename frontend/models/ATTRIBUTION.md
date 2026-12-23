@@ -1,6 +1,6 @@
 # Nguồn và giấy phép của mô hình 3D
 
-Hai tệp `body-male.glb` và `body-female.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
+Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lite.glb`, `body-female-lite.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
 
 | Phần | Nguồn | Giấy phép |
 |---|---|---|
@@ -13,6 +13,9 @@ Hai tệp `body-male.glb` và `body-female.glb` là tác phẩm phái sinh, phá
 
 - Gộp các mảnh chi tiết vào các khóa bộ phận của `open-anatomy-3d`, bỏ mảnh trùng và khoang rỗng, giảm bớt tam giác ở mạch máu và vài phần nhỏ.
 - Giảm số tam giác (sai số tối đa 0,3 mm, mạch máu và thần kinh 0,08 mm) và làm tròn tọa độ tới 0,05 mm để tệp nhẹ hơn.
+- Tách các nhóm cơ thành từng cơ riêng theo tên trong dữ liệu BodyParts3D của `@dagno/anatomy-model`.
+- Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
+- Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
 - Phổi là khối dựng mô phỏng quanh cây phế quản và mạch phổi, không phải bề mặt trong dữ liệu gốc.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
