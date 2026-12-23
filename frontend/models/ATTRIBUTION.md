@@ -20,6 +20,9 @@ Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lit
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
 - Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
 - Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.
+- Da được chia nhỏ và làm mịn, tô màu da, tóc, lông mày, môi; thêm hai nhãn cầu đơn giản. Tóc, lông mày, môi của bản nữ chỉ là màu vẽ trên da.
+- Hướng thớ của các cơ rộng bản và vùng cân trắng ở thành bụng, ở cơ thang được suy từ nguyên ủy và bám tận, không phải dữ liệu quét.
+- Nguồn không có cơ lưng rộng, cơ cắn, cơ thái dương và các cơ mặt nên mô hình cũng chưa có.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
 
 Mô hình chỉ dùng để học, không dùng cho chẩn đoán hay điều trị.

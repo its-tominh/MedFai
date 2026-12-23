@@ -3,30 +3,20 @@
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
-<<<<<<< HEAD
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
 
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
 const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
-<<<<<<< HEAD
 const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due, last } }: due = thời điểm (ms) cần ôn lại, last = lần trả lời gần nhất
-=======
-const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due } }: due = thời điểm (ms) cần ôn lại
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
 const MEMORY_KEY = 'qlv_study_memory';       // true khi đã mở hoặc đã bỏ qua gợi ý bản đồ trí nhớ
 const MEMORY_HINT_FROM = 3;                  // có lịch ôn của chừng này bài mới gợi ý, để bản đồ không toàn màu xám
 const REVIEW_SIZE = 10;
-<<<<<<< HEAD
 const ZONE_SIZE = 5;                         // số câu của một lượt "Ôn vùng này"
 const REVIEW_ALL_MAX = 20;                   // "Ôn hết" hỏi nhiều nhất chừng này bài một lượt
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 const PER_LESSON = 5;                        // số câu nhiều nhất cho một bài trong một lượt ôn chung
 const PARTS_OPEN = 8;                        // bài có nhiều bộ phận hơn thì danh sách thu gọn sẵn
 const PART_HITS = 8;
@@ -44,13 +34,9 @@ let muscles = {};              // { [cơ, không kèm bên]: { group, origin, in
 let progress = {};
 let reviews = {};
 let seen = {};
-<<<<<<< HEAD
 // Lượt ôn: { items: [{ id, qid, quiz, order, choice, again? }], at, lesson?, zone?, repeat?, memory? }
 // lesson: làm thêm câu hỏi của một bài; zone: ôn một vùng trên bản đồ; repeat: câu sai được hỏi lại cuối lượt tới khi đúng.
 let review = null;
-=======
-let review = null;             // lượt ôn: { items: [{ id, qid, quiz, order, choice }], at, lesson? }; lesson = chỉ ôn một bài
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 let paused = null;             // lượt ôn đang dở khi mở một bài từ lượt đó, để quay lại làm tiếp
 let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
 let mode = 'body';             // 'body' = Giải phẫu, 'memory' = bản đồ trí nhớ
@@ -133,15 +119,12 @@ export function enter(opts = {}) {
   progress = storage.get(PROGRESS_KEY) || {};
   reviews = storage.get(REVIEW_KEY) || {};
   seen = storage.get(SEEN_KEY) || {};
-<<<<<<< HEAD
   if (opts.memory) {
     leaveReview();
     selectedId = null;
     storage.set(MEMORY_KEY, true);
   }
   mode = opts.memory || (review && mode === 'memory') ? 'memory' : 'body';
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
@@ -243,20 +226,9 @@ function nextLesson() {
 
 const isDue = (id) => reviews[id]?.due <= Date.now();
 
-<<<<<<< HEAD
 function recordAnswer(id, correct, qid) {
   if (qid !== undefined) markSeen(id, qid, correct);
   reviews[id] = nextReview(reviews[id], correct);
-=======
-// Trả lời đúng trước hạn không đẩy lịch đi xa hơn; trả lời sai thì bài cần ôn lại ngay.
-function recordAnswer(id, correct, qid) {
-  if (qid !== undefined) markSeen(id, qid, correct);
-  const { step = 0 } = reviews[id] || {};
-  if (!correct) reviews[id] = { step: 0, due: Date.now() };
-  else if (!reviews[id] || isDue(id)) {
-    reviews[id] = { step: Math.min(step + 1, REVIEW_DAYS.length), due: Date.now() + REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)] * DAY_MS };
-  }
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   storage.set(REVIEW_KEY, reviews);
   if (statusOf(id) === 'none') setStatus(id, 'learning');
   else syncProgress();
@@ -268,7 +240,6 @@ function markSeen(id, qid, correct) {
   storage.set(SEEN_KEY, seen);
 }
 
-<<<<<<< HEAD
 // Câu trả lời ở màn khác (ca trực) cũng vào lịch ôn, kể cả khi trang Study chưa từng mở.
 export function recordOutsideAnswer(id, correct) {
   progress = storage.get(PROGRESS_KEY) || {};
@@ -276,8 +247,6 @@ export function recordOutsideAnswer(id, correct) {
   recordAnswer(id, correct);
 }
 
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 function renderProgress() {
   const ids = [...lessons.keys()];
   const known = ids.filter((id) => statusOf(id) === 'known').length;
@@ -443,12 +412,7 @@ function drawLines() {
 
 function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
-<<<<<<< HEAD
   leaveReview();
-=======
-  if (review && !review.lesson && review.at < review.items.length) paused = review;
-  review = null;
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   selectedId = id;
   setMode('body');
   part = pickedPart;
@@ -479,7 +443,6 @@ function closeLesson() {
     openLesson(review.lesson);
     return;
   }
-<<<<<<< HEAD
   if (review?.zone && review.at < review.items.length) {
     const { zone } = review;
     review = null;
@@ -487,8 +450,6 @@ function closeLesson() {
     openZone(zone);
     return;
   }
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   const id = selectedId;
   const hadFocus = $('#study-detail').contains(document.activeElement);
   selectedId = null;
@@ -538,11 +499,7 @@ function renderDetail() {
     <div class="kb-modes study-status" role="radiogroup" aria-label="Trạng thái học">
       ${Object.entries(STATUS).map(([value, label]) => `<label class="kb-mode"><input type="radio" name="study-status" value="${value}"${value === status ? ' checked' : ''}> ${label}</label>`).join('')}
     </div>
-<<<<<<< HEAD
     ${resumeHtml()}
-=======
-    ${paused ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-resume>Làm tiếp lượt ôn (câu ${resumeAt() + 1}/${paused.items.length})</button></div>` : ''}
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
     <button type="button" class="btn btn-ghost btn-small study-to-model" data-to-model>Xem trên mô hình 3D</button>
     <h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
     <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
@@ -568,7 +525,6 @@ function renderDetail() {
 // Câu vừa trả lời đã xem lời giải rồi, nên quay lại ở câu kế tiếp.
 const resumeAt = () => Math.min(paused.at + (paused.items[paused.at].choice === null ? 0 : 1), paused.items.length - 1);
 
-<<<<<<< HEAD
 const resumeHtml = () => (paused
   ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-resume>Làm tiếp lượt ôn (câu ${resumeAt() + 1}/${paused.items.length})</button></div>` : '');
 
@@ -576,10 +532,6 @@ function resumeReview() {
   const next = { ...paused, at: resumeAt() };
   if (next.memory) setMode('memory');
   openReview(next);
-=======
-function resumeReview() {
-  openReview({ ...paused, at: resumeAt() });
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 }
 
 const practiceOf = (lesson) => lesson.practice || lesson.stage.practice;
@@ -835,7 +787,6 @@ function startReview() {
   const pool = [...lessons.keys()].filter((id) => reviews[id] || statusOf(id) !== 'none')
     .sort((a, b) => rank(a) - rank(b) || (reviews[a]?.due || 0) - (reviews[b]?.due || 0));
   if (!pool.length) return;
-<<<<<<< HEAD
   openReview({ items: roundOf(pool.slice(0, REVIEW_SIZE), REVIEW_SIZE), at: 0 });
 }
 
@@ -843,13 +794,6 @@ function startReview() {
 function roundOf(ids, size) {
   const queues = ids.map((id) => pickQuestions(id, PER_LESSON));
   return Array.from({ length: PER_LESSON }, (_, i) => queues.map((queue) => queue[i])).flat().filter(Boolean).slice(0, size);
-=======
-  // Ít bài thì mỗi bài được hỏi nhiều câu, xoay vòng qua các bài cho đủ lượt.
-  const picked = pool.slice(0, REVIEW_SIZE);
-  const queues = picked.map((id) => pickQuestions(id, PER_LESSON));
-  const items = Array.from({ length: PER_LESSON }, (_, i) => queues.map((queue) => queue[i])).flat().filter(Boolean).slice(0, REVIEW_SIZE);
-  openReview({ items, at: 0 });
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
 }
 
 const startPractice = (id) => openReview({ items: pickQuestions(id, REVIEW_SIZE), at: 0, lesson: id });
@@ -875,12 +819,8 @@ function pickQuestions(id, count) {
 }
 
 function openReview(next) {
-<<<<<<< HEAD
   review = { ...next, memory: mode === 'memory' };
   held = structuredClone(reviews);
-=======
-  review = next;
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   paused = null;
   selectedId = null;
   part = null;
@@ -919,11 +859,7 @@ function renderReview() {
     const done = item.choice !== null;
     // Tên bài chỉ hiện sau khi trả lời để không gợi ý đáp án.
     box.innerHTML = `
-<<<<<<< HEAD
       <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}${item.again ? ' · hỏi lại' : ''}</span>${close}</div>
-=======
-      <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}</span>${close}</div>
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
       <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(item.quiz.muscle ? muscleName(item.quiz.muscle) : lesson.title) : 'Ôn tập'}</h2>
       <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
       ${done ? `<div class="study-detail-links">
@@ -960,11 +896,8 @@ function onDetailClick(e) {
   else if (btn.dataset.answer) answerQuiz(btn);
   else if ('resume' in btn.dataset) resumeReview();
   else if ('practice' in btn.dataset) startPractice(selectedId);
-<<<<<<< HEAD
   else if ('zoneReview' in btn.dataset) startZoneReview(selectedId);
   else if ('reviewDue' in btn.dataset) reviewDue();
-=======
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : startReview());
   else if ('reviewNext' in btn.dataset) {
     review.at += 1;
@@ -992,13 +925,9 @@ function answerQuiz(btn) {
   if (review) {
     const item = review.items[review.at];
     item.choice = choice;
-<<<<<<< HEAD
     const correct = choice === item.quiz.answer;
     if (!correct && review.repeat) review.items.push({ ...item, order: shuffledOrder(item.quiz), choice: null, again: true });
     recordAnswer(item.id, correct, item.qid);
-=======
-    recordAnswer(item.id, choice === item.quiz.answer, item.qid);
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
     renderReview();
     $('[data-review-next]').focus({ preventScroll: true });
     showOnBody();
@@ -1130,12 +1059,8 @@ async function showOnBody(options = {}) {
   viewerReady = true;
   // Trong lúc tải, người dùng có thể đã chọn bài khác: luôn hiện bài mới nhất.
   const shown = part || reviewedMuscle();
-<<<<<<< HEAD
   if (mode === 'memory') current.showMemory(memoryMap(memoryFocus()), memoryTarget(), { ...options, immediate, pick: shown?.keys });
   else current.show(bodyTarget(), { ...options, immediate, pick: shown?.keys, isolate: shown?.isolate });
-=======
-  current.show(bodyTarget(), { ...options, immediate, pick: shown?.keys, isolate: shown?.isolate });
->>>>>>> 8e21e588088c09a4e7af39e5b44969bcc6795011
   renderLayers();
   renderParts();
   renderPartHits();
