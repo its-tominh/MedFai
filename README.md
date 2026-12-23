@@ -36,7 +36,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 | Lớp | Công nghệ (đúng như mã nguồn) |
 |---|---|
 | Giao diện | HTML/CSS/JS thuần. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung) |
-| Đồ họa 3D (Guessing, Study) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`, `RoomEnvironment`) và `open-anatomy-3d@0.1.0` nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing hoặc Study, dọn WebGL khi rời màn. Cả hai dùng chung mô hình trong `frontend/models/` (khoảng 1,5 triệu tam giác, có màu và bóng khe tính sẵn); `open-anatomy-3d` cung cấp danh mục bộ phận và tọa độ khớp |
+| Đồ họa 3D (Guessing, Study) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`, `RoomEnvironment`) và `open-anatomy-3d@0.1.0` nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing hoặc Study, dọn WebGL khi rời màn. Cả hai dùng chung mô hình trong `frontend/models/` (khoảng 1 triệu tam giác, có màu và bóng khe tính sẵn); `open-anatomy-3d` cung cấp danh mục bộ phận và tọa độ khớp |
 | Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
 | Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/` |
 | AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
@@ -193,6 +193,7 @@ VIBE-CODING-2026/
 │       ├── caseGame.js       # Trò Đoán bệnh: vòng lăn đổi lớp, dấu hiệu, chẩn đoán, bộ thẻ bệnh
 │       ├── bodyViewer3d.js   # Khung 3D dùng chung cho Guessing và Study: ánh sáng, chọn bộ phận, đánh dấu, tách rời; vẽ theo nhu cầu, trả WebGL khi rời màn
 │       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (dùng chung cho Guessing và Study)
+│       ├── fastRaycast.js   # Dò tia nhanh khi rê chuột và bấm vào mô hình (chia lưới thành cụm 64 tam giác)
 │       ├── study.js          # Luồng Study (#study): sơ đồ lộ trình, bộ lọc, tiến độ, panel bài học, liên kết hai chiều với mô hình 3D
 │       ├── studyBody3d.js    # Lớp nối của Study với bodyViewer3d.js: đổi ánh xạ bài học thành lớp hiện, lớp mờ và góc nhìn
 │       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
@@ -212,7 +213,7 @@ VIBE-CODING-2026/
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF/DOCX/TXT/MD và link web (chống SSRF)
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
-│   ├── scripts/              # initDb.js, initPinecone.js, createAdmin.js
+│   ├── scripts/              # initDb.js, initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
 │   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
@@ -234,8 +235,8 @@ VIBE-CODING-2026/
 ## 8. Giới hạn hiện tại
 
 - Màn Quiz mặc định mới có khung, chưa có nội dung.
-- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh chỉ lưu trên trình duyệt đang dùng, không lên bảng xếp hạng. Mô hình nặng khoảng 8 MB mỗi cơ thể ở lần mở đầu. Phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
-- Study: nội dung 66 bài do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; tiến độ chỉ lưu trên trình duyệt đang dùng. Mô hình 3D dùng chung với Guessing (8 đến 9 MB mỗi cơ thể ở lần mở đầu, thư viện Three.js tải từ jsDelivr CDN), khớp chỉ hiện dạng điểm cầu và cơ được gộp theo nhóm.
+- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh chỉ lưu trên trình duyệt đang dùng, không lên bảng xếp hạng. Mô hình nặng khoảng 5 MB mỗi cơ thể ở lần mở đầu. Phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
+- Study: nội dung 66 bài do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; tiến độ chỉ lưu trên trình duyệt đang dùng. Mô hình 3D dùng chung với Guessing (5 đến 6 MB mỗi cơ thể ở lần mở đầu, thư viện Three.js tải từ jsDelivr CDN), khớp chỉ hiện dạng điểm cầu và cơ được gộp theo nhóm.
 - Hạn mức dịch vụ bên ngoài: AI soạn quiz có thể chạy quá 60 giây, nhất là quiz 10 câu (trình duyệt báo quá giờ nhưng máy chủ vẫn có thể tạo xong bản nháp). Gemini miễn phí bị giới hạn số lần gọi mỗi phút, còn Unsplash bản thử nghiệm chỉ có 50 lượt tìm ảnh mỗi giờ. Khi hết lượt, quiz vẫn tạo được nhưng thiếu ảnh hoặc phải tự soạn.
 - Điểm số và quiz được khoá để giữ công bằng: điểm chỉ do máy chủ tính từ lượt chơi do chính máy chủ cấp, không nhận dữ liệu trình duyệt tự gửi. Quiz đã công khai thì không sửa được câu hỏi, chỉ chỉnh được thời hạn mở/đóng hoặc nhân bản sang quiz mới. Xoá quiz là xoá vĩnh viễn.
 - Giới hạn về dữ liệu và nội dung: lịch sử chơi, “Tiếp tục lượt chơi” sau khi tải lại trang và “Xem đáp án” chỉ dùng được trên cùng trình duyệt, cùng phiên. Kho tri thức không đọc được PDF dạng ảnh scan hay bài đăng Facebook/Instagram/TikTok, mỗi tài liệu tối đa 100.000 ký tự. Mỗi quiz có 3–10 câu, mỗi câu tối đa 4 đáp án.

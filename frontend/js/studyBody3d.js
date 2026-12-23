@@ -14,7 +14,7 @@ export function createBodyViewer(host, callbacks) {
   const body = createViewer(host, {
     ...callbacks,
     onPick: (key) => { if (key) callbacks.onPick?.(key); },
-  }, { bottomBar: VIEW_BAR_PX });
+  }, { barHeight: () => VIEW_BAR_PX });
   let layers = new Set();
   let focusKeys = [];
   let pickedKey = null;

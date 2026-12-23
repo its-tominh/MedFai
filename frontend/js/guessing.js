@@ -8,6 +8,7 @@ import * as caseGame from './caseGame.js';
 
 const PAGE_TITLE = 'Guessing — MedFai';
 const SKIN_DEFAULT = 0.35;
+const CAMERA_BAR_PX = 60;
 const LAYER_PRESETS = {
   all: ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves'],
   musculoskeletal: ['muscles', 'skeleton', 'joints'],
@@ -198,6 +199,9 @@ async function boot3D(seq) {
         dispose3D();
         showError('Khung 3D vừa bị trình duyệt tạm dừng. Bấm "Thử lại" để mở lại.');
       },
+    }, {
+      // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
+      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0),
     });
   } catch {
     showError('Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.');
