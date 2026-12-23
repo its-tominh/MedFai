@@ -270,7 +270,8 @@ function buildReview(questions, answers) {
   return list;
 }
 
-function buildOverlay(data, tier) {
+// `labels` = chữ riêng của trò chơi trong Guessing; bỏ trống thì dùng chữ của quiz.
+function buildOverlay(data, tier, labels) {
   const root = el('div', `celebrate-overlay ${tier.passed ? 'is-pass' : 'is-encourage'}`);
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
@@ -289,11 +290,11 @@ function buildOverlay(data, tier) {
   const main = el('div', 'celebrate-main');
   const title = el('h2', 'celebrate-title', tier.title);
   title.id = 'celebrate-title';
-  main.append(el('p', 'celebrate-kicker', 'Hoàn thành bài tập!'), title);
+  main.append(el('p', 'celebrate-kicker', labels.kicker || 'Hoàn thành bài tập!'), title);
   if (tier.message) main.append(el('p', 'celebrate-message', tier.message));
 
   const xp = stat({ kind: 'score', icon: ICONS.star, num: tier.passed ? '0' : Number(data.score).toLocaleString('vi-VN'), label: 'Điểm thưởng XP' });
-  const acc = stat({ kind: 'target', icon: ICONS.target, num: `${tier.accuracy}%`, label: 'Độ chính xác', sub: `${data.correctCount}/${data.total} câu đúng`, highlight: true });
+  const acc = stat({ kind: 'target', icon: ICONS.target, num: `${tier.accuracy}%`, label: 'Độ chính xác', sub: labels.accuracySub || `${data.correctCount}/${data.total} câu đúng`, highlight: true });
   const time = stat({ kind: 'clock', icon: ICONS.clock, num: Number(data.completionTime || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: 'giây', label: 'Thời gian làm bài' });
   const stats = el('ul', 'celebrate-stats');
   stats.append(xp.li, acc.li, time.li);
@@ -301,7 +302,7 @@ function buildOverlay(data, tier) {
   const badge = el('div', `celebrate-badge${tier.passed ? '' : ' is-soft'}`);
   const medal = el('span', 'celebrate-medal');
   medal.innerHTML = ICONS.medal;   // biểu tượng tĩnh
-  badge.append(medal, el('span', 'celebrate-badge-label', tier.ratingLabel), el('b', 'celebrate-badge-name', tier.ratingName));
+  badge.append(medal, el('span', 'celebrate-badge-label', labels.badgeLabel || tier.ratingLabel), el('b', 'celebrate-badge-name', labels.badgeName || tier.ratingName));
 
   const actions = el('div', 'celebrate-actions');
   const secondary = el('div', 'celebrate-actions-row');
@@ -390,19 +391,23 @@ function showReview(open) {
   if (open) review.scrollIntoView({ block: 'start' });
 }
 
+// `passed` ghi đè ngưỡng 60% (Guessing: đoán trúng bệnh ở lần thứ hai vẫn được ăn mừng).
 // Mở màn tổng kết một lần cho mỗi lượt chơi (attemptId). `onContinue` gọi khi bấm "Tiếp tục", `onReplay` khi bấm "Làm lại".
 export function openCelebration({
-  attemptId, correctCount, total, score, completionTime, questions, answers, onContinue, onReplay,
+  attemptId, correctCount, total, score, completionTime, questions, answers, onContinue, onReplay, passed, labels = {},
 }) {
   if (attemptId && celebratedAttempts.has(attemptId)) return false;
   if (attemptId) celebratedAttempts.add(attemptId);
   closeCelebration(true);
 
   const tier = celebrationTier(correctCount, total);
+  if (passed !== undefined) tier.passed = passed;
+  tier.title = labels.title ?? tier.title;
+  tier.message = labels.message ?? tier.message;
   const data = { correctCount, total, score, completionTime, questions, answers };
   reviewData = { questions, answers };
   lastFocus = document.activeElement;
-  const view = buildOverlay(data, tier);
+  const view = buildOverlay(data, tier, labels);
   overlay = view.root;
   overlay.addEventListener('click', (e) => {
     const act = e.target.closest('button[data-act]')?.dataset.act;

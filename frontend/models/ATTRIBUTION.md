@@ -1,0 +1,19 @@
+# Nguồn và giấy phép của mô hình 3D
+
+Hai tệp `body-male.glb` và `body-female.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
+
+| Phần | Nguồn | Giấy phép |
+|---|---|---|
+| Xương, cơ, mạch máu, thần kinh, nội tạng, da nam | BodyParts3D, © The Database Center for Life Science, lấy qua Human Atlas và gói npm `@dagno/anatomy-model@0.1.2` | CC BY 4.0 |
+| Cách chia 147 bộ phận, tên khóa, tọa độ khớp | `open-anatomy-3d@0.1.0` (https://github.com/MervinR07/open-anatomy-3d) | Mã MIT, mô hình CC BY 4.0 |
+| Tử cung, buồng trứng, vòi trứng, âm đạo, tuyến vú | Human Reference Atlas, HuBMAP, qua `open-anatomy-3d` | CC BY 4.0 |
+| Da nữ | MakeHuman, qua `open-anatomy-3d` | CC0 |
+
+## MedFai đã thay đổi
+
+- Gộp các mảnh chi tiết vào các khóa bộ phận của `open-anatomy-3d`, bỏ mảnh trùng và khoang rỗng, giảm bớt tam giác ở mạch máu và vài phần nhỏ.
+- Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
+- Phổi là khối dựng mô phỏng quanh cây phế quản và mạch phổi, không phải bề mặt trong dữ liệu gốc.
+- Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
+
+Mô hình chỉ dùng để học, không dùng cho chẩn đoán hay điều trị.

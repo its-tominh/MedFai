@@ -290,7 +290,7 @@ async function onPopState(e) {
       : location.hash === '#bo-cau-hoi' && !isPlayerMode() ? 'bank'
       : location.hash === '#tao-quiz' ? 'create'
       : location.hash === '#bang-xep-hang' ? 'leaderboard'
-      : id ? 'play' : 'create');
+      : id ? 'play' : 'study');
   let tab = e.state?.tab;
   if (isPlayerMode() && (target === 'guessing' || target === 'study' || target === 'bank' || target === 'create')) target = 'play';
   if (id && state.quiz?.id !== id) {
@@ -354,7 +354,8 @@ async function boot() {
     const initialTab = tabBeforeReload || (id ? 'play' : undefined);
     return showScreen('create', { history: 'replace', tab: initialTab });
   }
-  showScreen(id ? 'play' : 'create', { history: 'replace', tab: tabBeforeReload });
+  // Study là trang chính: mở app không kèm đường dẫn riêng thì vào đây.
+  showScreen(id ? 'play' : 'study', { history: 'replace', tab: tabBeforeReload });
 }
 
 boot();
