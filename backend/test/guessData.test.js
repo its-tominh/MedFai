@@ -8,7 +8,7 @@ const read = (path) => readFile(file(path), 'utf8');
 const parts = JSON.parse(await read('data/guess-parts.json'));
 const cases = JSON.parse(await read('data/guess-cases.json'));
 const source = await read('js/anatomyVi.js');
-const { PART_VI, MUSCLE_VI, SYSTEM_ORDER, isMuscleKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { PART_VI, MUSCLE_VI, DETAIL_VI, SYSTEM_ORDER, isMuscleKey, isUnitKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
 // Tên các bộ phận nằm trong phần JSON ở đầu tệp GLB.
@@ -18,7 +18,7 @@ async function modelKeys(name) {
   const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
   return new Set(json.nodes.map((node) => node.name).filter(Boolean));
 }
-const named = (key) => Boolean(PART_VI[key]) || isMuscleKey(key);
+const named = (key) => Boolean(PART_VI[key]) || isUnitKey(key);
 const male = await modelKeys('body-male');
 const female = await modelKeys('body-female');
 // Khớp không nằm trong GLB: bodyViewer3d.js dựng quả cầu tại tọa độ khớp.
@@ -90,6 +90,14 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
     const units = (model) => [...new Set([...model].filter(isMuscleKey).map((key) => key.replace(/_[lr]$/, '')))].sort();
     assert.deepEqual(units(male), Object.keys(MUSCLE_VI).sort());
     assert.deepEqual(units(female), units(male));
+  });
+
+  test('mọi tên bộ phận chi tiết đều có trong mô hình nam, không trùng khóa với nhóm', () => {
+    for (const base of Object.keys(DETAIL_VI)) {
+      assert.ok(['', '_l', '_r'].some((side) => male.has(base + side)), base);
+      assert.ok(!PART_VI[base] && !MUSCLE_VI[base], `trùng khóa ${base}`);
+    }
+    assert.ok([...male].filter(isUnitKey).length > 850);
   });
 
   test('bản nhẹ có đúng các bộ phận của bản nét và nhỏ hơn một nửa', async () => {

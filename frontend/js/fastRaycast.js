@@ -1,4 +1,5 @@
 // Dò tia nhanh cho mô hình nhiều tam giác: chia mỗi lưới thành cụm 64 tam giác liền nhau, chỉ xét cụm có hộp bao bị tia cắt.
+// geometry.userData.far: từ vị trí đó trở đi là chỉ mục của mức chi tiết thưa, không dò.
 // Chỉ dùng cho mesh tĩnh, có chỉ mục và vật liệu một mặt; hình dời hay xoay cả mesh thì vẫn đúng.
 import * as THREE from 'three';
 
@@ -14,11 +15,12 @@ const point = new THREE.Vector3();
 
 function buildBoxes(geometry) {
   const { index, attributes: { position } } = geometry;
-  const boxes = new Float32Array(Math.ceil(index.count / CLUSTER) * 6);
-  for (let start = 0, at = 0; start < index.count; start += CLUSTER, at += 6) {
+  const count = geometry.userData.far || index.count;
+  const boxes = new Float32Array(Math.ceil(count / CLUSTER) * 6);
+  for (let start = 0, at = 0; start < count; start += CLUSTER, at += 6) {
     boxes.fill(Infinity, at, at + 3);
     boxes.fill(-Infinity, at + 3, at + 6);
-    const end = Math.min(start + CLUSTER, index.count);
+    const end = Math.min(start + CLUSTER, count);
     for (let i = start; i < end; i += 1) {
       a.fromBufferAttribute(position, index.getX(i));
       boxes[at] = Math.min(boxes[at], a.x);
@@ -71,10 +73,11 @@ export function clusterRaycast(raycaster, hits) {
   ray.copy(raycaster.ray).applyMatrix4(inverse.copy(matrixWorld).invert());
   const boxes = prepareRaycast(geometry);
   const { index, attributes: { position } } = geometry;
+  const count = geometry.userData.far || index.count;
   let best = Infinity;
   for (let at = 0, start = 0; at < boxes.length; at += 6, start += CLUSTER) {
     if (boxEntry(boxes, at) >= best) continue;
-    const end = Math.min(start + CLUSTER, index.count);
+    const end = Math.min(start + CLUSTER, count);
     for (let i = start; i < end; i += 3) {
       a.fromBufferAttribute(position, index.getX(i));
       b.fromBufferAttribute(position, index.getX(i + 1));

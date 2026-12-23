@@ -12,9 +12,10 @@ Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lit
 ## MedFai đã thay đổi
 
 - Gộp các mảnh chi tiết vào các khóa bộ phận của `open-anatomy-3d`, bỏ mảnh trùng và khoang rỗng, giảm bớt tam giác ở mạch máu và vài phần nhỏ.
-- Giảm số tam giác (sai số tối đa 0,3 mm, mạch máu và thần kinh 0,08 mm) và làm tròn tọa độ tới 0,05 mm để tệp nhẹ hơn.
-- Tách các nhóm cơ thành từng cơ riêng theo tên trong dữ liệu BodyParts3D của `@dagno/anatomy-model`.
+- Giảm số tam giác (sai số tối đa khoảng 0,2 mm), chia nhỏ các cạnh cong để bề mặt mịn hơn, thêm một mức chi tiết thưa dùng khi xoay, và làm tròn tọa độ tới 0,05 mm để tệp nhẹ hơn.
+- Tách các nhóm thành từng cơ, xương, mạch máu, dây thần kinh và phần nội tạng riêng theo tên trong dữ liệu BodyParts3D của `@dagno/anatomy-model`.
 - Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
+- Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
 - Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
 - Phổi là khối dựng mô phỏng quanh cây phế quản và mạch phổi, không phải bề mặt trong dữ liệu gốc.
