@@ -1,6 +1,6 @@
 // Trò "Đoán bộ phận": mỗi lượt lấy ngẫu nhiên 10 câu trong một bộ, trả lời bằng cách bấm vào mô hình 3D.
 // Đúng ngay lần bấm đầu +100, lần thứ hai +50; xem gợi ý trừ 30. Điểm chỉ lưu trên máy (qlv_guess_best).
-import { $, api, escapeHtml, storage } from './app.js';
+import { $, api, escapeHtml, storage, toast } from './app.js';
 import { openCelebration } from './celebrate.js';
 import * as fx from './fx.js';
 
@@ -17,6 +17,7 @@ let data = null;
 let round = null;      // { setId, items: [{ q, set, tries, wrong, hinted, status, points }], index, streak, startedAt, done }
 let hideMode = false;
 let finishTimer = 0;
+let requestedSet = null;
 
 export function init(sharedStage) {
   stage = sharedStage;
@@ -43,9 +44,26 @@ export function init(sharedStage) {
   $('#part-explode').addEventListener('input', (e) => stage.viewer?.setExplode(Number(e.target.value) / 100));
 }
 
+// Bộ câu hỏi được yêu cầu từ màn khác, bắt đầu khi dữ liệu đã sẵn sàng.
+export function requestSet(id) {
+  requestedSet = id;
+}
+
+function startRequested() {
+  const id = requestedSet;
+  requestedSet = null;
+  if (!id || !setOf(id)) return;
+  if (round && !round.done && round.setId !== id && round.items.some((it) => it.status !== 'open')) {
+    toast(`Bạn đang chơi dở bộ "${titleOf(round.setId)}". Bấm "Đổi bộ" để chuyển sang bộ "${titleOf(id)}".`);
+  } else if (!round || round.done || round.setId !== id) startRound(id);
+}
+
 export async function enter() {
   render();
-  if (data) return;
+  if (data) {
+    startRequested();
+    return;
+  }
   try {
     data = await api(DATA_URL);
   } catch {
@@ -54,7 +72,10 @@ export async function enter() {
     }
     return;
   }
-  if (stage.isActive('parts')) render();
+  if (stage.isActive('parts')) {
+    render();
+    startRequested();
+  }
 }
 
 export function leave() {

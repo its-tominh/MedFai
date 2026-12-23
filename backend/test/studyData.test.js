@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(`../../frontend/${path}`, import.meta.ur
 const { levels, stages } = JSON.parse(await read('data/study-roadmap.json'));
 const { nodes } = JSON.parse(await read('data/study-mesh-map.json'));
 const source = await read('js/anatomyVi.js');
-const { PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const lessons = stages.flatMap((stage) => [stage, ...stage.topics]);
 
 describe('Dữ liệu trang Study', () => {
@@ -24,8 +24,29 @@ describe('Dữ liệu trang Study', () => {
     for (const stage of stages) assert.ok(stage.short, `${stage.id}: thiếu short`);
   });
 
+  test('mỗi bài có liên hệ lâm sàng, bộ luyện tập trỏ tới bộ câu hỏi có thật', async () => {
+    const { sets } = JSON.parse(await read('data/guess-parts.json'));
+    for (const l of lessons) {
+      assert.ok(l.clinical?.trim(), `${l.id}: thiếu clinical`);
+      if (l.practice) assert.ok(sets.some((set) => set.id === l.practice), `${l.id}: practice "${l.practice}"`);
+    }
+  });
+
+  test('mỗi cơ có đủ nguyên ủy, bám tận, thần kinh và động tác', async () => {
+    const facts = JSON.parse(await read('data/study-muscles.json'));
+    for (const [key, fact] of Object.entries(facts)) {
+      assert.ok(MUSCLE_VI[key] || PART_VI[key] || PART_VI[`${key}_l`], `cơ "${key}"`);
+      for (const field of ['origin', 'insertion', 'nerve', 'action']) assert.ok(fact[field]?.trim(), `${key}: thiếu ${field}`);
+    }
+    const notMuscles = ['linea_alba', 'iliotibial_tract', 'calcaneal_tendon', 'long_plantar_ligament'];
+    const wholeMuscles = ['trapezius', 'deltoid', 'chest_muscles', 'diaphragm'];
+    for (const key of [...Object.keys(MUSCLE_VI), ...wholeMuscles]) {
+      assert.ok(facts[key] || notMuscles.includes(key), `thiếu dữ liệu cho cơ "${key}"`);
+    }
+  });
+
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {
-    for (const { id, quiz } of lessons) {
+    for (const { id, quiz } of lessons.flatMap((l) => [l, { id: `${l.id} (lâm sàng)`, quiz: l.clinicalQuiz }])) {
       assert.ok(quiz.question && quiz.explain, id);
       assert.equal(new Set(quiz.options).size, quiz.options.length, `${id}: lựa chọn trùng nhau`);
       assert.ok(Number.isInteger(quiz.answer) && quiz.options[quiz.answer], `${id}: answer`);
