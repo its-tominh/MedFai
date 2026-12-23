@@ -193,7 +193,7 @@ VIBE-CODING-2026/
 │       ├── partGame.js       # Trò Đoán bộ phận: lượt chơi, chấm điểm, gợi ý, danh sách câu
 │       ├── caseGame.js       # Trò Đoán bệnh: vòng lăn đổi lớp, dấu hiệu, chẩn đoán, bộ thẻ bệnh
 │       ├── bodyViewer3d.js   # Khung 3D dùng chung cho Guessing và Study: ánh sáng, chọn bộ phận, đánh dấu, tách rời; vẽ theo nhu cầu, trả WebGL khi rời màn
-│       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận, tên từng cơ, xương, mạch máu, thần kinh, phần nội tạng riêng và bộ lọc tìm kiếm không dấu (dùng chung cho Guessing và Study)
+│       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận, tên từng cơ, xương, mạch máu, thần kinh, phần nội tạng riêng và bộ lọc tìm kiếm không dấu, nhận cả tên gọi khác như "gian sườn", "khớp hông" (dùng chung cho Guessing và Study)
 │       ├── fastRaycast.js   # Dò tia nhanh khi rê chuột và bấm vào mô hình (chia lưới thành cụm 64 tam giác)
 │       ├── study.js          # Luồng Study (#study): sơ đồ lộ trình, bộ lọc, tiến độ, ôn tập giãn cách, panel bài học, liên kết hai chiều với mô hình 3D
 │       ├── studyBody3d.js    # Lớp nối của Study với bodyViewer3d.js: đổi ánh xạ bài học thành lớp hiện, lớp mờ và góc nhìn

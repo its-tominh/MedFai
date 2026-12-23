@@ -403,7 +403,9 @@ function closeLesson() {
   part = null;
   review = null;
   renderDetail();
-  document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  // Đang lọc theo trạng thái thì bài vừa đổi trạng thái có thể không còn khớp bộ lọc.
+  if (filter.status === 'all') document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  else renderMap();
   if (hadFocus) (nodeEl(id) || $('#study-review')).focus({ preventScroll: true });
   showOnBody();
 }

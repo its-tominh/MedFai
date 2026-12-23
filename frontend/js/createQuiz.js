@@ -384,13 +384,33 @@ async function onPlayQuickPickClick(e) {
   }
 }
 
+// Quiz chưa mở hoặc đã hết hạn thì máy chủ không trả bản công khai, nhưng người soạn vẫn cần xem bảng xếp hạng.
+async function loadBoardQuiz(id) {
+  try {
+    await loadQuiz(id);
+  } catch (err) {
+    if (err.status !== 403) throw err;
+    const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}/detail`, { admin: true });
+    state.quiz = {
+      id: quiz.id,
+      title: quiz.title,
+      topic: quiz.topic,
+      hashtags: quiz.hashtags,
+      streakBonus: Boolean(quiz.streak_bonus),
+      boostsEnabled: Boolean(quiz.boosts_enabled),
+      questions: quiz.questions.map(({ questionType, question, options, imageUrl, imageCredit }) => (
+        { questionType, question, options, imageUrl, imageCredit })),
+    };
+  }
+}
+
 async function onLeaderboardQuickPickClick(e) {
   const btn = e.target.closest('button[data-pick-lb]');
   if (!btn) return;
   const id = btn.dataset.pickLb;
   setBusy(btn, true, 'Đang mở...');
   try {
-    await loadQuiz(id);
+    await loadBoardQuiz(id);
     showScreen('leaderboard');
   } catch (err) {
     toastError(err, () => btn.click());
@@ -1913,7 +1933,7 @@ async function onQuizListClick(e) {
       showScreen('play');
       $('#panel-play')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'board') {
-      await loadQuiz(id);
+      await loadBoardQuiz(id);
       showScreen('leaderboard');
       $('#panel-leaderboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'edit' && lastCreated) {
