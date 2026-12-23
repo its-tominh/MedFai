@@ -250,9 +250,9 @@ export const MUSCLE_VI = {
   semispinalis: ['Cơ bán gai', 'Semispinalis'],
   levatores_costarum: ['Cơ nâng sườn', 'Levatores costarum'],
   rotatores: ['Các cơ xoay và cơ gian đốt sống', 'Rotatores, intertransversarii'],
-  external_intercostals: ['Cơ gian sườn ngoài', 'External intercostals'],
-  internal_intercostals: ['Cơ gian sườn trong', 'Internal intercostals'],
-  innermost_intercostals: ['Cơ gian sườn trong cùng', 'Innermost intercostals'],
+  external_intercostals: ['Cơ liên sườn ngoài', 'External intercostals'],
+  internal_intercostals: ['Cơ liên sườn trong', 'Internal intercostals'],
+  innermost_intercostals: ['Cơ liên sườn trong cùng', 'Innermost intercostals'],
   transversus_thoracis: ['Cơ ngang ngực', 'Transversus thoracis'],
   coccygeus: ['Cơ cụt và cơ chậu cụt', 'Coccygeus, iliococcygeus'],
   pubococcygeus: ['Cơ mu cụt', 'Pubococcygeus'],
@@ -570,7 +570,7 @@ internal_thoracic_artery|Động mạch ngực trong|Internal thoracic artery
 lateral_thoracic_artery|Động mạch ngực ngoài|Lateral thoracic artery
 thoracoacromial_artery|Động mạch cùng vai ngực|Thoraco-acromial artery
 subscapular_artery|Động mạch dưới vai và các nhánh|Subscapular artery and branches
-intercostal_arteries|Các động mạch gian sườn sau|Posterior intercostal arteries
+intercostal_arteries|Các động mạch liên sườn sau|Posterior intercostal arteries
 inferior_phrenic_artery|Động mạch hoành dưới|Inferior phrenic artery
 brachial_artery|Động mạch cánh tay|Brachial artery
 deep_brachial_artery|Động mạch cánh tay sâu|Deep brachial artery
@@ -614,7 +614,7 @@ posterior_tibial_artery|Động mạch chày sau|Posterior tibial artery
 foot_arteries|Các động mạch bàn chân|Arteries of foot
 inferior_vena_cava|Tĩnh mạch chủ dưới|Inferior vena cava
 azygos_veins|Hệ tĩnh mạch đơn|Azygos and hemiazygos veins
-intercostal_veins|Các tĩnh mạch gian sườn|Intercostal veins
+intercostal_veins|Các tĩnh mạch liên sườn|Intercostal veins
 brachiocephalic_vein|Tĩnh mạch cánh tay đầu|Brachiocephalic vein
 subclavian_vein|Tĩnh mạch dưới đòn|Subclavian vein
 axillary_vein|Tĩnh mạch nách và các nhánh|Axillary vein and tributaries
@@ -666,13 +666,17 @@ export const isUnitKey = (key) => {
 };
 
 // Gỡ dấu tiếng Việt để tìm kiếm không phân biệt dấu ("co nguc" khớp "Cơ ngực").
+// Tên gọi khác hay gặp trong giáo trình, đổi về cách gọi dùng trong MedFai ở cả nội dung lẫn từ khóa.
+const SYNONYMS = [['gian suon', 'lien suon'], ['phe vi', 'lang thang'], ['khop hong', 'khop hang'], ['mong giua', 'mong nho']];
+
 export function normalizeSearchText(str) {
-  return String(str || '')
+  const text = String(str || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
     .trim();
+  return SYNONYMS.reduce((out, [from, to]) => out.replaceAll(from, to), text);
 }
 
 export function formatAnatomyInfo(key, entry) {

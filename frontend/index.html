@@ -259,7 +259,7 @@
         <aside class="stack anatomy-sidebar" data-guess-for="explore" hidden aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
           <div class="panel anatomy-card" id="anatomy-part-card">
             <span class="card-kicker">Bộ phận đang chỉ</span>
-            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Rê chuột vào mô hình</h2>
+            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Chọn một bộ phận</h2>
             <p class="hint anatomy-part-en" id="anatomy-part-en">Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.</p>
             <div class="anatomy-part-tags" id="anatomy-part-tags" hidden></div>
             <button type="button" class="btn btn-ghost btn-small anatomy-focus-btn" id="anatomy-focus-btn" hidden>Phóng tới bộ phận này</button>
@@ -310,6 +310,16 @@
 
     <!-- ===== Luồng Study: lộ trình học giải phẫu + mô hình cơ thể 3D (study.js) ===== -->
     <section id="screen-study" class="screen" hidden>
+      <article class="panel shift-card" id="shift-card" aria-labelledby="shift-card-kicker">
+        <div class="shift-card-text">
+          <p class="shift-card-head"><span class="eyebrow" id="shift-card-kicker">Ca trực hôm nay</span><span class="chip" id="shift-card-streak" hidden></span></p>
+          <h2 class="shift-card-title" id="shift-card-title">Một ca bệnh ngắn đang chờ bạn.</h2>
+          <p class="hint" id="shift-card-note"></p>
+        </div>
+        <ol class="shift-week" id="shift-card-week" aria-label="7 ngày gần đây"></ol>
+        <button type="button" class="btn btn-primary" id="shift-open">Vào ca</button>
+      </article>
+
       <div class="editorial-hero-banner compact-banner study-hero">
         <div class="hero-copy-col">
           <p class="eyebrow">Lộ trình giải phẫu</p>
@@ -379,6 +389,41 @@
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
+      </div>
+    </section>
+
+    <!-- ===== Màn ca trực: phủ toàn khung, mở từ thẻ đầu trang Study (shift.js) ===== -->
+    <section id="screen-shift" class="screen" aria-label="Ca trực hôm nay" hidden>
+      <div class="shift-bar">
+        <button type="button" class="btn btn-ghost btn-small" id="shift-exit">Thoát ca</button>
+        <div class="anatomy-progress-track" id="shift-progress" role="progressbar" aria-label="Tiến độ ca trực" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+          <div class="anatomy-progress-fill" id="shift-progress-fill"></div>
+        </div>
+      </div>
+      <div class="shift-body" id="shift-body">
+        <div class="shift-model">
+          <div class="anatomy-stage" id="shift-stage">
+            <div id="shift-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để trả lời"></div>
+            <div class="study-views" id="shift-views" role="group" aria-label="Góc nhìn">
+              <button type="button" class="preset-pill" data-view="front">Trước</button>
+              <button type="button" class="preset-pill" data-view="back">Sau</button>
+              <button type="button" class="preset-pill" data-view="left">Trái</button>
+              <button type="button" class="preset-pill" data-view="right">Phải</button>
+              <button type="button" class="preset-pill" data-view="reset">Đặt lại</button>
+            </div>
+            <div id="shift-3d-loading" class="anatomy-overlay">
+              <span class="spinner"></span>
+              <p class="anatomy-overlay-title" id="shift-3d-loading-text">Đang tải mô hình 3D...</p>
+              <div class="anatomy-progress-track" aria-hidden="true"><div class="anatomy-progress-fill" id="shift-3d-fill"></div></div>
+            </div>
+            <div id="shift-3d-error" class="anatomy-overlay" role="alert" hidden>
+              <p class="anatomy-overlay-title" id="shift-3d-error-text"></p>
+              <button type="button" class="btn btn-primary btn-small" id="shift-3d-retry">Thử lại</button>
+            </div>
+          </div>
+          <p class="anatomy-attribution" id="shift-attribution"></p>
+        </div>
+        <div class="panel shift-panel" id="shift-panel"></div>
       </div>
     </section>
 
@@ -618,7 +663,7 @@
         <h1 class="screen-title">Chọn quiz <i>để chơi.</i></h1>
         <p class="lead">Hãy mở đường dẫn quiz được chia sẻ, hoặc dán mã quiz vào ô dưới đây để bắt đầu.</p>
         <form id="open-quiz-form" class="row max-w-row">
-          <input id="open-quiz-input" placeholder="Dán đường dẫn hoặc mã quiz..." required>
+          <input id="open-quiz-input" aria-label="Đường dẫn hoặc mã quiz" placeholder="Dán đường dẫn hoặc mã quiz..." required>
           <button class="btn btn-primary" type="submit">Mở quiz →</button>
         </form>
         <div id="play-quick-picks" class="preset-bar play-quick-picks" hidden></div>
@@ -848,7 +893,7 @@
       // Người chơi mở link quiz, vào thẳng Guessing hay Study, hoặc admin đã xem intro một lần: bỏ qua màn intro.
       let introSeen = false;
       try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || introSeen) {
+      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || location.hash === '#ca-truc' || introSeen) {
         introEl.remove();
         isUnlocked = true;
       }
@@ -1066,7 +1111,9 @@
         const cardLeft = (p) => clampScroll(allCards[p].offsetLeft - padLeft());
         const reasonStep = () => allCards[1].offsetLeft - allCards[0].offsetLeft;
         const physicalAt = (left) => (left - cardLeft(0)) / reasonStep();   // vị trí thực, tính theo số thẻ (có phần lẻ)
-        const nearestPhysical = (left) => clampPhysical(Math.round(physicalAt(left)));
+        // Dải vừa bị ẩn (đổi màn giữa lúc trượt) thì bước = 0, không đo được: giữ thẻ đang chọn.
+        const nearestPhysical = (left) => (reasonStep()
+          ? clampPhysical(Math.round(physicalAt(left))) : firstReal + Math.max(0, activeDot));
 
         let activeDot = -1;
         const markReasonDot = (idx) => {
@@ -1402,13 +1449,31 @@
         companionBubble.hidden = true;
       }
 
-      function openBubble(text) {
+      // action = { label, onClick }: thêm một nút trong bong bóng, khi đó để lâu hơn cho kịp bấm.
+      function openBubble(text, action = null) {
         clearTimeout(bubbleTimer);
         companionBubble.hidden = false;
         companionBubble.textContent = text;
+        if (action) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary btn-small';
+          btn.textContent = action.label;
+          btn.addEventListener('click', () => { closeBubble(); action.onClick(); });
+          companionBubble.append(btn);
+        }
         placeBubble();
-        bubbleTimer = setTimeout(closeBubble, BUBBLE_MS);
+        bubbleTimer = setTimeout(closeBubble, action ? BUBBLE_MS * 2 : BUBBLE_MS);
       }
+
+      // Lời nhắc từ các màn (shift.js). preventDefault() báo lại là mèo đã nói; mèo ẩn hoặc đang có lớp phủ thì bỏ qua.
+      document.addEventListener('qlv:companion-say', (e) => {
+        const covered = (introEl.isConnected && introEl.style.display !== 'none') || !onboardingModal.hidden || !tourPopover.hidden
+          || document.querySelector('.celebrate-overlay');
+        if (companionState.hidden || !companion.offsetWidth || !companionBubble.hidden || covered) return;
+        e.preventDefault();
+        openBubble(e.detail.text, e.detail);
+      });
 
       function greetCompanion() {
         if (companionSeen || companionState.hidden) return;
@@ -1492,6 +1557,11 @@
       const tours = {
         study: {
           steps: [
+            {
+              el: '#shift-card',
+              title: 'Mỗi ngày một ca trực',
+              body: 'Khoảng 5 phút: đọc ca bệnh, bấm chỗ tổn thương trên mô hình 3D và trả lời 3 câu. Trực đều mỗi ngày để giữ chuỗi.'
+            },
             {
               el: '#study-continue',
               title: 'Bắt đầu từ đây',
