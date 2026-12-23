@@ -23,14 +23,14 @@ export function createBodyViewer(host, labelBox, callbacks) {
   }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0) });
   let layers = new Set();
   let focusKeys = [];
-  let pickedKey = null;
+  let picked = [];
 
   // Bài có bộ phận riêng: gắn nhãn từng cơ, từng xương của bài. Bài tổng quan: gắn nhãn từng nhóm của lớp đầu tiên.
   function labelFor(info) {
     const group = info.groupKey || info.key;
     if (focusKeys.length) {
-      if (!focusKeys.includes(info.key) && !focusKeys.includes(group) && info.key !== pickedKey) return null;
-      return { id: info.key.replace(/_[lr]$/, ''), name: info.viName, first: info.key === pickedKey };
+      if (!focusKeys.includes(info.key) && !focusKeys.includes(group) && !picked.includes(info.key)) return null;
+      return { id: info.key.replace(/_[lr]$/, ''), name: info.viName, first: picked.includes(info.key) };
     }
     const layer = [...layers].find((name) => name !== 'skin') || 'skin';
     if (info.systemKey !== layer) return null;
@@ -49,7 +49,7 @@ export function createBodyViewer(host, labelBox, callbacks) {
     });
     // Da mà nhuộm màu thì cả người đổi sắc, nên chỉ đánh dấu các bộ phận bên trong.
     const marks = Object.fromEntries(focusKeys.filter((key) => key !== 'skin').map((key) => [key, 'focus']));
-    if (pickedKey) marks[pickedKey] = 'select';
+    for (const key of picked) marks[key] = 'select';
     body.mark(marks);
     labels.refresh();
   }
@@ -63,14 +63,16 @@ export function createBodyViewer(host, labelBox, callbacks) {
     load: body.load,
     get sex() { return body.sex; },
     info: body.info,
+    infos: body.infos,
     get layers() { return new Set(layers); },
     // target = { layers, meshes, view }. keepCamera: người dùng vừa bấm trên mô hình.
-    show(target, { picked = null, keepCamera = false, immediate = false } = {}) {
+    // isolate: chỉ làm rõ các bộ phận trong pick, phần còn lại của bài mờ đi (cơ nằm sâu vẫn thấy được).
+    show(target, { pick = [], isolate = false, keepCamera = false, immediate = false } = {}) {
       layers = new Set(target.layers);
-      focusKeys = target.meshes;
-      pickedKey = picked;
+      focusKeys = isolate ? pick : target.meshes;
+      picked = pick;
       paint();
-      if (!keepCamera) look(target.view, immediate);
+      if (!keepCamera) look(isolate ? body.bestView(pick[0], FOCUS_MARGIN).view : target.view, immediate);
     },
     setLayer(name, visible) {
       if (visible) layers.add(name);

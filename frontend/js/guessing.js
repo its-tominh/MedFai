@@ -111,9 +111,14 @@ export function init() {
   });
 }
 
-export function enter() {
+// guessSet: Study mở thẳng một bộ câu hỏi của "Đoán bộ phận".
+export function enter({ guessSet } = {}) {
   document.title = PAGE_TITLE;
   active = true;
+  if (guessSet) {
+    tab = 'parts';
+    partGame.requestSet(guessSet);
+  }
   renderTab();
   TABS[tab]?.enter();
   boot3D(++sessionSeq);

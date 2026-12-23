@@ -1,5 +1,5 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json.
+// Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Thần kinh và động tác từng cơ: /data/study-muscles.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
@@ -7,16 +7,29 @@ import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
 const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
+const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due } }: due = thời điểm (ms) cần ôn lại
+const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
+const DAY_MS = 86400000;
+const REVIEW_DAYS = [1, 3, 7, 14, 30];       // đúng liên tiếp thì khoảng cách giữa hai lần ôn dài dần
+const REVIEW_SIZE = 10;
+const PARTS_OPEN = 8;                        // bài có nhiều bộ phận hơn thì danh sách thu gọn sẵn
+const PART_HITS = 8;
 const STATUS = { none: 'Chưa học', learning: 'Đang học', known: 'Đã nắm' };
 const narrow = window.matchMedia('(max-width: 920px)');    // panel chi tiết thành ngăn kéo từ dưới lên
 const singleColumn = window.matchMedia('(max-width: 640px)');
+
+const noFilter = () => ({ query: '', level: 'all', stage: 'all', status: 'all' });
 
 let roadmap = null;            // { levels, stages } sau lần tải đầu
 let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
 let lessons = new Map();       // id -> { ...bài học, stage, haystack }
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
+let muscles = {};              // { [cơ, không kèm bên]: { nerve, action } }
 let progress = {};
-let filter = { query: '', level: 'all', stage: 'all' };
+let reviews = {};
+let review = null;             // lượt ôn: { items: [{ id, quiz, order, choice }], at }
+let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
+let filter = noFilter();
 let selectedId = null;
 let active = false;
 let session = 0;
@@ -32,8 +45,15 @@ export function init() {
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
   $('#study-stages').addEventListener('click', (e) => pickFilter(e, 'stage'));
   $('#study-continue').addEventListener('click', () => {
-    const next = [...lessons.values()].find((l) => statusOf(l.id) !== 'known') || lessons.values().next().value;
-    if (next) openLesson(next.id, { scrollToNode: true });
+    const next = nextLesson();
+    if (next) openLesson(next, { scrollToNode: true });
+  });
+  $('#study-review').addEventListener('click', startReview);
+  $('#study-statuses').addEventListener('click', (e) => pickFilter(e, 'status'));
+  $('#study-part-hits').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-part]');
+    const found = btn && partsOf().find((p) => p.base === btn.dataset.part);
+    if (found) openLesson(lessonOfPart(found.info), { part: { ...found, isolate: true }, scrollToNode: true });
   });
   $('#study-map').addEventListener('click', (e) => {
     const node = e.target.closest('[data-node]');
@@ -69,7 +89,8 @@ export function enter(opts = {}) {
   active = true;
   session += 1;
   progress = storage.get(PROGRESS_KEY) || {};
-  escListener = (e) => { if (e.key === 'Escape' && selectedId) closeLesson(); };
+  reviews = storage.get(REVIEW_KEY) || {};
+  escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
   mapObserver.observe($('#study-map'));
@@ -93,7 +114,9 @@ async function start() {
   if (!roadmap) {
     $('#study-map').innerHTML = '<div class="study-map-note"><span class="spinner"></span><p class="hint">Đang tải lộ trình...</p></div>';
     try {
-      const [content, mapping] = await Promise.all([api('/data/study-roadmap.json'), api('/data/study-mesh-map.json')]);
+      const [content, mapping, muscleFacts] = await Promise.all(
+        ['study-roadmap', 'study-mesh-map', 'study-muscles'].map((name) => api(`/data/${name}.json`)));
+      muscles = muscleFacts;
       indexData(content, mapping.nodes);
     } catch (err) {
       if (seq !== session) return;
@@ -120,7 +143,7 @@ function indexData(content, nodes) {
       lessons.set(lesson.id, {
         ...lesson, stage,
         haystack: normalizeSearchText([lesson.title, lesson.latin, stage.short, lesson.overview, lesson.location,
-          lesson.function, ...lesson.landmarks].join(' ')),
+          lesson.function, lesson.clinical, ...lesson.landmarks].join(' ')),
       });
     }
   }
@@ -142,8 +165,34 @@ function setStatus(id, status) {
   if (status === 'none') delete progress[id];
   else progress[id] = status;
   storage.set(PROGRESS_KEY, progress);
+  syncProgress();
+}
+
+function syncProgress() {
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
   renderProgress();
+}
+
+// Bài mở gần nhất nếu chưa nắm, không thì bài chưa nắm kế tiếp sau nó, hết thì quay lại từ đầu.
+function nextLesson() {
+  const ids = [...lessons.keys()];
+  const from = Math.max(0, ids.indexOf(storage.get(LAST_KEY)));
+  return [...ids.slice(from), ...ids.slice(0, from)].find((id) => statusOf(id) !== 'known') || ids[from];
+}
+
+const isDue = (id) => reviews[id]?.due <= Date.now();
+
+// Trả lời đúng trước hạn không đẩy lịch đi xa hơn; trả lời sai thì bài cần ôn lại ngay.
+function recordAnswer(id, correct) {
+  const { step = 0 } = reviews[id] || {};
+  if (!correct) reviews[id] = { step: 0, due: Date.now() };
+  else if (!reviews[id] || isDue(id)) {
+    reviews[id] = { step: Math.min(step + 1, REVIEW_DAYS.length), due: Date.now() + REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)] * DAY_MS };
+  }
+  storage.set(REVIEW_KEY, reviews);
+  if (statusOf(id) === 'none') setStatus(id, 'learning');
+  else syncProgress();
 }
 
 function renderProgress() {
@@ -156,12 +205,21 @@ function renderProgress() {
   $('#study-progress-fill').style.transform = `scaleX(${known / ids.length})`;
   $('#study-progress-bar').setAttribute('aria-valuenow', String(percent));
   $('#study-continue').textContent = known || learning ? 'Học tiếp' : 'Bắt đầu học';
+  const due = ids.filter(isDue).length;
+  const button = $('#study-review');
+  button.disabled = !known && !learning;
+  button.textContent = due ? `Ôn tập (${due})` : 'Ôn tập';
+  $('#study-review-hint').textContent = button.disabled ? 'Học ít nhất 1 bài để mở phần ôn tập.'
+    : due ? `${due} bài cần ôn lại.` : 'Chưa có bài nào đến hạn ôn, bạn vẫn có thể ôn thêm.';
 }
 
 function renderFilters() {
   const pills = (name, items) => items.map(([value, label]) =>
     `<button type="button" class="preset-pill" data-value="${escapeHtml(value)}" aria-pressed="${filter[name] === value}">${escapeHtml(label)}</button>`).join('');
   $('#study-levels').innerHTML = pills('level', [['all', 'Mọi mức độ'], ...Object.entries(roadmap.levels)]);
+  const states = [['all', 'Mọi trạng thái'], ...Object.entries(STATUS), ['due', 'Cần ôn']];
+  $('#study-statuses').innerHTML = states.map(([value, label]) =>
+    `<button type="button" class="preset-pill" data-value="${value}" aria-pressed="${filter.status === value}">${value === 'all' ? '' : `<span data-status="${value}" aria-hidden="true"></span>`}${label}</button>`).join('');
   $('#study-stages').innerHTML = pills('stage', [['all', 'Tất cả chủ đề'], ...roadmap.stages.map((s) => [s.id, s.short])]);
 }
 
@@ -179,7 +237,7 @@ const onSearch = debounce(() => {
 }, 150);
 
 function clearFilter() {
-  filter = { query: '', level: 'all', stage: 'all' };
+  filter = noFilter();
   $('#study-search').value = '';
   renderFilters();
   renderMap();
@@ -195,6 +253,7 @@ const matches = ({ id }, terms) => {
   const lesson = lessons.get(id);
   return (filter.level === 'all' || lesson.level === filter.level)
     && (filter.stage === 'all' || lesson.stage.id === filter.stage)
+    && (filter.status === 'all' || (filter.status === 'due' ? isDue(id) : statusOf(id) === filter.status))
     && terms.every((word) => lesson.haystack.includes(word));
 };
 
@@ -219,7 +278,7 @@ function renderMap() {
     const half = Math.ceil(topics.length / 2);
     const branch = (side, list) => `<div class="study-branch is-${side}">${list.map((t) => nodeHtml(t, false)).join('')}</div>`;
     return `<section class="study-stage" aria-label="Chặng ${i + 1}: ${escapeHtml(stage.title)}">
-      <div class="study-stage-main"><span class="study-stage-step">Chặng ${i + 1}</span>${nodeHtml(stage, true)}</div>
+      <div class="study-stage-main"><span class="study-stage-step" data-stage-step="${i}"></span>${nodeHtml(stage, true)}</div>
       ${branch('left', topics.slice(half))}${branch('right', topics.slice(0, half))}
     </section>`;
   }).join('');
@@ -228,13 +287,23 @@ function renderMap() {
     : '<div class="study-map-note"><p>Không có bài nào khớp bộ lọc.</p><button type="button" class="btn btn-ghost btn-small" data-clear>Xoá bộ lọc</button></div>';
   $('#study-result-count').textContent = `${shown} bài`;
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
+  renderPartHits();
   scheduleLines();
+}
+
+function syncStep(el) {
+  const index = Number(el.dataset.stageStep);
+  const stage = roadmap.stages[index];
+  const ids = [stage, ...stage.topics].map((l) => l.id);
+  el.textContent = `Chặng ${index + 1} · nắm ${ids.filter((id) => statusOf(id) === 'known').length}/${ids.length}`;
 }
 
 function syncNode(el) {
   const status = statusOf(el.dataset.node);
   el.dataset.status = status;
-  $('[data-status-text]', el).textContent = STATUS[status];
+  el.toggleAttribute('data-due', isDue(el.dataset.node));
+  $('[data-status-text]', el).textContent = STATUS[status] + (isDue(el.dataset.node) ? ', cần ôn lại' : '');
   if (el.dataset.node === selectedId) el.setAttribute('aria-current', 'true');
   else el.removeAttribute('aria-current');
 }
@@ -285,23 +354,34 @@ function drawLines() {
 
 // ---------- Panel chi tiết ----------
 
-function openLesson(id, { picked = null, scrollToNode = false } = {}) {
+function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  review = null;
   selectedId = id;
+  part = pickedPart;
+  storage.set(LAST_KEY, id);
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'center' });
   if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
-  showOnBody({ picked, keepCamera: Boolean(picked) });
+  showOnBody({ keepCamera: Boolean(part && !part.isolate) });
+  // Vừa chọn một bộ phận cụ thể: đưa phần thông tin của nó vào tầm mắt trong khung bài học.
+  const card = part && $('#study-parts .study-part-card:not([hidden])');
+  if (card) {
+    const box = $('#study-detail');
+    box.scrollTop += $('#study-parts').getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+  }
 }
 
 function closeLesson() {
   const id = selectedId;
   const hadFocus = $('#study-detail').contains(document.activeElement);
   selectedId = null;
+  part = null;
+  review = null;
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
-  if (hadFocus) nodeEl(id)?.focus({ preventScroll: true });
+  if (hadFocus) (nodeEl(id) || $('#study-review')).focus({ preventScroll: true });
   showOnBody();
 }
 
@@ -310,8 +390,12 @@ const nodeEl = (id) => $(`#study-map [data-node="${id}"]`);
 function renderDetail() {
   const box = $('#study-detail');
   const lesson = lessons.get(selectedId);
-  $('#study-side').classList.toggle('has-detail', Boolean(lesson));
-  box.hidden = !lesson;
+  $('#study-side').classList.toggle('has-detail', Boolean(lesson || review));
+  box.hidden = !lesson && !review;
+  if (review) {
+    renderReview();
+    return;
+  }
   if (!lesson) {
     box.innerHTML = '';
     return;
@@ -334,20 +418,159 @@ function renderDetail() {
     <h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
     <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
     <h3>Chức năng</h3><p>${escapeHtml(lesson.function)}</p>
+    <div id="study-parts"></div>
     <h3>Mốc cần nhớ</h3><ul>${lesson.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>
-    <div class="study-quiz">
-      <h3 id="study-quiz-title">Tự kiểm tra nhanh</h3>
-      <p>${escapeHtml(lesson.quiz.question)}</p>
-      <div class="study-quiz-options" role="group" aria-labelledby="study-quiz-title">
-        ${lesson.quiz.options.map((o, i) => `<button type="button" data-answer="${i}">${escapeHtml(o)}</button>`).join('')}
-      </div>
-      <p class="study-quiz-result" id="study-quiz-result" role="status"></p>
-    </div>
+    <h3>Liên hệ lâm sàng</h3><p class="study-clinical">${escapeHtml(lesson.clinical)}</p>
+    ${[lesson.quiz, lesson.clinicalQuiz].map((quiz, i) => `<div class="study-quiz" data-quiz="${i}">
+      <h3 id="study-quiz-title-${i}">${i ? 'Câu hỏi lâm sàng' : 'Tự kiểm tra nhanh'}</h3>
+      ${quizHtml(quiz, shuffledOrder(quiz), `study-quiz-title-${i}`)}
+    </div>`).join('')}
     <div class="study-detail-links">
       <button type="button" class="btn btn-primary btn-small" data-make-quiz>Tạo quiz chủ đề này</button>
-      <button type="button" class="btn btn-ghost btn-small" data-guessing>Mở Guessing</button>
+      <button type="button" class="btn btn-ghost btn-small" data-guessing>${practiceOf(lesson) ? 'Luyện trên mô hình' : 'Mở Guessing'}</button>
     </div>
     <div class="study-detail-links">${step(order[at - 1], 'Bài trước')}${step(order[at + 1], 'Bài tiếp')}</div>`;
+  box.scrollTop = 0;
+  renderParts();
+}
+
+const practiceOf = (lesson) => lesson.practice || lesson.stage.practice;
+
+function shuffledOrder(quiz) {
+  const order = quiz.options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+// choice khác null: vẽ lại câu đã trả lời.
+function quizHtml(quiz, order, titleId, choice = null) {
+  const mark = (i) => (choice === null ? '' : i === quiz.answer ? ' class="is-right"' : i === choice ? ' class="is-wrong"' : '');
+  return `<p>${escapeHtml(quiz.question)}</p>
+    <div class="study-quiz-options" role="group" aria-labelledby="${titleId}">
+      ${order.map((i) => `<button type="button" data-answer="${i}"${mark(i)}${choice === null ? '' : ' disabled'}>${escapeHtml(quiz.options[i])}</button>`).join('')}
+    </div>
+    <p class="study-quiz-result" role="status">${choice === null ? '' : escapeHtml(verdict(quiz, choice))}</p>`;
+}
+
+const verdict = (quiz, choice) =>
+  `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}`;
+
+// ---------- Từng bộ phận trong bài ----------
+
+const baseOf = (key) => key.replace(/_[lr]$/, '');
+const sideless = (name) => name.replace(/ \((trái|phải)\)$/, '');
+const lessonOfPart = (info) => nodeByMesh.get(info.key) || nodeByMesh.get(info.groupKey);
+
+// Bộ phận có trong mô hình đang mở, gộp hai bên trái phải; meshes = null là mọi bộ phận.
+function partsOf(meshes = null) {
+  if (!viewerReady) return [];
+  const found = new Map();
+  for (const info of viewer.infos()) {
+    if (meshes && !meshes.includes(info.key) && !meshes.includes(info.groupKey)) continue;
+    const base = baseOf(info.key);
+    if (!found.has(base)) found.set(base, { base, name: sideless(info.viName), keys: [], info });
+    found.get(base).keys.push(info.key);
+  }
+  return [...found.values()];
+}
+
+const partButton = (p) =>
+  `<button type="button" class="preset-pill" data-part="${escapeHtml(p.base)}" aria-pressed="${p.base === part?.base}">${escapeHtml(p.name)}</button>`;
+
+function renderParts() {
+  const box = $('#study-parts');
+  if (!box || !selectedId) return;
+  const parts = partsOf(meshMap[selectedId].meshes);
+  const chosen = part && parts.find((p) => p.base === part.base);
+  if (parts.length < 2) {
+    box.innerHTML = '';
+    return;
+  }
+  const facts = chosen && muscles[chosen.base];
+  const wasOpen = $('details', box)?.open;
+  box.innerHTML = `
+    <details${wasOpen ?? parts.length <= PARTS_OPEN ? ' open' : ''}><summary>Từng bộ phận trong bài (${parts.length})</summary>
+      <div class="study-pills">${parts.map(partButton).join('')}</div></details>
+    <div class="study-part-card" role="status"${chosen ? '' : ' hidden'}>${chosen ? `
+      <p><b>${escapeHtml(chosen.name)}</b> <i>(${escapeHtml(chosen.info.enName)})</i></p>
+      ${facts ? `<p><b>Thần kinh chi phối:</b> ${escapeHtml(facts.nerve)}</p><p><b>Động tác:</b> ${escapeHtml(facts.action)}</p>` : ''}
+      <button type="button" class="btn btn-ghost btn-small" data-whole>Xem lại cả bài</button>` : ''}
+    </div>`;
+}
+
+function selectPart(base) {
+  const found = partsOf(meshMap[selectedId].meshes).find((p) => p.base === base);
+  part = found && base !== part?.base ? { ...found, isolate: true } : null;
+  const at = $('#study-detail').scrollTop;
+  showOnBody();
+  $('#study-detail').scrollTop = at;
+  // Danh sách vừa được vẽ lại: trả focus về đúng nút.
+  $(`#study-parts [data-part="${base}"]`)?.focus({ preventScroll: true });
+}
+
+function renderPartHits() {
+  const box = $('#study-part-hits');
+  const hits = filter.query.length < 2 ? [] : partsOf()
+    .filter((p) => lessonOfPart(p.info) && normalizeSearchText(`${p.name} ${p.info.enName}`).includes(filter.query)).slice(0, PART_HITS);
+  box.hidden = !hits.length;
+  box.innerHTML = hits.length ? `<span class="hint">Bộ phận trên mô hình</span><div class="study-pills">${hits.map(partButton).join('')}</div>` : '';
+}
+
+// ---------- Ôn tập ----------
+
+// Bài đến hạn trước, rồi bài đã học mà chưa trả lời câu nào, cuối cùng là bài sắp đến hạn.
+function startReview() {
+  const rank = (id) => (isDue(id) ? 0 : reviews[id] ? 2 : 1);
+  const pool = [...lessons.keys()].filter((id) => reviews[id] || statusOf(id) !== 'none')
+    .sort((a, b) => rank(a) - rank(b) || (reviews[a]?.due || 0) - (reviews[b]?.due || 0));
+  if (!pool.length) return;
+  const ask = (id, name) => {
+    const quiz = lessons.get(id)[name];
+    return { id, quiz, order: shuffledOrder(quiz), choice: null };
+  };
+  // Ít bài thì hỏi cả hai câu của mỗi bài, câu cơ bản trước rồi mới tới câu lâm sàng.
+  const items = pool.length * 2 <= REVIEW_SIZE
+    ? ['quiz', 'clinicalQuiz'].flatMap((name) => pool.map((id) => ask(id, name)))
+    : pool.slice(0, REVIEW_SIZE).map((id) => ask(id, Math.random() < 0.5 ? 'quiz' : 'clinicalQuiz'));
+  review = { items, at: 0 };
+  selectedId = null;
+  part = null;
+  renderDetail();
+  document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  $('#study-detail-title').focus({ preventScroll: true });
+  showOnBody();
+}
+
+function renderReview() {
+  const box = $('#study-detail');
+  const { items, at } = review;
+  const close = '<button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button>';
+  if (at >= items.length) {
+    const wrong = [...new Set(items.filter((it) => it.choice !== it.quiz.answer).map((it) => it.id))];
+    const right = items.filter((it) => it.choice === it.quiz.answer).length;
+    box.innerHTML = `
+      <div class="study-detail-head"><span class="chip">Xong lượt ôn</span>${close}</div>
+      <h2 class="panel-title" id="study-detail-title" tabindex="-1">Đúng ${right}/${items.length} câu</h2>
+      ${wrong.length ? `<h3>Bài nên xem lại</h3><div class="study-review-list">${wrong.map((id) =>
+    `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${escapeHtml(lessons.get(id).title)}</button>`).join('')}</div>`
+    : '<p>Bạn đã trả lời đúng tất cả. Các bài này sẽ quay lại sau vài ngày để bạn nhớ lâu hơn.</p>'}
+      <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-review-again>Ôn lượt nữa</button></div>`;
+  } else {
+    const item = items[at];
+    const lesson = lessons.get(item.id);
+    const done = item.choice !== null;
+    // Tên bài chỉ hiện sau khi trả lời để không gợi ý đáp án.
+    box.innerHTML = `
+      <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}</span>${close}</div>
+      <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(lesson.title) : 'Ôn tập'}</h2>
+      <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
+      ${done ? `<div class="study-detail-links">
+        <button type="button" class="btn btn-primary btn-small" data-review-next>${at + 1 < items.length ? 'Câu tiếp theo' : 'Xem kết quả'}</button>
+        <button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(item.id)}">Mở bài này</button></div>` : ''}`;
+  }
   box.scrollTop = 0;
 }
 
@@ -356,8 +579,16 @@ function onDetailClick(e) {
   if (!btn) return;
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
-  else if (btn.dataset.answer) answerQuiz(Number(btn.dataset.answer));
-  else if ('guessing' in btn.dataset) showScreen('guessing');
+  else if (btn.dataset.part) selectPart(btn.dataset.part);
+  else if ('whole' in btn.dataset) selectPart(part.base);
+  else if (btn.dataset.answer) answerQuiz(btn);
+  else if ('reviewAgain' in btn.dataset) startReview();
+  else if ('reviewNext' in btn.dataset) {
+    review.at += 1;
+    renderReview();
+    $('#study-detail-title').focus({ preventScroll: true });
+    showOnBody();
+  } else if ('guessing' in btn.dataset) showScreen('guessing', { guessSet: practiceOf(lessons.get(selectedId)) });
   else if ('makeQuiz' in btn.dataset) makeQuiz();
   else if ('toModel' in btn.dataset) {
     // Màn hẹp: ngăn kéo che mô hình, nên ẩn ngăn kéo nhưng giữ bộ phận đang được tô sáng.
@@ -366,15 +597,29 @@ function onDetailClick(e) {
   }
 }
 
-function answerQuiz(choice) {
-  const { quiz } = lessons.get(selectedId);
-  document.querySelectorAll('#study-detail [data-answer]').forEach((btn) => {
-    const i = Number(btn.dataset.answer);
-    btn.disabled = true;
-    if (i === quiz.answer) btn.classList.add('is-right');
-    else if (i === choice) btn.classList.add('is-wrong');
+function answerQuiz(btn) {
+  const choice = Number(btn.dataset.answer);
+  if (review) {
+    const item = review.items[review.at];
+    item.choice = choice;
+    recordAnswer(item.id, choice === item.quiz.answer);
+    renderReview();
+    $('[data-review-next]').focus({ preventScroll: true });
+    showOnBody();
+    return;
+  }
+  const lesson = lessons.get(selectedId);
+  const box = btn.closest('[data-quiz]');
+  const quiz = box.dataset.quiz === '1' ? lesson.clinicalQuiz : lesson.quiz;
+  box.querySelectorAll('[data-answer]').forEach((option) => {
+    const i = Number(option.dataset.answer);
+    option.disabled = true;
+    if (i === quiz.answer) option.classList.add('is-right');
+    else if (i === choice) option.classList.add('is-wrong');
   });
-  $('#study-quiz-result').textContent = `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}`;
+  $('.study-quiz-result', box).textContent = verdict(quiz, choice);
+  recordAnswer(lesson.id, choice === quiz.answer);
+  $(`#study-detail [name="study-status"][value="${statusOf(lesson.id)}"]`).checked = true;
 }
 
 // Chỉ điền sẵn chủ đề khi ô còn trống hoặc do Study điền trước đó, để không ghi đè chữ người dùng đang soạn.
@@ -452,12 +697,18 @@ async function startViewer() {
   await showOnBody({ immediate: true });
 }
 
+// Đang ôn thì chỉ hiện bộ phận sau khi đã trả lời.
+function bodyTarget() {
+  const item = review?.items[review.at];
+  return meshMap[item && item.choice !== null ? item.id : selectedId] || OVERVIEW;
+}
+
 const OVERVIEW = { layers: ['muscles', 'skeleton'], meshes: [], view: 'front' };
 
 async function showOnBody(options = {}) {
   if (!viewer) return;
   const current = viewer;
-  const target = meshMap[selectedId] || OVERVIEW;
+  const target = bodyTarget();
   const sex = target.sex || current.sex || 'male';
   let immediate = options.immediate;
   if (sex !== current.sex) {
@@ -475,8 +726,10 @@ async function showOnBody(options = {}) {
   }
   viewerReady = true;
   // Trong lúc tải, người dùng có thể đã chọn bài khác: luôn hiện bài mới nhất.
-  current.show(meshMap[selectedId] || OVERVIEW, { ...options, immediate });
+  current.show(bodyTarget(), { ...options, immediate, pick: part?.keys, isolate: part?.isolate });
   renderLayers();
+  renderParts();
+  renderPartHits();
 }
 
 function renderLayers() {
@@ -486,11 +739,13 @@ function renderLayers() {
 }
 
 function pickOnBody(key) {
+  if (review) return;
   // Bài học gắn với cả nhóm cơ, còn người dùng bấm vào một cơ trong nhóm.
-  const { groupKey = key } = viewer.info(key);
+  const info = viewer.info(key);
+  const { groupKey = key } = info;
   const { meshes = [] } = meshMap[selectedId] || {};
   const keep = meshes.includes(key) || meshes.includes(groupKey);
-  openLesson(keep ? selectedId : nodeByMesh.get(key) || nodeByMesh.get(groupKey), { picked: key });
+  openLesson(keep ? selectedId : nodeByMesh.get(key) || nodeByMesh.get(groupKey), { part: { base: baseOf(key), keys: [key], isolate: false } });
   if (!narrow.matches) nodeEl(selectedId)?.scrollIntoView({ block: 'nearest' });
 }
 

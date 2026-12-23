@@ -1,0 +1,502 @@
+{
+  "biceps_brachii": {
+    "nerve": "Cơ bì",
+    "action": "Gấp khuỷu, ngửa cẳng tay"
+  },
+  "triceps_brachii": {
+    "nerve": "Quay",
+    "action": "Duỗi khuỷu"
+  },
+  "brachialis": {
+    "nerve": "Cơ bì (một phần nhỏ do thần kinh quay)",
+    "action": "Gấp khuỷu"
+  },
+  "coracobrachialis": {
+    "nerve": "Cơ bì",
+    "action": "Gấp và khép cánh tay"
+  },
+  "anconeus": {
+    "nerve": "Quay",
+    "action": "Hỗ trợ duỗi khuỷu"
+  },
+  "flexor_carpi_ulnaris": {
+    "nerve": "Trụ",
+    "action": "Gấp và nghiêng trụ cổ tay"
+  },
+  "flexor_carpi_radialis": {
+    "nerve": "Giữa",
+    "action": "Gấp và nghiêng quay cổ tay"
+  },
+  "pronator_teres": {
+    "nerve": "Giữa",
+    "action": "Sấp cẳng tay, hỗ trợ gấp khuỷu"
+  },
+  "pronator_quadratus": {
+    "nerve": "Gian cốt trước (nhánh thần kinh giữa)",
+    "action": "Sấp cẳng tay"
+  },
+  "palmaris_longus": {
+    "nerve": "Giữa",
+    "action": "Gấp cổ tay, căng cân gan tay"
+  },
+  "flexor_digitorum_superficialis": {
+    "nerve": "Giữa",
+    "action": "Gấp khớp gian đốt gần các ngón 2–5"
+  },
+  "flexor_digitorum_profundus": {
+    "nerve": "Nửa ngoài: thần kinh giữa; nửa trong: thần kinh trụ",
+    "action": "Gấp khớp gian đốt xa các ngón 2–5"
+  },
+  "flexor_pollicis_longus": {
+    "nerve": "Gian cốt trước (nhánh thần kinh giữa)",
+    "action": "Gấp ngón cái"
+  },
+  "brachioradialis": {
+    "nerve": "Quay",
+    "action": "Gấp khuỷu, mạnh nhất khi cẳng tay nửa sấp"
+  },
+  "supinator": {
+    "nerve": "Nhánh sâu thần kinh quay",
+    "action": "Ngửa cẳng tay"
+  },
+  "extensor_carpi_radialis_longus": {
+    "nerve": "Quay",
+    "action": "Duỗi và nghiêng quay cổ tay"
+  },
+  "extensor_carpi_radialis_brevis": {
+    "nerve": "Nhánh sâu thần kinh quay",
+    "action": "Duỗi và nghiêng quay cổ tay"
+  },
+  "extensor_carpi_ulnaris": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi và nghiêng trụ cổ tay"
+  },
+  "extensor_digitorum": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi các ngón 2–5"
+  },
+  "extensor_digiti_minimi": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi ngón út"
+  },
+  "extensor_indicis": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi ngón trỏ"
+  },
+  "extensor_pollicis_longus": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi đốt xa ngón cái"
+  },
+  "abductor_pollicis_longus": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Dạng và duỗi ngón cái"
+  },
+  "extensor_pollicis_brevis": {
+    "nerve": "Gian cốt sau (nhánh thần kinh quay)",
+    "action": "Duỗi đốt gần ngón cái"
+  },
+  "abductor_pollicis_brevis": {
+    "nerve": "Nhánh quặt ngược thần kinh giữa",
+    "action": "Dạng ngón cái"
+  },
+  "flexor_pollicis_brevis": {
+    "nerve": "Đầu nông: thần kinh giữa; đầu sâu: thần kinh trụ",
+    "action": "Gấp đốt gần ngón cái"
+  },
+  "opponens_pollicis": {
+    "nerve": "Nhánh quặt ngược thần kinh giữa",
+    "action": "Đối ngón cái với các ngón khác"
+  },
+  "adductor_pollicis": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Khép ngón cái"
+  },
+  "abductor_digiti_minimi_hand": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Dạng ngón út"
+  },
+  "flexor_digiti_minimi_hand": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Gấp đốt gần ngón út"
+  },
+  "opponens_digiti_minimi_hand": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Đưa ngón út đối về phía ngón cái"
+  },
+  "dorsal_interossei_hand": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Dạng các ngón tay"
+  },
+  "palmar_interossei": {
+    "nerve": "Nhánh sâu thần kinh trụ",
+    "action": "Khép các ngón tay"
+  },
+  "lumbricals_hand": {
+    "nerve": "Cơ giun 1–2: thần kinh giữa; 3–4: thần kinh trụ",
+    "action": "Gấp khớp bàn đốt, duỗi các khớp gian đốt"
+  },
+  "sternocleidomastoid": {
+    "nerve": "Phụ (dây XI)",
+    "action": "Một bên: nghiêng đầu cùng bên, quay mặt sang bên đối diện; hai bên: gấp cổ"
+  },
+  "digastric": {
+    "nerve": "Bụng trước: hàm dưới (V3); bụng sau: mặt (VII)",
+    "action": "Nâng xương móng, hạ hàm dưới"
+  },
+  "mylohyoid": {
+    "nerve": "Hàm dưới (V3)",
+    "action": "Nâng sàn miệng và xương móng khi nuốt"
+  },
+  "stylohyoid": {
+    "nerve": "Mặt (VII)",
+    "action": "Kéo xương móng lên và ra sau"
+  },
+  "omohyoid": {
+    "nerve": "Quai cổ (C1–C3)",
+    "action": "Hạ xương móng"
+  },
+  "sternohyoid": {
+    "nerve": "Quai cổ (C1–C3)",
+    "action": "Hạ xương móng sau khi nuốt"
+  },
+  "sternothyroid": {
+    "nerve": "Quai cổ (C1–C3)",
+    "action": "Hạ thanh quản"
+  },
+  "thyrohyoid": {
+    "nerve": "C1, đi cùng thần kinh hạ thiệt",
+    "action": "Hạ xương móng, nâng thanh quản"
+  },
+  "scalenus_anterior": {
+    "nerve": "Nhánh trước thần kinh gai sống cổ",
+    "action": "Nâng sườn 1, nghiêng cổ"
+  },
+  "scalenus_medius": {
+    "nerve": "Nhánh trước thần kinh gai sống cổ",
+    "action": "Nâng sườn 1, nghiêng cổ"
+  },
+  "scalenus_posterior": {
+    "nerve": "Nhánh trước thần kinh gai sống cổ dưới",
+    "action": "Nâng sườn 2, nghiêng cổ"
+  },
+  "longus_colli": {
+    "nerve": "Nhánh trước thần kinh gai sống cổ",
+    "action": "Gấp cổ"
+  },
+  "longus_capitis": {
+    "nerve": "Nhánh trước C1–C3",
+    "action": "Gấp đầu"
+  },
+  "suboccipital_muscles": {
+    "nerve": "Dưới chẩm (nhánh sau C1)",
+    "action": "Duỗi và xoay đầu"
+  },
+  "rectus_capitis_anterior_lateral": {
+    "nerve": "Nhánh trước C1–C2",
+    "action": "Gấp và nghiêng đầu nhẹ, giữ vững khớp đội chẩm"
+  },
+  "splenius": {
+    "nerve": "Nhánh sau thần kinh gai sống cổ",
+    "action": "Duỗi cổ, xoay đầu cùng bên"
+  },
+  "iliocostalis": {
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Duỗi và nghiêng cột sống"
+  },
+  "longissimus": {
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Duỗi và nghiêng cột sống"
+  },
+  "spinalis": {
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Duỗi cột sống"
+  },
+  "semispinalis": {
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Duỗi đầu, cổ và ngực, xoay sang bên đối diện"
+  },
+  "levatores_costarum": {
+    "nerve": "Nhánh sau thần kinh gai sống ngực",
+    "action": "Nâng xương sườn khi hít vào"
+  },
+  "external_intercostals": {
+    "nerve": "Các thần kinh liên sườn",
+    "action": "Nâng xương sườn khi hít vào"
+  },
+  "internal_intercostals": {
+    "nerve": "Các thần kinh liên sườn",
+    "action": "Hạ xương sườn khi thở ra gắng sức"
+  },
+  "innermost_intercostals": {
+    "nerve": "Các thần kinh liên sườn",
+    "action": "Hỗ trợ cơ gian sườn trong"
+  },
+  "transversus_thoracis": {
+    "nerve": "Các thần kinh liên sườn",
+    "action": "Hạ sụn sườn khi thở ra"
+  },
+  "coccygeus": {
+    "nerve": "Nhánh trước S3–S5",
+    "action": "Nâng đỡ sàn chậu"
+  },
+  "pubococcygeus": {
+    "nerve": "S3–S4 và thần kinh thẹn",
+    "action": "Nâng đỡ tạng chậu"
+  },
+  "puborectalis": {
+    "nerve": "S3–S4 và thần kinh thẹn",
+    "action": "Giữ góc hậu môn trực tràng, giúp nhịn đại tiện"
+  },
+  "superficial_perineal": {
+    "nerve": "Thẹn (S2–S4)",
+    "action": "Giữ vững trung tâm gân đáy chậu"
+  },
+  "external_anal_sphincter": {
+    "nerve": "Trực tràng dưới (nhánh thần kinh thẹn)",
+    "action": "Khép hậu môn theo ý muốn"
+  },
+  "external_oblique": {
+    "nerve": "Thần kinh ngực bụng T7–T11 và dưới sườn (T12)",
+    "action": "Gấp thân, xoay thân sang bên đối diện"
+  },
+  "gluteus_maximus": {
+    "nerve": "Mông dưới",
+    "action": "Duỗi và xoay ngoài đùi"
+  },
+  "gluteus_medius": {
+    "nerve": "Mông trên",
+    "action": "Dạng đùi, giữ khung chậu ngang khi đứng một chân"
+  },
+  "gluteus_minimus": {
+    "nerve": "Mông trên",
+    "action": "Dạng và xoay trong đùi"
+  },
+  "piriformis": {
+    "nerve": "Thần kinh cơ hình lê (S1–S2)",
+    "action": "Xoay ngoài đùi khi háng duỗi"
+  },
+  "gemelli": {
+    "nerve": "Sinh đôi trên: thần kinh cơ bịt trong; sinh đôi dưới: thần kinh cơ vuông đùi",
+    "action": "Xoay ngoài đùi"
+  },
+  "obturator_internus": {
+    "nerve": "Thần kinh cơ bịt trong",
+    "action": "Xoay ngoài đùi"
+  },
+  "obturator_externus": {
+    "nerve": "Bịt",
+    "action": "Xoay ngoài đùi"
+  },
+  "quadratus_femoris": {
+    "nerve": "Thần kinh cơ vuông đùi",
+    "action": "Xoay ngoài đùi"
+  },
+  "tensor_fasciae_latae": {
+    "nerve": "Mông trên",
+    "action": "Căng dải chậu chày, hỗ trợ gấp và dạng đùi"
+  },
+  "iliacus": {
+    "nerve": "Đùi",
+    "action": "Gấp đùi"
+  },
+  "psoas_major": {
+    "nerve": "Nhánh trước L1–L3",
+    "action": "Gấp đùi, gấp thân"
+  },
+  "supraspinatus": {
+    "nerve": "Trên vai",
+    "action": "Khởi động dạng cánh tay"
+  },
+  "infraspinatus": {
+    "nerve": "Trên vai",
+    "action": "Xoay ngoài cánh tay"
+  },
+  "teres_minor": {
+    "nerve": "Nách",
+    "action": "Xoay ngoài cánh tay"
+  },
+  "subscapularis": {
+    "nerve": "Dưới vai trên và dưới",
+    "action": "Xoay trong cánh tay"
+  },
+  "pectoralis_minor": {
+    "nerve": "Ngực trong",
+    "action": "Kéo xương vai ra trước và xuống dưới"
+  },
+  "serratus_anterior": {
+    "nerve": "Ngực dài",
+    "action": "Kéo xương vai ra trước, giữ xương vai áp lồng ngực"
+  },
+  "subclavius": {
+    "nerve": "Thần kinh cơ dưới đòn",
+    "action": "Hạ và giữ vững xương đòn"
+  },
+  "teres_major": {
+    "nerve": "Dưới vai dưới",
+    "action": "Khép và xoay trong cánh tay"
+  },
+  "rhomboid_major": {
+    "nerve": "Lưng vai",
+    "action": "Kéo xương vai về cột sống"
+  },
+  "rhomboid_minor": {
+    "nerve": "Lưng vai",
+    "action": "Kéo xương vai về cột sống"
+  },
+  "serratus_posterior_superior": {
+    "nerve": "Các thần kinh liên sườn trên",
+    "action": "Nâng các xương sườn trên"
+  },
+  "serratus_posterior_inferior": {
+    "nerve": "Các thần kinh liên sườn dưới và dưới sườn",
+    "action": "Hạ các xương sườn dưới"
+  },
+  "levator_scapulae": {
+    "nerve": "Lưng vai và nhánh C3–C4",
+    "action": "Nâng xương vai"
+  },
+  "rectus_femoris": {
+    "nerve": "Đùi",
+    "action": "Duỗi gối, gấp háng"
+  },
+  "sartorius": {
+    "nerve": "Đùi",
+    "action": "Gấp, dạng và xoay ngoài đùi, gấp gối"
+  },
+  "vastus_intermedius": {
+    "nerve": "Đùi",
+    "action": "Duỗi gối"
+  },
+  "vastus_lateralis": {
+    "nerve": "Đùi",
+    "action": "Duỗi gối"
+  },
+  "vastus_medialis": {
+    "nerve": "Đùi",
+    "action": "Duỗi gối, giữ xương bánh chè không lệch ra ngoài"
+  },
+  "biceps_femoris": {
+    "nerve": "Đầu dài: thần kinh chày; đầu ngắn: thần kinh mác chung",
+    "action": "Gấp gối, duỗi háng, xoay ngoài cẳng chân"
+  },
+  "semimembranosus": {
+    "nerve": "Chày",
+    "action": "Gấp gối, duỗi háng, xoay trong cẳng chân"
+  },
+  "semitendinosus": {
+    "nerve": "Chày",
+    "action": "Gấp gối, duỗi háng, xoay trong cẳng chân"
+  },
+  "adductor_magnus": {
+    "nerve": "Bịt; phần gân kheo: thần kinh chày",
+    "action": "Khép đùi; phần gân kheo giúp duỗi háng"
+  },
+  "adductor_brevis": {
+    "nerve": "Bịt",
+    "action": "Khép đùi"
+  },
+  "adductor_longus": {
+    "nerve": "Bịt",
+    "action": "Khép đùi"
+  },
+  "gracilis": {
+    "nerve": "Bịt",
+    "action": "Khép đùi, gấp gối"
+  },
+  "pectineus": {
+    "nerve": "Đùi (đôi khi có thần kinh bịt)",
+    "action": "Gấp và khép đùi"
+  },
+  "gastrocnemius": {
+    "nerve": "Chày",
+    "action": "Gấp bàn chân về phía gan chân, hỗ trợ gấp gối"
+  },
+  "soleus": {
+    "nerve": "Chày",
+    "action": "Gấp bàn chân về phía gan chân, giữ tư thế đứng"
+  },
+  "plantaris": {
+    "nerve": "Chày",
+    "action": "Hỗ trợ yếu cho cơ bụng chân"
+  },
+  "popliteus": {
+    "nerve": "Chày",
+    "action": "Mở khóa khớp gối khi bắt đầu gấp"
+  },
+  "flexor_digitorum_longus": {
+    "nerve": "Chày",
+    "action": "Gấp các ngón chân 2–5"
+  },
+  "flexor_hallucis_longus": {
+    "nerve": "Chày",
+    "action": "Gấp ngón chân cái"
+  },
+  "tibialis_posterior": {
+    "nerve": "Chày",
+    "action": "Nghiêng trong bàn chân, nâng vòm dọc trong"
+  },
+  "tibialis_anterior": {
+    "nerve": "Mác sâu",
+    "action": "Gấp bàn chân về phía mu chân, nghiêng trong"
+  },
+  "extensor_digitorum_longus": {
+    "nerve": "Mác sâu",
+    "action": "Duỗi các ngón chân 2–5"
+  },
+  "extensor_hallucis_longus": {
+    "nerve": "Mác sâu",
+    "action": "Duỗi ngón chân cái"
+  },
+  "fibularis_longus": {
+    "nerve": "Mác nông",
+    "action": "Nghiêng ngoài bàn chân, nâng đỡ vòm ngang"
+  },
+  "fibularis_brevis": {
+    "nerve": "Mác nông",
+    "action": "Nghiêng ngoài bàn chân"
+  },
+  "fibularis_tertius": {
+    "nerve": "Mác sâu",
+    "action": "Gấp bàn chân về phía mu chân, nghiêng ngoài"
+  },
+  "abductor_hallucis": {
+    "nerve": "Gan chân trong",
+    "action": "Dạng ngón chân cái"
+  },
+  "flexor_digitorum_brevis": {
+    "nerve": "Gan chân trong",
+    "action": "Gấp các ngón chân 2–5"
+  },
+  "abductor_digiti_minimi_foot": {
+    "nerve": "Gan chân ngoài",
+    "action": "Dạng ngón chân út"
+  },
+  "quadratus_plantae": {
+    "nerve": "Gan chân ngoài",
+    "action": "Hỗ trợ cơ gấp các ngón chân dài"
+  },
+  "lumbricals_foot": {
+    "nerve": "Cơ giun 1: gan chân trong; 2–4: gan chân ngoài",
+    "action": "Gấp khớp bàn đốt, duỗi các khớp gian đốt"
+  },
+  "flexor_hallucis_brevis": {
+    "nerve": "Gan chân trong",
+    "action": "Gấp đốt gần ngón chân cái"
+  },
+  "adductor_hallucis": {
+    "nerve": "Gan chân ngoài",
+    "action": "Khép ngón chân cái, giữ vòm ngang"
+  },
+  "flexor_digiti_minimi_foot": {
+    "nerve": "Gan chân ngoài",
+    "action": "Gấp đốt gần ngón chân út"
+  },
+  "plantar_interossei": {
+    "nerve": "Gan chân ngoài",
+    "action": "Khép các ngón chân 3–5"
+  },
+  "extensor_hallucis_brevis": {
+    "nerve": "Mác sâu",
+    "action": "Duỗi đốt gần ngón chân cái"
+  }
+}
