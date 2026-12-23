@@ -61,7 +61,7 @@ export function celebrationTier(correctCount, total) {
 // tay có đệm thịt hồng và khớp vai nằm trong thân, đuôi chữ S có clip-path, bóng đổ dưới chân co giãn theo nhịp nhảy.
 // Màu lấy từ token qua class CSS (.cat-*), không có mã màu trong SVG.
 const CAT_SVG = `
-<svg class="calico" viewBox="0 0 220 220" role="img" aria-label="Mèo tam thể" focusable="false">
+<svg class="calico" viewBox="0 0 220 220" role="img" aria-label="Mèo tam thể mặc áo blouse trắng" focusable="false">
   <defs>
     <clipPath id="calico-head-clip">
       <path d="M110 44C144 44 166 65 166 95C166 121 144 138 110 138C76 138 54 121 54 95C54 65 76 44 110 44Z"/>
@@ -98,11 +98,17 @@ const CAT_SVG = `
     <g class="calico-body">
       <path class="cat-white" d="M110 124C137 124 152 145 152 172C152 193 136 202 110 202C84 202 68 193 68 172C68 145 83 124 110 124Z"/>
       <g clip-path="url(#calico-body-clip)">
-        <ellipse class="cat-orange" cx="74" cy="172" rx="25" ry="24"/>
-        <ellipse class="cat-black" cx="146" cy="154" rx="20" ry="18"/>
-        <ellipse class="cat-blush" cx="110" cy="172" rx="22" ry="20"/>
+        <path class="cat-scrub" d="M88 124L110 176L132 124Z"/>
+        <path class="cat-white" d="M99 130L110 150L121 130Z"/>
       </g>
       <path class="cat-outline" d="M110 124C137 124 152 145 152 172C152 193 136 202 110 202C84 202 68 193 68 172C68 145 83 124 110 124Z"/>
+      <path class="cat-outline" d="M110 176V201M89 132L82 150L92 154L88 160L110 178L132 160L128 154L138 150L131 132"/>
+      <circle class="cat-ink" cx="115" cy="185" r="2"/>
+      <circle class="cat-ink" cx="115" cy="192" r="2"/>
+      <path class="cat-tube" d="M95 136C94 152 98 156 98 164M125 136C127 148 124 154 124 160"/>
+      <circle class="cat-metal" cx="98" cy="168" r="5.5"/>
+      <path class="cat-metal" d="M126 178h15v9q0 3-3 3h-9q-3 0-3-3z"/>
+      <path class="cat-pen" d="M131 172v8M136 173v7"/>
       <ellipse class="cat-white cat-line" cx="90" cy="200" rx="14" ry="7.5"/>
       <ellipse class="cat-white cat-line" cx="130" cy="200" rx="14" ry="7.5"/>
       <path class="cat-ink-line cat-whisker" d="M87 198v4M93 198v4M127 198v4M133 198v4"/>
@@ -111,6 +117,7 @@ const CAT_SVG = `
       <path class="cat-white" d="M84 154C68 146 54 124 58 104C60 94 73 94 76 104C79 116 84 130 92 140Z"/>
       <g clip-path="url(#calico-arm-l-clip)">
         <circle class="cat-orange" cx="65" cy="103" r="12"/>
+        <path class="cat-white cat-line" d="M50 119L82 113L104 164L46 164Z"/>
       </g>
       <path class="cat-outline" d="M84 154C68 146 54 124 58 104C60 94 73 94 76 104C79 116 84 130 92 140Z"/>
       <circle class="cat-pink" cx="67" cy="105" r="3.6"/>
@@ -119,6 +126,7 @@ const CAT_SVG = `
       <path class="cat-white" d="M136 154C152 146 166 124 162 104C160 94 147 94 144 104C141 116 136 130 128 140Z"/>
       <g clip-path="url(#calico-arm-r-clip)">
         <circle class="cat-black" cx="155" cy="103" r="12"/>
+        <path class="cat-white cat-line" d="M170 119L138 113L116 164L174 164Z"/>
       </g>
       <path class="cat-outline" d="M136 154C152 146 166 124 162 104C160 94 147 94 144 104C141 116 136 130 128 140Z"/>
       <circle class="cat-pink" cx="153" cy="105" r="3.6"/>
