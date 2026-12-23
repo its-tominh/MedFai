@@ -319,19 +319,24 @@
           <div class="anatomy-progress-track" id="study-progress-bar" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="anatomy-progress-fill" id="study-progress-fill"></div>
           </div>
-          <button type="button" class="btn btn-primary" id="study-continue">Bắt đầu học</button>
+          <div class="study-hero-actions">
+            <button type="button" class="btn btn-primary" id="study-continue">Bắt đầu học</button>
+            <button type="button" class="btn btn-ghost" id="study-review" aria-describedby="study-review-hint" disabled>Ôn tập</button>
+          </div>
+          <p class="hint" id="study-review-hint"></p>
         </div>
       </div>
 
       <div class="study-layout">
         <div class="panel study-roadmap">
           <div class="study-search-row">
-            <input type="search" id="study-search" placeholder="Tìm bài: tim, thần kinh quay, femoris..." aria-label="Tìm bài trong lộ trình">
+            <input type="search" id="study-search" placeholder="Tìm bài hoặc cơ: tim, cơ nhị đầu, femoris..." aria-label="Tìm bài hoặc bộ phận">
             <span class="hint" id="study-result-count" role="status"></span>
           </div>
           <div class="study-pills" id="study-levels" role="group" aria-label="Lọc theo mức độ"></div>
           <div class="study-pills" id="study-stages" role="group" aria-label="Lọc theo chủ đề"></div>
-          <p class="study-legend hint"><span data-status="none">Chưa học</span><span data-status="learning">Đang học</span><span data-status="known">Đã nắm</span></p>
+          <div class="study-pills study-legend" id="study-statuses" role="group" aria-label="Lọc theo trạng thái học"></div>
+          <div class="study-part-hits" id="study-part-hits" hidden></div>
           <div class="study-map" id="study-map"></div>
           <p class="hint study-disclaimer">Nội dung dùng để ôn tập, hãy đối chiếu với giáo trình của trường bạn. Không dùng để chẩn đoán hay điều trị.</p>
           <p class="anatomy-attribution" id="study-attribution"></p>
@@ -1488,12 +1493,12 @@
             {
               el: '#study-continue',
               title: 'Bắt đầu từ đây',
-              body: 'Bấm nút này để mở bài kế tiếp mà bạn chưa nắm. Thanh phía trên cho biết bạn đã nắm bao nhiêu bài.'
+              body: 'Bấm nút này để mở bài đang học dở hoặc bài kế tiếp. Nút "Ôn tập" bên cạnh hỏi lại các bài đã học, bài trả lời sai sẽ quay lại sớm hơn.'
             },
             {
               el: '.study-search-row',
               title: 'Tìm và lọc bài',
-              body: 'Gõ tên bài, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ và chủ đề.'
+              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ, chủ đề và trạng thái học.'
             },
             {
               el: '#study-map .study-stage',

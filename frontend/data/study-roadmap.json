@@ -29,6 +29,18 @@
         "answer": 0,
         "explain": "Phải và trái tính theo cơ thể được mô tả, nên khi nhìn đối diện, tay phải nằm bên trái người quan sát."
       },
+      "clinical": "Nhầm bên phải và trái là một sự cố an toàn người bệnh có thật. Vì vậy trước khi mổ, vị trí phẫu thuật phải được đánh dấu trên người bệnh và đối chiếu với hồ sơ.",
+      "clinicalQuiz": {
+        "question": "Trên phim X-quang ngực thẳng treo theo quy ước, bóng tim lệch về phía nào của người đọc phim?",
+        "options": [
+          "Bên trái",
+          "Bên phải",
+          "Luôn ở chính giữa",
+          "Tùy tuổi người bệnh"
+        ],
+        "answer": 1,
+        "explain": "Phim được đọc như đang đối diện người bệnh, nên bên trái của người bệnh nằm ở bên phải người đọc."
+      },
       "topics": [
         {
           "id": "tu-the-giai-phau",
@@ -52,6 +64,18 @@
             ],
             "answer": 0,
             "explain": "Lòng bàn tay hướng ra trước, tức cẳng tay ở tư thế ngửa."
+          },
+          "clinical": "Người bệnh nằm ngửa hay nằm nghiêng thì vẫn mô tả tổn thương theo tư thế giải phẫu. Ví dụ, vết thương ở \"mặt trước cẳng tay\" là mặt cùng phía với lòng bàn tay.",
+          "clinicalQuiz": {
+            "question": "Người bệnh nằm sấp có vết thương ở vùng lưng. Vết thương được mô tả ở mặt nào của cơ thể?",
+            "options": [
+              "Mặt trên",
+              "Mặt trước",
+              "Mặt sau",
+              "Mặt dưới"
+            ],
+            "answer": 2,
+            "explain": "Mô tả luôn quy về tư thế giải phẫu, nên lưng là mặt sau dù người bệnh đang nằm sấp."
           }
         },
         {
@@ -77,6 +101,18 @@
             ],
             "answer": 1,
             "explain": "Mặt phẳng đứng ngang (coronal) chia cơ thể thành phần trước và phần sau."
+          },
+          "clinical": "CT thường được xem đầu tiên trên lát cắt ngang, và nhìn từ phía chân người bệnh lên. Vì vậy trên lát cắt ngang qua bụng, gan nằm ở bên trái màn hình.",
+          "clinicalQuiz": {
+            "question": "Trên lát cắt CT ngang qua bụng theo quy ước, gan nằm ở phía nào của màn hình?",
+            "options": [
+              "Bên phải",
+              "Phía dưới",
+              "Bên trái",
+              "Chính giữa"
+            ],
+            "answer": 2,
+            "explain": "Lát cắt được nhìn từ phía chân lên, nên bên phải người bệnh, nơi có gan, nằm ở bên trái màn hình."
           }
         },
         {
@@ -102,6 +138,18 @@
             ],
             "answer": 1,
             "explain": "Khuỷu gần gốc chi hơn cổ tay nên gọi là gần (proximal)."
+          },
+          "clinical": "Khi khám mạch sau gãy xương chi, cần đánh giá phần ở xa ổ gãy. Mạch yếu, da lạnh hoặc tê ở phía xa gợi ý tổn thương mạch máu hoặc thần kinh.",
+          "clinicalQuiz": {
+            "question": "Gãy thân xương đùi, cần bắt mạch nào để đánh giá tuần hoàn phía xa ổ gãy?",
+            "options": [
+              "Mạch bẹn",
+              "Mạch mu chân",
+              "Mạch cảnh",
+              "Mạch cánh tay"
+            ],
+            "answer": 1,
+            "explain": "Mạch mu chân nằm xa ổ gãy so với gốc chi, nên phản ánh tưới máu phía dưới tổn thương."
           }
         },
         {
@@ -126,6 +174,18 @@
             ],
             "answer": 1,
             "explain": "Thượng bì là biểu mô không có mạch, nhận dinh dưỡng nhờ khuếch tán từ bì."
+          },
+          "clinical": "Bỏng nông chỉ ở thượng bì gây đỏ, đau và không có bóng nước. Bỏng tới bì thường có bóng nước. Bỏng toàn bộ chiều dày da có thể ít đau vì đầu mút thần kinh đã bị phá hủy.",
+          "clinicalQuiz": {
+            "question": "Vì sao vùng bỏng toàn bộ chiều dày da có thể ít đau?",
+            "options": [
+              "Da tiết chất giảm đau",
+              "Máu đến nhiều hơn",
+              "Thượng bì dày lên",
+              "Đầu mút thần kinh đã bị phá hủy"
+            ],
+            "answer": 3,
+            "explain": "Bỏng sâu phá hủy cả đầu mút thần kinh trong bì, nên mất cảm giác đau tại chỗ bỏng."
           }
         }
       ]
@@ -155,6 +215,19 @@
         "answer": 1,
         "explain": "Xương ức thuộc lồng ngực nên là xương trục; ba xương còn lại thuộc các đai của chi."
       },
+      "clinical": "Loãng xương làm giảm khối lượng và chất lượng xương. Các vị trí hay gãy nhất là đốt sống, cổ xương đùi và đầu dưới xương quay.",
+      "clinicalQuiz": {
+        "question": "Vị trí nào sau đây hay gãy do loãng xương?",
+        "options": [
+          "Xương sọ",
+          "Xương ức",
+          "Đốt sống",
+          "Xương hàm dưới"
+        ],
+        "answer": 2,
+        "explain": "Lún đốt sống, gãy cổ xương đùi và gãy đầu dưới xương quay là các gãy xương điển hình do loãng xương."
+      },
+      "practice": "xuong",
       "topics": [
         {
           "id": "xuong-so",
@@ -179,6 +252,18 @@
             ],
             "answer": 1,
             "explain": "Động mạch màng não giữa chạy ngay mặt trong pterion, khi rách thường gây tụ máu ngoài màng cứng."
+          },
+          "clinical": "Vỡ nền sọ có thể biểu hiện bằng chảy dịch não tủy qua mũi hoặc tai, bầm tím quanh hai mắt hoặc bầm tím vùng xương chũm.",
+          "clinicalQuiz": {
+            "question": "Chảy dịch trong qua mũi sau chấn thương đầu gợi ý điều gì?",
+            "options": [
+              "Viêm xoang cấp",
+              "Vỡ nền sọ",
+              "Trật khớp thái dương hàm",
+              "Gãy xương hàm dưới"
+            ],
+            "answer": 1,
+            "explain": "Dịch não tủy có thể rò qua mảnh sàng khi nền sọ trước bị vỡ."
           }
         },
         {
@@ -204,6 +289,18 @@
             ],
             "answer": 1,
             "explain": "Lỗ mỏm ngang chỉ có ở các đốt sống cổ."
+          },
+          "clinical": "Thoát vị đĩa đệm thắt lưng hay gặp ở mức L4–L5 và L5–S1. Thoát vị cạnh giữa thường chèn rễ đi ra ở tầng dưới: đĩa L4–L5 thường chèn rễ L5.",
+          "clinicalQuiz": {
+            "question": "Thoát vị cạnh giữa đĩa đệm L4–L5 thường chèn rễ thần kinh nào?",
+            "options": [
+              "L3",
+              "L4",
+              "L5",
+              "S2"
+            ],
+            "answer": 2,
+            "explain": "Rễ L4 đã ra khỏi ống sống ở phía trên đĩa, nên rễ L5 đi ngang sau đĩa thường bị chèn."
           }
         },
         {
@@ -229,6 +326,18 @@
             ],
             "answer": 1,
             "explain": "Sụn sườn 2 bám ngang mức góc ức, nên đếm sườn bắt đầu từ đây."
+          },
+          "clinical": "Chọc dò màng phổi được thực hiện sát bờ trên của xương sườn dưới, để tránh bó mạch thần kinh liên sườn chạy ở bờ dưới xương sườn phía trên.",
+          "clinicalQuiz": {
+            "question": "Khi chọc dò màng phổi, kim nên đi sát bờ nào của xương sườn?",
+            "options": [
+              "Bờ dưới xương sườn trên",
+              "Bờ trên xương sườn dưới",
+              "Qua thân xương sườn",
+              "Bờ nào cũng như nhau"
+            ],
+            "answer": 1,
+            "explain": "Bó mạch thần kinh liên sườn nằm ở bờ dưới xương sườn, nên đi sát bờ trên xương sườn dưới an toàn hơn."
           }
         },
         {
@@ -254,6 +363,18 @@
             ],
             "answer": 2,
             "explain": "Thần kinh quay chạy sát rãnh ở mặt sau thân xương cánh tay."
+          },
+          "clinical": "Gãy Colles là gãy đầu dưới xương quay với mảnh gãy di lệch ra sau, thường do ngã chống bàn tay ở tư thế duỗi.",
+          "clinicalQuiz": {
+            "question": "Trong gãy Colles, mảnh gãy đầu dưới xương quay di lệch chủ yếu về phía nào?",
+            "options": [
+              "Ra trước",
+              "Ra sau",
+              "Vào trong",
+              "Lên trên và ra trước"
+            ],
+            "answer": 1,
+            "explain": "Mảnh gãy di lệch ra sau (phía mu tay), tạo biến dạng cổ tay điển hình."
           }
         },
         {
@@ -279,6 +400,18 @@
             ],
             "answer": 1,
             "explain": "Xương cánh chậu, xương ngồi và xương mu hợp nhất tại ổ cối."
+          },
+          "clinical": "Gãy cổ xương đùi có di lệch thường làm chân bên gãy ngắn hơn và xoay ngoài. Người cao tuổi ngã rồi không đi lại được cần nghĩ tới gãy xương này.",
+          "clinicalQuiz": {
+            "question": "Chân bên gãy cổ xương đùi di lệch thường ở tư thế nào?",
+            "options": [
+              "Dài ra và xoay trong",
+              "Ngắn lại và xoay trong",
+              "Ngắn lại và xoay ngoài",
+              "Bình thường"
+            ],
+            "answer": 2,
+            "explain": "Lực kéo của các cơ quanh háng làm chi ngắn lại và xoay ngoài."
           }
         }
       ]
@@ -307,6 +440,18 @@
         "answer": 1,
         "explain": "Màng hoạt dịch lót mặt trong bao khớp và tiết dịch bôi trơn, nuôi sụn."
       },
+      "clinical": "Thoái hóa khớp thường đau tăng khi vận động và giảm khi nghỉ. Viêm khớp dạng thấp thường gây cứng khớp buổi sáng kéo dài trên một giờ và hay đối xứng hai bên.",
+      "clinicalQuiz": {
+        "question": "Cứng khớp buổi sáng kéo dài trên một giờ, đối xứng hai bàn tay gợi ý bệnh nào hơn?",
+        "options": [
+          "Thoái hóa khớp",
+          "Bong gân",
+          "Viêm khớp dạng thấp",
+          "Loãng xương"
+        ],
+        "answer": 2,
+        "explain": "Cứng khớp buổi sáng kéo dài và đối xứng là đặc điểm của viêm khớp dạng thấp."
+      },
       "topics": [
         {
           "id": "khop-vai",
@@ -331,6 +476,18 @@
             ],
             "answer": 0,
             "explain": "Trật ra trước chiếm đa số, cần kiểm tra thần kinh nách kèm theo."
+          },
+          "clinical": "Trật khớp vai ra trước có thể làm tổn thương thần kinh nách. Cần kiểm tra cảm giác da vùng dưới cơ delta trước và sau khi nắn.",
+          "clinicalQuiz": {
+            "question": "Mất cảm giác da vùng cơ delta sau trật khớp vai gợi ý tổn thương thần kinh nào?",
+            "options": [
+              "Thần kinh nách",
+              "Thần kinh giữa",
+              "Thần kinh trụ",
+              "Thần kinh cơ bì"
+            ],
+            "answer": 0,
+            "explain": "Thần kinh nách vòng quanh cổ phẫu thuật xương cánh tay và cho nhánh cảm giác da vùng delta."
           }
         },
         {
@@ -356,6 +513,18 @@
             ],
             "answer": 2,
             "explain": "Thần kinh trụ nằm nông ở rãnh sau mỏm trên lồi cầu trong nên dễ bị va chạm."
+          },
+          "clinical": "Trẻ nhỏ bị kéo mạnh cẳng tay có thể bị bán trật chỏm xương quay, do chỏm quay trượt khỏi dây chằng vòng. Trẻ giữ tay sấp và không chịu cử động.",
+          "clinicalQuiz": {
+            "question": "Bán trật chỏm xương quay ở trẻ nhỏ liên quan dây chằng nào?",
+            "options": [
+              "Dây chằng bên trụ",
+              "Dây chằng vòng",
+              "Dây chằng chéo trước",
+              "Dây chằng quạ cùng vai"
+            ],
+            "answer": 1,
+            "explain": "Chỏm xương quay trượt một phần khỏi dây chằng vòng khi cẳng tay bị kéo."
           }
         },
         {
@@ -380,6 +549,18 @@
             ],
             "answer": 1,
             "explain": "Dây chằng chậu đùi nằm phía trước, chống duỗi háng quá mức."
+          },
+          "clinical": "Trật khớp háng do chấn thương thường ra sau, chân gấp, khép và xoay trong. Thần kinh ngồi đi ngay phía sau khớp nên dễ bị tổn thương kèm theo.",
+          "clinicalQuiz": {
+            "question": "Trật khớp háng ra sau dễ làm tổn thương thần kinh nào?",
+            "options": [
+              "Thần kinh đùi",
+              "Thần kinh bịt",
+              "Thần kinh thẹn",
+              "Thần kinh ngồi"
+            ],
+            "answer": 3,
+            "explain": "Thần kinh ngồi nằm ngay sau khớp háng nên có thể bị chỏm đùi đè vào khi trật ra sau."
           }
         },
         {
@@ -405,6 +586,18 @@
             ],
             "answer": 0,
             "explain": "Xương chày trượt ra trước quá mức gợi ý đứt dây chằng chéo trước."
+          },
+          "clinical": "Nghiệm pháp Lachman được làm khi gối gấp khoảng 20 đến 30 độ và nhạy với đứt dây chằng chéo trước. Tổn thương này hay gặp khi đổi hướng đột ngột lúc chơi thể thao.",
+          "clinicalQuiz": {
+            "question": "Nghiệm pháp Lachman dùng để đánh giá cấu trúc nào?",
+            "options": [
+              "Dây chằng chéo trước",
+              "Dây chằng bánh chè",
+              "Sụn chêm ngoài",
+              "Dây chằng bên mác"
+            ],
+            "answer": 0,
+            "explain": "Lachman kiểm tra độ trượt ra trước của xương chày, tức chức năng dây chằng chéo trước."
           }
         },
         {
@@ -429,6 +622,18 @@
             ],
             "answer": 1,
             "explain": "Dây chằng sên mác trước thuộc nhóm ngoài và thường bị tổn thương đầu tiên."
+          },
+          "clinical": "Quy tắc Ottawa giúp quyết định có cần chụp X-quang cổ chân không, dựa vào đau khi ấn ở mắt cá và khả năng đi được bốn bước.",
+          "clinicalQuiz": {
+            "question": "Quy tắc Ottawa cho cổ chân dùng để làm gì?",
+            "options": [
+              "Chọn loại nẹp",
+              "Quyết định có cần chụp X-quang không",
+              "Tính liều thuốc giảm đau",
+              "Phân độ thoái hóa khớp"
+            ],
+            "answer": 1,
+            "explain": "Quy tắc này giúp loại trừ gãy xương mà không phải chụp X-quang cho mọi người bệnh."
           }
         }
       ]
@@ -457,6 +662,19 @@
         "answer": 1,
         "explain": "Cơ đối vận có động tác ngược chiều, ví dụ cơ tam đầu so với cơ nhị đầu khi gấp khuỷu."
       },
+      "clinical": "Sức cơ thường được chấm từ 0 đến 5. Bậc 3 nghĩa là cơ nâng được chi thắng trọng lực nhưng không thắng được sức cản của người khám.",
+      "clinicalQuiz": {
+        "question": "Người bệnh nâng được tay khỏi giường nhưng không chống được sức cản. Sức cơ bậc mấy?",
+        "options": [
+          "Bậc 1",
+          "Bậc 2",
+          "Bậc 3",
+          "Bậc 5"
+        ],
+        "answer": 2,
+        "explain": "Thắng được trọng lực nhưng không thắng sức cản là bậc 3 trên 5."
+      },
+      "practice": "co",
       "topics": [
         {
           "id": "co-co-thang",
@@ -480,7 +698,20 @@
             ],
             "answer": 1,
             "explain": "Cơ co một bên làm đầu nghiêng cùng bên và mặt quay sang bên đối diện."
-          }
+          },
+          "clinical": "Thần kinh phụ (dây XI) chạy nông qua tam giác cổ sau nên có thể bị tổn thương khi sinh thiết hạch cổ. Khi đó vai xệ và khó nhún vai.",
+          "clinicalQuiz": {
+            "question": "Người bệnh khó nhún vai sau sinh thiết hạch ở tam giác cổ sau. Thần kinh nào có thể bị tổn thương?",
+            "options": [
+              "Thần kinh hoành",
+              "Thần kinh phụ",
+              "Thần kinh nách",
+              "Thần kinh mặt"
+            ],
+            "answer": 1,
+            "explain": "Thần kinh phụ chi phối cơ thang và chạy nông trong tam giác cổ sau."
+          },
+          "practice": "co-dau-than"
         },
         {
           "id": "co-lung",
@@ -504,7 +735,20 @@
             ],
             "answer": 1,
             "explain": "Các cơ lưng nội tại được chi phối bởi nhánh sau thần kinh gai sống."
-          }
+          },
+          "clinical": "Phần lớn đau thắt lưng cấp là do cơ học và tự cải thiện. Bí tiểu, tê vùng yên ngựa hoặc yếu hai chân gợi ý hội chứng đuôi ngựa và là cấp cứu.",
+          "clinicalQuiz": {
+            "question": "Đau lưng kèm bí tiểu và tê vùng yên ngựa gợi ý tình trạng nào?",
+            "options": [
+              "Căng cơ lưng đơn thuần",
+              "Hội chứng đuôi ngựa",
+              "Đau thần kinh liên sườn",
+              "Loãng xương"
+            ],
+            "answer": 1,
+            "explain": "Các rễ đuôi ngựa bị chèn gây rối loạn cơ tròn và mất cảm giác vùng yên ngựa, cần xử trí cấp cứu."
+          },
+          "practice": "co-dau-than"
         },
         {
           "id": "co-nguc",
@@ -528,7 +772,20 @@
             ],
             "answer": 1,
             "explain": "Cơ ngực lớn khép và xoay trong cánh tay tại khớp vai."
-          }
+          },
+          "clinical": "Khi khó thở nặng, người bệnh thường chống tay lên gối. Lúc đó xương cánh tay được cố định, cơ ngực lớn và cơ ngực bé giúp nâng lồng ngực để hít vào.",
+          "clinicalQuiz": {
+            "question": "Vì sao người khó thở thường chống hai tay lên gối?",
+            "options": [
+              "Để giảm nhịp tim",
+              "Để cơ ngực hỗ trợ hít vào",
+              "Để cơ hoành ngừng co",
+              "Để giảm máu về tim"
+            ],
+            "answer": 1,
+            "explain": "Cố định chi trên giúp cơ ngực hoạt động như cơ hô hấp phụ, nâng lồng ngực."
+          },
+          "practice": "co-dau-than"
         },
         {
           "id": "co-hoanh",
@@ -552,7 +809,20 @@
             ],
             "answer": 1,
             "explain": "Thần kinh hoành nhận sợi từ C3, C4, C5."
-          }
+          },
+          "clinical": "Kích thích phúc mạc dưới cơ hoành có thể gây đau lan lên mỏm vai, vì thần kinh hoành và các thần kinh da vùng vai cùng xuất phát từ C3 đến C5.",
+          "clinicalQuiz": {
+            "question": "Đau mỏm vai trong bệnh lý dưới cơ hoành là do đường thần kinh nào?",
+            "options": [
+              "Thần kinh hoành",
+              "Thần kinh phế vị",
+              "Thần kinh liên sườn dưới",
+              "Thần kinh thẹn"
+            ],
+            "answer": 0,
+            "explain": "Thần kinh hoành mang cảm giác từ phần giữa cơ hoành về C3 đến C5, trùng vùng da vai."
+          },
+          "practice": "co-dau-than"
         },
         {
           "id": "co-thanh-bung",
@@ -576,7 +846,20 @@
             ],
             "answer": 2,
             "explain": "Thứ tự từ nông vào sâu là chéo ngoài, chéo trong, ngang bụng."
-          }
+          },
+          "clinical": "Thoát vị bẹn gián tiếp đi qua lỗ bẹn sâu, nằm ngoài động mạch thượng vị dưới. Thoát vị bẹn trực tiếp đi qua tam giác bẹn, nằm trong động mạch này.",
+          "clinicalQuiz": {
+            "question": "Khối thoát vị bẹn nằm ngoài động mạch thượng vị dưới là loại nào?",
+            "options": [
+              "Thoát vị bẹn trực tiếp",
+              "Thoát vị đùi",
+              "Thoát vị rốn",
+              "Thoát vị bẹn gián tiếp"
+            ],
+            "answer": 3,
+            "explain": "Lỗ bẹn sâu nằm ngoài động mạch thượng vị dưới, là nơi thoát vị gián tiếp đi qua."
+          },
+          "practice": "co-dau-than"
         },
         {
           "id": "co-vai",
@@ -601,7 +884,20 @@
             ],
             "answer": 0,
             "explain": "Gân cơ trên gai chạy dưới vòm cùng quạ nên dễ bị chèn ép và rách."
-          }
+          },
+          "clinical": "Rách gân cơ trên gai gây đau và yếu khi bắt đầu dạng cánh tay. Đau trong khoảng dạng 60 đến 120 độ gợi ý hội chứng chèn ép dưới mỏm cùng vai.",
+          "clinicalQuiz": {
+            "question": "Đau khi dạng vai trong khoảng 60 đến 120 độ gợi ý điều gì?",
+            "options": [
+              "Trật khớp khuỷu",
+              "Chèn ép dưới mỏm cùng vai",
+              "Liệt thần kinh trụ",
+              "Gãy xương đòn"
+            ],
+            "answer": 1,
+            "explain": "Ở cung dạng này, gân chóp xoay và túi hoạt dịch bị ép dưới mỏm cùng vai."
+          },
+          "practice": "co-chi-tren"
         },
         {
           "id": "co-canh-tay",
@@ -625,7 +921,20 @@
             ],
             "answer": 1,
             "explain": "Cơ tam đầu thuộc khoang sau, do thần kinh quay chi phối."
-          }
+          },
+          "clinical": "Phản xạ gân cơ nhị đầu kiểm tra chủ yếu đoạn C5–C6, còn phản xạ gân cơ tam đầu kiểm tra chủ yếu đoạn C7.",
+          "clinicalQuiz": {
+            "question": "Giảm phản xạ gân cơ tam đầu gợi ý tổn thương rễ nào nhiều nhất?",
+            "options": [
+              "C4",
+              "C5",
+              "C7",
+              "T1"
+            ],
+            "answer": 2,
+            "explain": "Phản xạ gân cơ tam đầu chủ yếu qua đoạn C7."
+          },
+          "practice": "co-chi-tren"
         },
         {
           "id": "co-cang-tay",
@@ -650,7 +959,20 @@
             ],
             "answer": 2,
             "explain": "Thần kinh giữa đi trong ống cổ tay cùng chín gân gấp."
-          }
+          },
+          "clinical": "Liệt thần kinh quay gây bàn tay rủ. Tổn thương thần kinh trụ ở cổ tay có thể gây bàn tay vuốt trụ, rõ nhất ở ngón đeo nhẫn và ngón út.",
+          "clinicalQuiz": {
+            "question": "Bàn tay rủ do không duỗi được cổ tay thường do tổn thương thần kinh nào?",
+            "options": [
+              "Thần kinh giữa",
+              "Thần kinh trụ",
+              "Thần kinh quay",
+              "Thần kinh cơ bì"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh quay chi phối các cơ duỗi cổ tay và ngón tay."
+          },
+          "practice": "co-chi-tren"
         },
         {
           "id": "co-mong",
@@ -674,7 +996,20 @@
             ],
             "answer": 2,
             "explain": "Cơ thắt lưng chậu bám vào mấu chuyển nhỏ và là cơ gấp háng chính."
-          }
+          },
+          "clinical": "Tiêm bắp vùng mông nên chọn phần tư trên ngoài hoặc vùng mông trước ngoài, để tránh thần kinh ngồi.",
+          "clinicalQuiz": {
+            "question": "Tiêm mông ở phần tư trên ngoài nhằm tránh cấu trúc nào?",
+            "options": [
+              "Thần kinh ngồi",
+              "Thần kinh đùi",
+              "Động mạch đùi",
+              "Niệu quản"
+            ],
+            "answer": 0,
+            "explain": "Thần kinh ngồi đi qua phần dưới và phía trong của vùng mông."
+          },
+          "practice": "co-chi-duoi"
         },
         {
           "id": "co-dui",
@@ -698,7 +1033,20 @@
             ],
             "answer": 1,
             "explain": "Cơ tứ đầu thuộc khoang trước đùi, do thần kinh đùi chi phối."
-          }
+          },
+          "clinical": "Chọc động mạch đùi được thực hiện dưới dây chằng bẹn. Từ ngoài vào trong lần lượt là thần kinh đùi, động mạch đùi, tĩnh mạch đùi.",
+          "clinicalQuiz": {
+            "question": "Ở vùng bẹn, tĩnh mạch đùi nằm ở vị trí nào so với động mạch đùi?",
+            "options": [
+              "Phía ngoài",
+              "Phía trong",
+              "Phía trước",
+              "Phía sau ngoài"
+            ],
+            "answer": 1,
+            "explain": "Thứ tự từ ngoài vào trong là thần kinh, động mạch rồi tĩnh mạch."
+          },
+          "practice": "co-chi-duoi"
         },
         {
           "id": "co-cang-chan",
@@ -723,7 +1071,20 @@
             ],
             "answer": 1,
             "explain": "Thần kinh mác chung cho nhánh mác sâu chi phối các cơ gấp mu chân."
-          }
+          },
+          "clinical": "Hội chứng chèn ép khoang cẳng chân gây đau dữ dội, tăng khi kéo giãn thụ động các cơ trong khoang. Mạch có thể vẫn còn bắt được, nên không chờ mất mạch mới nghĩ tới.",
+          "clinicalQuiz": {
+            "question": "Dấu hiệu sớm và gợi ý nhất của chèn ép khoang cẳng chân là gì?",
+            "options": [
+              "Mất mạch mu chân",
+              "Da tím",
+              "Đau tăng khi kéo giãn thụ động cơ",
+              "Teo cơ"
+            ],
+            "answer": 2,
+            "explain": "Đau quá mức và đau khi kéo giãn thụ động xuất hiện sớm, còn mất mạch là dấu hiệu muộn."
+          },
+          "practice": "co-chi-duoi"
         },
         {
           "id": "co-san-chau",
@@ -747,7 +1108,20 @@
             ],
             "answer": 2,
             "explain": "Thần kinh thẹn nhận sợi từ S2, S3, S4."
-          }
+          },
+          "clinical": "Sinh con qua đường âm đạo có thể làm tổn thương cơ nâng hậu môn. Bài tập Kegel tập co các cơ sàn chậu và giúp giảm són tiểu khi gắng sức.",
+          "clinicalQuiz": {
+            "question": "Bài tập Kegel nhằm tăng sức mạnh nhóm cơ nào?",
+            "options": [
+              "Cơ thành bụng",
+              "Cơ mông lớn",
+              "Cơ khép đùi",
+              "Cơ sàn chậu"
+            ],
+            "answer": 3,
+            "explain": "Kegel là co và thả các cơ sàn chậu, chủ yếu là cơ nâng hậu môn."
+          },
+          "practice": "co-dau-than"
         }
       ]
     },
@@ -775,6 +1149,19 @@
         "answer": 1,
         "explain": "Động mạch phổi đưa máu nghèo oxy từ thất phải lên phổi."
       },
+      "clinical": "Phù mềm hai chân, tĩnh mạch cổ nổi và gan to gợi ý suy tim phải, vì máu ứ lại ở tuần hoàn hệ thống. Suy tim trái chủ yếu gây ứ máu ở phổi và khó thở.",
+      "clinicalQuiz": {
+        "question": "Tĩnh mạch cổ nổi và phù hai chân gợi ý suy buồng tim bên nào?",
+        "options": [
+          "Tim phải",
+          "Tim trái",
+          "Chỉ tâm nhĩ trái",
+          "Không liên quan tim"
+        ],
+        "answer": 0,
+        "explain": "Tim phải nhận máu từ tuần hoàn hệ thống, nên khi suy sẽ gây ứ máu ở cổ, gan và chân."
+      },
+      "practice": "mach-than-kinh",
       "topics": [
         {
           "id": "tim",
@@ -799,6 +1186,18 @@
             ],
             "answer": 3,
             "explain": "Thất trái phải bơm máu vào vòng hệ thống áp lực cao nên thành dày nhất."
+          },
+          "clinical": "Mỏm tim thường đập ở khoang liên sườn 5 trên đường giữa đòn trái, đây cũng là vị trí nghe rõ van hai lá. Van động mạch chủ nghe rõ ở khoang liên sườn 2 bờ phải xương ức.",
+          "clinicalQuiz": {
+            "question": "Vị trí nghe rõ van hai lá là ở đâu?",
+            "options": [
+              "Khoang liên sườn 2 bờ phải xương ức",
+              "Khoang liên sườn 2 bờ trái xương ức",
+              "Mỏm tim",
+              "Mũi ức"
+            ],
+            "answer": 2,
+            "explain": "Tiếng van hai lá truyền rõ nhất ra mỏm tim."
           }
         },
         {
@@ -824,6 +1223,18 @@
             ],
             "answer": 0,
             "explain": "Nhánh này nuôi thành trước thất trái và phần trước vách liên thất."
+          },
+          "clinical": "Tắc động mạch vành phải thường gây nhồi máu thành dưới, thấy ở các chuyển đạo DII, DIII và aVF. Nhịp chậm hay gặp vì động mạch này thường nuôi nút nhĩ thất.",
+          "clinicalQuiz": {
+            "question": "Thay đổi điện tim ở DII, DIII và aVF gợi ý tổn thương vùng nào của tim?",
+            "options": [
+              "Thành trước",
+              "Thành dưới",
+              "Vách liên thất",
+              "Thành bên cao"
+            ],
+            "answer": 1,
+            "explain": "DII, DIII và aVF nhìn vào thành dưới, vùng thường do động mạch vành phải nuôi."
           }
         },
         {
@@ -848,6 +1259,18 @@
             ],
             "answer": 2,
             "explain": "Động mạch chủ bụng chia thành hai động mạch chậu chung ngang mức L4."
+          },
+          "clinical": "Bóc tách động mạch chủ thường gây đau ngực dữ dội, đột ngột, lan ra sau lưng. Chênh lệch huyết áp giữa hai tay là một gợi ý.",
+          "clinicalQuiz": {
+            "question": "Đau ngực đột ngột, dữ dội, lan ra lưng kèm huyết áp hai tay chênh lệch gợi ý bệnh nào?",
+            "options": [
+              "Viêm phế quản",
+              "Trào ngược dạ dày",
+              "Đau cơ liên sườn",
+              "Bóc tách động mạch chủ"
+            ],
+            "answer": 3,
+            "explain": "Lớp bóc tách có thể lan vào các nhánh của cung động mạch chủ, làm huyết áp hai tay khác nhau."
           }
         },
         {
@@ -873,6 +1296,18 @@
             ],
             "answer": 1,
             "explain": "Động mạch cảnh trong chỉ cho nhánh khi đã vào trong sọ."
+          },
+          "clinical": "Mảng xơ vữa hay nằm ở chỗ chia đôi động mạch cảnh và có thể gây đột quỵ do cục tắc. Khi bắt mạch cảnh, không ấn cả hai bên cùng lúc.",
+          "clinicalQuiz": {
+            "question": "Vì sao không nên ấn mạch cảnh hai bên cùng lúc?",
+            "options": [
+              "Có thể làm giảm máu lên não",
+              "Làm tăng huyết áp",
+              "Làm rách khí quản",
+              "Làm liệt dây thanh"
+            ],
+            "answer": 0,
+            "explain": "Ấn cả hai bên có thể giảm tưới máu não và kích thích xoang cảnh gây nhịp chậm."
           }
         },
         {
@@ -897,6 +1332,18 @@
             ],
             "answer": 1,
             "explain": "Tĩnh mạch phổi mang máu giàu oxy về tâm nhĩ trái."
+          },
+          "clinical": "Thuyên tắc phổi thường biểu hiện bằng khó thở đột ngột, đau ngực kiểu màng phổi và nhịp tim nhanh. Bất động kéo dài và phẫu thuật gần đây là yếu tố nguy cơ.",
+          "clinicalQuiz": {
+            "question": "Cục máu đông từ tĩnh mạch sâu ở chân tới phổi qua buồng tim nào cuối cùng?",
+            "options": [
+              "Tâm nhĩ trái",
+              "Thất trái",
+              "Thất phải",
+              "Tâm nhĩ phải"
+            ],
+            "answer": 2,
+            "explain": "Máu từ tĩnh mạch về nhĩ phải, xuống thất phải rồi được bơm lên động mạch phổi."
           }
         },
         {
@@ -921,6 +1368,18 @@
             ],
             "answer": 0,
             "explain": "Lỗ tĩnh mạch chủ ngang T8, lỗ thực quản T10, lỗ động mạch chủ T12."
+          },
+          "clinical": "Hội chứng tĩnh mạch chủ trên gây phù mặt, cổ và tay, tĩnh mạch cổ nổi. Nguyên nhân thường gặp là khối u trong lồng ngực chèn ép.",
+          "clinicalQuiz": {
+            "question": "Phù mặt và hai tay kèm tĩnh mạch cổ nổi gợi ý tắc mạch nào?",
+            "options": [
+              "Tĩnh mạch cửa",
+              "Tĩnh mạch chủ trên",
+              "Tĩnh mạch chủ dưới",
+              "Động mạch phổi"
+            ],
+            "answer": 1,
+            "explain": "Tĩnh mạch chủ trên dẫn máu từ đầu, cổ và chi trên về tim."
           }
         },
         {
@@ -945,6 +1404,18 @@
             ],
             "answer": 1,
             "explain": "Tĩnh mạch hiển lớn đi ngay trước mắt cá trong, là mốc bộc lộ tĩnh mạch."
+          },
+          "clinical": "Huyết khối tĩnh mạch sâu thường gây sưng, đau một bên chân. Tắc động mạch chi cấp gây đau, da nhợt, lạnh, mất mạch, tê và liệt.",
+          "clinicalQuiz": {
+            "question": "Chân đau đột ngột, nhợt, lạnh và mất mạch gợi ý tình trạng nào?",
+            "options": [
+              "Giãn tĩnh mạch",
+              "Huyết khối tĩnh mạch nông",
+              "Tắc động mạch chi cấp",
+              "Viêm mô tế bào"
+            ],
+            "answer": 2,
+            "explain": "Mất tưới máu động mạch làm chi nhợt, lạnh và mất mạch, cần xử trí cấp cứu."
           }
         }
       ]
@@ -973,6 +1444,19 @@
         "answer": 2,
         "explain": "Màng phế nang mao mạch rất mỏng, là nơi trao đổi oxy và CO₂."
       },
+      "clinical": "Thở nhanh và co kéo cơ hô hấp phụ là dấu hiệu tăng công thở. Tím môi xuất hiện muộn, nên không dùng làm dấu hiệu duy nhất để đánh giá thiếu oxy.",
+      "clinicalQuiz": {
+        "question": "Dấu hiệu nào cho thấy người bệnh đang tăng công thở?",
+        "options": [
+          "Nhịp tim đều",
+          "Co kéo cơ hô hấp phụ",
+          "Da hồng",
+          "Thở chậm và êm"
+        ],
+        "answer": 1,
+        "explain": "Cơ ức đòn chũm và cơ liên sườn co kéo khi người bệnh phải gắng sức để thở."
+      },
+      "practice": "noi-tang",
       "topics": [
         {
           "id": "hau-thanh-quan",
@@ -997,6 +1481,18 @@
             ],
             "answer": 1,
             "explain": "Cơ nhẫn giáp do nhánh ngoài của thần kinh thanh quản trên chi phối."
+          },
+          "clinical": "Tổn thương thần kinh thanh quản quặt ngược khi mổ tuyến giáp có thể gây khàn tiếng. Tổn thương cả hai bên có thể gây khó thở do hai dây thanh nằm gần đường giữa.",
+          "clinicalQuiz": {
+            "question": "Khàn tiếng sau mổ tuyến giáp gợi ý tổn thương thần kinh nào?",
+            "options": [
+              "Thần kinh thanh quản quặt ngược",
+              "Thần kinh hạ thiệt",
+              "Thần kinh hoành",
+              "Thần kinh mặt"
+            ],
+            "answer": 0,
+            "explain": "Thần kinh này chạy sát mặt sau tuyến giáp và chi phối hầu hết cơ nội tại thanh quản."
           }
         },
         {
@@ -1021,6 +1517,18 @@
             ],
             "answer": 1,
             "explain": "Phế quản chính phải rộng, ngắn và gần thẳng đứng hơn."
+          },
+          "clinical": "Khi đặt ống nội khí quản quá sâu, ống thường đi vào phế quản chính phải. Khi đó rì rào phế nang bên trái giảm hoặc mất.",
+          "clinicalQuiz": {
+            "question": "Sau đặt nội khí quản, nghe phổi trái mất thông khí. Nguyên nhân thường gặp nhất là gì?",
+            "options": [
+              "Ống nằm trong thực quản",
+              "Ống vào sâu phế quản phải",
+              "Ống quá ngắn",
+              "Ống nằm trong mũi"
+            ],
+            "answer": 1,
+            "explain": "Phế quản phải rộng và dốc hơn nên ống vào sâu dễ đi sang phải, bỏ phổi trái không được thông khí."
           }
         },
         {
@@ -1046,6 +1554,18 @@
             ],
             "answer": 0,
             "explain": "Phổi phải có khe ngang ngăn thùy trên với thùy giữa."
+          },
+          "clinical": "Tràn khí màng phổi áp lực làm khí quản lệch về bên lành, tụt huyết áp và tĩnh mạch cổ nổi. Đây là chẩn đoán lâm sàng, cần giải áp ngay mà không chờ X-quang.",
+          "clinicalQuiz": {
+            "question": "Tràn khí màng phổi áp lực bên phải làm khí quản lệch về phía nào?",
+            "options": [
+              "Bên phải",
+              "Không lệch",
+              "Bên trái",
+              "Ra trước"
+            ],
+            "answer": 2,
+            "explain": "Áp lực cao trong khoang màng phổi phải đẩy trung thất sang bên lành, tức bên trái."
           }
         }
       ]
@@ -1074,6 +1594,19 @@
         "answer": 1,
         "explain": "Động mạch mạc treo tràng trên nuôi ruột giữa, từ phần dưới tá tràng đến hai phần ba đầu đại tràng ngang."
       },
+      "clinical": "Nôn ra máu hoặc đi ngoài phân đen thường do chảy máu đường tiêu hóa trên, tức phía trên góc tá hỗng tràng (góc Treitz).",
+      "clinicalQuiz": {
+        "question": "Đi ngoài phân đen như hắc ín thường gợi ý chảy máu ở đâu?",
+        "options": [
+          "Trực tràng",
+          "Đường tiêu hóa trên",
+          "Đại tràng sigma",
+          "Ống hậu môn"
+        ],
+        "answer": 1,
+        "explain": "Máu từ đường tiêu hóa trên bị biến đổi khi đi qua ruột nên phân có màu đen."
+      },
+      "practice": "noi-tang",
       "topics": [
         {
           "id": "mieng-thuc-quan",
@@ -1097,6 +1630,18 @@
             ],
             "answer": 1,
             "explain": "Thực quản đi ngay sau khí quản, phần hở của vòng sụn chữ C quay về phía thực quản."
+          },
+          "clinical": "Giãn tĩnh mạch thực quản do tăng áp lực tĩnh mạch cửa có thể vỡ và gây nôn ra máu ồ ạt, hay gặp ở người xơ gan.",
+          "clinicalQuiz": {
+            "question": "Giãn tĩnh mạch thực quản thường là hậu quả của tình trạng nào?",
+            "options": [
+              "Tăng áp lực tĩnh mạch cửa",
+              "Suy thận cấp",
+              "Viêm phổi",
+              "Cường giáp"
+            ],
+            "answer": 0,
+            "explain": "Máu từ hệ cửa đi vòng qua các tĩnh mạch thực quản để về tim, làm chúng giãn ra."
           }
         },
         {
@@ -1122,6 +1667,18 @@
             ],
             "answer": 1,
             "explain": "Tế bào viền tiết cả HCl và yếu tố nội cần cho hấp thu vitamin B12."
+          },
+          "clinical": "Loét dạ dày tá tràng phần lớn liên quan vi khuẩn Helicobacter pylori và thuốc kháng viêm không steroid. Đau bụng dữ dội đột ngột kèm bụng cứng như gỗ gợi ý thủng ổ loét.",
+          "clinicalQuiz": {
+            "question": "Hai nguyên nhân thường gặp nhất của loét dạ dày tá tràng là gì?",
+            "options": [
+              "Rượu và cà phê",
+              "Ăn cay và căng thẳng",
+              "Thiếu vitamin B12 và thiếu sắt",
+              "H. pylori và thuốc kháng viêm không steroid"
+            ],
+            "answer": 3,
+            "explain": "H. pylori và thuốc kháng viêm không steroid làm giảm khả năng bảo vệ của niêm mạc."
           }
         },
         {
@@ -1146,6 +1703,18 @@
             ],
             "answer": 2,
             "explain": "Phức hợp B12 và yếu tố nội được hấp thu ở đoạn cuối hồi tràng."
+          },
+          "clinical": "Tắc ruột non thường gây đau quặn từng cơn, nôn, bụng chướng và bí trung đại tiện. Nguyên nhân hay gặp nhất ở người lớn là dính ruột sau mổ.",
+          "clinicalQuiz": {
+            "question": "Nguyên nhân thường gặp nhất của tắc ruột non ở người lớn đã từng mổ bụng là gì?",
+            "options": [
+              "Xoắn dạ dày",
+              "Sỏi thận",
+              "Dính ruột sau mổ",
+              "Viêm tụy"
+            ],
+            "answer": 2,
+            "explain": "Dải dính hình thành sau phẫu thuật có thể gập hoặc thắt quai ruột."
           }
         },
         {
@@ -1170,6 +1739,18 @@
             ],
             "answer": 1,
             "explain": "Đau khu trú ở điểm McBurney gợi ý viêm ruột thừa."
+          },
+          "clinical": "Viêm ruột thừa thường bắt đầu bằng đau quanh rốn, sau đó khu trú ở hố chậu phải khi phúc mạc thành bị kích thích.",
+          "clinicalQuiz": {
+            "question": "Vì sao đau trong viêm ruột thừa ban đầu thường ở quanh rốn?",
+            "options": [
+              "Do bàng quang bị kích thích",
+              "Do đau tạng quy chiếu về đoạn T10",
+              "Do gan to",
+              "Do cơ thành bụng co"
+            ],
+            "answer": 1,
+            "explain": "Sợi cảm giác tạng của ruột thừa về đoạn tủy T10, cùng vùng da quanh rốn."
           }
         },
         {
@@ -1195,6 +1776,18 @@
             ],
             "answer": 1,
             "explain": "Tĩnh mạch cửa mang máu giàu chất dinh dưỡng từ ống tiêu hóa, chiếm phần lớn lưu lượng."
+          },
+          "clinical": "Nghiệm pháp Murphy dương tính khi người bệnh ngừng hít vào vì đau lúc người khám ấn vùng túi mật. Dấu hiệu này gợi ý viêm túi mật cấp.",
+          "clinicalQuiz": {
+            "question": "Nghiệm pháp Murphy dương tính gợi ý bệnh nào?",
+            "options": [
+              "Viêm ruột thừa",
+              "Viêm tụy mạn",
+              "Viêm túi mật cấp",
+              "Viêm bàng quang"
+            ],
+            "answer": 2,
+            "explain": "Khi hít vào, túi mật viêm hạ xuống chạm tay người khám gây đau và ngừng thở vào."
           }
         },
         {
@@ -1219,6 +1812,18 @@
             ],
             "answer": 1,
             "explain": "Tế bào beta tiết insulin làm hạ đường huyết."
+          },
+          "clinical": "Viêm tụy cấp thường gây đau thượng vị dữ dội lan ra sau lưng. Hai nguyên nhân hay gặp nhất là sỏi mật và rượu.",
+          "clinicalQuiz": {
+            "question": "Đau thượng vị dữ dội lan ra lưng ở người có sỏi mật gợi ý bệnh nào?",
+            "options": [
+              "Viêm bàng quang",
+              "Viêm tụy cấp",
+              "Viêm ruột thừa",
+              "Thoát vị bẹn"
+            ],
+            "answer": 1,
+            "explain": "Sỏi mật có thể làm tắc chỗ đổ chung của ống mật và ống tụy, gây viêm tụy cấp."
           }
         }
       ]
@@ -1247,6 +1852,19 @@
         "answer": 1,
         "explain": "Nước tiểu từ thận xuống niệu quản, đến bàng quang rồi ra niệu đạo."
       },
+      "clinical": "Tiểu buốt, tiểu rắt thường gợi ý nhiễm khuẩn đường tiểu dưới. Có thêm sốt, rét run và đau hông lưng thì nghĩ tới viêm thận bể thận.",
+      "clinicalQuiz": {
+        "question": "Sốt, rét run, đau hông lưng kèm tiểu buốt gợi ý bệnh nào?",
+        "options": [
+          "Viêm bàng quang đơn thuần",
+          "Viêm thận bể thận cấp",
+          "Sỏi túi mật",
+          "Viêm âm đạo"
+        ],
+        "answer": 1,
+        "explain": "Sốt và đau hông lưng cho thấy nhiễm khuẩn đã lên tới thận."
+      },
+      "practice": "noi-tang",
       "topics": [
         {
           "id": "than",
@@ -1270,6 +1888,18 @@
             ],
             "answer": 0,
             "explain": "Gan chiếm chỗ phía trên thận phải nên thận phải thường thấp hơn."
+          },
+          "clinical": "Đau khi vỗ nhẹ vùng góc sườn sống là dấu hiệu gợi ý viêm thận bể thận hoặc ứ nước thận, vì thận nằm ngay sau phúc mạc ở vùng này.",
+          "clinicalQuiz": {
+            "question": "Vỗ góc sườn sống gây đau gợi ý bệnh lý ở cơ quan nào?",
+            "options": [
+              "Thận",
+              "Lách",
+              "Dạ dày",
+              "Tử cung"
+            ],
+            "answer": 0,
+            "explain": "Thận nằm sau phúc mạc, sát thành bụng sau ngang góc sườn sống."
           }
         },
         {
@@ -1294,6 +1924,18 @@
             ],
             "answer": 0,
             "explain": "Đoạn xuyên thành bàng quang là một trong các chỗ hẹp của niệu quản."
+          },
+          "clinical": "Cơn đau quặn thận do sỏi niệu quản thường đau dữ dội vùng hông lưng, lan xuống bẹn và bộ phận sinh dục. Người bệnh hay bồn chồn, không tìm được tư thế đỡ đau.",
+          "clinicalQuiz": {
+            "question": "Đau quặn thận do sỏi niệu quản thường lan về đâu?",
+            "options": [
+              "Lên vai phải",
+              "Xuống bẹn và bộ phận sinh dục",
+              "Ra cánh tay trái",
+              "Lên hàm dưới"
+            ],
+            "answer": 1,
+            "explain": "Cảm giác của niệu quản về các đoạn T11 đến L2, nên đau quy chiếu xuống vùng bẹn."
           }
         },
         {
@@ -1318,6 +1960,18 @@
             ],
             "answer": 1,
             "explain": "Vùng chuyển tiếp bao quanh niệu đạo nên khi phì đại dễ gây tắc nghẽn đường tiểu."
+          },
+          "clinical": "Xoắn tinh hoàn gây đau bìu đột ngột, dữ dội và mất phản xạ da bìu. Đây là cấp cứu, khả năng cứu tinh hoàn cao nhất trong khoảng 6 giờ đầu.",
+          "clinicalQuiz": {
+            "question": "Thiếu niên đau bìu đột ngột, dữ dội, mất phản xạ da bìu. Cần nghĩ tới bệnh nào trước tiên?",
+            "options": [
+              "Tràn dịch màng tinh hoàn",
+              "Giãn tĩnh mạch thừng tinh",
+              "Viêm da bìu",
+              "Xoắn tinh hoàn"
+            ],
+            "answer": 3,
+            "explain": "Xoắn thừng tinh làm mất máu nuôi tinh hoàn, cần mổ cấp cứu sớm."
           }
         },
         {
@@ -1342,6 +1996,18 @@
             ],
             "answer": 1,
             "explain": "Bóng vòi trứng là đoạn rộng và dài nhất, nơi trứng thường gặp tinh trùng."
+          },
+          "clinical": "Phụ nữ tuổi sinh đẻ đau bụng dưới kèm trễ kinh cần được loại trừ thai ngoài tử cung. Vị trí hay gặp nhất là bóng vòi trứng.",
+          "clinicalQuiz": {
+            "question": "Vị trí thường gặp nhất của thai ngoài tử cung là ở đâu?",
+            "options": [
+              "Buồng trứng",
+              "Cổ tử cung",
+              "Vòi trứng",
+              "Ổ bụng"
+            ],
+            "answer": 2,
+            "explain": "Phần lớn thai ngoài tử cung làm tổ ở vòi trứng, nhiều nhất ở đoạn bóng."
           }
         },
         {
@@ -1367,6 +2033,18 @@
             ],
             "answer": 1,
             "explain": "Khoảng ba phần tư bạch huyết của vú đổ về hạch nách, nên cần khám nách khi khám vú."
+          },
+          "clinical": "Khối vú cứng, bờ không đều, dính và co kéo da là dấu hiệu nghi ngờ ác tính. Khám vú luôn kèm khám hạch nách.",
+          "clinicalQuiz": {
+            "question": "Đặc điểm nào của khối vú gợi ý ác tính nhiều nhất?",
+            "options": [
+              "Mềm và di động",
+              "Cứng, bờ không đều, dính",
+              "Đau theo chu kỳ kinh",
+              "Tròn và trơn láng"
+            ],
+            "answer": 1,
+            "explain": "Khối xâm lấn mô xung quanh nên cứng, bờ không đều và kém di động."
           }
         }
       ]
@@ -1395,6 +2073,19 @@
         "answer": 2,
         "explain": "Dịch não tủy nằm trong khoang dưới nhện, giữa màng nhện và màng mềm."
       },
+      "clinical": "Đột quỵ có thể nhận biết nhanh bằng méo miệng, yếu tay và nói khó. Cần ghi lại thời điểm khởi phát và gọi cấp cứu ngay, vì điều trị phụ thuộc vào thời gian.",
+      "clinicalQuiz": {
+        "question": "Thông tin nào quan trọng nhất cần hỏi người nhà khi nghi đột quỵ?",
+        "options": [
+          "Món ăn gần nhất",
+          "Nhóm máu",
+          "Tiền sử gãy xương",
+          "Thời điểm khởi phát triệu chứng"
+        ],
+        "answer": 3,
+        "explain": "Chỉ định tái thông mạch phụ thuộc vào thời gian từ lúc khởi phát."
+      },
+      "practice": "mach-than-kinh",
       "topics": [
         {
           "id": "dai-nao",
@@ -1419,6 +2110,18 @@
             ],
             "answer": 1,
             "explain": "Hồi trước trung tâm thuộc thùy trán, điều khiển vận động nửa thân đối bên."
+          },
+          "clinical": "Tổn thương vùng Broca gây nói khó, câu ngắn nhưng hiểu tương đối tốt. Tổn thương vùng Wernicke gây nói trôi chảy nhưng vô nghĩa và hiểu kém.",
+          "clinicalQuiz": {
+            "question": "Người bệnh nói trôi chảy nhưng vô nghĩa và không hiểu lời nói. Tổn thương ở vùng nào?",
+            "options": [
+              "Vùng Broca",
+              "Vùng Wernicke",
+              "Thùy chẩm",
+              "Tiểu não"
+            ],
+            "answer": 1,
+            "explain": "Vùng Wernicke phụ trách hiểu ngôn ngữ, nên khi tổn thương lời nói vẫn trôi chảy nhưng mất nghĩa."
           }
         },
         {
@@ -1443,6 +2146,18 @@
             ],
             "answer": 1,
             "explain": "Triệu chứng tiểu não xuất hiện cùng bên với tổn thương."
+          },
+          "clinical": "Nghiệm pháp ngón tay chỉ mũi giúp phát hiện rối tầm. Tổn thương thùy nhộng chủ yếu gây mất thăng bằng thân mình và dáng đi loạng choạng.",
+          "clinicalQuiz": {
+            "question": "Nghiệm pháp ngón tay chỉ mũi dùng để đánh giá chức năng nào?",
+            "options": [
+              "Cảm giác đau",
+              "Thị lực",
+              "Phối hợp vận động",
+              "Trí nhớ"
+            ],
+            "answer": 2,
+            "explain": "Nghiệm pháp phát hiện rối tầm và run khi vận động chủ ý, là dấu hiệu tiểu não."
           }
         },
         {
@@ -1467,6 +2182,18 @@
             ],
             "answer": 2,
             "explain": "Bắt chéo tháp nằm ở phần thấp hành não, vì vậy vỏ não vận động điều khiển nửa thân đối bên."
+          },
+          "clinical": "Tụt kẹt hồi móc thùy thái dương có thể chèn dây III, làm đồng tử cùng bên giãn và mất phản xạ ánh sáng. Đây là dấu hiệu tăng áp lực nội sọ nguy hiểm.",
+          "clinicalQuiz": {
+            "question": "Đồng tử một bên giãn và mất phản xạ ánh sáng ở người hôn mê gợi ý chèn ép dây nào?",
+            "options": [
+              "Dây II",
+              "Dây III",
+              "Dây VI",
+              "Dây VII"
+            ],
+            "answer": 1,
+            "explain": "Sợi phó giao cảm co đồng tử đi ở phía ngoài dây III nên bị ảnh hưởng sớm khi dây này bị chèn."
           }
         },
         {
@@ -1491,6 +2218,18 @@
             ],
             "answer": 2,
             "explain": "Tủy sống tận cùng khoảng L1–L2 nên khe L3–L4 hoặc L4–L5 an toàn hơn."
+          },
+          "clinical": "Tổn thương nửa tủy (hội chứng Brown-Séquard) gây liệt và mất cảm giác sâu cùng bên, mất cảm giác đau và nhiệt ở bên đối diện.",
+          "clinicalQuiz": {
+            "question": "Trong hội chứng Brown-Séquard, cảm giác đau và nhiệt mất ở bên nào?",
+            "options": [
+              "Cùng bên tổn thương",
+              "Cả hai bên như nhau",
+              "Bên đối diện tổn thương",
+              "Không bị mất"
+            ],
+            "answer": 2,
+            "explain": "Bó gai đồi thị bắt chéo gần mức vào tủy, nên cảm giác đau và nhiệt mất ở bên đối diện."
           }
         },
         {
@@ -1516,6 +2255,18 @@
             ],
             "answer": 3,
             "explain": "Dây giạng (VI) chi phối cơ thẳng ngoài, đưa mắt ra ngoài."
+          },
+          "clinical": "Liệt mặt ngoại biên (dây VII) làm yếu cả nửa mặt, người bệnh không nhắm kín mắt và không nhăn trán được. Liệt trung ương thường vẫn còn nhăn trán.",
+          "clinicalQuiz": {
+            "question": "Dấu hiệu nào gợi ý liệt mặt ngoại biên hơn là trung ương?",
+            "options": [
+              "Vẫn nhăn trán được",
+              "Không nhăn trán được cùng bên",
+              "Chỉ yếu tay",
+              "Mất khứu giác"
+            ],
+            "answer": 1,
+            "explain": "Nhân chi phối cơ trán nhận sợi từ cả hai bán cầu, nên liệt trung ương vẫn nhăn trán được."
           }
         }
       ]
@@ -1544,6 +2295,19 @@
         "answer": 2,
         "explain": "Tuyến ức và tủy xương là nơi lympho bào trưởng thành."
       },
+      "clinical": "Hạch cứng, không đau, dính và to dần cần được khám để loại trừ ác tính. Hạch mềm, đau và di động thường gặp hơn trong nhiễm khuẩn.",
+      "clinicalQuiz": {
+        "question": "Hạch cổ có đặc điểm nào cần nghi ngờ ác tính hơn?",
+        "options": [
+          "Mềm và đau",
+          "Cứng, không đau, dính",
+          "Nhỏ dần sau viêm họng",
+          "Di động và đau khi ấn"
+        ],
+        "answer": 1,
+        "explain": "Hạch di căn thường cứng, không đau và dính vào mô xung quanh."
+      },
+      "practice": "noi-tang",
       "topics": [
         {
           "id": "tuyen-yen",
@@ -1567,6 +2331,18 @@
             ],
             "answer": 2,
             "explain": "ADH do vùng hạ đồi tổng hợp rồi đưa xuống thùy sau tuyến yên để dự trữ."
+          },
+          "clinical": "U tuyến yên tiết prolactin là loại u tuyến yên có chức năng hay gặp nhất, có thể gây mất kinh, tiết sữa bất thường và giảm ham muốn.",
+          "clinicalQuiz": {
+            "question": "Mất kinh kèm tiết sữa ngoài thời kỳ cho con bú gợi ý tăng hormone nào?",
+            "options": [
+              "Prolactin",
+              "Insulin",
+              "Aldosterone",
+              "Calcitonin"
+            ],
+            "answer": 0,
+            "explain": "Prolactin tăng cao kích thích tạo sữa và ức chế trục sinh dục."
           }
         },
         {
@@ -1590,6 +2366,18 @@
             ],
             "answer": 0,
             "explain": "Lớp cầu nằm ngoài cùng, tiết aldosterone giúp giữ natri và nước."
+          },
+          "clinical": "Dùng corticoid kéo dài ức chế trục hạ đồi, tuyến yên và thượng thận. Ngừng thuốc đột ngột có thể gây suy thượng thận cấp, nên thường phải giảm liều dần theo chỉ định.",
+          "clinicalQuiz": {
+            "question": "Vì sao không nên tự ngừng đột ngột corticoid sau khi dùng kéo dài?",
+            "options": [
+              "Có thể gây suy thượng thận cấp",
+              "Có thể gây sỏi thận",
+              "Có thể gây cường giáp",
+              "Có thể gây thiếu máu"
+            ],
+            "answer": 0,
+            "explain": "Tuyến thượng thận bị ức chế lâu ngày chưa kịp tiết đủ cortisol khi ngừng thuốc."
           }
         },
         {
@@ -1613,6 +2401,18 @@
             ],
             "answer": 1,
             "explain": "Tiền thân lympho T từ tủy xương di chuyển đến tuyến ức để trưởng thành."
+          },
+          "clinical": "Người bệnh nhược cơ thường được chụp CT ngực để tìm u tuyến ức. Yếu cơ trong bệnh này tăng khi vận động và giảm khi nghỉ, hay bắt đầu bằng sụp mi.",
+          "clinicalQuiz": {
+            "question": "Yếu cơ tăng khi vận động, giảm khi nghỉ kèm sụp mi gợi ý bệnh nào?",
+            "options": [
+              "Loãng xương",
+              "Bệnh nhược cơ",
+              "Viêm khớp dạng thấp",
+              "Đột quỵ"
+            ],
+            "answer": 1,
+            "explain": "Kháng thể kháng thụ thể acetylcholin làm giảm dẫn truyền thần kinh cơ khi vận động lặp lại."
           }
         },
         {
@@ -1637,9 +2437,21 @@
             ],
             "answer": 1,
             "explain": "Trục lách chạy dọc xương sườn 10, giữa sườn 9 và sườn 11 bên trái."
+          },
+          "clinical": "Trong nhiễm virus Epstein-Barr, lách có thể to và dễ vỡ. Người bệnh thường được khuyên tránh thể thao va chạm trong vài tuần.",
+          "clinicalQuiz": {
+            "question": "Vì sao người nhiễm virus Epstein-Barr nên tránh thể thao va chạm?",
+            "options": [
+              "Dễ gãy xương",
+              "Lách to dễ vỡ",
+              "Dễ hạ đường huyết",
+              "Dễ trật khớp"
+            ],
+            "answer": 1,
+            "explain": "Lách to vượt khỏi bờ sườn nên ít được bảo vệ và dễ vỡ khi va chạm."
           }
         }
       ]
     }
   ]
-}
+}
