@@ -175,33 +175,46 @@
       <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
     </nav>
 
-    <!-- ===== Luồng Guessing: mô hình cơ thể người 3D đa lớp tương tác ===== -->
-    <section id="screen-guessing" class="screen" hidden>
-      <div class="editorial-hero-banner compact-banner guessing-hero">
+    <!-- ===== Luồng Guessing: hai trò chơi trên mô hình 3D và phần Khám phá (guessing.js, partGame.js, caseGame.js) ===== -->
+    <section id="screen-guessing" class="screen" aria-label="Guessing" hidden>
+      <nav class="guess-tabs" id="guess-tabs" aria-label="Các mục trong Guessing">
+        <button type="button" data-guess-tab="parts">Đoán bộ phận</button>
+        <button type="button" data-guess-tab="cases">Đoán bệnh</button>
+        <button type="button" data-guess-tab="explore">Khám phá</button>
+      </nav>
+
+      <div class="editorial-hero-banner compact-banner guessing-hero" data-guess-for="explore" hidden>
         <div class="hero-copy-col">
           <p class="eyebrow">Giải phẫu 3D tương tác</p>
           <h1 class="screen-title">Khám phá <i>cơ thể người.</i></h1>
-          <p class="lead">Rê chuột (hoặc chạm trên điện thoại) để xem tên từng bộ phận. Kéo để xoay 360°, cuộn để phóng to, bật tắt các lớp từ da, cơ, xương đến nội tạng.</p>
+          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và tách rời để quan sát.</p>
         </div>
         <div class="guessing-hero-controls">
-          <div class="kb-modes" id="anatomy-sex-switch" role="radiogroup" aria-label="Chọn mô hình giới tính">
+          <div class="kb-modes" id="anatomy-sex-switch" data-guess-for="explore" hidden role="radiogroup" aria-label="Chọn mô hình giới tính">
             <label class="kb-mode"><input type="radio" name="anatomy-sex" value="male" checked> Cơ thể nam</label>
             <label class="kb-mode"><input type="radio" name="anatomy-sex" value="female"> Cơ thể nữ</label>
-          </div>
-          <div class="anatomy-camera-bar" role="group" aria-label="Góc nhìn nhanh">
-            <button type="button" class="preset-pill" data-cam="front">Trước</button>
-            <button type="button" class="preset-pill" data-cam="back">Sau</button>
-            <button type="button" class="preset-pill" data-cam="left">Trái</button>
-            <button type="button" class="preset-pill" data-cam="right">Phải</button>
-            <button type="button" class="preset-pill" data-cam="reset">Đặt lại</button>
           </div>
         </div>
       </div>
 
       <div class="guessing-layout">
         <div class="panel anatomy-stage-panel">
+          <div class="guess-prompt" id="part-prompt" data-guess-for="parts" aria-live="polite"></div>
+          <div class="guess-prompt" id="case-prompt" data-guess-for="cases" hidden></div>
           <div class="anatomy-stage" id="anatomy-stage">
             <div id="anatomy-canvas-host" class="anatomy-canvas-host" aria-label="Khung mô hình cơ thể người 3D"></div>
+            <div class="anatomy-camera-bar" role="group" aria-label="Góc nhìn nhanh">
+              <button type="button" class="preset-pill" data-cam="front">Trước</button>
+              <button type="button" class="preset-pill" data-cam="back">Sau</button>
+              <button type="button" class="preset-pill" data-cam="left">Trái</button>
+              <button type="button" class="preset-pill" data-cam="right">Phải</button>
+              <button type="button" class="preset-pill" data-cam="reset">Đặt lại</button>
+            </div>
+            <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
+            <div class="layer-picker" data-guess-for="cases" hidden>
+              <span class="layer-picker-label" id="layer-roller-label">Lăn để đổi lớp</span>
+              <div class="layer-roller" id="layer-roller" role="group" aria-labelledby="layer-roller-label" tabindex="0"></div>
+            </div>
 
             <div id="anatomy-tooltip" class="anatomy-tooltip" role="status" aria-live="polite" hidden>
               <strong class="anatomy-tooltip-vi" id="anatomy-tooltip-vi"></strong>
@@ -214,7 +227,7 @@
               <div class="anatomy-progress-track" aria-hidden="true">
                 <div class="anatomy-progress-fill" id="anatomy-progress-fill"></div>
               </div>
-              <p class="hint">Lần đầu tải khoảng 6 MB và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
+              <p class="hint">Lần đầu tải khoảng 8 đến 9 MB và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
             </div>
 
             <div id="anatomy-error" class="anatomy-overlay" hidden>
@@ -223,13 +236,21 @@
             </div>
           </div>
 
+          <div class="guess-tools" data-guess-for="parts">
+            <button type="button" class="btn btn-ghost btn-small" id="part-hide" aria-pressed="false">Ẩn bớt</button>
+            <button type="button" class="btn btn-ghost btn-small" id="part-unhide" hidden>Hiện lại tất cả</button>
+            <label class="guess-explode"><span>Tách rời</span><input type="range" id="part-explode" min="0" max="100" value="0" step="5"></label>
+          </div>
+          <p class="layer-status" id="layer-status" data-guess-for="cases" role="status" hidden></p>
           <div class="anatomy-stage-foot">
             <span class="hint">Chuột trái / 1 ngón: xoay · Chuột phải / 2 ngón: dịch khung · Cuộn / chụm: thu phóng</span>
             <p class="anatomy-attribution" id="anatomy-attribution"></p>
           </div>
         </div>
 
-        <aside class="stack anatomy-sidebar" aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
+        <aside class="panel anatomy-card anatomy-sidebar" id="part-side" data-guess-for="parts" aria-label="Danh sách câu hỏi"></aside>
+        <aside class="stack anatomy-sidebar" id="case-side" data-guess-for="cases" aria-label="Dấu hiệu và chẩn đoán" hidden></aside>
+        <aside class="stack anatomy-sidebar" data-guess-for="explore" hidden aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
           <div class="panel anatomy-card" id="anatomy-part-card">
             <span class="card-kicker">Bộ phận đang chỉ</span>
             <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Rê chuột vào mô hình</h2>
@@ -1261,7 +1282,7 @@
       }
 
       /* Chọn nhanh chủ đề mẫu */
-      document.querySelectorAll('.preset-pill').forEach((btn) => {
+      document.querySelectorAll('.preset-pill[data-topic]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const inp = document.getElementById('ai-topic');
           if (inp) {
@@ -1328,24 +1349,24 @@
           nav: 'guessing',
           steps: [
             {
-              el: '.guessing-hero-controls',
-              title: 'Chọn mô hình và góc nhìn',
-              body: 'Đổi giữa cơ thể nam và nữ, rồi chọn nhìn từ trước, sau, trái hoặc phải. Bấm "Đặt lại" để về góc nhìn ban đầu.'
+              el: '#guess-tabs',
+              title: 'Chọn cách chơi',
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do.'
+            },
+            {
+              el: '.anatomy-camera-bar',
+              title: 'Đổi góc nhìn',
+              body: 'Chọn nhìn từ trước, sau, trái hoặc phải. Bấm "Đặt lại" để về góc nhìn ban đầu.'
             },
             {
               el: '#anatomy-stage',
-              title: 'Khám phá bộ phận',
-              body: 'Rê chuột hoặc chạm vào mô hình để xem tên bộ phận. Kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng.'
+              title: 'Bấm thẳng vào mô hình',
+              body: 'Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to. Ở "Đoán bộ phận", bấm vào bộ phận để trả lời. Ở "Đoán bệnh", lăn cột lớp bên trái rồi bấm điểm sáng.'
             },
             {
-              el: '#anatomy-part-card',
-              title: 'Xem tên và tìm nhanh',
-              body: 'Tên và nhóm của bộ phận hiện ở thẻ này. Muốn tìm theo tên, dùng ô "Tìm nhanh bộ phận" ở cuối trang, mô hình sẽ phóng tới đó.'
-            },
-            {
-              el: '#anatomy-layers',
-              title: 'Bật tắt các lớp',
-              body: 'Chọn lớp muốn hiện, hoặc bấm "Chỉ xem" để giữ lại một lớp. Hai thanh trượt bên dưới chỉnh độ mờ da và tách lớp.'
+              el: '#screen-guessing .anatomy-sidebar:not([hidden])',
+              title: 'Theo dõi ở cột bên',
+              body: 'Danh sách câu hỏi, dấu hiệu đã tìm và phần chọn bệnh nằm ở đây. Xong lượt chơi sẽ có màn tổng kết điểm.'
             }
           ]
         },

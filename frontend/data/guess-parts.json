@@ -1,0 +1,572 @@
+{
+ "roundSize": 10,
+ "sets": [
+  {
+   "id": "xuong",
+   "title": "Hệ xương",
+   "solid": [
+    "skeleton"
+   ],
+   "ghost": {
+    "skin": 0.3
+   },
+   "questions": [
+    {
+     "id": "xuong-so",
+     "question": "Khối xương nào bao bọc và bảo vệ não?",
+     "keys": [
+      "skull"
+     ],
+     "view": "front",
+     "hint": "Nằm trên cùng của bộ xương.",
+     "explain": "Hộp sọ gồm 8 xương sọ, cùng 14 xương mặt tạo nên khối xương đầu mặt."
+    },
+    {
+     "id": "ham-duoi",
+     "question": "Xương nào mang hàng răng dưới và cử động khi nhai?",
+     "keys": [
+      "mandible"
+     ],
+     "view": "front",
+     "hint": "Tìm ở phần thấp nhất của khối xương mặt.",
+     "explain": "Xương hàm dưới khớp với xương thái dương tại khớp thái dương hàm."
+    },
+    {
+     "id": "xuong-don",
+     "question": "Xương nào nối xương ức với xương bả vai và hay gãy khi ngã chống tay?",
+     "keys": [
+      "clavicle_l",
+      "clavicle_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngang, ngay dưới da ở nền cổ.",
+     "explain": "Xương đòn thường gãy ở chỗ nối 1/3 giữa và 1/3 ngoài, nơi xương đổi chiều cong."
+    },
+    {
+     "id": "xuong-uc",
+     "question": "Xương dẹt nào nằm chính giữa mặt trước lồng ngực?",
+     "keys": [
+      "sternum"
+     ],
+     "view": "front",
+     "hint": "Các sụn sườn bám vào hai bên xương này.",
+     "explain": "Xương ức gồm cán, thân và mỏm mũi kiếm. Góc ức ngang mức sụn sườn 2."
+    },
+    {
+     "id": "xuong-vai",
+     "question": "Xương dẹt hình tam giác nào nằm ở mặt sau trên của lồng ngực?",
+     "keys": [
+      "scapula_l",
+      "scapula_r"
+     ],
+     "view": "back",
+     "hint": "Xoay mô hình ra phía sau.",
+     "explain": "Xương bả vai có ổ chảo khớp với chỏm xương cánh tay."
+    },
+    {
+     "id": "canh-tay",
+     "question": "Thần kinh quay chạy trong rãnh ở mặt sau thân xương nào?",
+     "keys": [
+      "humerus_l",
+      "humerus_r"
+     ],
+     "view": "front",
+     "hint": "Xương dài giữa khớp vai và khớp khuỷu.",
+     "explain": "Gãy thân xương cánh tay có thể tổn thương thần kinh quay và gây bàn tay rủ."
+    },
+    {
+     "id": "cang-tay",
+     "question": "Xương quay và xương trụ nằm ở đoạn nào? Hãy bấm vào đoạn đó.",
+     "keys": [
+      "forearm_l",
+      "forearm_r"
+     ],
+     "view": "front",
+     "hint": "Đoạn giữa khớp khuỷu và khớp cổ tay.",
+     "explain": "Ở tư thế giải phẫu, xương quay nằm ngoài (phía ngón cái), xương trụ nằm trong."
+    },
+    {
+     "id": "that-lung",
+     "question": "Đoạn cột sống nào có thân đốt to nhất vì chịu tải lớn nhất?",
+     "keys": [
+      "spine_lumbar"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa xương sườn cuối và khung chậu.",
+     "explain": "Cột sống thắt lưng có 5 đốt. Thoát vị đĩa đệm hay gặp ở L4–L5 và L5–S1."
+    },
+    {
+     "id": "dot-doi",
+     "question": "Đốt đội và đốt trục thuộc đoạn cột sống nào?",
+     "keys": [
+      "spine_cervical"
+     ],
+     "view": "front",
+     "hint": "Ngay dưới hộp sọ.",
+     "explain": "Đốt đội (C1) và đốt trục (C2) giúp đầu gật và xoay."
+    },
+    {
+     "id": "xuong-chau",
+     "question": "Khối xương nào truyền trọng lượng thân mình xuống hai chi dưới?",
+     "keys": [
+      "pelvis"
+     ],
+     "view": "front",
+     "hint": "Có ổ cối khớp với chỏm xương đùi.",
+     "explain": "Khung chậu gồm hai xương chậu, xương cùng và xương cụt."
+    },
+    {
+     "id": "xuong-dui",
+     "question": "Xương nào dài và khỏe nhất cơ thể?",
+     "keys": [
+      "femur_l",
+      "femur_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa khớp háng và khớp gối.",
+     "explain": "Cổ xương đùi là vị trí hay gãy ở người cao tuổi loãng xương."
+    },
+    {
+     "id": "banh-che",
+     "question": "Xương vừng lớn nhất cơ thể nằm ở đâu?",
+     "keys": [
+      "patella_l",
+      "patella_r"
+     ],
+     "view": "front",
+     "hint": "Nằm trước khớp gối.",
+     "explain": "Xương bánh chè nằm trong gân cơ tứ đầu đùi, giúp tăng lực duỗi gối."
+    },
+    {
+     "id": "cang-chan",
+     "question": "Xương chày và xương mác nằm ở đoạn nào? Hãy bấm vào đoạn đó.",
+     "keys": [
+      "lower_leg_l",
+      "lower_leg_r"
+     ],
+     "view": "front",
+     "hint": "Đoạn giữa khớp gối và khớp cổ chân.",
+     "explain": "Xương chày nằm trong và chịu lực chính, xương mác nằm ngoài."
+    },
+    {
+     "id": "xuong-suon",
+     "question": "Các xương cong nào tạo thành thành bên của lồng ngực?",
+     "keys": [
+      "ribs_l",
+      "ribs_r"
+     ],
+     "view": "front",
+     "hint": "Có 12 đôi.",
+     "explain": "Bó mạch thần kinh liên sườn chạy ở bờ dưới xương sườn, nên chọc dịch màng phổi sát bờ trên xương sườn dưới."
+    }
+   ]
+  },
+  {
+   "id": "co",
+   "title": "Hệ cơ",
+   "solid": [
+    "muscles",
+    "skeleton"
+   ],
+   "ghost": {},
+   "questions": [
+    {
+     "id": "delta",
+     "question": "Cơ nào phủ ngoài khớp vai và là cơ chính dạng cánh tay?",
+     "keys": [
+      "deltoid_l",
+      "deltoid_r"
+     ],
+     "view": "front",
+     "hint": "Tạo nên độ tròn của vai.",
+     "explain": "Cơ delta do thần kinh nách chi phối."
+    },
+    {
+     "id": "nguc",
+     "question": "Cơ nào phủ mặt trước lồng ngực, giúp khép và xoay trong cánh tay?",
+     "keys": [
+      "chest_muscles_l",
+      "chest_muscles_r"
+     ],
+     "view": "front",
+     "hint": "Nằm hai bên xương ức.",
+     "explain": "Cơ ngực lớn có phần đòn, phần ức sườn và phần bụng."
+    },
+    {
+     "id": "tu-dau",
+     "question": "Nhóm cơ nào duỗi cẳng chân tại khớp gối?",
+     "keys": [
+      "quadriceps_l",
+      "quadriceps_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ở mặt trước đùi.",
+     "explain": "Cơ tứ đầu đùi do thần kinh đùi chi phối, kiểm tra bằng phản xạ gân gối."
+    },
+    {
+     "id": "hamstring",
+     "question": "Nhóm cơ nào ở mặt sau đùi giúp gấp cẳng chân?",
+     "keys": [
+      "hamstrings_l",
+      "hamstrings_r"
+     ],
+     "view": "back",
+     "hint": "Xoay mô hình ra phía sau.",
+     "explain": "Nhóm này gồm cơ nhị đầu đùi, cơ bán gân và cơ bán màng, phần lớn do thần kinh chày chi phối."
+    },
+    {
+     "id": "bap-chan",
+     "question": "Nhóm cơ nào kéo gân gót khi bạn kiễng chân?",
+     "keys": [
+      "calf_l",
+      "calf_r"
+     ],
+     "view": "back",
+     "hint": "Tạo nên bắp chân.",
+     "explain": "Cơ bụng chân và cơ dép hợp lại thành gân gót (gân Achilles)."
+    },
+    {
+     "id": "mong",
+     "question": "Nhóm cơ nào duỗi đùi và giữ khung chậu thăng bằng khi đi?",
+     "keys": [
+      "gluteal_l",
+      "gluteal_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ở phía sau khung chậu.",
+     "explain": "Yếu cơ mông nhỡ và mông bé gây dấu hiệu Trendelenburg."
+    },
+    {
+     "id": "thang",
+     "question": "Cơ nào trải từ gáy ra vai và xuống lưng, giúp nâng và kéo lùi xương vai?",
+     "keys": [
+      "trapezius_l",
+      "trapezius_r"
+     ],
+     "view": "back",
+     "hint": "Hai bên ghép lại thành hình thang.",
+     "explain": "Cơ thang được thần kinh phụ (dây XI) chi phối vận động."
+    },
+    {
+     "id": "bung",
+     "question": "Nhóm cơ nào tạo thành trước bên ổ bụng và giúp tăng áp lực ổ bụng?",
+     "keys": [
+      "abdominal_muscles"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa lồng ngực và khung chậu.",
+     "explain": "Các cơ thành bụng tham gia gập thân, ho, rặn và thở ra gắng sức."
+    },
+    {
+     "id": "canh-tay-co",
+     "question": "Cơ nhị đầu và cơ tam đầu thuộc nhóm cơ nào? Hãy bấm vào nhóm đó.",
+     "keys": [
+      "upper_arm_muscles_l",
+      "upper_arm_muscles_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa vai và khuỷu.",
+     "explain": "Cơ nhị đầu gấp khuỷu và ngửa cẳng tay, cơ tam đầu duỗi khuỷu."
+    },
+    {
+     "id": "cang-chan-truoc",
+     "question": "Nhóm cơ nào giúp gấp mu bàn chân (nhấc mũi chân lên)?",
+     "keys": [
+      "shin_muscles_l",
+      "shin_muscles_r"
+     ],
+     "view": "front",
+     "hint": "Nằm phía trước ngoài cẳng chân.",
+     "explain": "Tổn thương thần kinh mác chung làm liệt nhóm cơ này và gây bàn chân rủ."
+    },
+    {
+     "id": "co-co",
+     "question": "Cơ ức đòn chũm thuộc nhóm cơ nào? Hãy bấm vào nhóm đó.",
+     "keys": [
+      "neck_muscles_l",
+      "neck_muscles_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa hàm dưới và xương đòn.",
+     "explain": "Cơ ức đòn chũm là mốc chia vùng cổ thành tam giác cổ trước và tam giác cổ sau."
+    },
+    {
+     "id": "cang-tay-co",
+     "question": "Nhóm cơ nào chứa phần lớn các cơ gấp và duỗi cổ tay, ngón tay?",
+     "keys": [
+      "forearm_muscles_l",
+      "forearm_muscles_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa khuỷu và cổ tay.",
+     "explain": "Các gân gấp ngón tay đi qua ống cổ tay cùng thần kinh giữa."
+    },
+    {
+     "id": "khep",
+     "question": "Nhóm cơ nào ở mặt trong đùi giúp khép đùi?",
+     "keys": [
+      "adductors_l",
+      "adductors_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa hai đùi.",
+     "explain": "Nhóm cơ khép chủ yếu do thần kinh bịt chi phối."
+    }
+   ]
+  },
+  {
+   "id": "noi-tang",
+   "title": "Nội tạng",
+   "solid": [
+    "organs"
+   ],
+   "ghost": {
+    "skeleton": 0.22,
+    "skin": 0.25
+   },
+   "questions": [
+    {
+     "id": "tim",
+     "question": "Cơ quan nào bơm máu đi khắp cơ thể?",
+     "keys": [
+      "heart"
+     ],
+     "view": "front",
+     "hint": "Nằm trong trung thất, hơi lệch sang trái.",
+     "explain": "Mỏm tim thường ở khoang liên sườn 5 trên đường giữa đòn trái."
+    },
+    {
+     "id": "phoi",
+     "question": "Trao đổi khí oxy và CO₂ diễn ra ở cơ quan nào?",
+     "keys": [
+      "lung_l",
+      "lung_r"
+     ],
+     "view": "front",
+     "hint": "Có hai bên, nằm trong lồng ngực.",
+     "explain": "Phổi phải có 3 thùy, phổi trái có 2 thùy."
+    },
+    {
+     "id": "gan",
+     "question": "Cơ quan nào tiết ra mật và nằm chủ yếu ở hạ sườn phải?",
+     "keys": [
+      "liver"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay dưới cơ hoành.",
+     "explain": "Gan là tuyến lớn nhất cơ thể, nhận máu từ tĩnh mạch cửa và động mạch gan."
+    },
+    {
+     "id": "da-day",
+     "question": "Cơ quan nào tiết acid HCl để bắt đầu tiêu hóa protein?",
+     "keys": [
+      "stomach"
+     ],
+     "view": "front",
+     "hint": "Nằm ở thượng vị và hạ sườn trái.",
+     "explain": "Tế bào viền tiết HCl, tế bào chính tiết pepsinogen."
+    },
+    {
+     "id": "ruot-non",
+     "question": "Phần lớn chất dinh dưỡng được hấp thu ở đâu?",
+     "keys": [
+      "small_intestine"
+     ],
+     "view": "front",
+     "hint": "Cuộn nhiều vòng ở giữa ổ bụng.",
+     "explain": "Ruột non gồm tá tràng, hỗng tràng và hồi tràng."
+    },
+    {
+     "id": "dai-trang",
+     "question": "Cơ quan nào hấp thu nước và tạo khuôn phân?",
+     "keys": [
+      "colon"
+     ],
+     "view": "front",
+     "hint": "Tạo thành khung viền quanh ruột non.",
+     "explain": "Đại tràng có các dải cơ dọc và bướu đại tràng."
+    },
+    {
+     "id": "than",
+     "question": "Cơ quan nào lọc máu để tạo nước tiểu?",
+     "keys": [
+      "kidney_l",
+      "kidney_r"
+     ],
+     "view": "back",
+     "hint": "Nằm sau phúc mạc, hãy nhìn từ phía sau.",
+     "explain": "Thận phải thường thấp hơn thận trái một chút do có gan ở trên."
+    },
+    {
+     "id": "lach",
+     "question": "Cơ quan nào lọc hồng cầu già và hay vỡ khi chấn thương hạ sườn trái?",
+     "keys": [
+      "spleen"
+     ],
+     "view": "back",
+     "hint": "Nằm sâu bên trái, sát xương sườn 9 đến 11.",
+     "explain": "Vỡ lách có thể gây chảy máu trong ổ bụng nặng."
+    },
+    {
+     "id": "nao",
+     "question": "Cơ quan nào có các hồi và rãnh, điều khiển vận động có ý thức?",
+     "keys": [
+      "brain"
+     ],
+     "view": "front",
+     "hint": "Nằm trong hộp sọ.",
+     "explain": "Vỏ vận động nguyên phát nằm ở hồi trước trung tâm."
+    },
+    {
+     "id": "tieu-nao",
+     "question": "Bộ phận nào của não giữ thăng bằng và phối hợp động tác?",
+     "keys": [
+      "cerebellum"
+     ],
+     "view": "back",
+     "hint": "Nằm ở phía sau, bên dưới đại não.",
+     "explain": "Tổn thương tiểu não gây thất điều, run khi làm động tác hữu ý."
+    },
+    {
+     "id": "khi-quan",
+     "question": "Ống nào dẫn khí từ thanh quản xuống hai phế quản chính?",
+     "keys": [
+      "trachea"
+     ],
+     "view": "front",
+     "hint": "Nằm ở phía trước cổ và ngực trên.",
+     "explain": "Khí quản có các vòng sụn hình chữ C, chia đôi ngang mức góc ức."
+    },
+    {
+     "id": "bang-quang",
+     "question": "Cơ quan nào chứa nước tiểu trước khi tiểu ra ngoài?",
+     "keys": [
+      "bladder"
+     ],
+     "view": "front",
+     "hint": "Nằm thấp trong chậu hông. Có thể dùng \"Ẩn bớt\" để bỏ ruột.",
+     "explain": "Bàng quang nằm sau khớp mu, khi đầy có thể sờ thấy trên xương mu."
+    },
+    {
+     "id": "tuy",
+     "question": "Tuyến nào vừa tiết men tiêu hóa vừa tiết insulin?",
+     "keys": [
+      "pancreas"
+     ],
+     "view": "back",
+     "hint": "Nằm sau dạ dày, nên hãy xoay ra phía sau để thấy.",
+     "explain": "Đầu tụy nằm trong khung tá tràng, đuôi tụy hướng về rốn lách."
+    }
+   ]
+  },
+  {
+   "id": "mach-than-kinh",
+   "title": "Mạch máu và thần kinh",
+   "solid": [
+    "vessels",
+    "nerves"
+   ],
+   "ghost": {
+    "skeleton": 0.2,
+    "skin": 0.25
+   },
+   "questions": [
+    {
+     "id": "dm-chu",
+     "question": "Động mạch lớn nhất, xuất phát từ thất trái, là mạch nào?",
+     "keys": [
+      "aorta"
+     ],
+     "view": "front",
+     "hint": "Mạch đỏ to nhất, chạy dọc trước cột sống.",
+     "explain": "Động mạch chủ gồm đoạn lên, cung, đoạn ngực và đoạn bụng."
+    },
+    {
+     "id": "dm-canh",
+     "question": "Mạch nào thường được bắt ở cổ khi kiểm tra tuần hoàn?",
+     "keys": [
+      "carotid_l",
+      "carotid_r"
+     ],
+     "view": "front",
+     "hint": "Chạy dọc hai bên cổ.",
+     "explain": "Động mạch cảnh chung chia đôi ngang mức bờ trên sụn giáp."
+    },
+    {
+     "id": "tm-chu-duoi",
+     "question": "Tĩnh mạch nào đưa máu từ nửa dưới cơ thể về tim?",
+     "keys": [
+      "vena_cava_inferior"
+     ],
+     "view": "back",
+     "hint": "Mạch xanh to chạy dọc cột sống, sát bên động mạch chủ bụng.",
+     "explain": "Tĩnh mạch chủ dưới đi qua cơ hoành ngang mức đốt sống ngực 8."
+    },
+    {
+     "id": "tm-chu-tren",
+     "question": "Tĩnh mạch nào đưa máu từ đầu, cổ và hai tay về nhĩ phải?",
+     "keys": [
+      "vena_cava_superior"
+     ],
+     "view": "front",
+     "hint": "Mạch xanh to, ngắn, ở phần trên bên phải của tim.",
+     "explain": "Hai tĩnh mạch cánh tay đầu hợp lại thành tĩnh mạch chủ trên."
+    },
+    {
+     "id": "dm-tay",
+     "question": "Mạch quay bắt ở cổ tay thuộc hệ mạch nào? Hãy bấm vào hệ mạch đó.",
+     "keys": [
+      "arteries_arm_l",
+      "arteries_arm_r"
+     ],
+     "view": "front",
+     "hint": "Các mạch màu đỏ dọc theo tay.",
+     "explain": "Động mạch cánh tay chia thành động mạch quay và động mạch trụ ở hố khuỷu."
+    },
+    {
+     "id": "dm-chan",
+     "question": "Động mạch đùi và động mạch khoeo thuộc hệ mạch nào? Hãy bấm vào hệ mạch đó.",
+     "keys": [
+      "arteries_leg_l",
+      "arteries_leg_r"
+     ],
+     "view": "front",
+     "hint": "Các mạch màu đỏ dọc theo chân.",
+     "explain": "Động mạch chậu ngoài đổi tên thành động mạch đùi khi qua dây chằng bẹn."
+    },
+    {
+     "id": "tm-chan",
+     "question": "Giãn tĩnh mạch hiển lớn xảy ra ở hệ mạch nào? Hãy bấm vào hệ mạch đó.",
+     "keys": [
+      "veins_leg_l",
+      "veins_leg_r"
+     ],
+     "view": "front",
+     "hint": "Các mạch màu xanh dọc theo chân.",
+     "explain": "Tĩnh mạch hiển lớn đi phía trước mắt cá trong rồi đổ vào tĩnh mạch đùi."
+    },
+    {
+     "id": "tm-tay",
+     "question": "Lấy máu ở hố khuỷu thường dùng hệ mạch nào? Hãy bấm vào hệ mạch đó.",
+     "keys": [
+      "veins_arm_l",
+      "veins_arm_r"
+     ],
+     "view": "front",
+     "hint": "Các mạch màu xanh dọc theo tay.",
+     "explain": "Tĩnh mạch giữa khuỷu nối tĩnh mạch đầu với tĩnh mạch nền."
+    },
+    {
+     "id": "tuy-song",
+     "question": "Cấu trúc nào dẫn truyền thần kinh giữa não và cơ thể trong ống sống?",
+     "keys": [
+      "spinal_cord"
+     ],
+     "view": "back",
+     "hint": "Sợi màu vàng nằm giữa cột sống, hãy nhìn từ phía sau.",
+     "explain": "Ở người lớn, tủy sống thường kết thúc ngang mức L1–L2."
+    }
+   ]
+  }
+ ]
+}
