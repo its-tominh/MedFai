@@ -18,6 +18,7 @@
   <meta name="description" content="Quiz ôn tập y khoa: giải phẫu, sinh lý, bệnh học, dược lý. Trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
   <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
   <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
+  <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -88,7 +89,7 @@
   <!-- ===== FLOATING DOCK NAVIGATION (THANH ĐIỀU HƯỚNG NỔI KIỂU AMIE / CRAFT) ===== -->
   <header class="topbar">
     <a class="brand" href="/" aria-label="Về trang chủ">
-      <span class="brand-mark">M</span>
+      <img class="brand-mark" src="mascot-logo.svg" alt="" width="40" height="40">
       <span class="brand-text">Med<b>Fai</b> <small>VIPER</small></span>
     </a>
 
@@ -1247,6 +1248,19 @@
         reasonTrack.addEventListener('lostpointercapture', endReasonDrag);
         window.addEventListener('blur', () => endReasonDrag());
         reasonTrack.addEventListener('dragstart', (e) => e.preventDefault());
+
+        // Tự lật thẻ mỗi 4,5 giây khi dải đang nằm trong màn hình. Người dùng chạm, kéo, cuộn, bấm chấm hoặc dùng phím
+        // là tắt hẳn; rê chuột hoặc focus vào khung thì tạm dừng; bật giảm chuyển động thì không chạy.
+        let reasonAutoOff = false;
+        const stopReasonAuto = () => { reasonAutoOff = true; clearInterval(reasonAuto); };
+        const reasonAuto = setInterval(() => {
+          if (reasonAutoOff || document.hidden || reduceMotion.matches || !reasonTrack.clientWidth) return;
+          if (reasonGlideFrame || reasonDrag || reasonTouching || reasonPanel.matches(':hover, :focus-within')) return;
+          const box = reasonTrack.getBoundingClientRect();
+          if (box.top < 0 || box.bottom > window.innerHeight) return;
+          glideToReasonCard(nearestPhysical(reasonTrack.scrollLeft) + 1);
+        }, 4500);
+        ['pointerdown', 'wheel', 'keydown'].forEach((type) => reasonPanel.addEventListener(type, stopReasonAuto, { passive: true }));
       }
 
       /* Chọn nhanh chủ đề mẫu */

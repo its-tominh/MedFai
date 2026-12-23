@@ -219,27 +219,6 @@ export function confettiRain({ durationMs = 2800 } = {}) {
   ensureLayer().append(frag);
 }
 
-// Vài chùm pháo hoa nhẹ nổ lần lượt ở nửa trên màn hình.
-export function fireworks({ bursts = 4 } = {}) {
-  if (reduceMotion.matches) return;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const kinds = ['fx-spark', 'fx-spark fx-spark-alt', 'fx-confetti fx-c1', 'fx-confetti fx-c2', 'fx-confetti fx-c3'];
-  for (let i = 0; i < bursts; i += 1) {
-    burst({
-      x: w * (0.18 + 0.64 * ((i + 0.5) / bursts)) + (Math.random() - 0.5) * 60,
-      y: h * (0.16 + Math.random() * 0.22),
-      count: particleBudget(18),
-      minDist: 50,
-      maxDist: Math.min(170, w * 0.3),
-      kinds,
-      lifeMs: 1100,
-      delay: 160 + i * 320,
-      fall: 40,
-    });
-  }
-}
-
 // Gỡ mọi hiệu ứng và huỷ hẹn giờ (rời màn chơi).
 export function clearFx() {
   timers.forEach((id) => clearTimeout(id));
