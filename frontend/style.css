@@ -1140,6 +1140,8 @@ label.check input {
 .option.wrong { background: var(--bad-bg); border-color: var(--bad); animation: shake 0.4s ease; }
 .option.wrong .opt-letter { background: var(--bad); color: var(--on-ink); }
 
+/* Thuật ngữ hoặc đường dẫn dài liền một từ vẫn xuống dòng, không bị cắt trên điện thoại */
+.option, .feedback, .panel-title, .result-banner-card, .preview-q, .celebrate-review { overflow-wrap: anywhere; }
 .feedback { min-height: 1.6em; margin: 18px 0 0; font-weight: 700; font-size: 16px; }
 .feedback small { display: block; font-weight: 500; color: var(--muted); margin-top: 6px; }
 .feedback.good { color: var(--good); }
@@ -3287,6 +3289,8 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   gap: 8px;
 }
 .anatomy-card-head .panel-title { margin: 0; }
+.anatomy-card-head .btn,
+.review-head-row .btn { width: auto; flex: none; }
 .anatomy-part-vi { margin-bottom: 4px; font-size: 21px; overflow-wrap: anywhere; }
 .anatomy-part-en { margin-bottom: 10px; }
 .anatomy-part-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -3310,7 +3314,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 4px 12px;
+  padding: 0 8px 0 12px;
   min-height: 46px;
   border-radius: 16px;
   background: var(--bg);
@@ -3342,7 +3346,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   margin-left: auto;
 }
 .anatomy-solo-btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 11px;
   font: 700 12px var(--font-body);
   color: var(--muted);
@@ -3832,6 +3836,10 @@ body[data-flow="study"] { overflow-x: clip; }
     border-color: var(--line-strong);
     animation: rise 0.35s var(--ease) both;
   }
+}
+/* Điện thoại xoay ngang: thanh đầu trang cuộn theo trang để không che nội dung và ngăn kéo bài học */
+@media (max-width: 920px) and (max-height: 480px) {
+  .topbar { position: relative; top: 0; }
 }
 @media (max-width: 640px) {
   .study-roadmap { padding: 16px 14px; }

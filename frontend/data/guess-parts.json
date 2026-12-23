@@ -287,7 +287,7 @@
     },
     {
      "id": "cang-chan-truoc",
-     "question": "Nhóm cơ nào giúp gấp mu bàn chân (nhấc mũi chân lên)?",
+     "question": "Nhóm cơ nào giúp gấp mu chân (nhấc mũi chân lên)?",
      "keys": [
       "tibialis_anterior_l",
       "tibialis_anterior_r",
@@ -558,7 +558,7 @@
     },
     {
      "id": "co-thang-dui",
-     "question": "Phần nào của cơ tứ đầu đùi đi qua cả khớp hông lẫn khớp gối, nên vừa gấp đùi vừa duỗi gối?",
+     "question": "Phần nào của cơ tứ đầu đùi đi qua cả khớp háng lẫn khớp gối, nên vừa gấp đùi vừa duỗi gối?",
      "keys": [
       "rectus_femoris_l",
       "rectus_femoris_r"
@@ -799,14 +799,14 @@
     },
     {
      "id": "co-gian-suon-ngoai",
-     "question": "Cơ nào lấp các khoang gian sườn ở lớp nông nhất và nâng sườn khi hít vào?",
+     "question": "Cơ nào lấp các khoang liên sườn ở lớp nông nhất và nâng sườn khi hít vào?",
      "keys": [
       "external_intercostals_l",
       "external_intercostals_r"
      ],
      "view": "back",
      "hint": "Tìm phần cơ nằm giữa các xương sườn.",
-     "explain": "Cơ gian sườn ngoài có các sợi chạy chếch xuống dưới ra trước, do các thần kinh gian sườn chi phối."
+     "explain": "Cơ liên sườn ngoài có các sợi chạy chếch xuống dưới ra trước, do các thần kinh liên sườn chi phối."
     }
    ]
   },

@@ -9,6 +9,9 @@ const { nodes } = JSON.parse(await read('data/study-mesh-map.json'));
 const source = await read('js/anatomyVi.js');
 const { MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const lessons = stages.flatMap((stage) => [stage, ...stage.topics]);
+// Trình duyệt nạp studyQuestions.js như ES module; ở đây ghép sẵn anatomyVi.js vì data: URL không import được đường dẫn tương đối.
+const questionSource = (await read('js/studyQuestions.js')).replace(/from '\.\/anatomyVi\.js'/, `from 'data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}'`);
+const { lessonQuizzes, marksOf, muscleQuiz, muscleQuizIds } = await import(`data:text/javascript,${encodeURIComponent(questionSource)}`);
 
 describe('Dữ liệu trang Study', () => {
   test('mỗi bài có id riêng, đủ nội dung và mức độ hợp lệ', () => {
@@ -45,8 +48,31 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
+  test('câu hỏi tạo từ bảng cơ chỉ có một đáp án đúng', async () => {
+    const facts = JSON.parse(await read('data/study-muscles.json'));
+    const meshes = new Set(Object.values(nodes).flatMap((node) => node.meshes));
+    for (const [key, fact] of Object.entries(facts)) {
+      assert.ok(meshes.has(fact.group) || meshes.has(`${fact.group}_l`), `${key}: nhóm "${fact.group}" không thuộc bài nào`);
+      for (const field of ['origin', 'insertion', 'nerve']) assert.ok(marksOf(field, fact[field]).length, `${key}: chưa nhận ra mốc của ${field}`);
+    }
+    const ids = muscleQuizIds(facts, Object.keys(facts));
+    assert.ok(ids.length > 300);
+    for (const id of ids) {
+      const [key, field] = id.split(':');
+      for (let round = 0; round < 5; round += 1) {
+        const quiz = muscleQuiz(facts, key, field);
+        assert.equal(new Set(quiz?.options).size, 4, `${id}: không đủ 4 lựa chọn khác nhau`);
+        const right = marksOf(field, facts[key][field]);
+        for (const wrong of quiz.options.slice(1)) assert.ok(!marksOf(field, wrong).some((mark) => right.includes(mark)), `${id}: "${wrong}" trùng mốc với đáp án`);
+      }
+    }
+  });
+
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {
-    for (const { id, quiz } of lessons.flatMap((l) => [l, { id: `${l.id} (lâm sàng)`, quiz: l.clinicalQuiz }])) {
+    const all = lessons.flatMap((l) => lessonQuizzes(l).map((quiz, i) => ({ id: `${l.id} câu ${i + 1}`, quiz })));
+    assert.equal(all.length, lessons.length * 5);
+    assert.equal(new Set(all.map(({ quiz }) => quiz.question)).size, all.length, 'câu hỏi trùng nhau');
+    for (const { id, quiz } of all) {
       assert.ok(quiz.question && quiz.explain, id);
       assert.equal(new Set(quiz.options).size, quiz.options.length, `${id}: lựa chọn trùng nhau`);
       assert.ok(Number.isInteger(quiz.answer) && quiz.options[quiz.answer], `${id}: answer`);

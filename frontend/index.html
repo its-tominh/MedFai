@@ -259,7 +259,7 @@
         <aside class="stack anatomy-sidebar" data-guess-for="explore" hidden aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
           <div class="panel anatomy-card" id="anatomy-part-card">
             <span class="card-kicker">Bộ phận đang chỉ</span>
-            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Rê chuột vào mô hình</h2>
+            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Chọn một bộ phận</h2>
             <p class="hint anatomy-part-en" id="anatomy-part-en">Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.</p>
             <div class="anatomy-part-tags" id="anatomy-part-tags" hidden></div>
             <button type="button" class="btn btn-ghost btn-small anatomy-focus-btn" id="anatomy-focus-btn" hidden>Phóng tới bộ phận này</button>
@@ -618,7 +618,7 @@
         <h1 class="screen-title">Chọn quiz <i>để chơi.</i></h1>
         <p class="lead">Hãy mở đường dẫn quiz được chia sẻ, hoặc dán mã quiz vào ô dưới đây để bắt đầu.</p>
         <form id="open-quiz-form" class="row max-w-row">
-          <input id="open-quiz-input" placeholder="Dán đường dẫn hoặc mã quiz..." required>
+          <input id="open-quiz-input" aria-label="Đường dẫn hoặc mã quiz" placeholder="Dán đường dẫn hoặc mã quiz..." required>
           <button class="btn btn-primary" type="submit">Mở quiz →</button>
         </form>
         <div id="play-quick-picks" class="preset-bar play-quick-picks" hidden></div>
@@ -1066,7 +1066,9 @@
         const cardLeft = (p) => clampScroll(allCards[p].offsetLeft - padLeft());
         const reasonStep = () => allCards[1].offsetLeft - allCards[0].offsetLeft;
         const physicalAt = (left) => (left - cardLeft(0)) / reasonStep();   // vị trí thực, tính theo số thẻ (có phần lẻ)
-        const nearestPhysical = (left) => clampPhysical(Math.round(physicalAt(left)));
+        // Dải vừa bị ẩn (đổi màn giữa lúc trượt) thì bước = 0, không đo được: giữ thẻ đang chọn.
+        const nearestPhysical = (left) => (reasonStep()
+          ? clampPhysical(Math.round(physicalAt(left))) : firstReal + Math.max(0, activeDot));
 
         let activeDot = -1;
         const markReasonDot = (idx) => {

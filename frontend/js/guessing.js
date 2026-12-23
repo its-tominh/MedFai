@@ -20,6 +20,7 @@ const LAYER_PRESETS = {
   organs: ['skeleton', 'organs', 'vessels'],
   skeleton: ['skeleton', 'joints'],
 };
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const TABS = { parts: partGame, cases: caseGame, explore: null };
 
 let libs = null;               // module 3D giữ lại sau lần nạp đầu
@@ -104,7 +105,9 @@ export function init() {
   $('#anatomy-search').addEventListener('input', onSearchInput);
   $('#anatomy-search-results').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-part-key]');
-    if (btn) selectAndFocusPart(btn.dataset.partKey);
+    if (!btn) return;
+    selectAndFocusPart(btn.dataset.partKey);
+    revealStage();
   });
   $('#anatomy-focus-btn').addEventListener('click', () => {
     if (selectedKey) stage.viewer?.focus([selectedKey]);
@@ -387,7 +390,7 @@ function paintExplore(reveal = null) {
 
 function updatePartCard(key) {
   const info = key ? viewer?.info(key) : null;
-  $('#anatomy-part-vi').textContent = info ? info.viName : 'Rê chuột vào mô hình';
+  $('#anatomy-part-vi').textContent = info ? info.viName : 'Chọn một bộ phận';
   $('#anatomy-part-en').textContent = info
     ? `Thuật ngữ quốc tế: ${info.enName}`
     : 'Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.';
@@ -395,6 +398,15 @@ function updatePartCard(key) {
     ? `<span class="chip">${escapeHtml(info.systemVi)}</span><span class="chip">${escapeHtml(info.groupVi || info.categoryVi)}</span>` : '';
   $('#anatomy-part-tags').hidden = !info;
   $('#anatomy-focus-btn').hidden = !info || !selectedKey;
+}
+
+// Ô tìm nằm dưới mô hình trên điện thoại: chọn kết quả xong thì đưa mô hình trở lại tầm mắt.
+function revealStage() {
+  const box = $('#anatomy-stage').getBoundingClientRect();
+  const seen = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+  if (seen < box.height * 0.8) {
+    $('#anatomy-stage').scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  }
 }
 
 function selectAndFocusPart(key) {
