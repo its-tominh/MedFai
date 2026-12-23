@@ -163,7 +163,7 @@
   },
   {
    "id": "co",
-   "title": "Hệ cơ",
+   "title": "Nhóm cơ",
    "solid": [
     "muscles",
     "skeleton"
@@ -196,12 +196,19 @@
      "id": "tu-dau",
      "question": "Nhóm cơ nào duỗi cẳng chân tại khớp gối?",
      "keys": [
-      "quadriceps_l",
-      "quadriceps_r"
+      "rectus_femoris_l",
+      "rectus_femoris_r",
+      "vastus_lateralis_l",
+      "vastus_lateralis_r",
+      "vastus_medialis_l",
+      "vastus_medialis_r",
+      "vastus_intermedius_l",
+      "vastus_intermedius_r"
      ],
      "view": "front",
      "hint": "Nằm ở mặt trước đùi.",
-     "explain": "Cơ tứ đầu đùi do thần kinh đùi chi phối, kiểm tra bằng phản xạ gân gối."
+     "explain": "Cơ tứ đầu đùi do thần kinh đùi chi phối, kiểm tra bằng phản xạ gân gối.",
+     "answer": "Cơ tứ đầu đùi"
     },
     {
      "id": "hamstring",
@@ -218,23 +225,33 @@
      "id": "bap-chan",
      "question": "Nhóm cơ nào kéo gân gót khi bạn kiễng chân?",
      "keys": [
-      "calf_l",
-      "calf_r"
+      "gastrocnemius_l",
+      "gastrocnemius_r",
+      "soleus_l",
+      "soleus_r",
+      "calcaneal_tendon_l",
+      "calcaneal_tendon_r"
      ],
      "view": "back",
      "hint": "Tạo nên bắp chân.",
-     "explain": "Cơ bụng chân và cơ dép hợp lại thành gân gót (gân Achilles)."
+     "explain": "Cơ bụng chân và cơ dép hợp lại thành gân gót (gân Achilles).",
+     "answer": "Cơ tam đầu cẳng chân"
     },
     {
      "id": "mong",
      "question": "Nhóm cơ nào duỗi đùi và giữ khung chậu thăng bằng khi đi?",
      "keys": [
-      "gluteal_l",
-      "gluteal_r"
+      "gluteus_maximus_l",
+      "gluteus_maximus_r",
+      "gluteus_medius_l",
+      "gluteus_medius_r",
+      "gluteus_minimus_l",
+      "gluteus_minimus_r"
      ],
      "view": "back",
      "hint": "Nằm ở phía sau khung chậu.",
-     "explain": "Yếu cơ mông nhỡ và mông bé gây dấu hiệu Trendelenburg."
+     "explain": "Yếu cơ mông nhỡ và mông bé gây dấu hiệu Trendelenburg.",
+     "answer": "Nhóm cơ mông"
     },
     {
      "id": "thang",
@@ -272,12 +289,19 @@
      "id": "cang-chan-truoc",
      "question": "Nhóm cơ nào giúp gấp mu bàn chân (nhấc mũi chân lên)?",
      "keys": [
-      "shin_muscles_l",
-      "shin_muscles_r"
+      "tibialis_anterior_l",
+      "tibialis_anterior_r",
+      "extensor_digitorum_longus_l",
+      "extensor_digitorum_longus_r",
+      "extensor_hallucis_longus_l",
+      "extensor_hallucis_longus_r",
+      "fibularis_tertius_l",
+      "fibularis_tertius_r"
      ],
      "view": "front",
-     "hint": "Nằm phía trước ngoài cẳng chân.",
-     "explain": "Tổn thương thần kinh mác chung làm liệt nhóm cơ này và gây bàn chân rủ."
+     "hint": "Nằm phía trước cẳng chân.",
+     "explain": "Nhóm này gồm cơ chày trước và các cơ duỗi ngón chân, do thần kinh mác sâu chi phối. Tổn thương thần kinh mác chung gây bàn chân rủ.",
+     "answer": "Nhóm cơ cẳng chân trước"
     },
     {
      "id": "co-co",
@@ -311,6 +335,478 @@
      "view": "front",
      "hint": "Nằm giữa hai đùi.",
      "explain": "Nhóm cơ khép chủ yếu do thần kinh bịt chi phối."
+    }
+   ]
+  },
+  {
+   "id": "co-chi-tren",
+   "title": "Từng cơ chi trên",
+   "solid": [
+    "muscles",
+    "skeleton"
+   ],
+   "ghost": {},
+   "questions": [
+    {
+     "id": "co-nhi-dau-tay",
+     "question": "Cơ nào vừa gấp khuỷu vừa là cơ ngửa cẳng tay mạnh nhất?",
+     "keys": [
+      "biceps_brachii_l",
+      "biceps_brachii_r"
+     ],
+     "view": "front",
+     "hint": "Nằm nông ở mặt trước cánh tay, có hai đầu.",
+     "explain": "Cơ nhị đầu cánh tay bám vào lồi củ xương quay, do thần kinh cơ bì chi phối (C5, C6)."
+    },
+    {
+     "id": "co-tam-dau-tay",
+     "question": "Cơ nào duỗi cẳng tay tại khớp khuỷu và bám vào mỏm khuỷu?",
+     "keys": [
+      "triceps_brachii_l",
+      "triceps_brachii_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ở mặt sau cánh tay, có ba đầu.",
+     "explain": "Cơ tam đầu cánh tay do thần kinh quay chi phối, kiểm tra bằng phản xạ gân cơ tam đầu (C7)."
+    },
+    {
+     "id": "co-canh-tay",
+     "question": "Cơ nào nằm sâu dưới cơ nhị đầu, bám vào lồi củ xương trụ và chỉ gấp khuỷu?",
+     "keys": [
+      "brachialis_l",
+      "brachialis_r"
+     ],
+     "view": "front",
+     "hint": "Lộ ra ở phần dưới cánh tay, hai bên cơ nhị đầu.",
+     "explain": "Cơ cánh tay gấp khuỷu ở mọi tư thế của cẳng tay. Thần kinh chính là thần kinh cơ bì."
+    },
+    {
+     "id": "co-khuyu",
+     "question": "Cơ nhỏ hình tam giác nào nằm ngay phía ngoài mỏm khuỷu và phụ giúp duỗi khuỷu?",
+     "keys": [
+      "anconeus_l",
+      "anconeus_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ở mặt sau khuỷu, rất ngắn.",
+     "explain": "Cơ khuỷu do thần kinh quay chi phối, giúp duỗi và giữ vững khớp khuỷu."
+    },
+    {
+     "id": "co-canh-tay-quay",
+     "question": "Cơ nào do thần kinh quay chi phối nhưng lại gấp khuỷu, rõ nhất khi cẳng tay ở tư thế nửa sấp?",
+     "keys": [
+      "brachioradialis_l",
+      "brachioradialis_r"
+     ],
+     "view": "front",
+     "hint": "Chạy dọc bờ ngoài cẳng tay.",
+     "explain": "Cơ cánh tay quay bám tận ở gần mỏm trâm quay. Phản xạ trâm quay kiểm tra chủ yếu rễ C6."
+    },
+    {
+     "id": "co-sap-tron",
+     "question": "Cơ nào chạy chếch từ mỏm trên lồi cầu trong tới mặt ngoài xương quay và giúp sấp cẳng tay?",
+     "keys": [
+      "pronator_teres_l",
+      "pronator_teres_r"
+     ],
+     "view": "front",
+     "hint": "Nằm chéo ngay dưới nếp khuỷu, phía trong.",
+     "explain": "Cơ sấp tròn là giới hạn trong của hố khuỷu, do thần kinh giữa chi phối."
+    },
+    {
+     "id": "co-gap-co-tay-quay",
+     "question": "Cơ nào gấp cổ tay và nghiêng bàn tay về phía xương quay, có gân nằm ngay phía trong chỗ bắt mạch quay?",
+     "keys": [
+      "flexor_carpi_radialis_l",
+      "flexor_carpi_radialis_r"
+     ],
+     "view": "front",
+     "hint": "Ở mặt trước cẳng tay, chạy từ phía trong khuỷu xuống phía ngón cái.",
+     "explain": "Cơ gấp cổ tay quay do thần kinh giữa chi phối. Động mạch quay nằm ngay phía ngoài gân cơ này."
+    },
+    {
+     "id": "co-gan-tay-dai",
+     "question": "Cơ mảnh nào ở mặt trước cẳng tay nối với cân gan tay và vắng mặt ở một số người?",
+     "keys": [
+      "palmaris_longus_l",
+      "palmaris_longus_r"
+     ],
+     "view": "front",
+     "hint": "Gân chạy ngay giữa cổ tay, tới lòng bàn tay.",
+     "explain": "Cơ gan tay dài do thần kinh giữa chi phối. Gân của cơ hay được lấy làm mảnh ghép gân."
+    },
+    {
+     "id": "co-gap-co-tay-tru",
+     "question": "Cơ nào gấp cổ tay, nghiêng bàn tay về phía xương trụ và bám vào xương đậu?",
+     "keys": [
+      "flexor_carpi_ulnaris_l",
+      "flexor_carpi_ulnaris_r"
+     ],
+     "view": "back",
+     "hint": "Chạy dọc bờ trong cẳng tay, phía ngón út.",
+     "explain": "Cơ gấp cổ tay trụ do thần kinh trụ chi phối. Thần kinh trụ đi vào cẳng tay giữa hai đầu của cơ này."
+    },
+    {
+     "id": "co-duoi-ngon-tay",
+     "question": "Cơ nào ở giữa mặt sau cẳng tay chia gân ra để duỗi các ngón từ ngón trỏ đến ngón út?",
+     "keys": [
+      "extensor_digitorum_l",
+      "extensor_digitorum_r"
+     ],
+     "view": "back",
+     "hint": "Xoay ra phía sau, tìm cơ có nhiều gân xuống mu tay.",
+     "explain": "Cơ duỗi các ngón tay do nhánh sâu của thần kinh quay chi phối. Liệt cơ này làm rủ ngón tay."
+    },
+    {
+     "id": "co-duoi-co-tay-tru",
+     "question": "Cơ nào ở mặt sau cẳng tay duỗi cổ tay và nghiêng bàn tay về phía xương trụ?",
+     "keys": [
+      "extensor_carpi_ulnaris_l",
+      "extensor_carpi_ulnaris_r"
+     ],
+     "view": "back",
+     "hint": "Nằm cạnh cơ duỗi ngón tay út, về phía xương trụ.",
+     "explain": "Cơ duỗi cổ tay trụ bám vào nền xương đốt bàn tay V."
+    },
+    {
+     "id": "co-duoi-co-tay-quay-dai",
+     "question": "Cơ nào duỗi cổ tay, nghiêng về phía xương quay và bám vào nền xương đốt bàn tay II?",
+     "keys": [
+      "extensor_carpi_radialis_longus_l",
+      "extensor_carpi_radialis_longus_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ngay sau cơ cánh tay quay.",
+     "explain": "Cơ duỗi cổ tay quay dài do thần kinh quay chi phối trước khi thần kinh này chia nhánh nông và sâu."
+    },
+    {
+     "id": "co-duoi-gai",
+     "question": "Cơ chóp xoay nào phủ phần lớn mặt sau xương vai, dưới gai vai, và xoay ngoài cánh tay?",
+     "keys": [
+      "infraspinatus_l",
+      "infraspinatus_r"
+     ],
+     "view": "back",
+     "hint": "Xoay ra phía sau, nhìn phần xương vai không bị cơ thang và cơ delta che.",
+     "explain": "Cơ dưới gai do thần kinh trên vai chi phối, là cơ xoay ngoài chính của khớp vai."
+    },
+    {
+     "id": "co-tron-lon",
+     "question": "Cơ nào đi từ góc dưới xương vai tới xương cánh tay, khép và xoay trong cánh tay, nhưng không thuộc chóp xoay?",
+     "keys": [
+      "teres_major_l",
+      "teres_major_r"
+     ],
+     "view": "back",
+     "hint": "Nằm dưới cơ tròn bé, ở bờ ngoài xương vai.",
+     "explain": "Cơ tròn lớn do thần kinh dưới vai dưới chi phối. Chóp xoay chỉ gồm cơ trên gai, dưới gai, tròn bé và dưới vai."
+    }
+   ]
+  },
+  {
+   "id": "co-chi-duoi",
+   "title": "Từng cơ chi dưới",
+   "solid": [
+    "muscles",
+    "skeleton"
+   ],
+   "ghost": {},
+   "questions": [
+    {
+     "id": "co-mong-lon",
+     "question": "Cơ nào duỗi đùi mạnh nhất khi đứng lên từ tư thế ngồi hoặc leo cầu thang?",
+     "keys": [
+      "gluteus_maximus_l",
+      "gluteus_maximus_r"
+     ],
+     "view": "back",
+     "hint": "Là cơ lớn và nông nhất ở vùng mông.",
+     "explain": "Cơ mông lớn do thần kinh mông dưới chi phối."
+    },
+    {
+     "id": "co-mong-nho",
+     "question": "Cơ nào dạng đùi, giữ khung chậu khỏi nghiêng khi đứng một chân và là vị trí tiêm bắp vùng mông?",
+     "keys": [
+      "gluteus_medius_l",
+      "gluteus_medius_r"
+     ],
+     "view": "back",
+     "hint": "Lộ ra phía trên ngoài cơ mông lớn.",
+     "explain": "Cơ mông nhỡ do thần kinh mông trên chi phối. Yếu cơ này gây dấu hiệu Trendelenburg."
+    },
+    {
+     "id": "co-cang-mac-dui",
+     "question": "Cơ nhỏ nào ở phía trước ngoài hông kéo căng dải chậu chày?",
+     "keys": [
+      "tensor_fasciae_latae_l",
+      "tensor_fasciae_latae_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay dưới gai chậu trước trên, phía ngoài cơ may.",
+     "explain": "Cơ căng mạc đùi do thần kinh mông trên chi phối, giúp gấp, dạng và xoay trong đùi."
+    },
+    {
+     "id": "co-may",
+     "question": "Cơ nào dài nhất cơ thể, bắt chéo mặt trước đùi từ gai chậu trước trên xuống mặt trong đầu trên xương chày?",
+     "keys": [
+      "sartorius_l",
+      "sartorius_r"
+     ],
+     "view": "front",
+     "hint": "Tìm dải cơ hẹp chạy chéo từ ngoài vào trong.",
+     "explain": "Cơ may do thần kinh đùi chi phối, bờ trong của nó là cạnh ngoài của tam giác đùi."
+    },
+    {
+     "id": "co-thang-dui",
+     "question": "Phần nào của cơ tứ đầu đùi đi qua cả khớp hông lẫn khớp gối, nên vừa gấp đùi vừa duỗi gối?",
+     "keys": [
+      "rectus_femoris_l",
+      "rectus_femoris_r"
+     ],
+     "view": "front",
+     "hint": "Nằm chính giữa mặt trước đùi.",
+     "explain": "Cơ thẳng đùi có nguyên ủy ở gai chậu trước dưới. Ba phần còn lại của cơ tứ đầu đều xuất phát từ xương đùi."
+    },
+    {
+     "id": "co-rong-ngoai",
+     "question": "Phần nào của cơ tứ đầu đùi nằm ở phía ngoài và là vị trí tiêm bắp thường dùng cho trẻ nhũ nhi?",
+     "keys": [
+      "vastus_lateralis_l",
+      "vastus_lateralis_r"
+     ],
+     "view": "left",
+     "hint": "Nhìn mặt ngoài đùi, phía trước dải chậu chày.",
+     "explain": "Cơ rộng ngoài lớn và ở xa các mạch máu, thần kinh lớn nên an toàn khi tiêm."
+    },
+    {
+     "id": "co-rong-trong",
+     "question": "Phần nào của cơ tứ đầu đùi tạo khối cơ hình giọt nước ở phía trên trong xương bánh chè?",
+     "keys": [
+      "vastus_medialis_l",
+      "vastus_medialis_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ở phía trong, ngay trên gối.",
+     "explain": "Các sợi dưới của cơ rộng trong giúp giữ xương bánh chè không trượt ra ngoài."
+    },
+    {
+     "id": "co-luoc",
+     "question": "Cơ ngắn, dẹt nào tạo phần trong của sàn tam giác đùi, nằm giữa cơ thắt lưng chậu và cơ khép dài?",
+     "keys": [
+      "pectineus_l",
+      "pectineus_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay dưới bẹn, bên cạnh xương mu.",
+     "explain": "Cơ lược thường do thần kinh đùi chi phối, giúp khép và gấp đùi."
+    },
+    {
+     "id": "co-khep-dai",
+     "question": "Cơ nào tạo bờ trong của tam giác đùi?",
+     "keys": [
+      "adductor_longus_l",
+      "adductor_longus_r"
+     ],
+     "view": "front",
+     "hint": "Đi từ thân xương mu chếch xuống ra ngoài, nằm nông ở phía trong đùi.",
+     "explain": "Cơ khép dài do thần kinh bịt chi phối, hay bị căng cơ khi đá bóng."
+    },
+    {
+     "id": "co-thon",
+     "question": "Cơ khép nào nằm trong cùng của đùi và là cơ khép duy nhất đi qua khớp gối?",
+     "keys": [
+      "gracilis_l",
+      "gracilis_r"
+     ],
+     "view": "front",
+     "hint": "Là dải cơ mảnh ở sát mặt trong đùi.",
+     "explain": "Cơ thon do thần kinh bịt chi phối. Gân của cơ cùng gân cơ may và gân cơ bán gân tạo thành chân ngỗng."
+    },
+    {
+     "id": "co-nhi-dau-dui",
+     "question": "Cơ nào ở phía ngoài mặt sau đùi, bám vào chỏm xương mác?",
+     "keys": [
+      "biceps_femoris_l",
+      "biceps_femoris_r"
+     ],
+     "view": "back",
+     "hint": "Xoay ra phía sau, nhìn nửa ngoài của đùi.",
+     "explain": "Đầu dài do phần chày, đầu ngắn do phần mác chung của thần kinh ngồi chi phối."
+    },
+    {
+     "id": "co-ban-gan",
+     "question": "Cơ nào ở phía trong mặt sau đùi có gân dài, nằm nông trên cơ bán màng?",
+     "keys": [
+      "semitendinosus_l",
+      "semitendinosus_r"
+     ],
+     "view": "back",
+     "hint": "Xoay ra phía sau, nhìn nửa trong của đùi.",
+     "explain": "Gân cơ bán gân hay được lấy để tái tạo dây chằng chéo trước."
+    },
+    {
+     "id": "co-bung-chan",
+     "question": "Cơ hai đầu nào tạo khối bắp chân, bắt nguồn từ hai lồi cầu xương đùi nên đi qua cả gối và cổ chân?",
+     "keys": [
+      "gastrocnemius_l",
+      "gastrocnemius_r"
+     ],
+     "view": "back",
+     "hint": "Là cơ nông nhất ở phía sau cẳng chân.",
+     "explain": "Cơ bụng chân do thần kinh chày chi phối, cùng cơ dép tạo nên gân gót."
+    },
+    {
+     "id": "co-dep",
+     "question": "Cơ nào nằm sâu dưới cơ bụng chân, gấp gan chân mà không đi qua khớp gối?",
+     "keys": [
+      "soleus_l",
+      "soleus_r"
+     ],
+     "view": "front",
+     "hint": "Lộ ra hai bên bắp chân, thấp hơn cơ bụng chân.",
+     "explain": "Cơ dép làm việc liên tục khi đứng và giúp đẩy máu tĩnh mạch về tim."
+    },
+    {
+     "id": "co-chay-truoc",
+     "question": "Cơ nào nằm sát phía ngoài bờ trước xương chày, là cơ gấp mu chân mạnh nhất?",
+     "keys": [
+      "tibialis_anterior_l",
+      "tibialis_anterior_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay cạnh xương ống quyển.",
+     "explain": "Cơ chày trước do thần kinh mác sâu chi phối. Liệt cơ này gây bàn chân rủ."
+    },
+    {
+     "id": "co-mac-dai",
+     "question": "Cơ nào ở mặt ngoài cẳng chân có gân vòng sau mắt cá ngoài rồi băng qua gan chân?",
+     "keys": [
+      "fibularis_longus_l",
+      "fibularis_longus_r"
+     ],
+     "view": "left",
+     "hint": "Nhìn từ phía bên, cơ phủ lên xương mác.",
+     "explain": "Cơ mác dài do thần kinh mác nông chi phối, giúp nghiêng ngoài bàn chân và nâng đỡ vòm gan chân."
+    }
+   ]
+  },
+  {
+   "id": "co-dau-than",
+   "title": "Từng cơ cổ và thân mình",
+   "solid": [
+    "muscles",
+    "skeleton"
+   ],
+   "ghost": {},
+   "questions": [
+    {
+     "id": "co-uc-don-chum",
+     "question": "Cơ nào khi co một bên sẽ nghiêng đầu về cùng bên và quay mặt sang bên đối diện?",
+     "keys": [
+      "sternocleidomastoid_l",
+      "sternocleidomastoid_r"
+     ],
+     "view": "front",
+     "hint": "Chạy chéo từ sau tai xuống xương ức và xương đòn.",
+     "explain": "Cơ ức đòn chũm do thần kinh phụ (dây XI) chi phối vận động, là mốc ngăn tam giác cổ trước và sau."
+    },
+    {
+     "id": "co-uc-mong",
+     "question": "Cơ nào chạy dọc sát đường giữa cổ, từ cán ức lên xương móng?",
+     "keys": [
+      "sternohyoid_l",
+      "sternohyoid_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ở trước cổ, hai bên khí quản.",
+     "explain": "Cơ ức móng thuộc nhóm cơ dưới móng, hạ xương móng sau khi nuốt, do quai cổ chi phối."
+    },
+    {
+     "id": "co-goi",
+     "question": "Cơ nào ở sâu dưới cơ thang vùng gáy, duỗi đầu và quay mặt về cùng bên? Có thể dùng nút \"Ẩn bớt\" để ẩn cơ thang.",
+     "keys": [
+      "splenius_l",
+      "splenius_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ngay sau cơ ức đòn chũm.",
+     "explain": "Cơ gối gồm cơ gối đầu và cơ gối cổ, do nhánh sau của các thần kinh sống cổ chi phối."
+    },
+    {
+     "id": "co-rang-truoc",
+     "question": "Cơ nào áp xương vai vào lồng ngực, khi liệt sẽ gây dấu hiệu xương vai cánh chim?",
+     "keys": [
+      "serratus_anterior_l",
+      "serratus_anterior_r"
+     ],
+     "view": "left",
+     "hint": "Nhìn mặt bên lồng ngực, cơ có mép hình răng cưa.",
+     "explain": "Cơ răng trước do thần kinh ngực dài (C5 đến C7) chi phối."
+    },
+    {
+     "id": "co-ngoai-cheo",
+     "question": "Cơ thành bụng nào nằm nông nhất ở hai bên, các sợi chạy chếch xuống dưới vào trong?",
+     "keys": [
+      "external_oblique_l",
+      "external_oblique_r"
+     ],
+     "view": "front",
+     "hint": "Các sợi chạy như hướng thọc tay vào túi quần.",
+     "explain": "Bờ dưới của cân cơ chéo bụng ngoài tạo thành dây chằng bẹn."
+    },
+    {
+     "id": "co-duong-trang",
+     "question": "Dải mô sợi nào ở giữa bụng là nơi các cân cơ thành bụng hai bên gặp nhau?",
+     "keys": [
+      "linea_alba"
+     ],
+     "view": "front",
+     "hint": "Đi từ mũi ức xuống xương mu.",
+     "explain": "Đường trắng ít mạch máu nên là vị trí rạch của đường mổ giữa bụng."
+    },
+    {
+     "id": "co-rang-sau-duoi",
+     "question": "Cơ mỏng nào ở lưng dưới bám vào bốn xương sườn cuối và kéo chúng xuống?",
+     "keys": [
+      "serratus_posterior_inferior_l",
+      "serratus_posterior_inferior_r"
+     ],
+     "view": "back",
+     "hint": "Nằm ở chỗ nối giữa ngực và thắt lưng. Trên cơ thể thật, cơ lưng rộng phủ lên cơ này.",
+     "explain": "Cơ răng sau dưới thuộc lớp cơ lưng giữa. Mô hình chưa có cơ lưng rộng nên bạn nhìn thấy cơ này ngay."
+    },
+    {
+     "id": "co-chau-suon",
+     "question": "Cột cơ nào nằm ngoài cùng trong ba cột của cơ dựng sống?",
+     "keys": [
+      "iliocostalis_l",
+      "iliocostalis_r"
+     ],
+     "view": "back",
+     "hint": "Đi từ mào chậu lên các góc sườn.",
+     "explain": "Cơ dựng sống từ ngoài vào trong gồm cơ chậu sườn, cơ dài và cơ gai."
+    },
+    {
+     "id": "co-dai-lung",
+     "question": "Cột cơ nào nằm giữa trong ba cột của cơ dựng sống?",
+     "keys": [
+      "longissimus_l",
+      "longissimus_r"
+     ],
+     "view": "back",
+     "hint": "Nằm phía trong cơ chậu sườn, sát hai bên cột sống thắt lưng.",
+     "explain": "Cơ dài là cột lớn nhất của cơ dựng sống, giúp duỗi cột sống."
+    },
+    {
+     "id": "co-gian-suon-ngoai",
+     "question": "Cơ nào lấp các khoang gian sườn ở lớp nông nhất và nâng sườn khi hít vào?",
+     "keys": [
+      "external_intercostals_l",
+      "external_intercostals_r"
+     ],
+     "view": "back",
+     "hint": "Tìm phần cơ nằm giữa các xương sườn.",
+     "explain": "Cơ gian sườn ngoài có các sợi chạy chếch xuống dưới ra trước, do các thần kinh gian sườn chi phối."
     }
    ]
   },
@@ -569,4 +1065,4 @@
    ]
   }
  ]
-}
+}

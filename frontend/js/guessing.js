@@ -3,12 +3,16 @@
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
 import { $, debounce, escapeHtml } from './app.js';
 import { closeCelebration } from './celebrate.js';
+import { isLiteModel, setModelQuality } from './modelQuality.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
 
 const PAGE_TITLE = 'Guessing — MedFai';
 const SKIN_DEFAULT = 0.35;
 const CAMERA_BAR_PX = 60;
+const FOCUS_MARGIN = 2.2;
+const MIN_VISIBLE = 0.012;      // nhìn thấy ít hơn mức này thì coi như bị che
+const REVEAL_GHOST = 0.16;
 const LAYER_PRESETS = {
   all: ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves'],
   musculoskeletal: ['muscles', 'skeleton', 'joints'],
@@ -51,6 +55,10 @@ export function init() {
   });
   $('#anatomy-sex-switch').addEventListener('change', (e) => {
     sex = e.target.value;
+    if (active) loadModel(sessionSeq);
+  });
+  $('#anatomy-quality').addEventListener('change', (e) => {
+    setModelQuality(e.target.value);
     if (active) loadModel(sessionSeq);
   });
   $('.anatomy-camera-bar').addEventListener('click', (e) => {
@@ -196,8 +204,9 @@ async function boot3D(seq) {
       },
       onLost: () => {
         sessionSeq += 1;
+        setModelQuality('lite');
         dispose3D();
-        showError('Khung 3D vừa bị trình duyệt tạm dừng. Bấm "Thử lại" để mở lại.');
+        showError('Trình duyệt vừa tạm dừng khung 3D. Bấm "Thử lại" để mở bản mô hình nhẹ hơn.');
       },
     }, {
       // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
@@ -215,13 +224,14 @@ async function loadModel(seq) {
   const wanted = tab === 'explore' ? sex : 'male';
   const current = viewer;
   if (!current) return;
+  const lite = isLiteModel();
   const firstLoad = current.sex !== wanted;
-  if (firstLoad) {
+  if (firstLoad || current.lite !== lite) {
     modelReady = false;
     setLoading(true, 'Đang tải mô hình 3D...', 0.1);
   }
   try {
-    if (!await current.load(wanted)) return;
+    if (!await current.load(wanted, { lite })) return;
   } catch {
     if (seq === sessionSeq && viewer === current) showError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;
@@ -272,7 +282,7 @@ function onHover(info, x, y) {
 function showTooltip(info, clientX, clientY) {
   const tip = $('#anatomy-tooltip');
   $('#anatomy-tooltip-vi').textContent = info.viName;
-  $('#anatomy-tooltip-meta').textContent = `${info.systemVi} · ${info.enName}`;
+  $('#anatomy-tooltip-meta').textContent = `${info.groupVi || info.systemVi} · ${info.enName}`;
   tip.hidden = false;
   const box = $('#anatomy-stage').getBoundingClientRect();
   let x = clientX - box.left + 14;
@@ -289,6 +299,7 @@ function hideTooltip() {
 // ---------- Khám phá ----------
 
 function startExplore() {
+  $(`#anatomy-quality [value="${isLiteModel() ? 'lite' : 'full'}"]`).checked = true;
   selectedKey = null;
   const counts = {};
   for (const info of viewer.infos()) counts[info.systemKey] = (counts[info.systemKey] || 0) + 1;
@@ -321,14 +332,20 @@ function setSkinOpacity(value) {
   $('#anatomy-skin-opacity-val').textContent = `${percent}%`;
 }
 
-function paintExplore() {
+// reveal: bộ phận nằm sâu vừa được tìm; các lớp khác mờ đi để thấy nó, tới khi đổi lớp hoặc tìm bộ phận khác.
+function paintExplore(reveal = null) {
   const shown = Object.keys(layerVisible).filter((key) => layerVisible[key]);
   const skinOn = layerVisible.skin && skinOpacity > 0;
   const skinSolid = skinOn && (skinOpacity > 0.98 || shown.length === 1);
-  stage.viewer?.show({
-    solid: shown.filter((key) => key !== 'skin' || skinSolid),
-    ghost: skinOn && !skinSolid ? { skin: skinOpacity } : {},
-  });
+  if (reveal) {
+    const inner = shown.filter((key) => key !== 'skin');
+    stage.viewer?.show({ ghost: Object.fromEntries(inner.map((key) => [key, REVEAL_GHOST])), extra: [reveal], pickGhost: true, prefer: [reveal] });
+  } else {
+    stage.viewer?.show({
+      solid: shown.filter((key) => key !== 'skin' || skinSolid),
+      ghost: skinOn && !skinSolid ? { skin: skinOpacity } : {},
+    });
+  }
   for (const cb of document.querySelectorAll('#anatomy-layers input[data-layer]')) cb.checked = layerVisible[cb.dataset.layer];
   for (const btn of document.querySelectorAll('#anatomy-layers button[data-solo]')) btn.classList.toggle('is-solo', soloSystem === btn.dataset.solo);
   for (const btn of document.querySelectorAll('.anatomy-preset-row .preset-pill')) btn.classList.toggle('active', activePreset === btn.dataset.layerPreset);
@@ -343,7 +360,7 @@ function updatePartCard(key) {
     ? `Thuật ngữ quốc tế: ${info.enName}`
     : 'Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.';
   $('#anatomy-part-tags').innerHTML = info
-    ? `<span class="chip">${escapeHtml(info.systemVi)}</span><span class="chip">${escapeHtml(info.categoryVi)}</span>` : '';
+    ? `<span class="chip">${escapeHtml(info.systemVi)}</span><span class="chip">${escapeHtml(info.groupVi || info.categoryVi)}</span>` : '';
   $('#anatomy-part-tags').hidden = !info;
   $('#anatomy-focus-btn').hidden = !info || !selectedKey;
 }
@@ -358,8 +375,11 @@ function selectAndFocusPart(key) {
     paintExplore();
   }
   selectedKey = key;
+  paintExplore();
+  const { view, share } = viewer.bestView(key, FOCUS_MARGIN);
+  if (share < MIN_VISIBLE) paintExplore(key);
   viewer.mark({ [key]: 'select' });
-  viewer.focus([key]);
+  viewer.focus([key], { view, margin: FOCUS_MARGIN });
   updatePartCard(key);
 }
 
@@ -374,7 +394,11 @@ function renderSearchResults(rawQuery) {
     return;
   }
   // Tên bắt đầu bằng từ khóa đứng trước: gõ "gan" thì Gan phải trên Cơ gân kheo.
-  const rank = (info) => (libs.vi.normalizeSearchText(info.viName).startsWith(query) ? 0 : 1);
+  // Sau đó đến tên có chứa từ khóa, cuối cùng là các cơ chỉ khớp theo tên nhóm.
+  const rank = (info) => {
+    const at = libs.vi.normalizeSearchText(info.viName).indexOf(query);
+    return at === 0 ? 0 : at > 0 ? 1 : 2;
+  };
   const matches = viewer.infos().filter((info) => info.searchHaystack.includes(query))
     .sort((a, b) => rank(a) - rank(b) || a.viName.localeCompare(b.viName, 'vi')).slice(0, 12);
   box.innerHTML = matches.map((info) => `

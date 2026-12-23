@@ -1,23 +1,42 @@
 // Mô hình 3D của trang Study: đổi ánh xạ bài học (study-mesh-map.json) thành lệnh cho khung 3D dùng chung.
 // Chỉ được import() động từ study.js, nên mở Quiz không phải tải mã 3D.
 import { ATTRIBUTION, createBodyViewer as createViewer } from './bodyViewer3d.js';
+import { createLabels } from './studyLabels.js';
 
 const VIEW_BAR_PX = 52;
 const GHOST_OPACITY = 0.16;
 const SKIN_OPACITY = 0.35;
 const FOCUS_MARGIN = 1.22;
+const LABEL_SIDE = 0.2;          // phần bề rộng khung chừa cho mỗi cột nhãn
 
 export { ATTRIBUTION };
 
 // callbacks: onPick(key), onHover(info | null, clientX, clientY), onProgress(loaded, total), onLost()
-export function createBodyViewer(host, callbacks) {
+// labelBox: khung HTML phủ lên canvas để vẽ nhãn tên.
+export function createBodyViewer(host, labelBox, callbacks) {
+  let labels = null;
+  let labelsOn = true;
   const body = createViewer(host, {
     ...callbacks,
     onPick: (key) => { if (key) callbacks.onPick?.(key); },
-  }, { barHeight: () => VIEW_BAR_PX });
+    onFrame: () => labels?.follow(),
+  }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0) });
   let layers = new Set();
   let focusKeys = [];
   let pickedKey = null;
+
+  // Bài có bộ phận riêng: gắn nhãn từng cơ, từng xương của bài. Bài tổng quan: gắn nhãn từng nhóm của lớp đầu tiên.
+  function labelFor(info) {
+    const group = info.groupKey || info.key;
+    if (focusKeys.length) {
+      if (!focusKeys.includes(info.key) && !focusKeys.includes(group) && info.key !== pickedKey) return null;
+      return { id: info.key.replace(/_[lr]$/, ''), name: info.viName, first: info.key === pickedKey };
+    }
+    const layer = [...layers].find((name) => name !== 'skin') || 'skin';
+    if (info.systemKey !== layer) return null;
+    return { id: group.replace(/_[lr]$/, ''), name: info.groupVi || info.viName };
+  }
+  labels = createLabels(labelBox, body, labelFor);
 
   function paint() {
     const studying = focusKeys.length > 0;
@@ -32,6 +51,7 @@ export function createBodyViewer(host, callbacks) {
     const marks = Object.fromEntries(focusKeys.filter((key) => key !== 'skin').map((key) => [key, 'focus']));
     if (pickedKey) marks[pickedKey] = 'select';
     body.mark(marks);
+    labels.refresh();
   }
 
   function look(view, immediate = false) {
@@ -42,6 +62,7 @@ export function createBodyViewer(host, callbacks) {
   return {
     load: body.load,
     get sex() { return body.sex; },
+    info: body.info,
     get layers() { return new Set(layers); },
     // target = { layers, meshes, view }. keepCamera: người dùng vừa bấm trên mô hình.
     show(target, { picked = null, keepCamera = false, immediate = false } = {}) {
@@ -57,6 +78,13 @@ export function createBodyViewer(host, callbacks) {
       paint();
     },
     look: (view) => look(view),
-    dispose: body.dispose,
+    setLabels(on) {
+      labelsOn = on;
+      labels.setOn(on);
+    },
+    dispose() {
+      labels.dispose();
+      body.dispose();
+    },
   };
 }

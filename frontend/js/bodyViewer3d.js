@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ANATOMY_BY_KEY, jointAnchor, structuresFor } from 'open-anatomy-3d';
-import { SYSTEM_META, formatAnatomyInfo } from './anatomyVi.js';
+import { SYSTEM_META, formatAnatomyInfo, formatMuscleInfo, isMuscleKey } from './anatomyVi.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
@@ -15,7 +15,8 @@ THREE.Cache.enabled = true;
 
 export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
-const MODEL_URL = { male: 'models/body-male.glb', female: 'models/body-female.glb' };
+// Bản lite khoảng 1/3 số tam giác, cùng tên bộ phận, dành cho điện thoại yếu (modelQuality.js).
+const modelUrl = (sex, lite) => `models/body-${sex}${lite ? '-lite' : ''}.glb`;
 const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
 const EXPLODE_METERS = 0.32;
@@ -43,10 +44,16 @@ const MUSCLE_TONE_OF = {
   intercostals: 'deep', diaphragm: 'rose', pelvic_floor: 'deep', gluteal: 'warm', quadriceps: 'light',
   hamstrings: 'rose', shin_muscles: 'warm', calf: 'light', foot_muscles: 'rose',
 };
+// Các cơ trong cùng một nhóm sáng tối xen kẽ để thấy ranh giới từng cơ.
+const UNIT_SHADES = [1, 0.8, 1.14, 0.9, 1.06];
+const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò bộ phận đang nhìn thấy
 
 // callbacks: onPick(key, x, y, pointerType), onHover(info | null, x, y), onProgress(loaded, total), onFrame(), onLost()
 // barHeight(): chiều cao (px) hàng nút nằm đè ở đáy khung lúc này, hình được dời lên để không bị che.
-export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) {
+// sideWidth(): bề rộng (px) dành cho cột chữ ở mỗi bên khi phóng tới bộ phận.
+// Khóa bộ phận là khóa trong catalog open-anatomy-3d hoặc khóa của từng cơ riêng (MUSCLE_VI). Khóa của nhóm cơ
+// (upper_arm_muscles_l...) vẫn dùng được ở mọi hàm và nghĩa là tất cả cơ trong nhóm.
+export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWidth = () => 0 } = {}) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const lowPower = document.documentElement.classList.contains('is-low-power');
   const abort = new AbortController();
@@ -96,7 +103,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
   let floor = null;
   let bodyBox = new THREE.Box3();
   let sex = null;
+  let loadedUrl = '';
+  let liteLoaded = false;
   let parts = new Map();          // key -> { info, meshes, center, offset, glow... }
+  let groups = new Map();         // khóa nhóm cơ -> { info, keys, center }
   let look = { solid: new Set(), ghost: new Map(), extra: new Set(), hidden: new Set(), pickGhost: false, prefer: new Set() };
   let marks = new Map();
   let hoverKey = null;
@@ -112,6 +122,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
   let loadSeq = 0;
   let dragging = false;
   let disposed = false;
+
+  const expand = (keys) => [...keys].flatMap((key) => groups.get(key)?.keys || [key]);
 
   // ---------- Vẽ theo nhu cầu ----------
 
@@ -188,13 +200,14 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
-    const dist = Math.max(size.y / (2 * tan * usable), across / (2 * tan * camera.aspect)) * margin + Math.min(size.x, size.z) / 2;
+    const usableX = Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
+    const dist = Math.max(size.y / (2 * tan * usable), across / (2 * tan * camera.aspect * usableX)) * margin + Math.min(size.x, size.z) / 2;
     moveCamera(center.clone().addScaledVector(dir, Math.max(0.5, dist)), center, immediate);
   }
 
   function boxOf(keys) {
     const box = new THREE.Box3();
-    for (const key of keys) for (const mesh of parts.get(key)?.meshes || []) box.expandByObject(mesh);
+    for (const key of expand(keys)) for (const mesh of parts.get(key)?.meshes || []) box.expandByObject(mesh);
     return box;
   }
 
@@ -334,18 +347,26 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
   function disposeTree(root) {
     root?.traverse((obj) => {
       obj.geometry?.dispose();   // viền dùng chung geometry với bộ phận, dispose lặp lại không sao
-      for (const mat of [obj.material, obj.userData.solidMaterial, obj.userData.ghostMaterial].flat()) {
+      for (const mat of [obj.material, obj.userData.solidMaterial, obj.userData.ghostMaterial, obj.userData.idMaterial].flat()) {
         mat?.map?.dispose();
         mat?.dispose();
       }
     });
   }
 
-  function register(mesh, key, material) {
-    const entry = ANATOMY_BY_KEY[key];
+  // groupKey khác key khi mesh là một cơ riêng nằm trong nhóm.
+  function register(mesh, key, groupKey, material) {
+    const baseInfo = groups.get(groupKey)?.info || formatAnatomyInfo(groupKey, ANATOMY_BY_KEY[groupKey]);
+    let shade = 1;
+    if (key !== groupKey) {
+      if (!groups.has(groupKey)) groups.set(groupKey, { info: baseInfo, keys: [], center: null });
+      const { keys } = groups.get(groupKey);
+      shade = UNIT_SHADES[keys.length % UNIT_SHADES.length];
+      keys.push(key);
+    }
     mesh.userData.key = key;
     mesh.userData.solidMaterial = material;
-    const tone = MUSCLE_TONES[MUSCLE_TONE_OF[key.replace(/_[lr]$/, '')]] || [1, 1, 1];
+    const tone = (MUSCLE_TONES[MUSCLE_TONE_OF[groupKey.replace(/_[lr]$/, '')]] || [1, 1, 1]).map((v) => v * shade);
     material.onBeforeCompile = (shader) => solidShader(shader, tone);
     material.customProgramCacheKey = () => 'medfai-solid';
     material.stencilRef = 1;
@@ -359,7 +380,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
     mesh.userData.ghostMaterial = ghost;
     mesh.material = material;
     mesh.userData.home = mesh.position.clone();
-    if (!parts.has(key)) parts.set(key, { info: formatAnatomyInfo(key, entry), meshes: [], center: null, offset: null, glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0 });
+    if (!parts.has(key)) parts.set(key, { info: key === groupKey ? baseInfo : formatMuscleInfo(key, baseInfo), meshes: [], center: null, offset: null, glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0 });
     parts.get(key).meshes.push(mesh);
   }
 
@@ -384,12 +405,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
   }
 
   // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế.
-  async function load(nextSex) {
-    if (nextSex === sex && model) return true;
+  async function load(nextSex, { lite = false } = {}) {
+    const url = modelUrl(nextSex, lite);
+    if (url === loadedUrl && model) return true;
     const seq = ++loadSeq;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(MODEL_URL[nextSex], (e) => {
+    const gltf = await loader.loadAsync(url, (e) => {
       if (seq === loadSeq && !disposed) callbacks.onProgress?.(e.loaded, e.total);
     });
     if (seq !== loadSeq || disposed) {
@@ -402,10 +424,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
       disposeTree(model);
     }
     parts = new Map();
+    groups = new Map();
     marks = new Map();
     glowParts.clear();
     hoverKey = null;
     sex = nextSex;
+    loadedUrl = url;
+    liteLoaded = lite;
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
@@ -416,11 +441,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
     const found = [];
     root.traverse((obj) => { if (obj.isMesh) found.push(obj); });
     for (const mesh of found) {
-      const key = ANATOMY_BY_KEY[mesh.name] ? mesh.name : mesh.parent?.name;
-      if (!ANATOMY_BY_KEY[key]) continue;
-      const system = ANATOMY_BY_KEY[key].system;
+      const groupKey = ANATOMY_BY_KEY[mesh.name] ? mesh.name : mesh.parent?.name;
+      if (!ANATOMY_BY_KEY[groupKey]) continue;
+      const system = ANATOMY_BY_KEY[groupKey].system;
       const wet = system === 'organs' || system === 'vessels';
-      register(mesh, key, new THREE.MeshStandardMaterial({
+      register(mesh, isMuscleKey(mesh.name) ? mesh.name : groupKey, groupKey, new THREE.MeshStandardMaterial({
         vertexColors: true, metalness: 0, roughness: wet ? 0.42 : system === 'skeleton' ? 0.66 : 0.55,
       }));
     }
@@ -433,11 +458,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
       const ball = new THREE.Mesh(ballShape, null);
       ball.position.set(...anchor).sub(middle);
       model.add(ball);
-      register(ball, entry.key, new THREE.MeshStandardMaterial({ color: 0xe0532c, roughness: 0.4 }));
+      register(ball, entry.key, entry.key, new THREE.MeshStandardMaterial({ color: 0xe0532c, roughness: 0.4 }));
     }
     scene.add(model);
     model.updateMatrixWorld(true);
     bodyBox = new THREE.Box3().setFromObject(root);
+
+    for (const group of groups.values()) group.center = boxOf(group.keys).getCenter(new THREE.Vector3());
 
     // Hướng tách rời: đẩy ngang khỏi trục cơ thể, lớp ngoài đi xa hơn lớp trong.
     for (const part of parts.values()) {
@@ -448,6 +475,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
       if (dir.length() < 0.02) dir.set(0, 0, part.info.systemKey === 'organs' ? 1 : -1);
       const worldShift = dir.normalize().multiplyScalar(EXPLODE_METERS * (SYSTEM_META[part.info.systemKey]?.explodeRank ?? 0.5));
       // Mesh nén có tỉ lệ riêng nhưng nút cha không xoay hay co giãn, nên dùng thẳng độ dời theo mét.
+      // Từng cơ còn tỏa ra khỏi tâm nhóm để lộ cơ nằm sâu.
+      const group = groups.get(part.info.groupKey);
+      if (group) worldShift.add(part.center.clone().sub(group.center).multiply(new THREE.Vector3(1.4, 0.3, 1.4)));
       part.offset = worldShift;
     }
     addFloor();
@@ -473,6 +503,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
   }
 
   const raycaster = new THREE.Raycaster();
+  const projected = new THREE.Vector3();
   function hitAt(clientX, clientY, reach = 0) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height || !parts.size) return null;
@@ -511,6 +542,118 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
       paint();
     }
     callbacks.onHover?.(key ? parts.get(key).info : null, x, y);
+  }
+
+  // ---------- Dò bộ phận đang nhìn thấy (cho nhãn tên) ----------
+
+  // Vẽ một ảnh nhỏ, mỗi bộ phận một màu số thứ tự, rồi đếm điểm ảnh: biết bộ phận nào không bị che, chiếm
+  // bao nhiêu diện tích và đặt đầu đường chỉ ở đâu. Một lần vẽ rẻ hơn hàng trăm lần dò tia.
+  function visibleSpots() {
+    const { clientWidth, clientHeight } = host;
+    if (!parts.size || !clientWidth || !clientHeight) return [];
+    const scale = Math.min(1, SURVEY_PX / Math.max(clientWidth, clientHeight));
+    const width = Math.max(1, Math.round(clientWidth * scale));
+    const height = Math.max(1, Math.round(clientHeight * scale));
+    const list = [...parts.entries()];
+    const before = [];
+    const floorShown = floor?.visible;
+    if (floor) floor.visible = false;
+    list.forEach(([key, part], i) => {
+      const shown = opacityOf(key, part.info.systemKey) === 1;
+      for (const mesh of part.meshes) {
+        const line = mesh.userData.outline;
+        before.push([mesh, mesh.material, mesh.visible, line, line?.visible]);
+        mesh.visible = shown;
+        if (line) line.visible = false;
+        mesh.userData.idMaterial ??= new THREE.MeshBasicMaterial({ toneMapped: false });
+        mesh.userData.idMaterial.color.setRGB((((i + 1) % 16) * 16 + 8) / 255, (Math.floor((i + 1) / 16) * 8 + 4) / 255, 0);
+        mesh.material = mesh.userData.idMaterial;
+      }
+    });
+    const target = new THREE.WebGLRenderTarget(width, height);
+    const pixels = new Uint8Array(width * height * 4);
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    renderer.setRenderTarget(null);
+    target.dispose();
+    if (floor) floor.visible = floorShown;
+    for (const [mesh, material, visible, line, lineShown] of before) {
+      mesh.material = material;
+      mesh.visible = visible;
+      if (line) line.visible = lineShown;
+    }
+
+    const idAt = (x, y) => {
+      const p = (y * width + x) * 4;
+      return pixels[p + 3] ? Math.floor(pixels[p + 1] / 8) * 16 + Math.floor(pixels[p] / 16) : 0;
+    };
+    const spots = new Map();
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const id = idAt(x, y);
+        if (!id || id > list.length) continue;
+        let spot = spots.get(id);
+        if (!spot) spots.set(id, spot = { count: 0, sumX: 0, sumY: 0, best: Infinity });
+        spot.count += 1;
+        spot.sumX += x;
+        spot.sumY += y;
+      }
+    }
+    // Điểm đặt chỉ: gần tâm phần nhìn thấy nhất, ưu tiên điểm không nằm sát mép.
+    for (let y = 1; y < height - 1; y += 1) {
+      for (let x = 1; x < width - 1; x += 1) {
+        const spot = spots.get(idAt(x, y));
+        if (!spot) continue;
+        const id = idAt(x, y);
+        const inner = idAt(x - 1, y) === id && idAt(x + 1, y) === id && idAt(x, y - 1) === id && idAt(x, y + 1) === id;
+        const far = (x - spot.sumX / spot.count) ** 2 + (y - spot.sumY / spot.count) ** 2 + (inner ? 0 : 1e5);
+        if (far < spot.best) Object.assign(spot, { best: far, x, y });
+      }
+    }
+    return [...spots].filter(([, spot]) => spot.best < Infinity).map(([id, spot]) => ({
+      key: list[id - 1][0],
+      info: list[id - 1][1].info,
+      share: spot.count / (width * height),
+      x: ((spot.x + 0.5) / width) * clientWidth,
+      y: (1 - (spot.y + 0.5) / height) * clientHeight,
+    }));
+  }
+
+  // Phía nhìn thấy bộ phận rõ nhất; share là phần khung hình nó chiếm (0 = bị che kín ở cả bốn phía).
+  function bestView(key, margin) {
+    const position = camera.position.clone();
+    const target = controls.target.clone();
+    let best = { view: 'front', share: 0 };
+    for (const view of Object.keys(VIEW_DIR)) {
+      frameBox(boxOf([key]), view, true, margin);
+      camera.lookAt(controls.target);
+      camera.updateMatrixWorld();
+      const share = visibleSpots().reduce((sum, spot) => sum + (spot.key === key ? spot.share : 0), 0);
+      if (share > best.share * 1.15) best = { view, share };
+    }
+    camera.position.copy(position);
+    controls.target.copy(target);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    return best;
+  }
+
+  // Điểm 3D trên bề mặt bộ phận key tại vị trí (x, y) của khung hình.
+  function pin(key, x, y) {
+    raycaster.setFromCamera(new THREE.Vector2((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2), camera);
+    const part = parts.get(key);
+    const hit = part && raycaster.intersectObjects(part.meshes, false)[0];
+    return hit ? hit.point.clone() : part?.center.clone().addScaledVector(part.offset, explode) || null;
+  }
+
+  function toScreen(point) {
+    projected.copy(point).project(camera);
+    return {
+      x: ((projected.x + 1) / 2) * host.clientWidth,
+      y: ((1 - projected.y) / 2) * host.clientHeight,
+      inside: Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1 && projected.z < 1,
+    };
   }
 
   controls.addEventListener('change', invalidate);
@@ -556,23 +699,29 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
 
   resize();
 
-  const projected = new THREE.Vector3();
   return {
     load,
     get sex() { return sex; },
+    get lite() { return liteLoaded; },
     infos: () => [...parts.values()].map((part) => part.info),
-    info: (key) => parts.get(key)?.info || null,
-    isShown: (key) => parts.has(key) && opacityOf(key, parts.get(key).info.systemKey) === 1,
+    info: (key) => (parts.get(key) || groups.get(key))?.info || null,
+    isShown: (key) => expand([key]).some((unit) => parts.has(unit) && opacityOf(unit, parts.get(unit).info.systemKey) === 1),
+    visibleSpots,
+    bestView,
+    pin,
+    toScreen,
+    // Đổi khi góc nhìn hoặc cỡ khung đổi.
+    get viewStamp() { return `${host.clientWidth}x${host.clientHeight}|${camera.matrixWorld.elements.map((v) => v.toFixed(4))}`; },
     // solid: lớp hiện rõ; ghost: { lớp: độ mờ }; extra: bộ phận hiện thêm; pickGhost: bấm được cả lớp mờ
     // (trừ da); prefer: bộ phận được ưu tiên khi nhiều lớp chồng lên nhau.
     show({ solid = [], ghost = {}, extra = [], pickGhost = false, prefer = [] }) {
-      look = { solid: new Set(solid), ghost: new Map(Object.entries(ghost)), extra: new Set(extra), hidden: new Set(), pickGhost, prefer: new Set(prefer) };
+      look = { solid: new Set(solid), ghost: new Map(Object.entries(ghost)), extra: new Set(expand(extra)), hidden: new Set(), pickGhost, prefer: new Set(expand(prefer)) };
       hoverKey = null;
       paint();
     },
     hide(key) {
-      look.hidden.add(key);
-      if (hoverKey === key) hoverKey = null;
+      for (const unit of expand([key])) look.hidden.add(unit);
+      if (look.hidden.has(hoverKey)) hoverKey = null;
       paint();
     },
     unhideAll() {
@@ -582,7 +731,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
     get hiddenCount() { return look.hidden.size; },
     // entries: { key: 'select' | 'good' | 'bad' | 'hint' | 'focus' }
     mark(entries) {
-      marks = new Map(Object.entries(entries));
+      // Dấu của một cơ riêng thắng dấu của cả nhóm chứa nó.
+      marks = new Map(Object.entries(entries).sort(([a], [b]) => groups.has(b) - groups.has(a))
+        .flatMap(([key, kind]) => expand([key]).map((unit) => [unit, kind])));
       paint();
     },
     setExplode(amount) {
@@ -598,13 +749,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0 } = {}) 
     // Vị trí trên khung hình (px) của tâm bộ phận, để đặt nút dấu hiệu lên trên canvas.
     locate(key) {
       const part = parts.get(key);
-      if (!part) return null;
-      projected.copy(part.center).addScaledVector(part.offset, explode).project(camera);
-      return {
-        x: ((projected.x + 1) / 2) * host.clientWidth,
-        y: ((1 - projected.y) / 2) * host.clientHeight,
-        inside: Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1 && projected.z < 1,
-      };
+      const center = part ? part.center.clone().addScaledVector(part.offset, explode) : groups.get(key)?.center;
+      return center ? toScreen(center) : null;
     },
     dispose() {
       disposed = true;
