@@ -11,6 +11,7 @@ const CLUE_POINTS = 50;
 const WHEEL_STEP_MS = 160;
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = window.matchMedia('(max-width: 920px)');
 let stage = null;
 let data = null;
 let layerIndex = 0;
@@ -168,7 +169,7 @@ function layerNote() {
   const layer = data.layers[layerIndex];
   const clue = play.info.clues.findIndex((c) => c.layer === layer.id);
   if (clue < 0) return `Lớp ${layer.label}: không thấy bất thường.`;
-  return play.found.has(clue) ? `Lớp ${layer.label}: ${play.info.clues[clue].title}.` : `Lớp ${layer.label}: có điểm bất thường, hãy bấm vào.`;
+  return play.found.has(clue) ? `${play.info.clues[clue].title}. ${play.info.clues[clue].text}` : `Lớp ${layer.label}: có điểm bất thường, hãy bấm vào.`;
 }
 
 export function placeMarkers() {
@@ -210,6 +211,8 @@ function collect(index) {
     render();
     if (hadFocus) $(`#case-markers [data-clue="${index}"]`)?.focus({ preventScroll: true });
   }
+  // Màn hẹp: dấu hiệu đã hiện ngay dưới mô hình, cuộn xuống danh sách sẽ làm mất mô hình đang xem.
+  if (narrow.matches) return;
   const card = document.querySelector(`#case-side [data-found="${index}"]`);
   card?.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 }

@@ -3312,7 +3312,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 4px 12px;
+  padding: 0 8px 0 12px;
   min-height: 46px;
   border-radius: 16px;
   background: var(--bg);
@@ -3344,7 +3344,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   margin-left: auto;
 }
 .anatomy-solo-btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 11px;
   font: 700 12px var(--font-body);
   color: var(--muted);

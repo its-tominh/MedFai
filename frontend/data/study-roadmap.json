@@ -331,15 +331,15 @@
       ],
       "moreQuiz": [
         {
-          "question": "Đọc phim X-quang ngực thẳng, vì sao bên trái của phim lại là bên phải của người bệnh?",
+          "question": "Hai cấu trúc nằm ở hai nửa cơ thể khác nhau được mô tả bằng thuật ngữ nào?",
           "options": [
-            "Vì tia X làm ảnh bị lật ngược",
-            "Vì tim đẩy các tạng sang phải",
-            "Vì phim được đọc như khi đứng đối diện người bệnh",
-            "Vì người bệnh luôn quay lưng về phía bóng tia"
+            "Cùng bên",
+            "Gần",
+            "Đối bên",
+            "Nông"
           ],
           "answer": 2,
-          "explain": "Phải và trái luôn tính theo cơ thể được mô tả, nên người đọc đối diện sẽ thấy ngược bên."
+          "explain": "Đối bên là khác nửa cơ thể, cùng bên là cùng một nửa; ví dụ bán cầu đại não phải điều khiển nửa thân đối bên."
         },
         {
           "question": "Học giải phẫu theo vùng nghĩa là gì?",
@@ -1597,15 +1597,15 @@
           "practice": "co-dau-than",
           "moreQuiz": [
             {
-              "question": "Lớp cơ nào nông nhất ở thành bụng bên?",
+              "question": "Động tác chính của cơ thẳng bụng là gì?",
               "options": [
-                "Cơ chéo trong",
-                "Cơ ngang bụng",
-                "Cơ chéo ngoài",
-                "Cơ thẳng bụng"
+                "Duỗi cột sống",
+                "Nâng xương sườn",
+                "Gấp thân mình",
+                "Dạng đùi"
               ],
               "answer": 2,
-              "explain": "Từ nông vào sâu là chéo ngoài, chéo trong, ngang bụng."
+              "explain": "Cơ thẳng bụng kéo lồng ngực lại gần xương mu nên gấp thân mình, đồng thời tăng áp lực ổ bụng."
             },
             {
               "question": "Hai bên cơ thành bụng gặp nhau ở cấu trúc nào?",
@@ -1815,15 +1815,15 @@
           "practice": "co-chi-tren",
           "moreQuiz": [
             {
-              "question": "Cấu trúc nào đi qua ống cổ tay cùng chín gân gấp?",
+              "question": "Thần kinh giữa chi phối cơ nào ở mô cái, giúp đưa ngón cái đối với các ngón khác?",
               "options": [
-                "Thần kinh trụ",
-                "Động mạch quay",
-                "Thần kinh giữa",
-                "Động mạch trụ"
+                "Cơ khép ngón cái",
+                "Cơ đối ngón cái",
+                "Cơ dạng ngón út",
+                "Cơ gian cốt mu tay"
               ],
-              "answer": 2,
-              "explain": "Ống cổ tay chứa chín gân gấp và thần kinh giữa."
+              "answer": 1,
+              "explain": "Cơ đối ngón cái do nhánh quặt ngược của thần kinh giữa chi phối; cơ khép ngón cái do thần kinh trụ chi phối."
             },
             {
               "question": "Dạng và khép các ngón tay chủ yếu do thần kinh nào chi phối?",
@@ -2969,15 +2969,15 @@
           },
           "moreQuiz": [
             {
-              "question": "Phổi phải có mấy thùy?",
+              "question": "Lá tạng và lá thành màng phổi liên tiếp với nhau ở đâu?",
               "options": [
-                "Hai",
-                "Bốn",
-                "Ba",
-                "Năm"
+                "Đỉnh phổi",
+                "Rốn phổi",
+                "Góc sườn hoành",
+                "Khe chếch"
               ],
-              "answer": 2,
-              "explain": "Khe chếch và khe ngang chia phổi phải thành thùy trên, giữa và dưới."
+              "answer": 1,
+              "explain": "Hai lá gặp nhau quanh rốn phổi; giữa hai lá là khoang màng phổi chứa một lớp dịch mỏng."
             },
             {
               "question": "Tế bào nào tiết surfactant?",
@@ -4263,15 +4263,15 @@
           },
           "moreQuiz": [
             {
-              "question": "Ở người lớn, tủy sống thường kết thúc ở mức nào?",
+              "question": "Chất xám của tủy sống trên lát cắt ngang có đặc điểm nào?",
               "options": [
-                "T10",
-                "L4–L5",
-                "S2",
-                "L1–L2"
+                "Nằm ngoài, bao quanh chất trắng",
+                "Nằm giữa, có hình chữ H",
+                "Chỉ có ở nửa sau",
+                "Chỉ có ở đoạn cổ"
               ],
-              "answer": 3,
-              "explain": "Bên dưới là chùm đuôi ngựa, nên chọc dò thắt lưng ở L3–L4 hoặc L4–L5 an toàn hơn."
+              "answer": 1,
+              "explain": "Chất xám ở giữa gồm sừng trước vận động và sừng sau cảm giác; chất trắng bao quanh chứa các bó dẫn truyền. Ở đại não thì vỏ xám nằm ngoài."
             },
             {
               "question": "Rễ trước của tủy sống dẫn truyền gì?",
@@ -4335,15 +4335,15 @@
           },
           "moreQuiz": [
             {
-              "question": "Mắt không liếc ra ngoài được do liệt dây thần kinh nào?",
+              "question": "Cảm giác da mặt chủ yếu do dây thần kinh sọ nào dẫn truyền?",
               "options": [
                 "Dây III",
-                "Dây VI",
-                "Dây IV",
-                "Dây V"
+                "Dây VII",
+                "Dây V",
+                "Dây XI"
               ],
-              "answer": 1,
-              "explain": "Dây VI chi phối cơ thẳng ngoài; liệt dây này gây nhìn đôi khi nhìn ngang."
+              "answer": 2,
+              "explain": "Dây sinh ba (V) có ba nhánh mắt, hàm trên và hàm dưới; dây VII chủ yếu vận động các cơ bám da mặt."
             },
             {
               "question": "U tuyến yên chèn giao thoa thị giác gây mất thị trường nào?",
