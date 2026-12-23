@@ -1,13 +1,13 @@
-/* ===== MedFai — Editorial Daylight, bảng màu xanh trời (Sun duyệt 23/12/2026) =====
+/* ===== MedFai — Editorial Daylight, bảng màu đỏ hồng đào (Sun duyệt 23/12/2026) =====
    Màu chỉ khai báo trong :root rồi dùng qua var(); bố cục, tương tác và chuyển động giữ như bản đã duyệt. */
 
 :root {
   /* Nền sáng ban ngày */
-  --bg: #eaf4ff;
-  --bg-warm: #d9ecff;
+  --bg: #fff4ec;
+  --bg-warm: #ffeadb;
   --surface: rgba(255, 255, 255, 0.88);
   --surface-solid: #ffffff;
-  --surface-2: #d9ecff;
+  --surface-2: #fee2e2;
 
   /* Mực */
   --text: #0f3b66;
@@ -20,10 +20,10 @@
   --scrim: rgba(15, 59, 102, 0.4);
 
   /* Điểm nhấn */
-  --accent: #0b5fd9;          /* xanh dương rực: chữ nhấn, mục đang chọn, nút chính */
-  --accent-ink: #0b5fd9;      /* cùng màu; đạt AA cho chữ nhỏ trên nền #d9ecff */
-  --accent-soft: rgba(11, 95, 217, 0.1);
-  --accent-light: #6cb8ff;
+  --accent: #c81e3a;          /* đỏ hồng ấm: chữ nhấn, mục đang chọn, nút chính */
+  --accent-ink: #c81e3a;      /* cùng màu; đạt AA cho chữ nhỏ trên nền #fee2e2 */
+  --accent-soft: rgba(200, 30, 58, 0.1);
+  --accent-light: #fca5a5;
   --sun-butter: #f7d466;      /* vàng bơ */
   --sun-butter-soft: rgba(247, 212, 102, 0.45);
   --sun-butter-glow: rgba(247, 212, 102, 0.65);
@@ -40,11 +40,11 @@
   --peach-ink: #78290f;
 
   /* Nền gradient của từng thẻ */
-  --hero-end: #d9ecff;
-  --stage-top: #d9ecff;
-  --stage-end: #ffffff;
-  --strategy-top: #0b5fd9;
-  --strategy-end: #0f3b66;
+  --hero-end: #fee2e2;
+  --stage-top: #fee2e2;
+  --stage-end: #fffdf7;
+  --strategy-top: #c81e3a;
+  --strategy-end: #8f1230;
 
   /* Thẻ kính mờ của dải "Khách được gì khi chơi?" (ngoại lệ glass đã duyệt) */
   --glass-fill: rgba(255, 255, 255, 0.92);
@@ -52,10 +52,10 @@
 
   /* Popup "Xem hướng dẫn nhanh?" dạng kính mờ (ngoại lệ glass đã duyệt) */
   --glass-modal-top: rgba(255, 255, 255, 0.84);
-  --glass-modal-bottom: rgba(217, 236, 255, 0.72);
+  --glass-modal-bottom: rgba(254, 226, 226, 0.72);
   --glass-modal-line: rgba(255, 255, 255, 0.72);
   --glass-modal-shine: rgba(255, 255, 255, 0.95);
-  --glass-orb-coral: rgba(11, 95, 217, 0.28);
+  --glass-orb-coral: rgba(200, 30, 58, 0.26);
 
   /* Hiệu ứng toàn màn hình khi chơi (frontend/js/fx.js) */
   --z-fx: 9999;
@@ -71,14 +71,14 @@
   --fx-glitch-cool: rgba(108, 184, 255, 0.2);
   --fx-smoke: rgba(90, 93, 88, 0.32);
   --fx-banner-shadow: 0 24px 60px -18px rgba(22, 24, 22, 0.45);
-  --glass-btn-glow: rgba(11, 95, 217, 0.5);
+  --glass-btn-glow: rgba(200, 30, 58, 0.45);
   --glass-modal-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 2px 6px rgba(22, 24, 22, 0.05),
     0 24px 56px -18px rgba(22, 24, 22, 0.28),
-    0 48px 96px -40px rgba(11, 95, 217, 0.3);
-  --intro-end: #eaf4ff;
-  --lead-end: #eaf4ff;
+    0 48px 96px -40px rgba(200, 30, 58, 0.28);
+  --intro-end: #fff4ec;
+  --lead-end: #fff4ec;
   --butter-bg: #fef3c7;
 
   /* Bảng xếp hạng: vàng / xanh / cam */
@@ -92,9 +92,9 @@
   --tier-bronze: #dcfce7;
 
   /* Nền ánh sáng */
-  --orb-sky: #bae6fd;
+  --orb-sky: #ffeadb;
   --orb-sun: #ffffff;
-  --orb-mint: #7dd3fc;
+  --orb-mint: #fca5a5;
   --grid-dot: rgba(15, 59, 102, 0.07);
 
   /* Linh vật mèo tam thể */
@@ -105,9 +105,9 @@
   --cat-darker: #1e2022;
   --cat-nose: #ff758f;
   --cat-blush: rgba(255, 117, 143, 0.45);
-  --curtain-a: #6cb8ff;
-  --curtain-b: #7dd3fc;
-  --curtain-c: #bae6fd;
+  --curtain-a: #c81e3a;
+  --curtain-b: #e07a5f;
+  --curtain-c: #fdba74;
   --clay-shadow-strong: rgba(0, 0, 0, 0.28);
 
   /* Trạng thái */
@@ -711,7 +711,7 @@ html, body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lilac-strong);
+  background: var(--bad-soft);
   transition: transform 0.3s var(--ease), background-color 0.3s var(--ease);
 }
 .reason-dot[aria-current="true"]::before { background: var(--on-ink); transform: scaleX(2.6); }
@@ -844,7 +844,7 @@ label.check input {
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) { background: var(--text); transform: translateY(-2px); }
   .btn-ghost:hover:not(:disabled) { background: var(--surface-2); transform: translateY(-2px); }
-  .preset-pill:hover { background: var(--sky-pastel); border-color: var(--text); }
+  .preset-pill:hover { background: var(--surface-2); border-color: var(--text); }
   .guide-pill-btn:hover { background: var(--bg); }
   :is(.nav-btn, .tab):not(.active):hover, .kb-mode:not(:has(input:checked)):hover, .poster-quick-enter:hover {
     color: var(--text);
@@ -3519,7 +3519,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-node-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .study-node b { font: 700 13.5px/1.3 var(--font-body); overflow-wrap: anywhere; }
 .study-node small { font: 500 12px/1.3 var(--font-body); color: var(--muted); overflow-wrap: anywhere; }
-.study-node.is-main { min-height: 64px; padding: 12px 14px; background: var(--sky-pastel); border-color: var(--accent); }
+.study-node.is-main { min-height: 64px; padding: 12px 14px; background: var(--surface-2); border-color: var(--accent); }
 .study-node.is-main b { font: 600 17px/1.2 var(--font-display); }
 .study-node.is-main small { color: var(--text); }
 .study-node[aria-current="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }

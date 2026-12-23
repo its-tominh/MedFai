@@ -177,7 +177,7 @@ Chạy như một Web Service Node:
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
 │   ├── index.html            # Khung SPA: 7 <section id="screen-..."> (guessing, study, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn 4 bước, dải thẻ vuốt lặp vô hạn
-│   ├── style.css             # Giao diện sáng tông xanh trời, biến màu trong :root
+│   ├── style.css             # Giao diện sáng tông hồng đào, biến màu trong :root
 │   ├── mascot-doctor.svg     # Linh vật mèo tam thể mặc áo blouse trắng (màn chào, góc màn hình)
 │   ├── data/
 │   │   ├── study-roadmap.json   # Nội dung 66 bài của trang Study (sửa hoặc thêm bài tại đây)
