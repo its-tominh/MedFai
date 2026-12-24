@@ -10,7 +10,7 @@ Bốn tệp `more-male.glb`, `more-male-lite.glb`, `more-female.glb`, `more-fema
 | Cách chia 147 bộ phận, tên khóa, tọa độ khớp | `open-anatomy-3d@0.1.0` (https://github.com/MervinR07/open-anatomy-3d) | Mã MIT, mô hình CC BY 4.0 |
 | Tử cung, buồng trứng, vòi trứng, âm đạo, tuyến vú | Human Reference Atlas, HuBMAP, qua `open-anatomy-3d` | CC BY 4.0 |
 | Da nữ | MakeHuman, qua `open-anatomy-3d` | CC0 |
-| Cơ lưng rộng, thẳng bụng, chéo bụng ngoài và trong, ngang bụng, tháp, vuông thắt lưng, nhiều chân, các cơ nhai, cơ mặt, cơ bám da cổ, lá trước bao cơ thẳng bụng, cân trên sọ (tệp `more-*.glb`) | Z-Anatomy, The libre 3D atlas of anatomy (Gauthier Kervyn, Marcin Zielinski, Kousaku Okubo), https://github.com/Z-Anatomy/Models-of-human-anatomy, bản `Startup.blend` ngày 02/05/2023 (commit e38ea5e), lấy qua gói npm `@authorod/svitylo-3d-anatomy-data@1.2.0`; dựa trên BodyParts3D, © The Database Center for Life Science | CC BY-SA 4.0 |
+| Cơ lưng rộng, thẳng bụng, chéo bụng ngoài và trong, ngang bụng, tháp, vuông thắt lưng, nhiều chân, gian gai ngực và thắt lưng, duỗi các ngón chân ngắn, gian cốt mu chân, các cơ nhai, cơ mặt, cơ bám da cổ, lá trước bao cơ thẳng bụng, cân trên sọ (tệp `more-*.glb`) | Z-Anatomy, The libre 3D atlas of anatomy (Gauthier Kervyn, Marcin Zielinski, Kousaku Okubo), https://github.com/Z-Anatomy/Models-of-human-anatomy, bản `Startup.blend` ngày 02/05/2023 (commit e38ea5e), lấy qua gói npm `@authorod/svitylo-3d-anatomy-data@1.2.0`; dựa trên BodyParts3D, © The Database Center for Life Science | CC BY-SA 4.0 |
 
 ## MedFai đã thay đổi
 
@@ -27,8 +27,8 @@ Bốn tệp `more-male.glb`, `more-male-lite.glb`, `more-female.glb`, `more-fema
 - Lớp da mặc áo ba lỗ và quần thể thao trơn, bề mặt dưới lớp vải được làm phẳng, không có chi tiết giải phẫu. Tóc, lông mày, mi mắt, môi, móng, nếp ngón, chỉ tay, tĩnh mạch và gân dưới da là phần khắc và tô thêm theo vị trí xương và mạch trong cùng mô hình, không phải dữ liệu quét.
 - Bộ phận nằm sát hoặc lòi khỏi da được lùi vào dưới da tối đa khoảng 4 mm, chủ yếu ở bàn tay và bàn chân nữ; riêng vài nhánh mạch nhỏ và niệu đạo ở vùng chậu nữ lùi khoảng 2 cm.
 - Dữ liệu gốc đặt cả hai tuyến vú ở bên phải và chìm trong cơ ngực: tuyến trái được dời sang đúng bên trái, cả hai được đặt lại thành lớp nằm trên cơ, dưới da.
-- Hướng thớ của các cơ rộng bản và vùng cân trắng ở thành bụng, ở cơ thang được suy từ nguyên ủy và bám tận, không phải dữ liệu quét.
-- BodyParts3D không có cơ lưng rộng, các lớp cơ thành bụng, cơ nhiều chân, cơ nhai và cơ mặt, nên các cơ này lấy từ Z-Anatomy: chỉnh cho khớp với xương của từng cơ thể, xếp lại thứ tự lớp để không cơ nào đâm xuyên cơ khác, mở lá trước bao cơ thẳng bụng thành một phần riêng để thấy cơ thẳng bụng, tô màu và tính bóng khe như các cơ còn lại, giảm tam giác. Cơ chéo bụng ngoài trong `more-*.glb` thay cho bản trong `body-*.glb`. Đường bờ có thể lệch vài mm so với giải phẫu thật.
+- Hướng thớ của các cơ rộng bản và vùng cân trắng ở thành bụng, ở cơ thang được suy từ nguyên ủy và bám tận, không phải dữ liệu quét. Chỗ cơ chuyển thành gân ở cẳng tay, bàn tay, đùi, cẳng chân và bàn chân cũng là ước lượng theo phần trăm chiều dài đoạn chi.
+- BodyParts3D không có cơ lưng rộng, các lớp cơ thành bụng, cơ nhiều chân, cơ gian gai ngực và thắt lưng, cơ duỗi các ngón chân ngắn, cơ gian cốt mu chân, cơ nhai và cơ mặt, nên các cơ này lấy từ Z-Anatomy: chỉnh cho khớp với xương của từng cơ thể, xếp lại thứ tự lớp để không cơ nào đâm xuyên cơ khác, mở lá trước bao cơ thẳng bụng thành một phần riêng để thấy cơ thẳng bụng, tô màu và tính bóng khe như các cơ còn lại, giảm tam giác. Cơ chéo bụng ngoài trong `more-*.glb` thay cho bản trong `body-*.glb`. Đường bờ có thể lệch vài mm so với giải phẫu thật.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
 
 Mô hình chỉ dùng để học, không dùng cho chẩn đoán hay điều trị.

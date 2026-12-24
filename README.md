@@ -225,7 +225,7 @@ VIBE-CODING-2026/
 │   │   ├── sim-paths.json       # Đường tâm mạch máu tính sẵn từ mô hình 3D nam và nữ (thay tệp .glb làm mạch đổi chỗ thì phải tính lại)
 │   │   ├── sim-forces.json      # Phân tích lực: tư thế từng động tác, cơ, mũi tên, vùng dễ đau, công thức, nguồn
 │   │   └── shift-cases.json     # 20 ca của Ca trực hôm nay: bệnh án, giới tính người bệnh (`sex`), chỗ tổn thương trên mô hình, 3 câu hỏi và bài Study liên quan (thêm ca tại đây)
-│   ├── models/               # body-male.glb, body-female.glb (mô hình 3D dùng chung cho Guessing và Study), bản nhẹ body-male-lite.glb, body-female-lite.glb; more-*.glb (cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, giấy phép CC BY-SA 4.0) và ATTRIBUTION.md (nguồn, giấy phép, phần đã chỉnh)
+│   ├── models/               # body-male.glb, body-female.glb (mô hình 3D dùng chung cho Guessing và Study), bản nhẹ body-male-lite.glb, body-female-lite.glb; more-*.glb (cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, giấy phép CC BY-SA 4.0) và ATTRIBUTION.md (nguồn, giấy phép, phần đã chỉnh)
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
 │       ├── guessing.js       # Luồng Guessing (#guessing): 4 tab Đoán bộ phận, Đoán bệnh, Khám phá, Mô phỏng; nạp khung 3D trong enter(), dọn trong leave()
@@ -316,7 +316,7 @@ VIBE-CODING-2026/
 - Google Fonts: Fraunces, Plus Jakarta Sans.
 - Mô hình 3D: [open-anatomy-3d](https://github.com/MervinR07/open-anatomy-3d) (mã MIT, mô hình CC BY 4.0, từ BodyParts3D, Human Reference Atlas và MakeHuman).
 - Mô hình 3D chi tiết của Guessing và Study: BodyParts3D © The Database Center for Life Science (CC BY 4.0), lấy qua gói npm `@dagno/anatomy-model@0.1.2` (CC BY 4.0).
-- Cơ lưng rộng, cơ thành bụng, cơ nhai và cơ mặt (`more-*.glb`): [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (CC BY-SA 4.0). Được dùng cả khi ứng dụng có thu phí, nhưng phải ghi công và mọi bản chỉnh sửa của các tệp này cũng phải phát hành theo CC BY-SA 4.0; mã nguồn ứng dụng không bị ràng buộc. Chi tiết ở `frontend/models/ATTRIBUTION.md`.
+- Cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt và vài cơ nhỏ ở lưng, mu chân (`more-*.glb`): [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (CC BY-SA 4.0). Được dùng cả khi ứng dụng có thu phí, nhưng phải ghi công và mọi bản chỉnh sửa của các tệp này cũng phải phát hành theo CC BY-SA 4.0; mã nguồn ứng dụng không bị ràng buộc. Chi tiết ở `frontend/models/ATTRIBUTION.md`.
 - Số liệu của tab Mô phỏng: danh sách nguồn (Merck Manual, AMBOSS, OpenStax, NIOSH và các bài trên PubMed Central) nằm trong `frontend/data/sim-blood.json`, `frontend/data/sim-forces.json` và hiện ngay trong từng kịch bản.
 - Cách tổ chức trang Study và Guessing tham khảo [AllRoadmap](https://allroadmap.com/) và [Astra Human Body Atlas](https://app.astra-ai.co/en-US/lab/human-body-3d); không dùng mã hay tài nguyên của hai trang này.
 - Tài liệu Google Gen AI SDK (`@google/genai`), Pinecone TypeScript SDK v9, Express 5, node-postgres, Neon.

@@ -16,7 +16,7 @@ const REGIONS = [
 const regionOf = (group) => REGIONS.findIndex((groups) => groups.includes(group));
 
 // Mục gộp nhiều cơ nhỏ: câu trả lời phải nêu tên từng cơ nên không hỏi dạng trắc nghiệm được.
-const COMPOSITE = ['gemelli', 'suboccipital_muscles', 'rectus_capitis_anterior_lateral', 'splenius', 'rotatores', 'small_cervical_muscles'];
+const COMPOSITE = ['gemelli', 'suboccipital_muscles', 'rectus_capitis_anterior_lateral', 'splenius', 'rotatores', 'small_cervical_muscles', 'interspinales'];
 // Đáp án nhắc gần đúng tên cơ, đọc lên là đoán được.
 const GIVEAWAY = ['gluteus_maximus:origin', 'gluteus_maximus:insertion', 'gluteus_maximus:nerve', 'gluteus_medius:origin', 'gluteus_medius:nerve',
   'gluteus_minimus:origin', 'gluteus_minimus:nerve', 'deltoid:insertion', 'quadratus_femoris:insertion', 'lumbricals_hand:nerve', 'lumbricals_foot:nerve',
@@ -24,14 +24,17 @@ const GIVEAWAY = ['gluteus_maximus:origin', 'gluteus_maximus:insertion', 'gluteu
   'depressor_anguli_oris:insertion', 'depressor_labii_inferioris:insertion', 'zygomaticus_minor:insertion', 'zygomaticus_minor:origin',
   'medial_pterygoid:origin', 'lateral_pterygoid:origin', 'lateral_pterygoid:insertion', 'orbicularis_oculi:origin', 'orbicularis_oculi:insertion',
   'orbicularis_oris:origin', 'orbicularis_oris:insertion', 'digastric:origin', 'digastric:nerve', 'omohyoid:origin', 'adductor_magnus:insertion', 'thyrohyoid:origin', 'teres_major:origin',
+  'extensor_digitorum_brevis:insertion',
   // Tài liệu còn ghi khác nhau (nhánh sau thần kinh gai sống hay thần kinh liên sườn).
-  'levatores_costarum:nerve'];
+  'levatores_costarum:nerve',
+  // Cơ thứ nhất có thể nhận thêm nhánh của thần kinh mác sâu.
+  'dorsal_interossei_foot:nerve'];
 
 // Hầu hết cơ mặt cùng do dây VII chi phối: chỉ hỏi ở vài cơ tiêu biểu để không lặp một câu hơn hai mươi lần.
 const ASK_FACE_NERVE = ['masseter', 'temporalis', 'lateral_pterygoid', 'orbicularis_oculi', 'orbicularis_oris', 'buccinator', 'platysma'];
 
 const LANDMARKS = ['ổ chảo', 'mỏm quạ', 'lồi cầu ngoài', 'lồi cầu trong', 'lồi củ xương quay', 'mỏm trâm', 'màng gian cốt', 'mạc giữ gân gấp',
-  'xương thuyền', 'xương thang', 'xương thê', 'xương cả', 'xương đậu', 'xương móc', 'mũ gân', 'cân gan', 'gân cơ gấp', 'đốt giữa',
+  'xương thuyền', 'xương thang', 'xương thê', 'xương cả', 'xương đậu', 'xương móc', 'mũ gân|gân cơ duỗi', 'cân gan', 'gân cơ gấp', 'đốt giữa',
   'xương ức|cán ức|mũi kiếm', 'xương đòn', 'mỏm chũm', 'đường gáy|xương chẩm|ụ chẩm', 'xương hàm dưới', 'xương thái dương', 'xương móng', 'sụn giáp',
   'mỏm ngang', 'mỏm gai', 'thân (các )?đốt|thân, đĩa|thân C', 'dây chằng gáy', 'sườn', 'xương cùng', 'xương cụt|hậu môn cụt', 'mào chậu|gai chậu',
   'cánh chậu|diện mông', 'gai ngồi', 'ụ ngồi|xương ngồi', 'xương mu|củ mu', 'đường trắng', 'trung tâm gân đáy chậu', 'ống hậu môn|hậu môn trực tràng',
