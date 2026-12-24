@@ -3,6 +3,7 @@ import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
+import { dropMisreadAsides } from './vietnameseText.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -551,7 +552,10 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
 async function withStoredText(contexts, loadText) {
   try {
     const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
-    return contexts.map((c) => ({ ...c, ...stored.get(c.id) }));
+    return contexts.map((c) => {
+      const passage = { ...c, ...stored.get(c.id) };
+      return { ...passage, text: dropMisreadAsides(passage.text) };
+    });
   } catch (err) {
     console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);
     return contexts;
