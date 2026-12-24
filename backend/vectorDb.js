@@ -258,6 +258,7 @@ export function pickContexts(matches, maxContexts) {
     picked.add(m);
   }
   return sorted.filter((m) => picked.has(m)).map((m) => ({
+    id: m.id,
     docId: m.metadata.docId,
     title: m.metadata.title,
     text: m.metadata.text,
@@ -270,7 +271,7 @@ export function pickContexts(matches, maxContexts) {
 
 // Tìm bằng nhiều câu truy vấn trong đúng các tài liệu được phép (`documents`: [{ id, namespace }]), mỗi tài liệu ở ngăn
 // lưu đã ghi lúc nạp, nên đổi PINECONE_NAMESPACE không làm mất tài liệu cũ. Mảng rỗng nếu không có đoạn nào đủ gần.
-export async function searchContext(documents, queries, { maxContexts }) {
+export async function searchVectors(documents, queries, { maxContexts }) {
   const unique = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
   if (unique.length === 0 || documents.length === 0) return [];
   const byNamespace = new Map();
@@ -289,7 +290,7 @@ export async function searchContext(documents, queries, { maxContexts }) {
       if (!best.has(m.id) || best.get(m.id).score < m.score) best.set(m.id, m);
     }
   }
-  return pickContexts([...best.values()], maxContexts);
+  return [...best.values()].sort((a, b) => b.score - a.score);
 }
 
 export async function checkPinecone() {

@@ -12,7 +12,7 @@ const quote = pg.escapeIdentifier;
 
 async function restoreTable(client, { name, rows }) {
   const { rows: columns } = await client.query(
-    `SELECT column_name AS name, pg_get_serial_sequence(quote_ident(table_name), column_name) AS sequence
+    `SELECT column_name AS name, pg_get_serial_sequence(quote_ident(table_name), column_name) AS sequence, is_generated = 'ALWAYS' AS generated
      FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1`,
     [name],
   );
@@ -29,7 +29,7 @@ async function restoreTable(client, { name, rows }) {
   const saved = Object.keys(JSON.parse(rows[0]));
   const missing = saved.filter((key) => !columns.some((c) => c.name === key));
   if (missing.length) throw new Error(`Bảng "${name}" ở CSDL đích thiếu cột: ${missing.join(', ')}.`);
-  const list = saved.map(quote).join(', ');
+  const list = saved.filter((key) => !columns.find((c) => c.name === key).generated).map(quote).join(', ');   // cột tự sinh thì CSDL tự tính lại
   for (let i = 0; i < rows.length; i += BATCH) {
     await client.query(
       `INSERT INTO ${table} (${list}) SELECT ${list} FROM json_populate_recordset(NULL::${table}, $1::json)`,
