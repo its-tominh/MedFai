@@ -757,7 +757,8 @@ function renderQuestion(alreadyElapsedMs = 0) {
       const creditHtml = credit?.name
         ? `<p class="q-image-credit">Ảnh bởi <a href="${escapeHtml(credit.authorUrl || 'https://unsplash.com/?utm_source=lazifai&utm_medium=referral')}" target="_blank" rel="noopener noreferrer">${escapeHtml(credit.name)}</a> trên <a href="${escapeHtml(credit.unsplashUrl || 'https://unsplash.com/?utm_source=lazifai&utm_medium=referral')}" target="_blank" rel="noopener noreferrer">Unsplash</a></p>`
         : '';
-      mediaWrap.innerHTML = `<div class="q-media-frame"><img class="q-question-img" src="${escapeHtml(q.imageUrl)}" alt="Hình minh họa câu ${index + 1}" decoding="async"></div>${creditHtml}`;
+      const isBookFigure = q.question.startsWith('Dấu "?" trên hình');
+      mediaWrap.innerHTML = `<div class="q-media-frame${isBookFigure ? ' is-book-figure' : ''}"><img class="q-question-img" src="${escapeHtml(q.imageUrl)}" alt="Hình minh họa câu ${index + 1}" decoding="async"></div>${creditHtml}`;
       mediaWrap.hidden = false;
       // Ảnh bị xoá trên Unsplash hoặc mạng chặn: ẩn khung ảnh để câu hỏi vẫn chơi bình thường, không hiện icon ảnh vỡ.
       const askedAt = index;

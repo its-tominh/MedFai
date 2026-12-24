@@ -1,0 +1,282 @@
+// Câu hỏi "che tên" từ hình trong sách: một tên trên hình thành dấu "?", người chơi chọn tên đúng.
+// Hàm thuần, không gọi AI. Hình là PNG 4 mức xám (2 bit/điểm) do scripts/importFigures.js nạp vào bảng book_figures.
+import { deflateSync, inflateSync } from 'node:zlib';
+import { AppError } from './errors.js';
+import { MIN_QUESTION_COUNT, OPTION_COUNT } from './quizRules.js';
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const WHITE = 3;
+const BLACK = 0;
+const ERASE_PADDING = 3;
+const MARKER_RADIUS = 17;
+const QUESTION_MARK = ['01110', '10001', '00001', '00110', '00100', '00000', '00100'];
+const GLYPH_SCALE = 3;
+const MIN_TOPIC_COVERAGE = 0.5;   // hình phải khớp ít nhất một nửa trọng số của chủ đề
+const NEAR_BEST = 0.6;            // và không kém hình khớp nhất quá xa
+
+// Từ quá chung trong tên chủ đề, không giúp tìm đúng hình.
+const TOPIC_STOPWORDS = new Set(['giải', 'phẫu', 'học', 'các', 'của', 'và', 'ở', 'trong', 'về', 'hệ', 'vùng', 'nhóm', 'hình', 'thể',
+  'cấu', 'tạo', 'ôn', 'tập', 'bài', 'quiz', 'câu', 'hỏi', 'người', 'chức', 'năng', 'những', 'một', 'với', 'theo']);
+
+// Tên vùng hoặc hệ cơ quan ít khi ghi trong chú thích hình, nên đổi thành các bộ phận thuộc vùng đó.
+const REGIONS = {
+  'chi trên': ['hố nách', 'nách', 'vai', 'cánh tay', 'khuỷu', 'cẳng tay', 'cổ tay', 'bàn tay', 'gan tay', 'mu tay'],
+  'chi dưới': ['mông', 'đùi', 'gối', 'khoeo', 'cẳng chân', 'cổ chân', 'bàn chân', 'gan chân'],
+  'đầu mặt cổ': ['sọ', 'mặt', 'cổ', 'hàm', 'hầu', 'thanh quản', 'ổ miệng', 'mũi', 'mắt', 'tai'],
+  'hô hấp': ['phổi', 'phế quản', 'khí quản', 'thanh quản', 'màng phổi', 'ổ mũi'],
+  'tiêu hóa': ['dạ dày', 'tá tràng', 'ruột', 'gan', 'tụy', 'thực quản', 'kết tràng', 'trực tràng', 'túi mật'],
+  'tuần hoàn': ['tim', 'tâm nhĩ', 'tâm thất', 'động mạch chủ', 'tĩnh mạch chủ'],
+  'tim mạch': ['tim', 'tâm nhĩ', 'tâm thất', 'động mạch chủ', 'tĩnh mạch chủ'],
+  tim: ['tim', 'tâm nhĩ', 'tâm thất'],
+  'tiết niệu': ['thận', 'niệu quản', 'bàng quang', 'niệu đạo'],
+  'tủy sống': ['tủy sống', 'tủy gai'],
+  'sinh dục': ['tử cung', 'buồng trứng', 'tinh hoàn', 'tuyến tiền liệt', 'âm đạo'],
+};
+
+const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
+const plain = (value) => lower(value).normalize('NFD').replace(/\p{M}+/gu, '').replace(/đ/g, 'd');
+const words = (value) => value.match(/[\p{L}\p{M}\d]+/gu) || [];
+// "Gan tay", "gan chân" là lòng bàn tay, bàn chân, không phải lá gan: ghép thành một từ để chủ đề "gan" không khớp nhầm.
+const searchText = (value, normalize) => ` ${words(normalize(value)).join(' ')} `.replace(/ gan (?=(?:ban |bàn )?(?:tay|chan|chân) )/g, ' gan_');
+
+// ---------- PNG 2 bit ----------
+
+// zlib.crc32 chỉ có từ Node 20.15, dự án hỗ trợ từ Node 20.
+const CRC_TABLE = Int32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+
+function crc32(bytes) {
+  let c = -1;
+  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+
+export function readFigurePng(png) {
+  if (!Buffer.isBuffer(png) || !png.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error('Không phải ảnh PNG.');
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (png[24] !== 2 || png[25] !== 0 || png[28] !== 0) throw new Error('Hình phải là PNG xám 2 bit.');
+  const data = [];
+  for (let at = 8; at + 8 <= png.length;) {
+    const length = png.readUInt32BE(at);
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') data.push(png.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  const stride = Math.ceil(width / 4) + 1;
+  if (raw.length !== stride * height) throw new Error('Hình PNG bị hỏng.');
+  for (let y = 0; y < height; y += 1) if (raw[y * stride] !== 0) throw new Error('Hình PNG dùng bộ lọc chưa hỗ trợ.');
+  return { width, height, stride, raw };
+}
+
+export function writeFigurePng({ width, height, raw }) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 2;
+  return Buffer.concat([PNG_SIGNATURE, chunk('IHDR', header), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
+function setPixel({ width, height, stride, raw }, x, y, level) {
+  if (x < 0 || y < 0 || x >= width || y >= height) return;
+  const at = y * stride + 1 + (x >> 2);
+  const shift = 6 - (x & 3) * 2;
+  raw[at] = (raw[at] & ~(3 << shift)) | (level << shift);
+}
+
+function erase(image, [x0, y0, x1, y1]) {
+  for (let y = y0 - ERASE_PADDING; y <= y1 + ERASE_PADDING; y += 1) {
+    for (let x = x0 - ERASE_PADDING; x <= x1 + ERASE_PADDING; x += 1) setPixel(image, x, y, WHITE);
+  }
+}
+
+// Dấu "?" đặt ở phía gần hình vẽ của nhãn, nơi đường chỉ dẫn đi vào.
+function drawMarker(image, boxes) {
+  const x0 = Math.min(...boxes.map((b) => b[0]));
+  const x1 = Math.max(...boxes.map((b) => b[2]));
+  const top = Math.min(...boxes.map((b) => b[1]));
+  const bottom = Math.max(...boxes.map((b) => b[3]));
+  const clamp = (value, max) => Math.min(max - MARKER_RADIUS - 1, Math.max(MARKER_RADIUS, Math.round(value)));
+  const cx = clamp((x0 + x1) / 2 > image.width / 2 ? x0 + MARKER_RADIUS : x1 - MARKER_RADIUS, image.width);
+  const cy = clamp((top + bottom) / 2, image.height);
+  for (let dy = -MARKER_RADIUS - 2; dy <= MARKER_RADIUS + 2; dy += 1) {
+    for (let dx = -MARKER_RADIUS - 2; dx <= MARKER_RADIUS + 2; dx += 1) {
+      const distance = Math.hypot(dx, dy);
+      if (distance <= MARKER_RADIUS + 2) setPixel(image, cx + dx, cy + dy, distance <= MARKER_RADIUS ? BLACK : WHITE);
+    }
+  }
+  const left = cx - Math.floor((QUESTION_MARK[0].length * GLYPH_SCALE) / 2);
+  const upper = cy - Math.floor((QUESTION_MARK.length * GLYPH_SCALE) / 2);
+  QUESTION_MARK.forEach((row, r) => [...row].forEach((dot, c) => {
+    if (dot !== '1') return;
+    for (let y = 0; y < GLYPH_SCALE; y += 1) {
+      for (let x = 0; x < GLYPH_SCALE; x += 1) setPixel(image, left + c * GLYPH_SCALE + x, upper + r * GLYPH_SCALE + y, WHITE);
+    }
+  }));
+}
+
+// Xoá cả tên của các đáp án nhiễu, nếu không người chơi chỉ cần loại những tên còn đọc được trên hình.
+export function maskFigure(png, target, hidden = []) {
+  const image = readFigurePng(png);
+  [target, ...hidden].forEach((label) => label.boxes.forEach((box) => erase(image, box)));
+  drawMarker(image, target.boxes);
+  return writeFigurePng(image);
+}
+
+// ---------- Tìm hình theo chủ đề ----------
+
+// Chỉ xét chú thích và tên bài: nhãn lẻ như "động mạch chủ" có ở rất nhiều hình ngoài vùng.
+function findInRegion(figures, places, normalize) {
+  const spots = places.map((place) => searchText(place, normalize));
+  return figures.map((figure) => {
+    const has = (value) => spots.some((spot) => searchText(value, normalize).includes(spot));
+    return { figure, score: has(figure.caption) ? 2 : has(figure.context) ? 1 : 0 };
+  }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ figure }) => figure);
+}
+
+export function findFigures(figures, topic) {
+  const marked = plain(topic) !== lower(topic);   // chủ đề gõ không dấu thì so không dấu
+  const normalize = marked ? lower : plain;
+  const stopwords = marked ? TOPIC_STOPWORDS : new Set([...TOPIC_STOPWORDS].map(plain));
+  const terms = [...new Set(searchText(topic, normalize).trim().split(' '))].filter((w) => w.length > 1 && !stopwords.has(w));
+  if (!terms.length) return [];
+  const topicText = ` ${words(normalize(topic)).join(' ').replaceAll(normalize('hoá'), normalize('hóa'))} `;
+  const region = Object.keys(REGIONS).find((name) => topicText.includes(` ${normalize(name)} `));
+  if (region) return findInRegion(figures, REGIONS[region].map(normalize), normalize);
+  const phrase = ` ${searchText(topic, normalize).trim().split(' ').filter((w) => !stopwords.has(w)).join(' ')} `;
+  // "Tá tràng và tụy" là hai chủ đề nên hình chỉ có một trong hai vẫn hợp.
+  const severalTopics = /[,;]| và | va /.test(normalize(topic));
+
+  const indexed = figures.map((figure) => {
+    const caption = searchText(figure.caption, normalize);
+    const context = searchText(figure.context, normalize);
+    const names = figure.labels.map((label) => searchText(label.name, normalize));
+    return { figure, caption, context, names, all: caption + context + names.join('') };
+  });
+  const weights = new Map(terms.map((term) => {
+    const seen = indexed.filter(({ all }) => all.includes(` ${term} `)).length;
+    return [term, Math.log(1 + indexed.length / (1 + seen))];
+  }));
+  const total = [...weights.values()].reduce((sum, w) => sum + w, 0);
+
+  const matched = indexed.map(({ figure, caption, context, names, all }) => {
+    let covered = 0;
+    let score = 0;
+    for (const [term, weight] of weights) {
+      if (!all.includes(` ${term} `)) continue;
+      covered += weight;
+      score += caption.includes(` ${term} `) ? weight : weight * 0.4;
+    }
+    if (terms.length > 1) {
+      if (caption.includes(phrase)) score += total;
+      else if (names.some((name) => name.includes(phrase))) score += total * 0.6;
+    }
+    // Hình không có chú thích thì tên bài chứa nó cho biết hình nói về gì.
+    const inLesson = !figure.caption && context.includes(phrase);
+    return { figure, score, inLesson, coverage: covered / total };
+  }).filter(({ coverage }) => coverage >= MIN_TOPIC_COVERAGE).sort((a, b) => b.score - a.score);
+  // Đã có hình khớp đủ chủ đề thì bỏ hình chỉ khớp một phần ("trung thất" không lấy hình "não thất").
+  const complete = matched.filter(({ coverage }) => coverage > 0.999);
+  const scored = complete.length && !severalTopics ? complete : matched;
+  return scored.filter(({ score, inLesson }) => inLesson || score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
+}
+
+// ---------- Chọn câu ----------
+
+function shuffle(list, random) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// Sách gọi cùng một cơ là "cơ ngực lớn" hoặc "cơ ngực to".
+const SAME_WORD = { to: 'lon', nho: 'be' };
+
+// "Xương đùi" và "Thân xương đùi" không được cùng là đáp án: cả hai đều có thể coi là đúng.
+function overlaps(a, b) {
+  const x = new Set(words(plain(a)).map((w) => SAME_WORD[w] || w));
+  const y = new Set(words(plain(b)).map((w) => SAME_WORD[w] || w));
+  const [small, large] = x.size <= y.size ? [x, y] : [y, x];
+  return [...small].every((w) => large.has(w));
+}
+
+function pickDistractors(figure, target, random) {
+  const kind = words(plain(target.name))[0];
+  const others = shuffle(figure.labels.filter((label) => !overlaps(label.name, target.name)), random);
+  // Ưu tiên cùng loại (cơ với cơ, động mạch với động mạch) để phương án nhiễu hợp lý.
+  others.sort((a, b) => Number(words(plain(b.name))[0] === kind) - Number(words(plain(a.name))[0] === kind));
+  const picked = [];
+  for (const label of others) {
+    if (picked.length === OPTION_COUNT - 1) break;
+    if (!picked.some((p) => overlaps(p.name, label.name))) picked.push(label);
+  }
+  return picked.length === OPTION_COUNT - 1 ? picked : null;
+}
+
+// Mỗi hình một câu trước, thiếu mới lấy câu thứ hai của cùng hình.
+export function planFigureQuestions(figures, count, random = Math.random) {
+  const plans = [];
+  const asked = new Set();
+  const queue = figures.map((figure) => ({ figure, targets: shuffle(figure.labels, random) }));
+  for (let progressed = true; progressed && plans.length < count;) {
+    progressed = false;
+    for (const { figure, targets } of queue) {
+      if (plans.length === count) break;
+      while (targets.length) {
+        const target = targets.pop();
+        const distractors = asked.has(plain(target.name)) ? null : pickDistractors(figure, target, random);
+        if (!distractors) continue;
+        asked.add(plain(target.name));
+        plans.push({ figure, target, distractors, options: shuffle([target, ...distractors], random).map((label) => label.name) });
+        progressed = true;
+        break;
+      }
+    }
+  }
+  return plans;
+}
+
+export function toFigureQuestion({ figure, target, distractors, options }, png) {
+  const title = figure.caption ? `${figure.number ? `Hình ${figure.number}` : 'Hình'}: ${figure.caption}.` : '';
+  return {
+    questionType: 'single',
+    question: 'Dấu "?" trên hình chỉ cấu trúc nào?',
+    options,
+    correctIndex: options.indexOf(target.name),
+    explanation: `Dấu "?" chỉ ${target.name}. ${title}`.trim(),
+    imageUrl: `data:image/png;base64,${maskFigure(png, target, distractors).toString('base64')}`,
+    sources: [`${figure.book} (trang PDF ${figure.page})`],
+  };
+}
+
+// `loadImages(ids)` trả về Map id -> Buffer, chỉ gọi cho các hình được chọn.
+export async function buildFigureQuiz(figures, topic, count, loadImages, random = Math.random) {
+  if (!figures.length) throw new AppError(503, 'Kho hình trong sách chưa được nạp.');
+  const matched = findFigures(figures, topic);
+  // Lấy dư vài hình khớp nhất rồi trộn, để tạo lại cùng chủ đề vẫn ra câu khác.
+  const pool = shuffle(matched.slice(0, count * 2), random);
+  const plans = planFigureQuestions(pool, count, random);
+  if (plans.length < MIN_QUESTION_COUNT) {
+    throw new AppError(404, 'Chưa có đủ hình trong sách cho chủ đề này. Hãy thử tên một vùng hoặc cơ quan, ví dụ "xương đùi", "tim" hoặc "bàn tay".');
+  }
+  const images = await loadImages([...new Set(plans.map(({ figure }) => figure.id))]);
+  const questions = plans.map((plan) => toFigureQuestion(plan, images.get(plan.figure.id)));
+  const warnings = ['Tên trên hình do máy đọc từ sách quét nên có thể sai dấu. Hãy đối chiếu từng câu trước khi công khai.'];
+  if (plans.length < count) warnings.unshift(`Chủ đề này chỉ đủ hình cho ${plans.length} câu.`);
+  return { questions, warnings, sources: [...new Set(plans.map(({ figure }) => figure.book))] };
+}

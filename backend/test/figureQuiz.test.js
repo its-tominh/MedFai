@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildFigureQuiz, findFigures, maskFigure, planFigureQuestions, readFigurePng, writeFigurePng } from '../figureQuiz.js';
+import { validateQuestions } from '../quizRules.js';
+
+const WIDTH = 201;
+const HEIGHT = 120;
+const label = (name, x, y) => ({ name, boxes: [[x, y, x + 40, y + 10]] });
+const figure = (id, caption, names) => ({
+  id, book: 'Sách thử', page: 7, number: '1.2', caption,
+  labels: names.map((name, i) => label(name, i % 2 ? 150 : 5, 5 + 20 * Math.floor(i / 2))),
+});
+
+// Hình toàn màu đen để thấy rõ chỗ đã xoá.
+function blackPng() {
+  const stride = Math.ceil(WIDTH / 4) + 1;
+  return writeFigurePng({ width: WIDTH, height: HEIGHT, raw: Buffer.alloc(stride * HEIGHT) });
+}
+
+function levelAt(png, x, y) {
+  const { raw, stride } = readFigurePng(png);
+  return (raw[y * stride + 1 + (x >> 2)] >> (6 - (x & 3) * 2)) & 3;
+}
+
+const shoulder = figure('a', 'Các cơ của hố nách', ['Cơ delta', 'Cơ ngực lớn', 'Cơ tròn bé', 'Cơ tròn lớn', 'Xương đòn', 'Cơ lưng rộng']);
+const heart = figure('b', 'Tâm nhĩ trái', ['Van hai lá', 'Tĩnh mạch phổi', 'Lỗ bầu dục', 'Tiểu nhĩ trái']);
+const thigh = figure('c', 'Thiết đồ ngang qua giữa đùi', ['Cơ may', 'Cơ thẳng đùi', 'Xương đùi', 'Động mạch đùi', 'Thân xương đùi']);
+
+test('maskFigure xoá tên cần hỏi và tên của đáp án nhiễu, giữ phần còn lại', () => {
+  const target = label('Cơ delta', 5, 40);
+  const hidden = label('Cơ may', 150, 80);
+  const png = maskFigure(blackPng(), target, [hidden]);
+  assert.deepEqual([readFigurePng(png).width, readFigurePng(png).height], [WIDTH, HEIGHT]);
+  assert.equal(levelAt(png, 160, 85), 3);   // tên nhiễu: trắng
+  assert.equal(levelAt(png, 6, 45), 3);     // đầu xa của tên cần hỏi: trắng
+  assert.equal(levelAt(png, 45 - 17, 45 - 14), 0);   // vòng tròn dấu "?"
+  assert.equal(levelAt(png, 100, 60), 0);   // hình vẽ còn nguyên
+  assert.throws(() => maskFigure(Buffer.from('khong phai anh'), target));
+});
+
+test('findFigures tìm theo chủ đề có dấu và không dấu', () => {
+  const all = [shoulder, heart, thigh];
+  assert.deepEqual(findFigures(all, 'Giải phẫu hố nách').map((f) => f.id), ['a']);
+  assert.deepEqual(findFigures(all, 'giai phau ho nach').map((f) => f.id), ['a']);
+  assert.deepEqual(findFigures(all, 'tâm nhĩ').map((f) => f.id), ['b']);
+  assert.deepEqual(findFigures(all, 'Nhóm cơ chi trên').map((f) => f.id), ['a']);
+  assert.deepEqual(findFigures(all, 'giai phau chi duoi').map((f) => f.id), ['c']);
+  assert.deepEqual(findFigures([{ ...heart, caption: null, context: 'Phổi' }], 'Sinh lý hô hấp').length, 1);
+  assert.deepEqual(findFigures(all, 'Dược lý kháng sinh'), []);
+  assert.deepEqual(findFigures(all, 'giải phẫu học'), []);
+});
+
+test('findFigures không lẫn "gan tay" với gan, bỏ hình khớp nửa chủ đề, lấy hình không chú thích theo tên bài', () => {
+  const palm = figure('p', 'Cung động mạch gan tay nông', ['Động mạch trụ']);
+  const liver = figure('l', 'Mặt hoành của gan', ['Thùy phải']);
+  assert.deepEqual(findFigures([palm, liver], 'gan').map((f) => f.id), ['l']);
+  assert.deepEqual(findFigures([palm, liver], 'gan tay').map((f) => f.id), ['p']);
+  const ventricle = figure('v', 'Não thất bên', ['Sừng trán']);
+  const mediastinum = figure('m', 'Trung thất trên', ['Khí quản']);
+  assert.deepEqual(findFigures([ventricle, mediastinum], 'trung thất').map((f) => f.id), ['m']);
+  const knee = figure('k', 'Mạng mạch khớp gối', ['Động mạch khoeo']);
+  const uncaptioned = { ...figure('n', null, ['Dây chằng bánh chè']), context: 'CHI DƯỚI - KHỚP GỐI' };
+  assert.deepEqual(findFigures([uncaptioned, knee], 'khớp gối').map((f) => f.id), ['k', 'n']);
+});
+
+test('planFigureQuestions: 4 phương án khác nhau, không lồng nhau, không hỏi trùng tên', () => {
+  for (let round = 0; round < 30; round += 1) {
+    const plans = planFigureQuestions([shoulder, thigh], 6);
+    assert.equal(new Set(plans.map((p) => p.target.name)).size, plans.length);
+    for (const { target, options } of plans) {
+      assert.equal(new Set(options).size, 4);
+      assert.ok(options.includes(target.name));
+      assert.ok(!(options.includes('Xương đùi') && options.includes('Thân xương đùi')));
+    }
+  }
+});
+
+test('buildFigureQuiz trả câu hỏi hợp lệ, chỉ nạp ảnh của hình được chọn', async () => {
+  const load = async (ids) => {
+    assert.deepEqual(ids, ['a']);
+    return new Map([['a', blackPng()]]);
+  };
+  const { questions, warnings, sources } = await buildFigureQuiz([shoulder, heart, thigh], 'hố nách', 5, load);
+  const checked = validateQuestions(questions, { count: 5 });
+  assert.equal(checked.length, 5);
+  assert.deepEqual(sources, ['Sách thử']);
+  assert.match(warnings.at(-1), /đối chiếu/);
+  for (const q of checked) {
+    assert.match(q.imageUrl, /^data:image\/png;base64,/);
+    assert.ok(q.explanation.includes(q.options[q.correctIndex]));
+    assert.ok(!q.question.includes(q.options[q.correctIndex]));
+    assert.deepEqual(q.sources, ['Sách thử (trang PDF 7)']);
+  }
+});
+
+test('buildFigureQuiz báo lỗi rõ khi kho trống hoặc chủ đề không có hình', async () => {
+  const load = async () => new Map();
+  await assert.rejects(buildFigureQuiz([], 'tim', 5, load), { status: 503 });
+  await assert.rejects(buildFigureQuiz([heart], 'xương đùi', 5, load), { status: 404 });
+});

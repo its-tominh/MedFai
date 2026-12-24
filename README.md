@@ -60,10 +60,14 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 
 **Luồng xử lý** (`backend/aiAgent.js`, `backend/vectorDb.js`):
 1. **Kiểm tra đầu vào**: chủ đề 2–150 ký tự; số câu kẹp trong 3–10 (sai thì dùng 5); chỉ admin đăng nhập mới gọi được; tối đa 6 lần/phút.
-2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm trong Pinecone, **chỉ trong tài liệu của tài khoản đang đăng nhập và kho y khoa chung** (ngưỡng tương đồng 0,55) → chọn các đoạn gần nhất, chia chỗ cho nhiều tài liệu rồi lấp phần còn trống → đưa khoảng 800 ký tự cho mỗi câu hỏi vào câu lệnh (4.000 ký tự cho 5 câu, 8.000 cho 10 câu).
+2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (vector Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL, `backend/keywordSearch.js`), **chỉ trong tài liệu của tài khoản đang đăng nhập và kho y khoa chung** (ngưỡng tương đồng 0,55) → chọn các đoạn gần nhất, chia chỗ cho nhiều tài liệu rồi lấp phần còn trống → đưa khoảng 800 ký tự cho mỗi câu hỏi vào câu lệnh (4.000 ký tự cho 5 câu, 8.000 cho 10 câu).
    - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc mục lớn, và nhớ số trang PDF cùng tên mục.
    - Với sách đã quét (`backend/vietnameseText.js`): nối lại chữ bị tách ("g iải p h ẫ u" → "giải phẫu"); bỏ mục lục, mục tiêu bài học, nhãn rời trong hình và phần câu hỏi trắc nghiệm (để AI không lấy phương án sai làm kiến thức); từ chối sách bị mất dấu tiếng Việt và hướng dẫn nhận dạng lại.
+   - Sách quét hay bị máy đọc nhầm dấu ("thân kinh", "tỉnh mạch", "chỉ phối"): `backend/medicalSpelling.js` sửa theo bảng cụm từ y khoa, chỉ khi tài liệu có từ 5 cụm sai khác nhau trở lên.
+   - Tìm theo từ khoá không cần Gemini hay Pinecone, nên tài liệu vừa lưu đã dùng được ngay, và vẫn dùng được khi hết hạn mức embedding. Đoạn phải chứa ít nhất 70% số từ của chủ đề mới được chọn.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
+   - Daily Quiz: khi kho chung có sách, 2 trong 3 ngày lấy chủ đề mà sách có nội dung, vì quiz này được công khai mà không qua người duyệt.
+   - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề, che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
 3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
 
 **Kiểm soát đầu ra** (không tin kết quả AI):
@@ -72,14 +76,14 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 - `missingQuestionTypes`: bắt buộc đủ cả 3 dạng câu.
 - Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.
 - Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật kèm trang PDF hoặc chương; số nào không tồn tại thì bỏ.
-- Với mỗi câu dựa trên tài liệu, AI phải chép kèm một câu trích nguyên văn 8–20 từ. Máy chủ dò câu trích trong các đoạn đã gửi cho AI (bỏ qua dấu câu, hoa thường và dấu tiếng Việt vì sách scan hay sai dấu): tìm thấy thì ghi nguồn theo trang của đúng đoạn đó và hiện câu trích ở khung duyệt nháp, không thấy thì bỏ nguồn và ghi "Chưa có nguồn". Bước này chứng minh câu trích có thật trong tài liệu, không chứng minh câu hỏi và đáp án suy ra đúng từ câu trích, nên người tạo quiz vẫn cần đọc đối chiếu.
+- Với mỗi câu dựa trên tài liệu, AI phải chép kèm một câu trích nguyên văn 8–20 từ. Máy chủ dò câu trích trong các đoạn đã gửi cho AI (bỏ qua dấu câu, hoa thường và dấu tiếng Việt vì sách scan hay sai dấu): tìm thấy thì ghi nguồn theo trang của đúng đoạn đó và hiện câu trích ở khung duyệt nháp, không thấy thì bỏ nguồn và ghi "Chưa có nguồn". Bước này chứng minh câu trích có thật trong tài liệu, không chứng minh câu hỏi và đáp án suy ra đúng từ câu trích, nên người tạo quiz vẫn cần đọc đối chiếu. Với câu một đáp án, nếu câu trích nhắc nguyên văn một lựa chọn sai mà không nhắc đáp án đang đánh dấu, máy chủ cảnh báo để người tạo kiểm tra (`suspectAnswers()`); riêng Daily Quiz đăng thẳng không ai duyệt thì soạn lại thêm một lần.
 - Sai bất kỳ điều nào ở trên thì AI soạn lại **1 lần**; vẫn sai thì báo lỗi 502 bằng tiếng Việt, không lưu quiz hỏng.
 - Quiz AI luôn lưu ở trạng thái **Bản nháp**: người tạo quiz xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
 
 **Khi AI hoặc dịch vụ ngoài lỗi**:
 - Lỗi tạm thời (500/502/503/504, mất mạng): thử lại sau 1,5 giây và 4 giây, rồi chuyển sang model dự phòng. Lỗi 404/429: chuyển thẳng sang model dự phòng. Sai key (400/401/403): dừng ngay.
 - Mọi lỗi đổi thành câu tiếng Việt: hết hạn mức → 429; sai key, sai model, quá tải → 502; thiếu key → 503 (tab "Tự soạn" vẫn dùng được).
-- Pinecone lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho người tạo quiz. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
+- Một trong hai cách tìm bị lỗi thì dùng cách còn lại. Cả hai đều lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho người tạo quiz. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
 - Unsplash hết lượt hoặc lỗi: quiz vẫn tạo được, câu thiếu ảnh có cảnh báo.
 
 - **Bảo mật khoá API**: khoá chỉ nằm trong biến môi trường của máy chủ (`backend/.env` khi chạy local, Environment Variables trên Vercel), không commit. Trình duyệt chỉ gọi API của máy chủ LaziFai, không bao giờ thấy khoá. Link web nạp vào kho tri thức bị chặn truy cập địa chỉ nội bộ (chống SSRF).
@@ -175,6 +179,12 @@ Mở `backend/.env` bằng VS Code hoặc Notepad. Dán giá trị ngay sau dấ
 
    ```bash
    npm run pinecone:init
+   ```
+
+   Kho hình cho nút "Tạo từ hình trong sách giải phẫu" (không bắt buộc) nạp bằng file `.jsonl` đã tách sẵn, không nằm trong repo vì là nội dung sách:
+
+   ```bash
+   npm run figures:import -- "<đường dẫn hinh.jsonl>"
    ```
 
 4. **Đăng nhập Google OAuth & gửi mã OTP qua Resend** (không bắt buộc khi chạy thử local):
@@ -280,12 +290,15 @@ VIBE-CODING-2026/
 │   ├── vectorDb.js           # Pinecone + embedding: cắt đoạn theo chương và trang, nạp, xoá, tìm ngữ cảnh trong tài liệu được phép
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF (theo trang)/DOCX/TXT/MD và link web (chống SSRF), làm sạch văn bản
 │   ├── vietnameseText.js     # Sửa lớp chữ của sách tiếng Việt đã quét, bỏ trắc nghiệm và mục lục (hàm thuần, có kiểm thử)
+│   ├── medicalSpelling.js    # Sửa cụm chữ y khoa bị máy đọc sai trong sách quét (hàm thuần, có kiểm thử)
+│   ├── keywordSearch.js      # Tìm theo từ khoá: tách cụm từ, chấm điểm đoạn, trộn thứ hạng với tìm theo nghĩa (hàm thuần)
+│   ├── figureQuiz.js         # Câu hỏi che tên từ hình trong sách: tìm hình theo chủ đề, che tên trên PNG, chọn đáp án nhiễu (hàm thuần, không gọi AI)
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
 │   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
-│   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
+│   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, figureQuiz.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md

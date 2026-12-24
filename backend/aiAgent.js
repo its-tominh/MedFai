@@ -1,7 +1,9 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
-import { isPineconeConfigured, searchContext, textWithSection } from './vectorDb.js';
+import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
+import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
+import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, DEFAULT_QUESTION_COUNT,
@@ -19,6 +21,8 @@ const FALLBACK_MODEL = GENERATION_PROVIDER === 'motapis'
   ? (process.env.MOTAPIS_FALLBACK_MODEL || '')
   : (process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite');
 const MAX_ATTEMPTS = 2;
+const KEYWORD_LIMIT = 30;
+const SEARCH_FAILED_WARNING = 'Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.';
 const RETRY_DELAYS_MS = [1500, 4000];
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 const UNSPLASH_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -515,26 +519,70 @@ async function expandQueries(topic) {
   }
 }
 
-async function retrieveContexts(topic, documents, count, warnings) {
-  if (!isPineconeConfigured()) {
-    warnings.push('Chưa cấu hình Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
-    return [];
+// Tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL).
+// Một cách hỏng thì cách kia vẫn cho AI đoạn sách để dựa vào. Trả về lỗi để chỗ gọi quyết định có báo người dùng không.
+export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts } = {}) {
+  const embedded = documents.filter((d) => d.embedded !== false);
+  const [meaning, keyword] = await Promise.allSettled([
+    isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
+    byKeyword(documents, queries),
+  ]);
+  for (const result of [meaning, keyword]) {
+    if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
+  const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const contexts = pickContexts(fuseRankings(lists), budget.maxContexts);
+  return {
+    contexts: contexts.length ? await withStoredText(contexts, loadText) : [],
+    failed: [meaning, keyword].some((r) => r.status === 'rejected'),
+  };
+}
+
+// Chữ trong PostgreSQL là bản gốc (có thể đã được sửa sau khi tạo vector); không đọc được thì dùng bản lưu kèm vector.
+async function withStoredText(contexts, loadText) {
+  try {
+    const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
+    return contexts.map((c) => ({ ...c, ...stored.get(c.id) }));
+  } catch (err) {
+    console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);
+    return contexts;
+  }
+}
+
+// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
+async function searchKeywords(documents, queries) {
+  const perQuery = queries.map(keywordPhrases).filter((phrases) => phrases.length);
+  if (!perQuery.length || !documents.length) return [];
+  const ids = documents.map((d) => d.id);
+  const [hits, total] = await Promise.all([
+    searchKnowledgeText(ids, [...new Set(perQuery.flat().map((p) => p.phrase))]),
+    countKnowledgeChunks(ids),
+  ]);
+  const lists = perQuery.map((phrases) => {
+    const wanted = new Set(phrases.map((p) => p.phrase));
+    return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
+  });
+  return fuseRankings(lists).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+    id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
+  }));
+}
+
+async function retrieveContexts(topic, documents, count, warnings) {
   if (documents.length === 0) {
     warnings.push('Bạn chưa nạp tài liệu nào — AI dùng kiến thức chung. Hãy nạp bài giảng ở tab "Tài liệu ôn tập".');
     return [];
   }
   const budget = contextBudget(count);
   try {
-    const rawContexts = await searchContext(documents, [topic, ...(await expandQueries(topic))], budget);
+    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget);
     if (rawContexts.length === 0) {
-      warnings.push('Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
+      warnings.push(failed ? SEARCH_FAILED_WARNING : 'Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
     }
     return compressContexts(rawContexts, topic, budget);
   } catch (err) {
     console.error('[aiAgent] Tìm trong tài liệu thất bại:', err.message);
-    warnings.push('Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.');
+    warnings.push(SEARCH_FAILED_WARNING);
     return [];
   }
 }
@@ -578,6 +626,28 @@ export function attachSources(questions, contexts) {
     if (!match) return { ...rest, sources: [] };
     return { ...rest, sources: [sourceLabel(match)], sourceQuote: String(sourceQuote).trim() };
   });
+}
+
+const NEGATIVE_QUESTION_RE = /(?<!\p{L})(không|ngoại trừ|trừ|sai|chưa)(?!\p{L})/iu;
+
+// Câu một đáp án mà câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
+// Chỉ là dấu hiệu nghi ngờ nên bỏ qua câu hỏi phủ định và lựa chọn đã có sẵn trong câu hỏi hoặc trong đáp án đúng.
+export function suspectAnswers(questions) {
+  const suspects = [];
+  for (const [index, q] of questions.entries()) {
+    if (q.questionType !== 'single' || !q.sourceQuote || NEGATIVE_QUESTION_RE.test(q.question)) continue;
+    const quote = ` ${plainWords(q.sourceQuote)} `;
+    const has = (text, words) => ` ${text} `.includes(` ${words} `);
+    const options = q.options.map(plainWords);
+    const answer = options[q.correctIndex];
+    const asked = plainWords(q.question);
+    const answerWords = answer.split(' ').filter((word) => !options.every((option) => has(option, word)));
+    if (answerWords.every((word) => quote.includes(` ${word} `))) continue;
+    const wrong = options.findIndex((option, i) => i !== q.correctIndex && option
+      && has(quote.trim(), option) && !has(asked, option) && !has(answer, option));
+    if (wrong >= 0) suspects.push({ number: index + 1, answer: q.options[q.correctIndex], quoted: q.options[wrong] });
+  }
+  return suspects;
 }
 
 // Loại bỏ câu dẫn rườm rà thường gặp của AI ở đầu giải thích để câu súc tích và tự nhiên hơn.
@@ -812,7 +882,7 @@ async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {
 }
 
 // `documents`: các tài liệu được phép dùng, [{ id, namespace }] — của tài khoản đang tạo quiz và của kho y khoa chung.
-export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true } = {}) {
+export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false } = {}) {
   const count = normalizeQuestionCount(questionCount);
   const warnings = [];
   const contexts = await retrieveContexts(topic, documents, count, warnings);
@@ -853,6 +923,14 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
         const names = { single: 'trắc nghiệm 1 đáp án', boolean: 'Đúng/Sai', multiple: 'chọn nhiều đáp án' };
         throw new Error(`Bộ đề thiếu dạng câu hỏi ${missing.map((m) => names[m]).join(', ')}.`);
       }
+      const suspects = suspectAnswers(validatedQuestions);
+      // Bộ đăng thẳng không ai duyệt thì soạn lại một lần; lần cuối vẫn nhận vì đây chỉ là nghi ngờ.
+      if (strictAnswers && suspects.length && attempt < MAX_ATTEMPTS) {
+        throw new Error(`Câu ${suspects.map((s) => s.number).join(', ')} có đáp án không khớp câu trích`);
+      }
+      for (const s of suspects) {
+        warnings.push(`Câu ${s.number}: câu trích trong tài liệu nhắc "${s.quoted}" nhưng đáp án đang là "${s.answer}". Hãy kiểm tra lại trước khi đăng.`);
+      }
       const questions = needImages
         ? await attachUnsplashImages(validatedQuestions, data.questions, topic, warnings)
         : validatedQuestions;
@@ -882,6 +960,7 @@ export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments =
     documents: sharedDocuments,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoImages: false,
+    strictAnswers: true,
   });
   const suffix = topicObj.shortTitle ? ` — ${topicObj.shortTitle}` : '';
   return {

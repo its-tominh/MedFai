@@ -10,7 +10,7 @@ import pg from 'pg';
 
 const DEFAULT_KEEP = 30;
 // Phiên đăng nhập (khôi phục xong chỉ cần đăng nhập lại), mã OTP tạm và file tài liệu đang tải lên dở.
-const SKIPPED = ['admin_sessions', 'auth_challenges', 'knowledge_uploads', 'knowledge_upload_parts'];
+const SKIPPED = ['admin_sessions', 'auth_challenges', 'knowledge_uploads', 'knowledge_upload_parts', 'book_figures'];   // book_figures nạp lại được bằng figures:import
 
 export const backupDir = () => process.env.BACKUP_DIR || path.join(os.homedir(), 'MedFai-backups');
 

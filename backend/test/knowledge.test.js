@@ -6,7 +6,7 @@ import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
   dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
 } from '../vietnameseText.js';
-import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel } from '../aiAgent.js';
+import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
 const paragraph = (from, count) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ');
@@ -152,6 +152,26 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
     }
   });
 
+  test('nghi ngờ đáp án khi câu trích nhắc lựa chọn sai mà không nhắc đáp án đúng', () => {
+    const q = {
+      questionType: 'single',
+      question: 'Dây thần kinh nào chi phối cơ khép ngón cái?',
+      options: ['Thần kinh giữa', 'Thần kinh trụ', 'Thần kinh quay', 'Thần kinh nách'],
+      correctIndex: 0,
+      sourceQuote: 'Cơ khép ngón cái do nhánh sâu của thần kinh trụ chi phối',
+    };
+    assert.deepEqual(suspectAnswers([{ ...q, correctIndex: 1 }]), []);
+    assert.deepEqual(suspectAnswers([q]), [{ number: 1, answer: 'Thần kinh giữa', quoted: 'Thần kinh trụ' }]);
+    const skipped = [
+      { ...q, question: 'Dây nào KHÔNG chi phối cơ khép ngón cái?' },
+      { ...q, question: 'Ngoài thần kinh trụ, dây nào chi phối bàn tay?' },
+      { ...q, options: ['Nhánh sâu của thần kinh trụ và thần kinh giữa', ...q.options.slice(1)] },
+      { ...q, sourceQuote: undefined },
+      { ...q, questionType: 'multiple', correctIndex: 101 },
+    ];
+    assert.deepEqual(suspectAnswers(skipped), []);
+  });
+
   test('normalizeQuizShape giữ câu trích của AI', () => {
     const { questions } = normalizeQuizShape({ title: 'T', questions: [{ questionType: 'boolean', question: 'x', correctIndices: [0], sourceQuote: 'abc' }] });
     assert.equal(questions[0].sourceQuote, 'abc');
@@ -193,6 +213,9 @@ describe('sách tiếng Việt đã quét', () => {
     assert.equal(dropQuizBlock(`${lesson}\nCÂU HỎI TRẮC NGHIỆM\n1. Xương nào dài nhất?`), lesson);
     const list = 'Dạ dày gồm:\na) tâm vị\nb) đáy vị\nc) thân vị';
     assert.equal(dropQuizBlock(list), list);
+    assert.equal(dropQuizBlock(`${lesson}\n756. Câu nào sau đây KHÔNG ĐÚNG:\na. Cơ delta khép tay.\nb. Cơ delta ở lưng.\nc. Cơ delta ở đùi.`), lesson);
+    const headings = 'a. Nguyên nhân\nDo ngã.\nb. Triệu chứng\nĐau.\nc. Xử trí\nBất động.';
+    assert.equal(dropQuizBlock(headings), headings);
     const { pages, quizPages } = preparePages([{ page: 1, text: `${lesson}\n${quiz}` }, { page: 2, text: list }]);
     assert.equal(quizPages, 1);
     assert.equal(pages[0].text, lesson);
@@ -202,6 +225,7 @@ describe('sách tiếng Việt đã quét', () => {
   test('bỏ mục lục, mục tiêu và nhãn rời trong hình', () => {
     assert.equal(dropOutlineLines('MỤC TIÊU BÀI GIẢNG\n1. Vẽ được thiết đồ cắt ngang.\nDạ dày ........ 278\nDạ dày nằm dưới vòm hoành.'), 'Dạ dày nằm dưới vòm hoành.');
     assert.equal(dropOutlineLines(Array.from({ length: 15 }, (_, i) => `Cơ căng mạc đùi ${150 + i}, 161`).join('\n')), '');
+    assert.equal(dropOutlineLines('ĐÁP ÁN CÂU HỎI TRẮC NGHIỆM\n1/c 2/d 3/e 4/d 5/c\nDạ dày có 5 lớp: a) thanh mạc; b) cơ; c) niêm mạc.'), 'Dạ dày có 5 lớp: a) thanh mạc; b) cơ; c) niêm mạc.');
     assert.equal(dropFigureLabels('Dạ dày có hai đầu.\nTâm vị\nMôn vị\nĐáy vị\nThân vị\nHình 7.7: Dạ dày'), 'Dạ dày có hai đầu.\nHình 7.7: Dạ dày');
   });
 
@@ -212,4 +236,12 @@ describe('sách tiếng Việt đã quét', () => {
     const named = buildChunks([{ page: 1, text: `CHƯƠNG VIII\nHỆ TIM MẠCH\n${body}` }]);
     assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
+});
+
+test('dropQuizBlock bỏ câu hỏi điền khuyết theo hình ở cuối bài', () => {
+  const lesson = 'Cơ hoành là cơ quan trọng nhất của sự hô hấp.\nCơ khép lớn bám vào đường ráp.';
+  assert.equal(dropQuizBlock(`${lesson}\nDùng hình vẽ sau để trả lời các câu 109 - 113.\nCơ bán gân\n109. Chi tiết số (1) là :`), lesson);
+  assert.equal(dropQuizBlock(`${lesson}\n390. Chi tiết số (1) là :\n391. Chi tiết số (2) là :`), lesson);
+  const plain = `${lesson}\nDùng các ngón tay ép chặt mép vết thương.\nDùng hình vẽ để mô tả đường đi của động mạch.`;
+  assert.equal(dropQuizBlock(plain), plain);
 });
