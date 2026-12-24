@@ -16,11 +16,12 @@ import { bodyUrl, moreUrl } from './modelFiles.js';
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
 
-export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
+export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, dây chằng và sụn khớp: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
 const entryOf = (key) => ANATOMY_BY_KEY[key] || EXTRA_GROUPS[key];
 // Tấm mỏng che kín các cơ cần học: chỉ hiện khi được chọn hoặc được gọi đích danh, gọi cả nhóm thì không kéo theo.
-const VEILS = new Set(['rectus_sheath', 'platysma', 'temporoparietalis'].flatMap((name) => [`${name}_l`, `${name}_r`]));
+const VEILS = new Set(['rectus_sheath', 'platysma', 'temporoparietalis', 'shoulder_capsule', 'elbow_capsule', 'wrist_capsule', 'hip_capsule',
+  'knee_capsule', 'temporomandibular_capsule'].flatMap((name) => [`${name}_l`, `${name}_r`]));
 const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
 const EXPLODE_METERS = 0.32;
@@ -220,12 +221,12 @@ const ORGAN_LOOK = {
 const ORGAN_PLAIN = [0.12, 0, 0, 0, 0.35];
 const VESSEL_WET = 0.4;
 const SKIN_GHOST = [0.6, 0.335, 0.215];
-const KIND_OF = { muscles: 1, skeleton: 2, organs: 3, skin: 4 };
+const KIND_OF = { muscles: 1, joints: 1, skeleton: 2, organs: 3, skin: 4 };
 // Màu trí nhớ (Study) thay màu thật của bộ phận nhưng giữ bóng khe và vân; mức trộn 0 là màu thật.
 const TINT_MS = 320;
 const TINT_FLASH = 0.9;
 const tintMix = (shade) => `diffuseColor.rgb = mix(diffuseColor.rgb, memTint.rgb * ${shade}, memTint.a);`;
-const GRAIN_OF = { muscles: 'Muscle', skeleton: 'Bone', organs: 'Organ', skin: 'Skin' };
+const GRAIN_OF = { muscles: 'Muscle', joints: 'Muscle', skeleton: 'Bone', organs: 'Organ', skin: 'Skin' };
 // Thứ tự vẽ từ ngoài vào trong; lớp mờ thì ngược lại, để lớp ngoài phủ lên lớp trong.
 const DEPTH_ORDER = ['skin', 'muscles', 'joints', 'organs', 'vessels', 'nerves', 'skeleton'];
 const orderOf = (system, ghost) => (ghost ? 1.1 - DEPTH_ORDER.indexOf(system) / 100 : DEPTH_ORDER.indexOf(system) / 100);
@@ -1138,10 +1139,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (entryOf(groupKey)) register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey);
     }
 
-    // Khớp chỉ là tọa độ trong catalog, nên dựng một quả cầu nhỏ để thấy và bấm được.
+    // Không tải được dây chằng và sụn thì khớp chỉ còn là tọa độ trong catalog: dựng một quả cầu nhỏ để thấy và bấm được.
     const ballShape = new THREE.SphereGeometry(0.022, 24, 16);
     for (const entry of structuresFor(sex)) {
-      const anchor = entry.system === 'joints' ? jointAnchor(entry, sex) : null;
+      const anchor = entry.system === 'joints' && !groups.has(entry.key) ? jointAnchor(entry, sex) : null;
       if (!anchor) continue;
       const ball = new THREE.Mesh(ballShape, null);
       ball.position.set(...anchor).sub(middle);
