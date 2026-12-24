@@ -169,10 +169,10 @@
   <!-- ===== WORKSPACE CHÍNH ===== -->
   <main class="container" id="gesture-workspace">
 
-    <!-- Mục con của luồng Quiz: app.js ẩn khi ở Guessing, Study hoặc khi người chơi mở link quiz -->
+    <!-- Mục con của luồng Quiz: Danh sách quiz đứng trước và là màn mặc định khi mở Quiz -->
     <nav class="quiz-nav" id="quiz-nav" aria-label="Các mục trong Quiz" hidden>
+      <button class="nav-btn" data-nav="bank">Danh sách quiz</button>
       <button class="nav-btn" data-nav="create">Tạo quiz</button>
-      <button class="nav-btn" data-nav="bank">Quiz mặc định</button>
     </nav>
 
     <!-- ===== Luồng Guessing: hai trò chơi trên mô hình 3D và phần Khám phá (guessing.js, partGame.js, caseGame.js) ===== -->
@@ -460,12 +460,50 @@
       </div>
     </section>
 
-    <!-- ===== Màn 0: Quiz mặc định (trang trống chờ bổ sung sau) ===== -->
+    <!-- ===== Màn 0: Danh sách quiz công khai (kiểu VNOI + Daily Quiz, mặc định khi mở Quiz) ===== -->
     <section id="screen-bank" class="screen" hidden>
-      <div class="panel center editorial-empty-card">
-        <p class="eyebrow">Thư viện câu hỏi</p>
-        <h1 class="screen-title">Quiz mặc định.</h1>
-        <p class="lead">Trang này hiện đang trống và sẽ được bổ sung nội dung sau.</p>
+      <div class="editorial-hero-banner compact-banner bank-hero">
+        <div class="hero-copy-col">
+          <p class="eyebrow">Thư viện quiz y khoa</p>
+          <h1 class="screen-title">Danh sách <i>bộ câu hỏi.</i></h1>
+          <p class="lead">Chọn bộ đề theo chuyên khoa hoặc làm thử thách Daily Quiz mới mỗi ngày lúc 06:00 (GMT+7).</p>
+        </div>
+        <div class="bank-daily-slot" id="bank-daily-card" aria-live="polite"></div>
+      </div>
+
+      <div class="panel bank-panel">
+        <div class="bank-toolbar stack" id="bank-toolbar">
+          <div class="bank-controls-row">
+            <input type="search" id="bank-search" placeholder="Tìm theo tên bộ quiz, chủ đề hoặc hashtag..." aria-label="Tìm kiếm quiz công khai">
+            <div class="kb-modes bank-sort-modes" id="bank-sort" role="radiogroup" aria-label="Sắp xếp danh sách quiz">
+              <label class="kb-mode"><input type="radio" name="bank-sort" value="newest" checked> Mới nhất</label>
+              <label class="kb-mode"><input type="radio" name="bank-sort" value="popular"> Nhiều lượt làm</label>
+              <label class="kb-mode"><input type="radio" name="bank-sort" value="questions"> Số câu</label>
+            </div>
+          </div>
+          <div class="mine-filter-tabs bank-cat-tabs" id="bank-category-tabs" role="tablist" aria-label="Lọc theo phân loại">
+            <button type="button" class="mine-filter-tab active" data-bank-cat="all" role="tab" aria-selected="true">Tất cả</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="daily" role="tab" aria-selected="false">Daily Quiz</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="giai-phau" role="tab" aria-selected="false">Giải phẫu</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="sinh-ly" role="tab" aria-selected="false">Sinh lý</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="benh-hoc" role="tab" aria-selected="false">Bệnh học</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="duoc-ly" role="tab" aria-selected="false">Dược lý</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="lam-sang" role="tab" aria-selected="false">Lâm sàng</button>
+            <button type="button" class="mine-filter-tab" data-bank-cat="khac" role="tab" aria-selected="false">Tổng hợp</button>
+          </div>
+        </div>
+
+        <div id="bank-list-wrap" class="bank-list-wrap"></div>
+        <div id="bank-pagination" class="mine-pagination" hidden></div>
+      </div>
+
+      <div class="panel bank-cta-card" id="bank-create-cta">
+        <div>
+          <span class="card-kicker">Chưa có đúng chủ đề bạn đang ôn?</span>
+          <h2 class="panel-title">Tự tạo bộ câu hỏi theo giáo trình của bạn.</h2>
+          <p class="hint">Dùng AI tạo nhanh 3–10 câu từ chủ đề hoặc tài liệu riêng, hoặc tự soạn và chia sẻ lên danh sách chung.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-xl" id="bank-go-create-btn">Tự tạo quiz ngay →</button>
       </div>
     </section>
 
@@ -523,20 +561,37 @@
                 <label>Tên quiz (không bắt buộc — để trống AI sẽ tự đặt)
                   <input id="ai-title" maxlength="200" placeholder="VD: Ôn tập giải phẫu chi trên">
                 </label>
+                <div class="schedule-grid">
+                  <label>Phân loại
+                    <select id="ai-category">
+                      <option value="">Tự nhận diện theo chủ đề</option>
+                      <option value="giai-phau">Giải phẫu</option>
+                      <option value="sinh-ly">Sinh lý</option>
+                      <option value="benh-hoc">Bệnh học</option>
+                      <option value="duoc-ly">Dược lý</option>
+                      <option value="lam-sang">Lâm sàng</option>
+                      <option value="khac">Tổng hợp</option>
+                    </select>
+                  </label>
+                  <label>Số lượng câu hỏi
+                    <select id="ai-count" aria-describedby="ai-count-hint">
+                      <option value="3">3 câu</option>
+                      <option value="4">4 câu</option>
+                      <option value="5" selected>5 câu</option>
+                      <option value="6">6 câu</option>
+                      <option value="7">7 câu</option>
+                      <option value="8">8 câu</option>
+                      <option value="9">9 câu</option>
+                      <option value="10">10 câu</option>
+                    </select>
+                  </label>
+                </div>
                 <label>Hashtag chia sẻ khi chơi xong (không bắt buộc)
                   <input id="ai-hashtags" maxlength="200" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
                 </label>
-                <label>Số lượng câu hỏi
-                  <select id="ai-count" aria-describedby="ai-count-hint">
-                    <option value="3">3 câu</option>
-                    <option value="4">4 câu</option>
-                    <option value="5" selected>5 câu</option>
-                    <option value="6">6 câu</option>
-                    <option value="7">7 câu</option>
-                    <option value="8">8 câu</option>
-                    <option value="9">9 câu</option>
-                    <option value="10">10 câu</option>
-                  </select>
+                <label class="check streak-setting-toggle">
+                  <input type="checkbox" id="ai-is-public" checked>
+                  <span>Công khai lên trang Danh sách quiz sau khi phát hành</span>
                 </label>
                 <label class="check streak-setting-toggle">
                   <input type="checkbox" id="ai-auto-images" checked>
@@ -593,8 +648,25 @@
               <label>Tên quiz
                 <input id="manual-title" maxlength="200" placeholder="VD: Bạn nhớ các nhóm cơ chi trên đến đâu?" required>
               </label>
-              <label>Hashtag chia sẻ khi chơi xong (không bắt buộc)
-                <input id="manual-hashtags" maxlength="200" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
+              <div class="schedule-grid">
+                <label>Phân loại
+                  <select id="manual-category">
+                    <option value="">Tự nhận diện theo tên quiz</option>
+                    <option value="giai-phau">Giải phẫu</option>
+                    <option value="sinh-ly">Sinh lý</option>
+                    <option value="benh-hoc">Bệnh học</option>
+                    <option value="duoc-ly">Dược lý</option>
+                    <option value="lam-sang">Lâm sàng</option>
+                    <option value="khac">Tổng hợp</option>
+                  </select>
+                </label>
+                <label>Hashtag chia sẻ khi chơi xong (không bắt buộc)
+                  <input id="manual-hashtags" maxlength="200" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
+                </label>
+              </div>
+              <label class="check streak-setting-toggle">
+                <input type="checkbox" id="manual-is-public" checked>
+                <span>Công khai lên trang Danh sách quiz sau khi phát hành</span>
               </label>
               <label class="check streak-setting-toggle">
                 <input type="checkbox" id="manual-streak-bonus" checked>
@@ -1722,9 +1794,19 @@
         bank: {
           steps: [
             {
-              el: '#quiz-nav',
-              title: 'Quiz mặc định',
-              body: 'Trang này hiện chưa có quiz. Bấm "Tạo quiz" để tự tạo, ở đó cũng có hướng dẫn từng bước.'
+              el: '#bank-daily-card',
+              title: 'Daily Quiz mỗi ngày',
+              body: 'Mỗi ngày lúc 06:00 (GMT+7), AI tự tạo một bộ Daily Quiz chủ đề y khoa mới và đưa lên đầu danh sách.'
+            },
+            {
+              el: '#bank-toolbar',
+              title: 'Tìm kiếm & lọc chuyên khoa',
+              body: 'Lọc theo phân loại (Giải phẫu, Sinh lý, Bệnh học, Dược lý, Lâm sàng), sắp xếp theo lượt làm rồi bấm "Làm bài" để bắt đầu.'
+            },
+            {
+              el: '#bank-create-cta',
+              title: 'Tự tạo bộ câu hỏi riêng',
+              body: 'Nếu chưa thấy đúng chủ đề đang ôn, bấm nút ở cuối trang hoặc mục "Tạo quiz" phía trên để AI soạn hoặc tự tạo.'
             }
           ]
         },

@@ -15,6 +15,15 @@ const DEFAULT_QUESTIONS = 5;
 const MAX_KB_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_FILE_BYTES = 4 * 1024 * 1024;
 const KB_SOURCE_LABELS = { text: 'Văn bản', file: 'File', url: 'Link' };
+const QUIZ_CATEGORY_OPTIONS = [
+  ['giai-phau', 'Giải phẫu'],
+  ['sinh-ly', 'Sinh lý'],
+  ['benh-hoc', 'Bệnh học'],
+  ['duoc-ly', 'Dược lý'],
+  ['lam-sang', 'Lâm sàng'],
+  ['khac', 'Tổng hợp'],
+];
+const QUIZ_CATEGORY_LABELS = Object.fromEntries(QUIZ_CATEGORY_OPTIONS);
 const aiSteps = (count) => ['Đọc tài liệu ôn tập', 'Chọn kiến thức trọng tâm', `Soạn ${count} câu hỏi`, 'Kiểm tra đáp án', 'Lưu bản nháp'];
 const AI_STEP_MS = 3_500;
 const unsplashClientCache = new Map();
@@ -1104,6 +1113,13 @@ function fillEditors(quiz) {
   $('#manual-title').value = quiz.title;
   const hashtagsInput = $('#manual-hashtags');
   if (hashtagsInput) hashtagsInput.value = quiz.hashtags || '';
+  const catSelect = $('#manual-category');
+  if (catSelect) {
+    catSelect.value = quiz.category || '';
+    syncCustomSelect(catSelect.closest('.cselect')?.cselect);
+  }
+  const publicToggle = $('#manual-is-public');
+  if (publicToggle) publicToggle.checked = (quiz.is_public ?? quiz.isPublic ?? true) !== false;
   const streakToggle = $('#manual-streak-bonus');
   if (streakToggle) streakToggle.checked = Boolean(quiz.streak_bonus ?? quiz.streakBonus ?? true);
   const boostsToggle = $('#manual-boosts-enabled');
@@ -1125,6 +1141,8 @@ async function onManualSave(e) {
   if (missing >= 0) return reportMissingAnswer('#question-editors .q-editor', missing);
   const streakBonus = Boolean($('#manual-streak-bonus')?.checked ?? true);
   const boostsEnabled = Boolean($('#manual-boosts-enabled')?.checked ?? true);
+  const isPublic = Boolean($('#manual-is-public')?.checked ?? true);
+  const category = $('#manual-category')?.value || undefined;
   const hashtags = $('#manual-hashtags')?.value.trim() || undefined;
 
   const btn = e.submitter;
@@ -1133,7 +1151,7 @@ async function onManualSave(e) {
     const { quiz } = await api('/api/quizzes', {
       method: 'POST',
       admin: true,
-      body: { title: $('#manual-title').value, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
+      body: { title: $('#manual-title').value, category, isPublic, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
     });
     toast('Đã lưu bản nháp! Hãy kiểm tra và cài thời hạn trước khi Công khai.', 'success');
     // Bản nháp mở ngay bên dưới để sửa tiếp; dọn ô soạn để bấm lưu lần nữa không tạo quiz trùng.
@@ -1151,7 +1169,7 @@ async function onManualSave(e) {
 // ---------- Ô chọn tuỳ biến (thay danh sách sổ xuống mặc định của hệ điều hành) ----------
 // <select> gốc vẫn nằm trong DOM (ẩn) và giữ giá trị. Chọn trên danh sách mới thì đổi select.selectedIndex rồi bắn
 // 'input' + 'change' như người dùng tự chọn, nên mọi listener cũ (đổi loại câu, nhãn "Tạo N câu hỏi") chạy y như trước.
-const CUSTOM_SELECT = '#ai-count, .q-type-select';
+const CUSTOM_SELECT = '#ai-count, #ai-category, #manual-category, #review-category, .q-type-select';
 let customSelectSeq = 0;
 let openSelect = null;
 
@@ -1331,6 +1349,8 @@ async function onGenerate(e) {
   const btn = $('#ai-submit');
   const questionCount = aiQuestionCount();
   const hashtags = $('#ai-hashtags')?.value.trim() || undefined;
+  const category = $('#ai-category')?.value || undefined;
+  const isPublic = Boolean($('#ai-is-public')?.checked ?? true);
   const autoImages = Boolean($('#ai-auto-images')?.checked ?? true);
   setBusy(btn, true, `Đang soạn ${questionCount} câu hỏi...`);
   showGenerating(questionCount);
@@ -1341,6 +1361,8 @@ async function onGenerate(e) {
       body: {
         topic: $('#ai-topic').value,
         title: $('#ai-title').value.trim() || undefined,
+        category,
+        isPublic,
         hashtags,
         autoImages,
         questionCount,
@@ -1552,6 +1574,11 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
   const endsVal = toDatetimeLocal(quiz.ends_at ?? quiz.endsAt);
   const streakEnabled = Boolean(quiz.streak_bonus ?? quiz.streakBonus ?? true);
   const boostsEnabled = Boolean(quiz.boosts_enabled ?? quiz.boostsEnabled ?? true);
+  const isPublic = (quiz.is_public ?? quiz.isPublic ?? true) !== false;
+  const currentCat = quiz.category || 'khac';
+  const categoryOptionsHtml = QUIZ_CATEGORY_OPTIONS
+    .map(([k, label]) => `<option value="${k}" ${currentCat === k ? 'selected' : ''}>${escapeHtml(label)}</option>`)
+    .join('');
   const qCount = Array.isArray(quiz.questions) ? quiz.questions.length : DEFAULT_QUESTIONS;
 
   if (isDraft) {
@@ -1561,7 +1588,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
         <button class="btn btn-ghost btn-small" type="button" data-action="close-review">Thu gọn</button>
       </div>
       <h2 class="panel-title">Kiểm tra & Cài đặt trước khi Công khai</h2>
-      <p class="hint">Bạn có thể thêm/xoá câu hỏi (3–10 câu), đổi dạng câu hỏi, đính kèm hình ảnh minh họa (URL hoặc tải ảnh), bật/tắt thưởng chuỗi trả lời đúng, bật/tắt quyền trợ giúp (Boost) và cài đặt thời hạn trước khi bấm <b>Công khai quiz ngay</b>.</p>
+      <p class="hint">Bạn có thể thêm/xoá câu hỏi (3–10 câu), đổi dạng câu hỏi, đính kèm hình ảnh minh họa (URL hoặc tải ảnh), chọn phân loại, bật/tắt công khai lên danh sách chung, thưởng chuỗi, quyền trợ giúp (Boost) và thời hạn trước khi bấm <b>Công khai quiz ngay</b>.</p>
       ${warnings.map((w) => `<p class="warn">${escapeHtml(w)}</p>`).join('')}
       ${sources.length ? `<p class="hint">Dựa trên: ${sources.map(escapeHtml).join(', ')}</p>` : ''}
 
@@ -1574,9 +1601,14 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
             <input id="review-topic" maxlength="150" value="${escapeHtml(quiz.topic || '')}" placeholder="Không bắt buộc">
           </label>
         </div>
-        <label>Hashtag chia sẻ khi người chơi hoàn thành quiz (không bắt buộc)
-          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
-        </label>
+        <div class="schedule-grid">
+          <label>Phân loại
+            <select id="review-category">${categoryOptionsHtml}</select>
+          </label>
+          <label>Hashtag chia sẻ khi người chơi hoàn thành quiz (không bắt buộc)
+            <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
+          </label>
+        </div>
         <div class="schedule-grid">
           <label>Thời gian bắt đầu mở (để trống = mở ngay)
             <input type="datetime-local" id="review-starts-at" value="${escapeHtml(startsVal)}">
@@ -1585,6 +1617,10 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
             <input type="datetime-local" id="review-ends-at" value="${escapeHtml(endsVal)}">
           </label>
         </div>
+        <label class="check streak-setting-toggle">
+          <input type="checkbox" id="review-is-public" ${isPublic ? 'checked' : ''}>
+          <span>Công khai lên trang Danh sách quiz chung (tắt nếu chỉ muốn chia sẻ qua link trực tiếp)</span>
+        </label>
         <label class="check streak-setting-toggle">
           <input type="checkbox" id="review-streak-bonus" ${streakEnabled ? 'checked' : ''}>
           <span>Cho phép thưởng điểm Chuỗi trả lời đúng (từ chuỗi 3 câu đúng trở lên được bonus +30 / +60 / +90 điểm)</span>
@@ -1616,7 +1652,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       <h2 class="panel-title">Quiz đã công khai: ${escapeHtml(quiz.title)}</h2>
       ${warnings.map((w) => `<p class="warn">${escapeHtml(w)}</p>`).join('')}
       ${sources.length ? `<p class="hint">Dựa trên: ${sources.map(escapeHtml).join(', ')}</p>` : ''}
-      <p class="hint">Đường dẫn chia sẻ cho lớp, nhóm học (${escapeHtml(formatScheduleSummary(quiz))} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Cho dùng Boost' : 'Tắt Boost'}):</p>
+      <p class="hint">Đường dẫn chia sẻ cho lớp, nhóm học (${escapeHtml(formatScheduleSummary(quiz))} · ${isPublic ? 'Hiển thị trên Danh sách quiz' : 'Chỉ mở qua link'} · ${escapeHtml(QUIZ_CATEGORY_LABELS[currentCat] || 'Tổng hợp')} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Cho dùng Boost' : 'Tắt Boost'}):</p>
       <div class="link-box">
         <input value="${escapeHtml(url)}" readonly aria-label="Đường dẫn quiz">
         <button class="btn btn-ghost btn-small" type="button" data-action="copy" data-id="${quiz.id}">Sao chép</button>
@@ -1629,11 +1665,20 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       </div>
 
       <div class="review-settings-box stack">
-        <h3 class="panel-title">Thời hạn & Hashtag chia sẻ</h3>
-        <p class="hint">Chỉ cho phép người chơi tham gia trong khoảng thời gian này. Bộ câu hỏi đã khóa sau khi công khai để đảm bảo công bằng trên bảng xếp hạng.</p>
-        <label>Hashtag chia sẻ khi người chơi hoàn thành quiz
-          <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
+        <h3 class="panel-title">Hiển thị công khai, Phân loại, Thời hạn & Hashtag</h3>
+        <p class="hint">Bộ câu hỏi đã khóa sau khi công khai để đảm bảo công bằng trên bảng xếp hạng; bạn vẫn có thể bật/tắt hiển thị trên Danh sách quiz, đổi phân loại, thời hạn và hashtag.</p>
+        <label class="check streak-setting-toggle">
+          <input type="checkbox" id="review-is-public" ${isPublic ? 'checked' : ''}>
+          <span>Công khai lên trang Danh sách quiz chung</span>
         </label>
+        <div class="schedule-grid">
+          <label>Phân loại
+            <select id="review-category">${categoryOptionsHtml}</select>
+          </label>
+          <label>Hashtag chia sẻ khi người chơi hoàn thành quiz
+            <input id="review-hashtags" maxlength="200" value="${escapeHtml(quiz.hashtags || '')}" placeholder="VD: #GiaiPhau #SinhLy #Y2 (hiện cùng #MedFai #OnTapYKhoa)">
+          </label>
+        </div>
         <div class="schedule-grid">
           <label>Thời gian bắt đầu mở
             <input type="datetime-local" id="review-starts-at" value="${escapeHtml(startsVal)}">
@@ -1643,7 +1688,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
           </label>
         </div>
         <div class="row">
-          <button class="btn btn-primary btn-small" type="button" data-action="save-schedule" data-id="${quiz.id}">Cập nhật thời hạn & Hashtag</button>
+          <button class="btn btn-primary btn-small" type="button" data-action="save-schedule" data-id="${quiz.id}">Lưu cài đặt</button>
           <button class="btn btn-ghost btn-small" type="button" data-action="clear-schedule" data-id="${quiz.id}">Xoá thời hạn (Mở tự do)</button>
         </div>
       </div>
@@ -1669,6 +1714,8 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
 function readReviewDraftPayload(targetStatus) {
   const title = $('#review-title')?.value.trim() || '';
   const topic = $('#review-topic')?.value.trim() || '';
+  const category = $('#review-category')?.value || undefined;
+  const isPublic = Boolean($('#review-is-public')?.checked ?? true);
   const hashtags = $('#review-hashtags')?.value.trim() || null;
   const startsAt = fromDatetimeLocal($('#review-starts-at')?.value);
   const endsAt = fromDatetimeLocal($('#review-ends-at')?.value);
@@ -1690,7 +1737,7 @@ function readReviewDraftPayload(targetStatus) {
   document.querySelectorAll('#review-editors .review-q-editor').forEach((fs, i) => {
     if (fs.dataset.sources) questions[i].sources = JSON.parse(fs.dataset.sources);
   });
-  return { title, topic: topic || null, hashtags, questions, streakBonus, boostsEnabled, startsAt, endsAt, status: targetStatus };
+  return { title, topic: topic || null, category, isPublic, hashtags, questions, streakBonus, boostsEnabled, startsAt, endsAt, status: targetStatus };
 }
 
 async function saveDraftOrPublish(id, targetStatus, btn) {
@@ -1728,6 +1775,8 @@ async function savePublishedSchedule(id, clearAll, btn) {
   let startsAt = null;
   let endsAt = null;
   const hashtags = $('#review-hashtags')?.value.trim() || null;
+  const category = $('#review-category')?.value || undefined;
+  const isPublic = Boolean($('#review-is-public')?.checked ?? true);
   try {
     if (!clearAll) {
       startsAt = fromDatetimeLocal($('#review-starts-at')?.value);
@@ -1745,9 +1794,9 @@ async function savePublishedSchedule(id, clearAll, btn) {
     const { quiz } = await api(`/api/quizzes/${id}`, {
       method: 'PUT',
       admin: true,
-      body: { startsAt, endsAt, hashtags },
+      body: { startsAt, endsAt, hashtags, category, isPublic },
     });
-    toast(clearAll ? 'Đã xoá giới hạn thời gian — quiz mở tự do.' : 'Đã cập nhật thời hạn & Hashtag!', 'success');
+    toast(clearAll ? 'Đã xoá giới hạn thời gian — quiz mở tự do.' : 'Đã lưu cài đặt quiz!', 'success');
     renderCreated(quiz);
     loadMyQuizzes();
   } catch (err) {
@@ -1856,14 +1905,18 @@ function renderMyQuizzes() {
   box.innerHTML = pageItems.map((q) => {
     const st = getQuizState(q);
     const isDraft = st.key === 'draft';
+    const isPublic = (q.isPublic ?? q.is_public ?? true) !== false;
+    const catLabel = QUIZ_CATEGORY_LABELS[q.category] || 'Tổng hợp';
     return `
       <div class="quiz-item">
         <div>
           <div class="quiz-item-title-row">
             <b>${escapeHtml(q.title)}</b>
             <span class="status-badge ${st.badgeClass}">${st.label}</span>
+            <span class="status-badge">${escapeHtml(catLabel)}</span>
+            ${!isDraft ? `<span class="status-badge">${isPublic ? 'Công khai' : 'Chỉ qua link'}</span>` : ''}
           </div>
-          <small>${q.source === 'ai' ? 'Tạo bằng AI' : 'Tự soạn'} · Tạo lúc ${new Date(q.created_at).toLocaleString('vi-VN')}</small>
+          <small>${q.source === 'ai' ? 'Tạo bằng AI' : 'Tự soạn'} · ${q.questionCount || 5} câu · Tạo lúc ${new Date(q.created_at).toLocaleString('vi-VN')}</small>
           <small>${escapeHtml(formatScheduleSummary(q))}</small>
           <dl class="quiz-stats">
             <div><dt>Lượt chơi</dt><dd>${Number(q.playCount).toLocaleString('vi-VN')}</dd></div>

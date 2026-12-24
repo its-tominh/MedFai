@@ -18,6 +18,120 @@ export const STREAK_BONUS_STEP = 30;
 // Thời gian trình duyệt hiện giải thích trước khi sang câu mới; phải khớp NEXT_DELAY_MS trong frontend/js/playQuiz.js.
 export const NEXT_QUESTION_DELAY_MS = 1_800;
 
+export const QUIZ_CATEGORIES = {
+  'giai-phau': 'Giải phẫu',
+  'sinh-ly': 'Sinh lý',
+  'benh-hoc': 'Bệnh học',
+  'duoc-ly': 'Dược lý',
+  'lam-sang': 'Lâm sàng',
+  khac: 'Tổng hợp',
+};
+export const QUIZ_CATEGORY_KEYS = Object.keys(QUIZ_CATEGORIES);
+
+// Daily Quiz: tính số thứ tự từ ngày 24/10/2024, sang ngày mới lúc 06:00 giờ Việt Nam (GMT+7).
+export const DAILY_QUIZ_EPOCH = '2024-10-24';
+export const DAILY_QUIZ_ROLLOVER_HOUR_VN = 6;
+const VN_OFFSET_HOURS = 7;
+const DAY_MS = 86_400_000;
+
+export const DAILY_QUIZ_TOPICS = [
+  { category: 'giai-phau', shortTitle: 'Giải phẫu cơ chi trên', topic: 'Giải phẫu các nhóm cơ, đám rối cánh tay và mạch máu chi trên' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu chi dưới', topic: 'Giải phẫu xương, khớp gối và các nhóm cơ chi dưới' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu tim & mạch lớn', topic: 'Giải phẫu cấu tạo buồng tim, van tim và hệ mạch vành' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu đường hô hấp', topic: 'Giải phẫu thanh quản, khí phế quản, phổi và màng phổi' },
+  { category: 'giai-phau', shortTitle: '12 đôi dây thần kinh sọ', topic: 'Giải phẫu chức năng và đường đi 12 đôi dây thần kinh sọ não' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu hệ tiêu hóa', topic: 'Giải phẫu dạ dày, gan, đường mật và mạch máu ổ bụng' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu thận & tiết niệu', topic: 'Giải phẫu thận, niệu quản và bàng quang' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý chu kỳ tim', topic: 'Sinh lý tuần hoàn: chu kỳ tim, cung lượng tim và điều hòa huyết áp' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý hô hấp', topic: 'Sinh lý thông khí phổi, trao đổi khí và vận chuyển O2/CO2 trong máu' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý thận & lọc cầu thận', topic: 'Sinh lý lọc cầu thận, tái hấp thu ống thận và điều hòa dịch điện giải' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý nội tiết', topic: 'Sinh lý trục hạ đồi - tuyến yên - tuyến giáp và tuyến thượng thận' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý máu & đông máu', topic: 'Sinh lý hồng cầu, nhóm máu ABO/Rh và cơ chế đông cầm máu' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý thần kinh cơ', topic: 'Sinh lý điện thế hoạt động, dẫn truyền synap và cơ chế co cơ vân' },
+  { category: 'benh-hoc', shortTitle: 'Tăng huyết áp', topic: 'Bệnh học tăng huyết áp: cơ chế bệnh sinh, phân độ và biến chứng cơ quan đích' },
+  { category: 'benh-hoc', shortTitle: 'Đái tháo đường type 2', topic: 'Bệnh học đái tháo đường: đề kháng insulin, tiêu chuẩn chẩn đoán và biến chứng' },
+  { category: 'benh-hoc', shortTitle: 'Suy tim mạn tính', topic: 'Bệnh học suy tim: cơ chế bù trừ, phân loại HFrEF/HFpEF và dấu hiệu lâm sàng' },
+  { category: 'benh-hoc', shortTitle: 'Bệnh phổi tắc nghẽn COPD', topic: 'Bệnh học COPD và hen phế quản: cơ chế tắc nghẽn đường thở và phân biệt' },
+  { category: 'benh-hoc', shortTitle: 'Loét dạ dày tá tràng', topic: 'Bệnh học viêm loét dạ dày tá tràng: vai trò H. pylori, NSAIDs và biến chứng' },
+  { category: 'benh-hoc', shortTitle: 'Viêm gan & xơ gan', topic: 'Bệnh học viêm gan virus B/C, tăng áp lực tĩnh mạch cửa và biến chứng xơ gan' },
+  { category: 'duoc-ly', shortTitle: 'Thuốc hạ huyết áp', topic: 'Dược lý các nhóm thuốc hạ huyết áp: ACEi, ARB, CCB, lợi tiểu và chẹn beta' },
+  { category: 'duoc-ly', shortTitle: 'Kháng sinh Beta-lactam', topic: 'Dược lý kháng sinh nhóm Beta-lactam: cơ chế tác dụng, phổ kháng khuẩn và đề kháng' },
+  { category: 'duoc-ly', shortTitle: 'Thuốc giảm đau NSAIDs', topic: 'Dược lý NSAIDs và Paracetamol: ức chế COX, chỉ định và tác dụng không mong muốn' },
+  { category: 'duoc-ly', shortTitle: 'Corticoid lâm sàng', topic: 'Dược lý Glucocorticoid: cơ chế kháng viêm, tác dụng phụ và nguyên tắc giảm liều' },
+  { category: 'duoc-ly', shortTitle: 'Thuốc chống đông & kháng kết tập', topic: 'Dược lý Aspirin, Clopidogrel, Heparin và thuốc chống đông đường uống DOAC' },
+  { category: 'lam-sang', shortTitle: 'Đọc ECG cơ bản', topic: 'Lâm sàng điện tâm đồ cơ bản: nhịp xoang, rung nhĩ, block nhĩ thất và dấu hiệu thiếu máu cơ tim' },
+  { category: 'lam-sang', shortTitle: 'Tiếp cận đau ngực cấp', topic: 'Lâm sàng tiếp cận bệnh nhân đau ngực cấp: hội chứng vành cấp, thuyên tắc phổi và bóc tách động mạch chủ' },
+  { category: 'lam-sang', shortTitle: 'Rối loạn thăng bằng kiềm toan', topic: 'Lâm sàng phân tích khí máu động mạch và rối loạn toan kiềm chuyển hóa/hô hấp' },
+  { category: 'lam-sang', shortTitle: 'Cấp cứu sốc phản vệ', topic: 'Lâm sàng nhận biết phân độ sốc phản vệ và xử trí Adrenalin ban đầu' },
+];
+
+const CATEGORY_KEYWORDS = [
+  ['duoc-ly', /dược\s*lý|thuốc|kháng\s*sinh|nsaid|corticoid|liều\s*dùng|tác\s*dụng\s*phụ|acei|arb|heparin|aspirin|paracetamol/i],
+  ['lam-sang', /lâm\s*sàng|cấp\s*cứu|chẩn\s*đoán|xử\s*trí|điện\s*tâm\s*đồ|ecg|khí\s*máu|tiếp\s*cận\s*bệnh\s*nhân|sốc\s*phản\s*vệ/i],
+  ['benh-hoc', /bệnh\s*học|tăng\s*huyết\s*áp|đái\s*tháo\s*đường|suy\s*tim|copd|hen\s*phế\s*quản|viêm\s*gan|xơ\s*gan|loét\s*dạ\s*dày|ung\s*thư|biến\s*chứng|bệnh\s*sinh/i],
+  ['sinh-ly', /sinh\s*lý|chu\s*kỳ\s*tim|cung\s*lượng|thông\s*khí|lọc\s*cầu\s*thận|nội\s*tiết|đông\s*máu|điện\s*thế|synap|huyết\s*áp/i],
+  ['giai-phau', /giải\s*phẫu|nhóm\s*cơ|xương|khớp|thần\s*kinh\s*sọ|đám\s*rối|buồng\s*tim|van\s*tim|mạch\s*vành|nội\s*tạng|ổ\s*bụng|chi\s*trên|chi\s*dưới/i],
+];
+
+export function normalizeQuizCategory(raw, { topic = '', title = '' } = {}) {
+  const key = String(raw || '').trim().toLowerCase();
+  if (key && Object.prototype.hasOwnProperty.call(QUIZ_CATEGORIES, key)) return key;
+  for (const [k, label] of Object.entries(QUIZ_CATEGORIES)) {
+    if (key && key === label.toLowerCase()) return k;
+  }
+  const haystack = `${topic || ''} ${title || ''}`.trim();
+  if (haystack) {
+    for (const [k, re] of CATEGORY_KEYWORDS) {
+      if (re.test(haystack)) return k;
+    }
+  }
+  return 'khac';
+}
+
+function parseIsoDateUtcMs(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+// Tính ngày Daily Quiz hiện hành và số thứ tự từ epoch (mặc định 24/10/2024), chuyển ngày lúc 06:00 GMT+7.
+export function dailyQuizWindow(now = new Date(), { epoch = DAILY_QUIZ_EPOCH, rolloverHourVn = DAILY_QUIZ_ROLLOVER_HOUR_VN } = {}) {
+  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const hour = Number.isFinite(Number(rolloverHourVn)) ? Math.min(23, Math.max(0, Math.floor(Number(rolloverHourVn)))) : DAILY_QUIZ_ROLLOVER_HOUR_VN;
+  const shiftMs = (VN_OFFSET_HOURS - hour) * 3_600_000;
+  const shifted = new Date(nowMs + shiftMs);
+  const y = shifted.getUTCFullYear();
+  const m = shifted.getUTCMonth();
+  const d = shifted.getUTCDate();
+  const dailyDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+  const currentMidnightUtc = Date.UTC(y, m, d);
+  const epochUtc = parseIsoDateUtcMs(epoch) ?? parseIsoDateUtcMs(DAILY_QUIZ_EPOCH);
+  const dailyNumber = Math.max(1, Math.floor((currentMidnightUtc - epochUtc) / DAY_MS) + 1);
+
+  const windowStartUtcMs = currentMidnightUtc - shiftMs;
+  const nextRolloverMs = windowStartUtcMs + DAY_MS;
+  return {
+    dailyDate,
+    dailyNumber,
+    nextRolloverAt: new Date(nextRolloverMs),
+    msUntilNextRollover: Math.max(1_000, nextRolloverMs - nowMs),
+  };
+}
+
+// Chọn 1 chủ đề Daily Quiz chưa xuất hiện gần đây; trộn ngẫu nhiên trong danh sách ứng viên.
+export function pickDailyTopic(recentTopics = [], randomFn = Math.random) {
+  const recentSet = new Set(
+    (Array.isArray(recentTopics) ? recentTopics : [])
+      .map((t) => String(t || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const fresh = DAILY_QUIZ_TOPICS.filter((item) => !recentSet.has(item.topic.toLowerCase()));
+  const pool = fresh.length ? fresh : DAILY_QUIZ_TOPICS;
+  const idx = Math.floor(Math.max(0, Math.min(0.999999, Number(randomFn()) || 0)) * pool.length);
+  return pool[idx];
+}
+
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
 const MAX_IMAGE_DATA_LENGTH = 550_000;

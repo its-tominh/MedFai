@@ -17,7 +17,7 @@ export const state = {
 const SCREENS = { guessing, study, shift, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
 const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', shift: '#ca-truc', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
-const SCREEN_ORDER = ['guessing', 'study', 'shift', 'create', 'bank', 'play', 'result', 'leaderboard'];
+const SCREEN_ORDER = ['guessing', 'study', 'shift', 'bank', 'create', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -218,7 +218,7 @@ export function isPlayerMode() {
 // Ba luồng độc lập của MedFai: "guessing", "study" và "quiz" (mọi màn còn lại).
 // Ca trực (shift) mở từ thẻ ở đầu trang Study nên thuộc luồng Study.
 const flowOf = (name) => (name === 'shift' ? 'study' : name === 'guessing' || name === 'study' ? name : 'quiz');
-let lastQuizScreen = 'create';   // bấm "Quiz" thì về lại mục con vừa mở
+let lastQuizScreen = 'bank';     // bấm "Quiz" mặc định mở Danh sách quiz (hoặc mục con vừa mở)
 
 let swapping = false;
 let requested = null;            // màn được yêu cầu gần nhất; khác state.current khi hiệu ứng chuyển màn chưa kịp đổi màn
