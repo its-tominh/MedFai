@@ -82,7 +82,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
    - `backend/clinicalTerms.js` thêm cách gọi trong sách ("khớp háng" thành "khớp hông", "dây số VII" thành "thần kinh mặt") và cấu trúc giải phẫu đứng sau một dấu hiệu lâm sàng ("bàn tay rủ" tìm "thần kinh quay"). Phần này chỉ giúp tìm đoạn sách, không đổi chủ đề gửi cho AI.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
    - Daily Quiz: khi kho chung có sách, 2 trong 3 ngày lấy chủ đề mà sách có nội dung, vì quiz này được công khai mà không qua người duyệt.
-   - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề, che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
+   - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề (hiểu cả tên sách gọi khác, ví dụ "khớp háng" là "khớp hông"), che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
 3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
 
 **Kiểm soát đầu ra** (không tin kết quả AI):

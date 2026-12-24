@@ -75,6 +75,29 @@ test('planFigureQuestions: 4 phương án khác nhau, không lồng nhau, không
   }
 });
 
+test('findFigures hiểu tên khác trong sách và không lấy nhầm cơ quan', () => {
+  const fig = (id, caption, names) => ({ id, caption, context: '', labels: names.map((name) => ({ name, boxes: [] })) });
+  const all = [
+    fig('hong', 'Thiết đồ đứng ngang qua khớp hông', ['Dây chằng chỏm đùi']),
+    fig('ham', 'Thiết đồ đứng dọc qua khớp thái dương hàm dưới', ['Chỏm xương hàm dưới']),
+    fig('chan', null, ['Xương gót', 'Xương sên']),
+    fig('nao', null, ['Thể vú', 'Tuyến yên']),
+    fig('nam', null, ['Tinh hoàn', 'Ống dẫn tinh']),
+    fig('nu', 'Động mạch tử cung', ['Buồng trứng']),
+    fig('chu', null, ['Động mạch chủ bụng']),
+    fig('tim', null, ['Động mạch chủ']),
+  ];
+  const ids = (topic) => findFigures(all, topic).map((f) => f.id);
+  assert.deepEqual(ids('Khớp háng'), ['hong']);
+  assert.deepEqual(ids('khop hang'), ['hong']);
+  assert.deepEqual(ids('Khớp cổ chân'), ['chan']);
+  assert.deepEqual(ids('Cơ quan sinh dục nam'), ['nam']);
+  assert.deepEqual(ids('Cơ quan sinh dục nữ'), ['nu']);
+  assert.deepEqual(ids('Tuyến vú'), []);
+  assert.deepEqual(ids('Động mạch chủ và nhánh').sort(), ['chu', 'tim']);
+  assert.deepEqual(ids('Động mạch chủ bụng'), ['chu']);
+});
+
 test('buildFigureQuiz trả câu hỏi hợp lệ, chỉ nạp ảnh của hình được chọn', async () => {
   const load = async (ids) => {
     assert.deepEqual(ids, ['a']);

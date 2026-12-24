@@ -33,11 +33,36 @@ const REGIONS = {
   'sinh dục': ['tử cung', 'buồng trứng', 'tinh hoàn', 'tuyến tiền liệt', 'âm đạo'],
 };
 
+// Chủ đề gọi khác tên trong sách ("khớp háng" là "khớp hông") hoặc gộp nhiều cơ quan: tìm theo tên cấu trúc, cả trên nhãn hình.
+// Danh sách rỗng là kho chưa có hình, để không lấy nhầm hình khác ("tuyến vú" không phải "thể vú" ở não).
+const ORGANS = {
+  'khớp háng': ['khớp hông', 'dây chằng chỏm đùi'],
+  'khớp cổ chân': ['xương bàn chân', 'xương sên', 'xương gót', 'diện khớp mắt cá', 'mắt cá trong'],
+  'chóp xoay': ['cơ delta', 'cơ trên gai', 'cơ dưới gai', 'cơ tròn bé', 'cơ dưới vai'],
+  'sàn chậu': ['cơ nâng hậu môn', 'hoành chậu hông', 'hoành niệu dục', 'đáy chậu'],
+  'sinh dục nam': ['tinh hoàn', 'dương vật', 'tuyến tiền liệt', 'tiền liệt tuyến', 'ống dẫn tinh', 'thừng tinh', 'cơ bìu'],
+  'sinh dục nữ': ['tử cung', 'buồng trứng', 'âm đạo', 'âm vật', 'môi lớn'],
+  'động mạch chủ': ['động mạch chủ', 'cung động mạch chủ', 'động mạch chủ ngực', 'động mạch chủ bụng'],
+  'tĩnh mạch chủ': ['tĩnh mạch chủ', 'tĩnh mạch chủ trên', 'tĩnh mạch chủ dưới', 'tĩnh mạch đơn'],
+  'mạch máu phổi': ['động mạch của phổi', 'tĩnh mạch của phổi', 'động mạch phổi', 'tĩnh mạch phổi'],
+  'đường mật': ['túi mật', 'ống mật chủ', 'ống gan chung', 'cửa gan', 'mặt hoành của gan', 'phân thùy gan'],
+  'ruột non': ['ruột non', 'hỗng tràng', 'hồi tràng'],
+  'miệng và thực quản': ['ổ miệng', 'cơ lưỡi', 'thực quản', 'khẩu cái mềm'],
+  'nội tiết': ['tuyến yên', 'tuyến giáp', 'tuyến thượng thận', 'tuyến ức', 'tuyến tùng'],
+  'giác quan': ['ổ mắt', 'nhãn cầu', 'võng mạc', 'tai ngoài', 'hòm nhĩ', 'ốc tai'],
+  'lớp bề mặt': ['thượng bì', 'hạ bì'],
+  'tuyến da': ['thượng bì', 'hạ bì'],
+  'tuyến vú': [],
+};
+
 const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
 const plain = (value) => lower(value).normalize('NFD').replace(/\p{M}+/gu, '').replace(/đ/g, 'd');
 const words = (value) => value.match(/[\p{L}\p{M}\d]+/gu) || [];
 // "Gan tay", "gan chân" là lòng bàn tay, bàn chân, không phải lá gan: ghép thành một từ để chủ đề "gan" không khớp nhầm.
-const searchText = (value, normalize) => ` ${words(normalize(value)).join(' ')} `.replace(/ gan (?=(?:ban |bàn )?(?:tay|chan|chân) )/g, ' gan_');
+// "Mang tai" cũng vậy với chủ đề "tai".
+const searchText = (value, normalize) => ` ${words(normalize(value)).join(' ')} `
+  .replace(/ gan (?=(?:ban |bàn )?(?:tay|chan|chân) )/g, ' gan_')
+  .replace(/ mang tai /g, ' mang_tai ');
 
 // ---------- PNG 2 bit ----------
 
@@ -146,6 +171,15 @@ function findInRegion(figures, places, normalize) {
   }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ figure }) => figure);
 }
 
+function findOrgan(figures, places, normalize) {
+  const spots = places.map((place) => searchText(place, normalize));
+  const has = (value) => spots.some((spot) => searchText(value, normalize).includes(spot));
+  return figures.map((figure) => {
+    const named = figure.labels.filter((label) => has(label.name)).length;
+    return { figure, score: (has(figure.caption) ? 3 : 0) + (has(figure.context) ? 1 : 0) + Math.min(named, 3) };
+  }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ figure }) => figure);
+}
+
 export function findFigures(figures, topic) {
   const marked = plain(topic) !== lower(topic);   // chủ đề gõ không dấu thì so không dấu
   const normalize = marked ? lower : plain;
@@ -153,9 +187,14 @@ export function findFigures(figures, topic) {
   const terms = [...new Set(searchText(topic, normalize).trim().split(' '))].filter((w) => w.length > 1 && !stopwords.has(w));
   if (!terms.length) return [];
   const topicText = ` ${words(normalize(topic)).join(' ').replaceAll(normalize('hoá'), normalize('hóa'))} `;
+  const phrase = ` ${searchText(topic, normalize).trim().split(' ').filter((w) => !stopwords.has(w)).join(' ')} `;
+  // Tên đã có đúng trong sách thì tìm theo tên đó ("động mạch chủ bụng" không mở rộng ra mọi động mạch chủ).
+  const inBook = figures.some((figure) => [figure.caption, ...figure.labels.map((label) => label.name)]
+    .some((value) => searchText(value, normalize).includes(phrase)));
+  const organ = !inBook && Object.keys(ORGANS).find((name) => topicText.includes(` ${normalize(name)} `));
+  if (organ) return findOrgan(figures, ORGANS[organ], normalize);
   const region = Object.keys(REGIONS).find((name) => topicText.includes(` ${normalize(name)} `));
   if (region) return findInRegion(figures, REGIONS[region].map(normalize), normalize);
-  const phrase = ` ${searchText(topic, normalize).trim().split(' ').filter((w) => !stopwords.has(w)).join(' ')} `;
   // "Tá tràng và tụy" là hai chủ đề nên hình chỉ có một trong hai vẫn hợp.
   const severalTopics = /[,;]| và | va /.test(normalize(topic));
 
