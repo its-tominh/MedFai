@@ -2,8 +2,8 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
-import { relatedQueries } from './clinicalTerms.js';
-import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
+import { relatedQueries, topicParts } from './clinicalTerms.js';
+import { fuseRankings, keywordPhrases, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
@@ -551,21 +551,25 @@ async function withStoredText(contexts, loadText) {
 }
 
 // Thêm cách gọi trong sách ("khớp háng" -> "khớp hông"); tìm theo nghĩa không cần vì mỗi truy vấn tốn một lượt Gemini.
-// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
+// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính. Chủ đề nhiều vế thì các vế
+// lần lượt góp đoạn đứng đầu của mình, để vế nào cũng có đoạn sách trong số đoạn ít ỏi gửi cho AI.
 async function searchKeywords(documents, queries) {
-  const wide = [...new Set(queries.flatMap((query) => [...relatedQueries(query), query]))];
-  const perQuery = wide.map(keywordPhrases).filter((phrases) => phrases.length);
-  if (!perQuery.length || !documents.length) return [];
+  const groups = queries.flatMap((query) => [...topicParts(query), query])
+    .map((query) => [...relatedQueries(query), query].map(keywordPhrases).filter((phrases) => phrases.length))
+    .filter((group) => group.length);
+  if (!groups.length || !documents.length) return [];
   const ids = documents.map((d) => d.id);
   const [hits, total] = await Promise.all([
-    searchKnowledgeText(ids, [...new Set(perQuery.flat().map((p) => p.phrase))]),
+    searchKnowledgeText(ids, [...new Set(groups.flat(2).map((p) => p.phrase))]),
     countKnowledgeChunks(ids),
   ]);
-  const lists = perQuery.map((phrases) => {
+  const rank = (phrases) => {
     const wanted = new Set(phrases.map((p) => p.phrase));
     return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
-  });
-  return fuseRankings(lists).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+  };
+  const lists = groups.map((group) => fuseRankings(group.map(rank)));
+  const ranked = groups.length > queries.length ? fuseRankings([takeTurns(lists)]) : fuseRankings(lists);
+  return ranked.slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
     id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
   }));
 }

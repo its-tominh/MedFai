@@ -243,7 +243,7 @@ export async function deleteDocumentVectors({ namespace, docId, chunkCount }) {
 // theo điểm, nên kho chỉ có một giáo trình vẫn dùng đủ số đoạn.
 export function pickContexts(matches, maxContexts) {
   const sorted = [...matches].sort((a, b) => b.score - a.score);
-  const perDocLimit = Math.max(2, Math.ceil(maxContexts / 3));
+  const perDocLimit = Math.max(2, Math.ceil(maxContexts / 2));
   const perDoc = new Map();
   const picked = new Set();
   for (const m of sorted) {
