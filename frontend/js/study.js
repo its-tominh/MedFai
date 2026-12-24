@@ -9,6 +9,10 @@ import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } fro
 import { setNameMask } from './studyLabels.js';
 import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamReview } from './studyExamCard.js';
 import { QUESTIONS_PER_REVIEW } from './studyExam.js';
+import { initMockCard, leaveMock, resumeMock } from './studyMockCard.js';
+import { MOCK_SIZES } from './studyMock.js';
+import { closeStats, initStatsCard, renderStats } from './studyStatsCard.js';
+import { addToLog, markWrong } from './studyStats.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
@@ -25,6 +29,8 @@ const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system' | 'map': xem t
 const NOTES_KEY = 'qlv_study_notes';         // { [nodeId]: { hard, text, at } }: đánh dấu bài khó và ghi chú riêng
 const CARDS_KEY = 'qlv_study_cards';         // { ['names:' | 'facts:' + bộ phận]: mốc ms, âm là chưa nhớ }, lượt sau hỏi thẻ khác trước
 const TODAY_KEY = 'qlv_study_today';         // { day: 'YYYY-MM-DD', count }: số câu và thẻ đã làm hôm nay
+const WRONG_KEY = 'qlv_study_wrong';         // { ['bài:câu']: mốc ms }, âm là đang sai, dương là đã làm đúng lại
+const LOG_KEY = 'qlv_study_log';             // { ['YYYY-MM-DD']: { n, right } }: số câu và thẻ mỗi ngày
 const DAILY_GOAL = 10;
 const RUN_MARKS = [3, 5, 10];                // đúng liên tiếp chừng này câu thì hiện lời khen
 const GUIDE_CARDS = 5;
@@ -104,6 +110,35 @@ export function init() {
     startReview: (ids) => openReview({ items: roundOf(ids, ids.length * QUESTIONS_PER_REVIEW), at: 0, repeat: true, exam: true }),
     onChange: renderProgress,
   });
+  const reviewItems = (items) => {
+    openReview({ items: items.map((it) => ({ id: it.id, qid: it.qid, quiz: it.quiz, order: shuffledOrder(it.quiz), choice: null })), at: 0, repeat: true });
+    $('#study-side').scrollIntoView({ block: 'start' });
+  };
+  const quizOf = (id, qid) => quizById(lessons.get(id), muscles, qid);
+  const source = (quiz) => sourceText(quiz.source, 'Nguồn');
+  initStatsCard({
+    today, isDue, quizOf, source, review: reviewItems,
+    log: () => storage.get(LOG_KEY) || {}, wrong: () => storage.get(WRONG_KEY) || {},
+    ward: () => lists.ward, lessons: () => lessons,
+    firmCount: () => [...lessons.keys()].filter((id) => memoryOf(reviews[id]).startsWith('good')).length,
+    openWard: (id) => {
+      groupBy = 'ward';
+      storage.set(GROUP_KEY, groupBy);
+      clearFilter();
+      openWard(id);
+    },
+  });
+  initMockCard({
+    ward: () => lists.ward, lessons: () => lessons,
+    scope: () => { const exam = storage.get('qlv_study_exam'); return exam?.date >= today() ? exam.groups : []; },
+    count: countQuestions, pick: (id) => pickIds(id, Math.max(...MOCK_SIZES)).map((qid) => ({ id, qid })), toItem, quizOf, source, review: reviewItems,
+    record: (items) => {
+      items.forEach((it) => recordAnswer(it.id, it.choice === it.quiz.answer, it.qid));
+      countToday(items.length, items.filter((it) => it.choice === it.quiz.answer).length);
+    },
+    openLesson: (id) => openLesson(id, { scrollToNode: true }),
+    onClose: () => showOnBody(),
+  });
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
   $('#study-stages').addEventListener('click', (e) => pickFilter(e, 'stage'));
@@ -112,10 +147,21 @@ export function init() {
     groupBy = e.target.value;
     wardId = null;
     clearFilter();
+    openFilters(groupBy === 'map');
   });
+  $('#study-filter-btn').addEventListener('click', () => openFilters($('#study-filters').hidden));
   $('#study-continue').addEventListener('click', () => {
     const next = nextLesson();
-    if (next) openLesson(next, { scrollToNode: true });
+    if (!next) return;
+    // Mở luôn khoa chứa bài để thấy các bài kế tiếp, trừ khi người học đang xem một khoa hay đang lọc.
+    if (!openedWard() && !isFiltering()) {
+      const home = [...(lists[groupBy]?.groups.values() ?? [])].find((group) => group.lessons.includes(next));
+      if (home) {
+        wardId = home.id;
+        renderMap();
+      }
+    }
+    openLesson(next, { scrollToNode: true });
   });
   $('#study-review').addEventListener('click', startReview);
   $('#study-statuses').addEventListener('click', (e) => pickFilter(e, 'status'));
@@ -202,6 +248,7 @@ export function enter(opts = {}) {
   syncSound();
   pendingLesson = opts.lesson || null;
   groupBy = ['system', 'map'].includes(storage.get(GROUP_KEY)) ? storage.get(GROUP_KEY) : 'ward';
+  openFilters(groupBy === 'map');   // các nút lọc trạng thái cũng là chú giải màu của sơ đồ
   loadProgress();
   if (opts.memory) {
     leaveReview();
@@ -211,7 +258,11 @@ export function enter(opts = {}) {
   mode = opts.memory || (review && mode === 'memory') ? 'memory' : 'body';
   apart = 0;
   apartOpen = false;
-  escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
+  escListener = (e) => {
+    if (e.key !== 'Escape' || !(selectedId || review)) return;
+    closeLesson();
+    if (!selectedId) document.activeElement?.scrollIntoView({ block: 'nearest' });
+  };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
   mapObserver.observe($('#study-map'));
@@ -222,6 +273,8 @@ export function leave() {
   closeModelFocus({ instant: true });
   fx.clearFx();
   closeExamForm();
+  leaveMock();
+  closeStats();
   dropCards();
   guide = null;
   compare = null;
@@ -265,6 +318,7 @@ async function start() {
   renderProgress();
   renderDetail();
   if (pendingLesson) openLesson(pendingLesson, { scrollToNode: true });
+  else resumeMock();
   pendingLesson = null;
   startViewer();
 }
@@ -348,11 +402,15 @@ const today = () => new Date().toLocaleDateString('sv');
 const doneToday = () => { const t = storage.get(TODAY_KEY); return t?.day === today() ? t.count : 0; };
 
 // Mỗi câu trả lời hoặc thẻ đã tự chấm tính một lần, đúng hay sai đều tính: mục tiêu là đều đặn, không phải điểm.
-function countToday() {
-  const count = doneToday() + 1;
+function countToday(added, right) {
+  if (!added) return;
+  storage.set(LOG_KEY, addToLog(storage.get(LOG_KEY) || {}, today(), added, right));
+  renderStats();
+  const before = doneToday();
+  const count = before + added;
   storage.set(TODAY_KEY, { day: today(), count });
   renderToday(count);
-  if (count !== DAILY_GOAL) return;
+  if (before >= DAILY_GOAL || count < DAILY_GOAL) return;
   toast(`Xong mục tiêu hôm nay: ${DAILY_GOAL} câu.`);
   fx.confettiRain({ durationMs: 1600 });
 }
@@ -387,7 +445,7 @@ function cheerAnswer(correct, originEl) {
   run = correct ? run + 1 : 0;
   playSound(correct ? 'right' : 'wrong', run);
   if (originEl && RUN_MARKS.includes(run)) fx.floatText(`${run} câu đúng liên tiếp!`, originEl);
-  countToday();
+  countToday(1, Number(correct));
 }
 
 function saveNote(id, change) {
@@ -403,8 +461,10 @@ function syncSound() {
   btn.textContent = on ? 'Âm thanh: bật' : 'Âm thanh: tắt';
 }
 
-function recordAnswer(id, correct, qid) {
+// again: hỏi lại ngay trong cùng lượt, trả lời đúng lúc này chưa đủ để xoá khỏi sổ câu sai.
+function recordAnswer(id, correct, qid, again = false) {
   if (qid !== undefined) markSeen(id, qid, correct);
+  if (qid !== undefined && !(again && correct)) storage.set(WRONG_KEY, markWrong(storage.get(WRONG_KEY) || {}, id, qid, correct));
   reviews[id] = nextReview(reviews[id], correct);
   storage.set(REVIEW_KEY, reviews);
   if (statusOf(id) === 'none') setStatus(id, 'learning');
@@ -444,9 +504,11 @@ function renderProgress() {
   $('#study-continue').classList.toggle('btn-primary', !due);
   $('#study-continue').classList.toggle('btn-ghost', due > 0);
   $('.study-hero').classList.toggle('is-started', known + learning > 0);
+  $('#study-stats-open').hidden = !Object.keys(reviews).length && !storage.get(LOG_KEY);
   renderPlan(due);
   renderToday();
   renderExamCard();
+  renderStats();
   renderMemoryBar();
 }
 
@@ -460,6 +522,18 @@ function renderFilters() {
   $('#study-statuses').innerHTML = states.map(([value, label]) =>
     `<button type="button" class="preset-pill" data-value="${value}" aria-pressed="${filter.status === value}">${value === 'all' ? '' : `<span data-status="${value}" aria-hidden="true"></span>`}${label}</button>`).join('');
   $('#study-stages').innerHTML = pills('stage', [['all', 'Tất cả chủ đề'], ...roadmap.stages.map((s) => [s.id, s.short])]);
+}
+
+function openFilters(open) {
+  $('#study-filters').hidden = !open;
+  $('#study-filter-btn').setAttribute('aria-expanded', String(open));
+}
+
+// Bộ lọc đang ẩn vẫn phải cho biết có mục nào đang lọc; số bài chỉ cần khi danh sách bị thu hẹp.
+function showCount(shown) {
+  const active = ['level', 'stage', 'status'].filter((name) => filter[name] !== 'all').length;
+  $('#study-filter-btn').textContent = active ? `Bộ lọc (${active})` : 'Bộ lọc';
+  $('#study-result-count').textContent = active || filter.query ? `${shown} bài khớp` : '';
 }
 
 function pickFilter(e, name) {
@@ -590,7 +664,7 @@ function renderWards() {
   const terms = queryTerms();
   const { shown, html } = wardId ? wardHtml(openedWard(), terms) : wardListHtml(terms);
   $('#study-map').innerHTML = html || NO_MATCH;
-  $('#study-result-count').textContent = `${shown} bài`;
+  showCount(shown);
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-ward-progress]').forEach(syncWard);
   renderPartHits();
@@ -620,7 +694,7 @@ function renderMap() {
   $('#study-map').innerHTML = html
     ? `<svg class="study-lines" aria-hidden="true"></svg>${html}`
     : NO_MATCH;
-  $('#study-result-count').textContent = `${shown} bài`;
+  showCount(shown);
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
   renderPartHits();
@@ -695,6 +769,7 @@ function drawLines() {
 
 function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  const byKeyboard = usingKeyboard();
   leaveReview();
   selectedId = id;
   setMode('body');
@@ -704,7 +779,8 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'center' });
-  if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
+  bringDetailIntoView();
+  if (narrow.matches || byKeyboard) $('#study-detail-title').focus({ preventScroll: true });
   showOnBody({ keepCamera: Boolean(part && !part.isolate) });
   // Vừa chọn một bộ phận cụ thể: đưa phần thông tin của nó vào tầm mắt trong khung bài học.
   const card = part && $('#study-parts .study-part-card:not([hidden])');
@@ -713,6 +789,16 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
     box.scrollTop += $('#study-parts').getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
   }
 }
+
+// Bấm "Bắt đầu học", "Ôn tập" ở đầu trang: bài mở bên dưới mép màn hình, không cuộn tới thì như chưa có gì xảy ra.
+function bringDetailIntoView() {
+  if (narrow.matches) return;   // ngăn kéo luôn nằm trong màn hình
+  if ($('#study-detail').getBoundingClientRect().top < innerHeight * 0.75) return;
+  $('.study-layout').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
+// Mở bài bằng bàn phím thì đưa tiêu điểm vào bài, không phải Tab qua hết danh sách. Bấm chuột thì để yên.
+const usingKeyboard = () => Boolean(document.activeElement?.matches('#study-map :focus-visible, #study-search:focus-visible'));
 
 // Lượt ôn chung đang dở thì cất lại để làm tiếp sau.
 function leaveReview() {
@@ -736,6 +822,8 @@ function closeLesson() {
   // Đang làm thêm câu hỏi của một bài thì quay về bài đó.
   if (review?.lesson) {
     openLesson(review.lesson);
+    pickTab('test');
+    $('#study-tab-test').focus({ preventScroll: true });
     return;
   }
   if (review?.zone && review.at < review.items.length) {
@@ -746,7 +834,8 @@ function closeLesson() {
     return;
   }
   const id = selectedId;
-  const hadFocus = $('#study-detail').contains(document.activeElement);
+  // Ngăn kéo trên màn hình hẹp che trang phía sau, nên đóng lại thì luôn về đúng bài vừa mở.
+  const hadFocus = narrow.matches || $('#study-detail').contains(document.activeElement);
   selectedId = null;
   part = null;
   review = null;
@@ -1196,7 +1285,7 @@ function quizHtml(quiz, order, titleId, choice = null) {
     <div class="study-quiz-options" role="group" aria-labelledby="${titleId}">
       ${order.map((i) => `<button type="button" data-answer="${i}"${mark(i)}${choice === null ? '' : ' disabled'}>${escapeHtml(quiz.options[i])}</button>`).join('')}
     </div>
-    <p class="study-quiz-result" role="status">${choice === null ? '' : escapeHtml(verdict(quiz, choice))}</p>`;
+    <p class="study-quiz-result" role="status" tabindex="-1">${choice === null ? '' : escapeHtml(verdict(quiz, choice))}</p>`;
 }
 
 const verdict = (quiz, choice) =>
@@ -1372,13 +1461,15 @@ function renderMemoryBar() {
 
 function openZone(id, { keepCamera = false, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  const byKeyboard = usingKeyboard();
   leaveReview();
   selectedId = id;
   part = null;
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'nearest' });
-  if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
+  bringDetailIntoView();
+  if (narrow.matches || byKeyboard) $('#study-detail-title').focus({ preventScroll: true });
   showOnBody({ keepCamera });
 }
 
@@ -1494,8 +1585,23 @@ function roundOf(ids, size) {
 
 const startPractice = (id) => openReview({ items: pickQuestions(id, REVIEW_SIZE), at: 0, lesson: id });
 
+// Tìm phương án nhiễu cho từng cơ khá tốn, nên danh sách câu về cơ của mỗi bài chỉ tính một lần.
+const muscleIds = new Map();
+function muscleIdsOf(id) {
+  if (!muscleIds.has(id)) muscleIds.set(id, muscleQuizIds(muscles, lessons.get(id).muscles || []));
+  return muscleIds.get(id);
+}
+const countQuestions = (id) => lessonQuizzes(lessons.get(id)).length + muscleIdsOf(id).length;
+
+function toItem(id, qid) {
+  const quiz = quizById(lessons.get(id), muscles, qid);
+  return { id, qid, quiz, order: shuffledOrder(quiz), choice: null };
+}
+
+const pickQuestions = (id, count) => pickIds(id, count).map((qid) => toItem(id, qid));
+
 // Câu chưa trả lời đúng lên trước; bài về cơ xen kẽ câu của bài với câu về từng cơ.
-function pickQuestions(id, count) {
+function pickIds(id, count) {
   const lesson = lessons.get(id);
   const done = seen[id] || [];
   const fresh = (ids) => {
@@ -1503,15 +1609,14 @@ function pickQuestions(id, count) {
     return [...mixed.filter((qid) => !done.includes(qid)), ...mixed.filter((qid) => done.includes(qid))];
   };
   const own = fresh(lessonQuizzes(lesson).map((_, i) => String(i)));
-  const byMuscle = fresh(muscleQuizIds(muscles, lesson.muscles || []));
+  const byMuscle = fresh(muscleIdsOf(id));
   const queue = byMuscle.length && Math.random() < 0.5 ? [byMuscle, own] : [own, byMuscle];
-  const items = [];
-  for (let turn = 0; items.length < count && (own.length || byMuscle.length); turn += 1) {
+  const picked = [];
+  for (let turn = 0; picked.length < count && (own.length || byMuscle.length); turn += 1) {
     const qid = queue[turn % 2].shift();
-    const quiz = qid && quizById(lesson, muscles, qid);
-    if (quiz) items.push({ id, qid, quiz, order: shuffledOrder(quiz), choice: null });
+    if (qid) picked.push(qid);
   }
-  return items;
+  return picked;
 }
 
 function openReview(next) {
@@ -1526,6 +1631,7 @@ function openReview(next) {
   part = null;
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  bringDetailIntoView();
   $('#study-detail-title').focus({ preventScroll: true });
   showOnBody();
 }
@@ -1663,10 +1769,12 @@ function answerQuiz(btn) {
     item.choice = choice;
     const correct = choice === item.quiz.answer;
     if (!correct && review.repeat) review.items.push({ ...item, order: shuffledOrder(item.quiz), choice: null, again: true });
-    recordAnswer(item.id, correct, item.qid);
+    recordAnswer(item.id, correct, item.qid, item.again);
     renderReview();
     cheerAnswer(correct, $('#study-detail .is-right'));
-    $('[data-review-next]').focus({ preventScroll: true });
+    const next = $('[data-review-next]');
+    next.scrollIntoView({ block: 'nearest' });
+    next.focus({ preventScroll: true });
     showOnBody();
     return;
   }
@@ -1679,7 +1787,10 @@ function answerQuiz(btn) {
     if (i === quiz.answer) option.classList.add('is-right');
     else if (i === choice) option.classList.add('is-wrong');
   });
-  $('.study-quiz-result', box).textContent = verdict(quiz, choice);
+  const result = $('.study-quiz-result', box);
+  result.textContent = verdict(quiz, choice);
+  result.scrollIntoView({ block: 'nearest' });
+  result.focus({ preventScroll: true });   // nút vừa bấm đã khoá, không chuyển thì bàn phím mất chỗ đang đứng
   recordAnswer(lesson.id, choice === quiz.answer, box.dataset.quiz);
   cheerAnswer(choice === quiz.answer, $('.is-right', box));
   $(`#study-detail [name="study-status"][value="${statusOf(lesson.id)}"]`).checked = true;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fuseRankings, keywordPhrases, rankKeywordHits } from '../keywordSearch.js';
+import { fuseRankings, isGeneric, keywordPhrases, rankKeywordHits } from '../keywordSearch.js';
 import { findPassages } from '../aiAgent.js';
 
 const phrasesOf = (text) => keywordPhrases(text).map((p) => p.phrase);
@@ -12,6 +12,12 @@ test('keywordPhrases bỏ từ chung, ghép cụm 2 và 3 từ liền nhau', () 
   assert.deepEqual(phrasesOf('Các thành của hố nách'), ['thành', 'hố nách']);
   assert.deepEqual(phrasesOf('  ?! '), []);
   assert.ok(phrasesOf('một hai ba bốn năm sáu bảy tám chín mười '.repeat(20)).length < 60);
+});
+
+test('isGeneric nhận ra vế chỉ gồm từ chung, không tìm riêng vế đó', () => {
+  for (const part of ['biến chứng', 'tiêu chuẩn chẩn đoán', 'cơ chế tác dụng', 'dấu hiệu lâm sàng']) assert.ok(isGeneric(part), part);
+  for (const part of ['biến chứng gãy xương', 'tim', 'đề kháng insulin']) assert.equal(isGeneric(part), false, part);
+  assert.deepEqual(phrasesOf('Biến chứng gãy xương'), ['gãy xương']);
 });
 
 test('rankKeywordHits ưu tiên đoạn có nhiều cụm hiếm, bỏ đoạn chỉ khớp phần phụ', () => {
@@ -29,6 +35,18 @@ test('rankKeywordHits bỏ đoạn chỉ khớp một nửa chủ đề', () => 
   assert.deepEqual(rankKeywordHits([hit(1, 'Chu kỳ kinh nguyệt của tử cung'), hit(2, 'Một chu kỳ của tim')], phrases, 1000).map((c) => c.id), ['d#2']);
 });
 
+test('rankKeywordHits bỏ đoạn có đủ từ nhưng nằm rải rác', () => {
+  const phrases = keywordPhrases('Điện thế hoạt động');
+  const hit = (chunkIndex, text, extra) => ({ documentId: 'd', chunkIndex, phrase: 'hoạt động', rank: 0.1, inSection: false, text, ...extra });
+  const gap = 'máy sốc tim báo cho người sơ cứu lùi lại rồi mới bấm nút, sau đó ép tim tiếp ngay lập tức '.repeat(3);
+  const ranked = rankKeywordHits([
+    hit(1, `Máy phóng điện, có pin thay thế. ${gap} Hoạt động của nhóm cần nhịp nhàng.`),
+    hit(2, 'Khi nơron bị kích thích, điện thế hoạt động chạy dọc sợi trục.'),
+    hit(3, gap, { section: 'Điện thế hoạt động', inSection: true }),
+  ], phrases, 1000);
+  assert.deepEqual(ranked.map((c) => c.id).sort(), ['d#2', 'd#3']);
+});
+
 test('fuseRankings đưa đoạn được cả hai cách tìm thấy lên đầu', () => {
   assert.deepEqual(fuseRankings([[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }, { id: 'b' }]]).map((m) => m.id), ['b', 'a', 'c']);
 });
@@ -44,6 +62,9 @@ test('findPassages: một cách tìm hỏng thì vẫn dùng cách còn lại', 
   try {
     const one = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#1')], loadText });
     assert.deepEqual([one.contexts.length, one.contexts[0].pageFrom, one.contexts[0].text, one.failed], [1, 3, 'Nội dung đã sửa', true]);
+    const quizText = async () => [{ id: 'd#1', text: 'Cơ nào sau đây khép tay: a) Cơ delta. b) Cơ ngực lớn.' }];
+    const filtered = await findPassages(documents, ['tim'], budget, { byMeaning: async () => [match('d#1'), match('d#2')], byKeyword: fail, loadText: quizText });
+    assert.deepEqual(filtered.contexts.map((c) => c.id), ['d#2']);   // đoạn trắc nghiệm tìm được theo nghĩa cũng bị bỏ
     const none = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: fail });
     assert.deepEqual(none, { contexts: [], failed: true });
     const pending = await findPassages([{ ...documents[0], embedded: false }], ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#2')], loadText: fail });

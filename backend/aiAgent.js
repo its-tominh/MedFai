@@ -2,12 +2,13 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
-import { relatedQueries } from './clinicalTerms.js';
-import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
+import { relatedQueries, topicParts } from './clinicalTerms.js';
+import { dropMisreadAsides } from './vietnameseText.js';
+import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
-  normalizeQuestionCount, questionTypeMix, missingQuestionTypes, DEFAULT_QUESTION_COUNT,
+  normalizeQuestionCount, questionTypeMix, missingQuestionTypes, shuffleOptions, DEFAULT_QUESTION_COUNT,
 } from './quizRules.js';
 
 const GENERATION_PROVIDER = String(
@@ -23,6 +24,7 @@ const FALLBACK_MODEL = GENERATION_PROVIDER === 'motapis'
   : (process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite');
 const MAX_ATTEMPTS = 2;
 const KEYWORD_LIMIT = 30;
+const SPARE_CONTEXTS = 2;   // tìm theo nghĩa có thể trả về đoạn trắc nghiệm hoặc danh mục tham khảo, bỏ đi vẫn còn đủ đoạn
 const SEARCH_FAILED_WARNING = 'Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.';
 const RETRY_DELAYS_MS = [1500, 4000];
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
@@ -339,7 +341,11 @@ function quizSchema(count, { hasContext = false, needImages = false } = {}) {
   };
 }
 
-function systemInstruction(count, { hasContext = false, needImages = false } = {}) {
+// Ít hơn chừng này đoạn thì sách chỉ nhắc thoáng qua chủ đề, ép đủ số câu sẽ thành hỏi lạc đề.
+const ENOUGH_CONTEXTS = 3;
+const MAX_ASKED_CHARS = 110;
+
+function systemInstruction(count, { contextCount = 0, needImages = false } = {}) {
   const mix = questionTypeMix(count);
   const rules = [
     'Bạn là giảng viên y khoa biên soạn câu hỏi ôn tập cho sinh viên y Việt Nam.',
@@ -351,8 +357,10 @@ function systemInstruction(count, { hasContext = false, needImages = false } = {
     '- Không dùng "Tất cả đáp án trên"/"Không đáp án nào", không bịa số liệu, liều thuốc hay khuyến cáo điều trị.',
     '- Dùng thuật ngữ y khoa tiếng Việt chuẩn (giải phẫu, sinh lý, bệnh học, dược lý, lâm sàng); chỉ hỏi kiến thức đã được thừa nhận rộng rãi, đáp án không gây tranh cãi, văn phong học thuật.',
   ];
-  if (hasContext) {
+  if (contextCount >= ENOUGH_CONTEXTS) {
     rules.push(`- Ưu tiên tối thiểu ${Math.min(count, Math.max(3, Math.ceil(count * 0.6)))} câu từ TÀI LIỆU THAM KHẢO và gắn "sourceRefs": [n].`);
+  } else if (contextCount) {
+    rules.push('- TÀI LIỆU THAM KHẢO chỉ dùng cho câu đúng chủ đề và gắn "sourceRefs": [n]; đoạn nào nói chuyện khác thì bỏ qua.');
   }
   if (needImages) {
     rules.push('- Mỗi câu có "imageQuery": 2-3 từ tiếng Anh cụ thể để tìm ảnh Unsplash.');
@@ -370,7 +378,7 @@ function buildCompactJsonShape({ hasContext = false, needImages = false } = {}) 
 ]}`;
 }
 
-function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
+export function buildPrompt(topic, contexts, count, { needImages = false, asked = [] } = {}) {
   const hasContext = contexts.length > 0;
   const ref = hasContext
     ? `TÀI LIỆU THAM KHẢO:\n${contexts
@@ -382,6 +390,8 @@ function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
     + (hasContext
       ? 'Câu nào dựa trên tài liệu thì "sourceRefs" ghi [n] và "sourceQuote" chép NGUYÊN VĂN 8-20 từ liên tiếp trong tài liệu [n] chứng minh đáp án đúng, không sửa chữ, không dịch. Câu từ kiến thức chung để [] và "".\n'
       : '')
+    + (asked.length ? `ĐÃ HỎI ở các bộ trước, hãy hỏi ý khác, không viết lại:\n${asked.map((q) => `- ${q.slice(0, MAX_ASKED_CHARS)}`).join('\n')}\n` : '')
+    + 'Các đáp án của một câu dài ngang nhau, đáp án đúng không được dài hơn hẳn. Câu boolean có cả câu Đúng và câu Sai khi có từ 2 câu.\n'
     + `Trả về DUY NHẤT 1 JSON object theo mẫu (mảng "questions" đúng ${count} phần tử):\n`
     + buildCompactJsonShape({ hasContext, needImages });
 }
@@ -532,9 +542,10 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
     if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
-  const contexts = pickContexts(fuseRankings(lists), budget.maxContexts);
+  const picked = pickContexts(fuseRankings(lists), budget.maxContexts + SPARE_CONTEXTS);
+  const contexts = picked.length ? await withStoredText(picked, loadText) : [];
   return {
-    contexts: contexts.length ? await withStoredText(contexts, loadText) : [],
+    contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts),
     failed: [meaning, keyword].some((r) => r.status === 'rejected'),
   };
 }
@@ -543,7 +554,10 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
 async function withStoredText(contexts, loadText) {
   try {
     const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
-    return contexts.map((c) => ({ ...c, ...stored.get(c.id) }));
+    return contexts.map((c) => {
+      const passage = { ...c, ...stored.get(c.id) };
+      return { ...passage, text: dropMisreadAsides(passage.text) };
+    });
   } catch (err) {
     console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);
     return contexts;
@@ -551,21 +565,30 @@ async function withStoredText(contexts, loadText) {
 }
 
 // Thêm cách gọi trong sách ("khớp háng" -> "khớp hông"); tìm theo nghĩa không cần vì mỗi truy vấn tốn một lượt Gemini.
-// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
+// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính. Chủ đề nhiều vế thì các vế
+// lần lượt góp đoạn đứng đầu của mình, để vế nào cũng có đoạn sách trong số đoạn ít ỏi gửi cho AI.
+const SUBJECT_RE = /^\s*(?:bệnh học|dược lý(?: học)?|lâm sàng|điều trị|chẩn đoán)\s+([^:]{3,}):/iu;
+
 async function searchKeywords(documents, queries) {
-  const wide = [...new Set(queries.flatMap((query) => [...relatedQueries(query), query]))];
-  const perQuery = wide.map(keywordPhrases).filter((phrases) => phrases.length);
-  if (!perQuery.length || !documents.length) return [];
+  const groups = queries.flatMap((query) => [...topicParts(query).filter((part) => !isGeneric(part)), query])
+    .map((query) => [...relatedQueries(query), query].map(keywordPhrases).filter((phrases) => phrases.length))
+    .filter((group) => group.length);
+  if (!groups.length || !documents.length) return [];
   const ids = documents.map((d) => d.id);
   const [hits, total] = await Promise.all([
-    searchKnowledgeText(ids, [...new Set(perQuery.flat().map((p) => p.phrase))]),
+    searchKnowledgeText(ids, [...new Set(groups.flat(2).map((p) => p.phrase))]),
     countKnowledgeChunks(ids),
   ]);
-  const lists = perQuery.map((phrases) => {
+  const rank = (phrases) => {
     const wanted = new Set(phrases.map((p) => p.phrase));
     return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
-  });
-  return fuseRankings(lists).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+  };
+  const subjects = queries.map((query) => SUBJECT_RE.exec(query.normalize('NFC'))?.[1]).filter((subject) => subject && !isGeneric(subject));
+  // Sách không nhắc tới bệnh hay thuốc đứng đầu chủ đề thì các vế sau ("đề kháng", "biến chứng") cũng là chuyện khác.
+  if (subjects.length === queries.length && !subjects.some((subject) => [...relatedQueries(subject), subject].some((q) => rank(keywordPhrases(q)).length))) return [];
+  const lists = groups.map((group) => fuseRankings(group.map(rank)));
+  const ranked = groups.length > queries.length ? fuseRankings([takeTurns(lists)]) : fuseRankings(lists);
+  return ranked.slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
     id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
   }));
 }
@@ -600,6 +623,8 @@ export function sourceLabel({ title, pageFrom, pageTo, section }) {
 
 const MIN_QUOTE_WORDS = 5;
 const MIN_QUOTE_PART_WORDS = 3;
+// Phần trong ngoặc được phép bỏ qua, trừ khi nó làm đổi nghĩa của câu ("trừ ...", "không ...")
+const ASIDE_RE = /\((?![^()]*(?<!\p{L})(?:trừ|không|ngoại)(?!\p{L}))[^()]{1,80}\)/giu;
 
 // Chỉ giữ chữ cái không dấu và số: AI thường tự sửa lỗi dấu của sách scan ("đâu tụy" thành "đầu tụy") khi chép lại.
 function plainWords(value) {
@@ -613,8 +638,12 @@ export function quoteInText(quote, text) {
   const wordCounts = parts.map((part) => part.split(' ').length);
   if (wordCounts.reduce((sum, n) => sum + n, 0) < MIN_QUOTE_WORDS) return false;
   if (wordCounts.some((n) => n < MIN_QUOTE_PART_WORDS)) return false;
-  const haystack = ` ${plainWords(text)} `;
-  return parts.every((part) => haystack.includes(` ${part} `));
+  const found = (haystack, needles) => needles.every((part) => haystack.includes(` ${part} `));
+  if (found(` ${plainWords(text)} `, parts)) return true;
+  // Sách kèm tên Latin trong ngoặc ngay giữa câu, AI thường bỏ phần đó khi trích
+  const shortParts = String(quote).replace(ASIDE_RE, ' ').split(/\.{3,}|…/).map(plainWords).filter(Boolean);
+  if (shortParts.join(' ').split(' ').length < MIN_QUOTE_WORDS) return false;
+  return found(` ${plainWords(String(text ?? '').replace(ASIDE_RE, ' '))} `, shortParts);
 }
 
 // Nguồn chỉ được ghi khi câu trích của AI có thật trong đoạn đã gửi, và trang lấy theo đoạn chứa câu trích,
@@ -633,24 +662,62 @@ export function attachSources(questions, contexts) {
 
 const NEGATIVE_QUESTION_RE = /(?<!\p{L})(không|ngoại trừ|trừ|sai|chưa)(?!\p{L})/iu;
 
-// Câu một đáp án mà câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
+// Câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
 // Chỉ là dấu hiệu nghi ngờ nên bỏ qua câu hỏi phủ định và lựa chọn đã có sẵn trong câu hỏi hoặc trong đáp án đúng.
 export function suspectAnswers(questions) {
   const suspects = [];
   for (const [index, q] of questions.entries()) {
-    if (q.questionType !== 'single' || !q.sourceQuote || NEGATIVE_QUESTION_RE.test(q.question)) continue;
-    const quote = ` ${plainWords(q.sourceQuote)} `;
-    const has = (text, words) => ` ${text} `.includes(` ${words} `);
-    const options = q.options.map(plainWords);
-    const answer = options[q.correctIndex];
-    const asked = plainWords(q.question);
-    const answerWords = answer.split(' ').filter((word) => !options.every((option) => has(option, word)));
-    if (answerWords.every((word) => quote.includes(` ${word} `))) continue;
-    const wrong = options.findIndex((option, i) => i !== q.correctIndex && option
-      && has(quote.trim(), option) && !has(asked, option) && !has(answer, option));
-    if (wrong >= 0) suspects.push({ number: index + 1, answer: q.options[q.correctIndex], quoted: q.options[wrong] });
+    if (!q.sourceQuote) continue;
+    const found = q.questionType === 'boolean' ? suspectBoolean(q) : suspectChoice(q);
+    if (found) suspects.push({ number: index + 1, ...found });
   }
   return suspects;
+}
+
+function suspectChoice(q) {
+  if (NEGATIVE_QUESTION_RE.test(q.question)) return null;
+  const isMultiple = q.questionType === 'multiple';
+  // Câu nhiều đáp án: câu trích thường chỉ nêu một ý, nhưng đã nhắc đích danh lựa chọn bị coi là sai thì đáng ngờ, trừ khi câu trích là câu phủ định.
+  if (isMultiple && NEGATIVE_QUESTION_RE.test(q.sourceQuote)) return null;
+  const right = isMultiple ? q.correctIndices || [] : [q.correctIndex];
+  const quote = plainWords(q.sourceQuote);
+  const has = (text, words) => ` ${text} `.includes(` ${words} `);
+  const options = q.options.map(plainWords);
+  const asked = plainWords(q.question);
+  if (!isMultiple) {
+    const answerWords = options[q.correctIndex].split(' ').filter((word) => !options.every((option) => has(option, word)));
+    if (answerWords.every((word) => has(quote, word))) return null;
+  }
+  const wrong = options.findIndex((option, i) => option && !right.includes(i)
+    && has(quote, option) && !has(asked, option) && !right.some((r) => has(options[r], option)));
+  return wrong < 0 ? null : { answer: right.map((i) => q.options[i]).join('; '), quoted: q.options[wrong] };
+}
+
+const OPPOSITES = [['trong', 'ngoài'], ['trước', 'sau'], ['trên', 'dưới'], ['trái', 'phải'], ['nông', 'sâu'], ['gần', 'xa'],
+  ['gấp', 'duỗi'], ['dạng', 'khép'], ['sấp', 'ngửa'], ['động mạch', 'tĩnh mạch'], ['tăng', 'giảm'], ['nhĩ', 'thất']];
+const MIN_SAME_WORDS = 0.8;
+
+// Câu Đúng/Sai: nhận định gần như chép lại câu trích thì chỗ khác nhau quyết định đáp án. Khác một từ trái nghĩa hoặc một con số
+// mà vẫn ghi "Đúng", hay trùng từng chữ mà ghi "Sai", là đáng ngờ.
+function suspectBoolean(q) {
+  if (NEGATIVE_QUESTION_RE.test(q.question) || NEGATIVE_QUESTION_RE.test(q.sourceQuote)) return null;
+  const wordsOf = (text) => String(text).normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const said = ` ${wordsOf(q.question).join(' ')} `;
+  const quote = ` ${wordsOf(q.sourceQuote).join(' ')} `;
+  const answer = q.options[q.correctIndex];
+  const saysTrue = plainWords(answer) === 'dung';
+  if (!saysTrue && said.includes(quote)) return { answer, quoted: q.sourceQuote };
+  if (!saysTrue) return null;
+  const words = quote.trim().split(' ');
+  if (words.filter((word) => said.includes(` ${word} `)).length < words.length * MIN_SAME_WORDS) return null;
+  const only = (text, other, word) => text.includes(` ${word} `) && !other.includes(` ${word} `);
+  for (const pair of OPPOSITES) {
+    for (const [a, b] of [pair, [...pair].reverse()]) {
+      if (only(said, quote, a) && only(quote, said, b)) return { answer, quoted: b };
+    }
+  }
+  const number = words.find((word) => /^\d+$/.test(word) && !said.includes(` ${word} `));
+  return number && wordsOf(q.question).some((word) => /^\d+$/.test(word) && !quote.includes(` ${word} `)) ? { answer, quoted: number } : null;
 }
 
 // Loại bỏ câu dẫn rườm rà thường gặp của AI ở đầu giải thích để câu súc tích và tự nhiên hơn.
@@ -885,7 +952,7 @@ async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {
 }
 
 // `documents`: các tài liệu được phép dùng, [{ id, namespace }] — của tài khoản đang tạo quiz và của kho y khoa chung.
-export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false } = {}) {
+export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false, asked = [] } = {}) {
   const count = normalizeQuestionCount(questionCount);
   const warnings = [];
   const contexts = await retrieveContexts(topic, documents, count, warnings);
@@ -901,9 +968,9 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       : '';
     try {
       response = await generateWithFallback({
-        contents: `${buildPrompt(topic, contexts, count, { needImages })}${correction}`,
+        contents: `${buildPrompt(topic, contexts, count, { needImages, asked })}${correction}`,
         config: {
-          systemInstruction: systemInstruction(count, { hasContext, needImages }),
+          systemInstruction: systemInstruction(count, { contextCount: contexts.length, needImages }),
           responseMimeType: 'application/json',
           responseSchema: quizSchema(count, { hasContext, needImages }),
           temperature: 0.7,
@@ -934,9 +1001,10 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       for (const s of suspects) {
         warnings.push(`Câu ${s.number}: câu trích trong tài liệu nhắc "${s.quoted}" nhưng đáp án đang là "${s.answer}". Hãy kiểm tra lại trước khi đăng.`);
       }
+      const shuffledQuestions = shuffleOptions(validatedQuestions);
       const questions = needImages
-        ? await attachUnsplashImages(validatedQuestions, data.questions, topic, warnings)
-        : validatedQuestions;
+        ? await attachUnsplashImages(shuffledQuestions, data.questions, topic, warnings)
+        : shuffledQuestions;
       // Chỉ tính là có nguồn khi câu hỏi thật sự dẫn tài liệu, không phải khi tài liệu chỉ được gửi kèm.
       const cited = questions.filter((q) => q.sources?.length).length;
       if (hasContext && cited < count) {
@@ -958,12 +1026,13 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
 }
 
 // Sinh bộ Daily Quiz công khai hằng ngày: 5 câu chuẩn y khoa, chỉ dùng kho y khoa chung (nếu có), không tốn lượt Unsplash.
-export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments = []) {
+export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments = [], asked = []) {
   const generated = await generateQuiz(topicObj.topic, {
     documents: sharedDocuments,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoImages: false,
     strictAnswers: true,
+    asked,
   });
   const suffix = topicObj.shortTitle ? ` — ${topicObj.shortTitle}` : '';
   return {

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
-  dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
+  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
 } from '../vietnameseText.js';
-import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
+import { attachSources, buildPrompt, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
 const paragraph = (from, count) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ');
@@ -132,6 +132,9 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
     assert.ok(quoteInText('Van hai lá nằm giữa tâm nhĩ trái', 'Van hai lá năm giữa tâm nhi trái.'), 'sách scan sai dấu');
     assert.equal(quoteInText('an hai lá nằm giữa tâm nhĩ', text), false, 'không khớp giữa một từ');
     assert.equal(quoteInText('hai lá van', text), false, 'quá ngắn thì không chứng minh được gì');
+    const latin = 'Có bốn lỗ tĩnh mạch phổi (ostia venarum pulmonalium) đổ vào tâm nhĩ trái. Các cơ vùng này (trừ cơ dưới đòn) đều gập cánh tay.';
+    assert.ok(quoteInText('Có bốn lỗ tĩnh mạch phổi đổ vào tâm nhĩ trái', latin), 'bỏ tên Latin trong ngoặc');
+    assert.equal(quoteInText('Các cơ vùng này đều gập cánh tay', latin), false, 'phần trong ngoặc làm đổi nghĩa thì không được bỏ');
     assert.equal(quoteInText(undefined, text), false);
   });
 
@@ -167,9 +170,30 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
       { ...q, question: 'Ngoài thần kinh trụ, dây nào chi phối bàn tay?' },
       { ...q, options: ['Nhánh sâu của thần kinh trụ và thần kinh giữa', ...q.options.slice(1)] },
       { ...q, sourceQuote: undefined },
-      { ...q, questionType: 'multiple', correctIndex: 101 },
+      { ...q, questionType: 'multiple', correctIndex: 102, correctIndices: [1] },
     ];
     assert.deepEqual(suspectAnswers(skipped), []);
+  });
+
+  test('nghi ngờ câu nhiều đáp án bỏ sót lựa chọn mà câu trích nhắc tới', () => {
+    const q = {
+      questionType: 'multiple', question: 'Thần kinh nách chi phối những cơ nào?', options: ['Cơ delta', 'Cơ tròn bé', 'Cơ nhị đầu', 'Cơ quạ cánh tay'],
+      correctIndex: 101, correctIndices: [0], sourceQuote: 'Thần kinh nách vận động cơ delta và cơ tròn bé',
+    };
+    assert.deepEqual(suspectAnswers([q]), [{ number: 1, answer: 'Cơ delta', quoted: 'Cơ tròn bé' }]);
+    assert.deepEqual(suspectAnswers([{ ...q, correctIndices: [0, 1] }]), []);
+    assert.deepEqual(suspectAnswers([{ ...q, sourceQuote: 'Thần kinh nách vận động cơ delta, không vận động cơ nhị đầu' }]), []);
+  });
+
+  test('nghi ngờ câu Đúng/Sai trái với câu trích', () => {
+    const q = (question, sourceQuote, correctIndex) => ({ questionType: 'boolean', question, options: ['Đúng', 'Sai'], correctIndex, sourceQuote });
+    const quote = 'Động mạch vành phải tách từ xoang động mạch chủ trước';
+    assert.equal(suspectAnswers([q('Động mạch vành trái tách từ xoang động mạch chủ trước.', quote, 0)]).length, 1);
+    assert.equal(suspectAnswers([q('Động mạch vành trái tách từ xoang động mạch chủ trước.', quote, 1)]).length, 0);
+    assert.equal(suspectAnswers([q(`${quote}.`, quote, 1)]).length, 1);
+    assert.equal(suspectAnswers([q(`${quote}.`, quote, 0)]).length, 0);
+    assert.equal(suspectAnswers([q('Cột sống người có 32 đốt sống ngực và cùng.', 'Cột sống người có 33 đốt sống ngực và cùng', 0)]).length, 1);
+    assert.equal(suspectAnswers([q('Tim nằm trong lồng ngực, phía sau xương ức.', 'Tim nằm ở trung thất giữa, trước thực quản', 0)]).length, 0);
   });
 
   test('normalizeQuizShape giữ câu trích của AI', () => {
@@ -236,6 +260,29 @@ describe('sách tiếng Việt đã quét', () => {
     const named = buildChunks([{ page: 1, text: `CHƯƠNG VIII\nHỆ TIM MẠCH\n${body}` }]);
     assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
+});
+
+test('buildPrompt nhắc AI không hỏi lại câu của các bộ trước cùng chủ đề', () => {
+  const prompt = buildPrompt('Cơ hoành', [], 5, { asked: ['Thần kinh nào vận động cơ hoành?', 'x'.repeat(300)] });
+  assert.match(prompt, /ĐÃ HỎI[^\n]*\n- Thần kinh nào vận động cơ hoành\?\n- x{110}\n/u);
+  assert.doesNotMatch(buildPrompt('Cơ hoành', [], 5), /ĐÃ HỎI/u);
+});
+
+test('dropMisreadAsides bỏ tên Latin đọc sai và số hình, giữ phần trong ngoặc có nghĩa', () => {
+  assert.equal(dropMisreadAsides('Có bốn lỗ tĩnh mạch phổi (osfiơ uenơrưm pulmonœlium) đổ vào tâm nhĩ trái (H.32.6), cạnh tiểu nhĩ (auricula).'),
+    'Có bốn lỗ tĩnh mạch phổi đổ vào tâm nhĩ trái, cạnh tiểu nhĩ.');
+  const kept = 'Cơ khép (trừ cơ thon) do thần kinh bịt (rơmus œnterior) chi phối, ép tim (CPR) sâu (khoảng 5 cm).';
+  assert.equal(dropMisreadAsides(kept), 'Cơ khép (trừ cơ thon) do thần kinh bịt chi phối, ép tim (CPR) sâu (khoảng 5 cm).');
+  const clean = 'Suy tim (heart failure) và hội chứng Ménière (Ménière) xem thêm (H.3.6).';
+  assert.equal(dropMisreadAsides(clean), clean);
+});
+
+test('dropQuizBlock bỏ câu hỏi kiểu Word và bảng Đúng/Sai, giữ đề mục A, B, C của bài', () => {
+  const lesson = 'Nạn nhân rắn cắn cần được bất động chi và đưa tới cơ sở y tế gần nhất.';
+  assert.equal(dropQuizBlock(`${lesson}\nD. Hỗ trợ tuần hoàn\nCâu 2: Khi bị rắn cắn cần:\nA. Đắp thuốc nam\nB. Garo thật chặt\nC. Rạch da`), lesson);
+  assert.equal(dropQuizBlock(`${lesson}\nCâu 5: Lựa chọn đáp án Đ/S\nKhi bị rắn cắn nên garo phía trên vết thương`), lesson);
+  const headings = `A. Đại cương\n${lesson}\nB. Xử trí\n${lesson}\nC. Theo dõi\n${lesson}\nXem lại câu 2 của bài trước.`;
+  assert.equal(dropQuizBlock(headings), headings);
 });
 
 test('dropQuizBlock bỏ câu hỏi điền khuyết theo hình ở cuối bài', () => {

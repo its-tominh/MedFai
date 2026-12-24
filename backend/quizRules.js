@@ -371,6 +371,35 @@ export function normalizeHashtags(raw) {
   return tags.length > 0 ? tags.join(' ') : null;
 }
 
+// Đáp án tự nhắc tới vị trí ("Cả A và B", "Đáp án C sai vì...") hoặc là dãy số tăng dần thì giữ nguyên thứ tự
+const LETTER_REF_RE = /(?<!\p{L})(?:[Cc]ả|[Đđ]áp án|[Pp]hương án|[Ll]ựa chọn|[Ýý]|[Cc]âu)\s+[A-D](?![\p{L}\p{N}])/u;
+const LEADING_NUMBER_RE = /^\D{0,12}(\d+(?:[.,]\d+)?)/;
+
+function hasFixedOrder({ options, explanation }) {
+  if ([...options, explanation].some((text) => LETTER_REF_RE.test(text ?? ''))) return true;
+  const numbers = options.map((option) => Number(LEADING_NUMBER_RE.exec(option)?.[1]?.replace(',', '.') ?? NaN));
+  return numbers.every((n, i) => Number.isFinite(n) && (i === 0 || n > numbers[i - 1]));
+}
+
+// AI hay đặt đáp án đúng ở A và gần như không bao giờ ở D, nên máy chủ tự xáo vị trí.
+export function shuffleOptions(questions, random = Math.random) {
+  return questions.map((q) => {
+    if (q.questionType === 'boolean' || hasFixedOrder(q)) return q;
+    const order = q.options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const correct = (q.correctIndices ?? [q.correctIndex]).map((index) => order.indexOf(index)).sort((a, b) => a - b);
+    return {
+      ...q,
+      options: order.map((index) => q.options[index]),
+      correctIndex: correct.length >= 2 ? encodeMultiChoice(correct) : correct[0],
+      ...(q.correctIndices ? { correctIndices: correct } : {}),
+    };
+  });
+}
+
 // Chuẩn hoá và kiểm tra bộ câu hỏi; ném AppError(400) với thông báo tiếng Việt nếu sai.
 // `count` (khi AI soạn) buộc đúng số câu đã chọn; không truyền thì chấp nhận 3–10 câu.
 export function validateQuestions(raw, { count } = {}) {
