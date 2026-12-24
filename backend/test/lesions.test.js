@@ -137,6 +137,14 @@ describe('Phép dựng tổn thương', () => {
     assert.ok(Math.max(...heights) > 49 && Math.max(...heights) < 51, 'mảnh phía normal phải dời 20 mm');
   });
 
+  test('cơ quan teo thì mọi phần co về điểm at theo cùng tỉ lệ', () => {
+    const at = [0, -30 * MM, 0];
+    const shape = reshape(ball(), [{ do: 'move', at, scale: 0.9 }]);
+    const heights = pointsOf(shape).map(([, y]) => y / MM);
+    assert.ok(Math.abs(Math.min(...heights) + 30) < 0.2 && Math.abs(Math.max(...heights) - 24) < 0.2);
+    assert.ok(hole(shape) < 1);
+  });
+
   test('ô mở trên thành: nhìn được vào trong, thành có bề dày, chỗ khác còn nguyên', () => {
     const shape = reshape(ball(), [{ do: 'window', at: [0, 0, 30 * MM], mm: 15, soft: 0, wall: 3, lining: RED }]);
     assertSound(shape, 'window');
