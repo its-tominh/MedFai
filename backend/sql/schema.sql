@@ -307,6 +307,11 @@ ALTER TABLE study_progress ADD COLUMN IF NOT EXISTS status_at TIMESTAMPTZ;
 ALTER TABLE study_progress DROP CONSTRAINT IF EXISTS study_progress_status_check;
 ALTER TABLE study_progress ADD CONSTRAINT study_progress_status_check CHECK (status IN ('none', 'learning', 'known'));
 
+-- study_extra = { notes, cards, today }: ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày của Study.
+ALTER TABLE activity_progress DROP CONSTRAINT IF EXISTS activity_progress_activity_check;
+ALTER TABLE activity_progress ADD CONSTRAINT activity_progress_activity_check
+    CHECK (activity IN ('guess_best', 'guess_cases', 'shift', 'study_extra'));
+
 -- Mỗi lần gọi AI ghi một dòng 'running' trước khi gọi, xong mới ghi kết quả, token và chi phí ước tính (NULL = không biết).
 -- account_id NULL = Daily Quiz do máy chủ tự tạo.
 ALTER TABLE ai_usage ALTER COLUMN account_id DROP NOT NULL;
@@ -321,3 +326,21 @@ ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_status_check CHECK (status IN ('run
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_kind_check;
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'daily_quiz'));
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage (created_at DESC);
+
+-- Hình tách từ sách giải phẫu để làm câu hỏi "che tên". image = PNG xám 2 bit; labels = [{ name, boxes: [[x0, y0, x1, y1]] }] theo điểm ảnh; context = tên bài chứa hình.
+CREATE TABLE IF NOT EXISTS book_figures (
+    id       UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    book     VARCHAR(200) NOT NULL,
+    page     INTEGER      NOT NULL CHECK (page > 0),
+    position INTEGER      NOT NULL DEFAULT 0,
+    number   VARCHAR(10),
+    caption  VARCHAR(300),
+    context  VARCHAR(300),
+    labels   JSONB        NOT NULL,
+    image    BYTEA        NOT NULL,
+    CONSTRAINT uq_book_figures UNIQUE (book, page, position)
+);
+
+-- Tìm theo từ khoá trong tài liệu ('simple' vì PostgreSQL không có từ điển tiếng Việt; khớp theo cụm từ liền nhau).
+ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS content_words tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED;
+CREATE INDEX IF NOT EXISTS idx_knowledge_chunks_words ON knowledge_chunks USING GIN (content_words);

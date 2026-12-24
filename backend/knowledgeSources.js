@@ -6,6 +6,7 @@ import net from 'node:net';
 import { extractText, getDocumentProxy } from 'unpdf';
 import mammoth from 'mammoth';
 import { AppError } from './errors.js';
+import { hasScanTypos, repairMedicalText } from './medicalSpelling.js';
 import { dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, looksUnmarkedVietnamese, repairSpacing } from './vietnameseText.js';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -85,6 +86,7 @@ export function preparePages(rawPages) {
       return { ...p, text: joinWrappedLines(dropFigureLabels(dropOutlineLines(text))) };
     });
   }
+  if (paged && hasScanTypos(sample)) pages = pages.map((p) => ({ ...p, text: repairMedicalText(p.text) }));
   pages = pages.filter((p) => p.text);
 
   const kept = [];

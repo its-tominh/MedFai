@@ -1,0 +1,900 @@
+[
+ {
+  "id": "van-hai-la-ba-la",
+  "lessons": [
+   "tim"
+  ],
+  "layers": [
+   "vessels",
+   "organs"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Van hai lá",
+   "meshes": [
+    "mitral_valve"
+   ]
+  },
+  "b": {
+   "name": "Van ba lá",
+   "meshes": [
+    "tricuspid_valve"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí",
+    "a": "Giữa tâm nhĩ trái và tâm thất trái",
+    "b": "Giữa tâm nhĩ phải và tâm thất phải"
+   },
+   {
+    "label": "Số lá",
+    "a": "Hai lá: trước và sau",
+    "b": "Ba lá: trước, sau và vách"
+   },
+   {
+    "label": "Nơi nghe rõ",
+    "a": "Mỏm tim, khoang liên sườn 5 đường giữa đòn trái",
+    "b": "Bờ trái phần dưới xương ức"
+   }
+  ],
+  "tip": "Bên phải có ba lá, bên trái có hai lá."
+ },
+ {
+  "id": "van-dong-mach",
+  "lessons": [
+   "tim"
+  ],
+  "layers": [
+   "vessels",
+   "organs"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Van động mạch chủ",
+   "meshes": [
+    "aortic_valve"
+   ]
+  },
+  "b": {
+   "name": "Van động mạch phổi",
+   "meshes": [
+    "pulmonary_valve"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Lối ra của",
+    "a": "Tâm thất trái",
+    "b": "Tâm thất phải"
+   },
+   {
+    "label": "Nơi nghe rõ",
+    "a": "Khoang liên sườn 2 bờ phải xương ức",
+    "b": "Khoang liên sườn 2 bờ trái xương ức"
+   },
+   {
+    "label": "Áp lực khi tim bóp",
+    "a": "Cao, máu đi khắp cơ thể",
+    "b": "Thấp, máu lên phổi"
+   },
+   {
+    "label": "Liên quan mạch vành",
+    "a": "Lỗ động mạch vành nằm ngay trên van",
+    "b": "Không có động mạch vành xuất phát ở đây"
+   }
+  ],
+  "tip": "Nghe van động mạch ở khoang liên sườn 2: chủ bên phải, phổi bên trái."
+ },
+ {
+  "id": "phoi-phai-trai",
+  "lessons": [
+   "phoi"
+  ],
+  "layers": [
+   "organs",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Phổi phải",
+   "meshes": [
+    "lung_r"
+   ]
+  },
+  "b": {
+   "name": "Phổi trái",
+   "meshes": [
+    "lung_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Số thùy",
+    "a": "Ba thùy: trên, giữa, dưới",
+    "b": "Hai thùy: trên, dưới"
+   },
+   {
+    "label": "Khe",
+    "a": "Khe chếch và khe ngang",
+    "b": "Chỉ có khe chếch"
+   },
+   {
+    "label": "Đặc điểm riêng",
+    "a": "Có ấn của cung tĩnh mạch đơn ở mặt trong",
+    "b": "Có khuyết tim và lưỡi phổi"
+   }
+  ],
+  "tip": "Tim lệch trái nên phổi trái nhường chỗ: ít thùy hơn và có khuyết tim."
+ },
+ {
+  "id": "than-phai-trai",
+  "lessons": [
+   "than"
+  ],
+  "layers": [
+   "organs",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Thận phải",
+   "meshes": [
+    "kidney_r"
+   ]
+  },
+  "b": {
+   "name": "Thận trái",
+   "meshes": [
+    "kidney_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Mức cao",
+    "a": "Thấp hơn vì có gan ở trên",
+    "b": "Cao hơn một chút"
+   },
+   {
+    "label": "Tĩnh mạch thận",
+    "a": "Ngắn, đổ thẳng vào tĩnh mạch chủ dưới",
+    "b": "Dài, bắt ngang trước động mạch chủ bụng"
+   },
+   {
+    "label": "Động mạch thận",
+    "a": "Dài hơn, đi sau tĩnh mạch chủ dưới",
+    "b": "Ngắn hơn, không đi sau tĩnh mạch chủ dưới"
+   }
+  ],
+  "tip": "Động mạch chủ lệch trái, tĩnh mạch chủ dưới lệch phải: từ đó suy ra mạch nào dài, mạch nào ngắn."
+ },
+ {
+  "id": "khi-quan-thuc-quan",
+  "lessons": [
+   "khi-quan",
+   "mieng-thuc-quan"
+  ],
+  "layers": [
+   "organs",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Khí quản",
+   "meshes": [
+    "trachea"
+   ]
+  },
+  "b": {
+   "name": "Thực quản",
+   "meshes": [
+    "esophagus"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí ở cổ",
+    "a": "Nằm trước, sờ được dưới da",
+    "b": "Nằm sau, sát cột sống"
+   },
+   {
+    "label": "Thành ống",
+    "a": "Có các vòng sụn hình chữ C nên luôn mở",
+    "b": "Ống cơ, xẹp lại khi không nuốt"
+   },
+   {
+    "label": "Kết thúc",
+    "a": "Chia đôi thành hai phế quản chính, khoảng ngang T4–T5",
+    "b": "Đổ vào tâm vị dạ dày, khoảng ngang T11"
+   }
+  ],
+  "tip": "Phần hở của sụn chữ C quay ra sau, nhường chỗ cho thực quản phồng lên khi nuốt."
+ },
+ {
+  "id": "hong-hoi-trang",
+  "lessons": [
+   "ruot-non"
+  ],
+  "layers": [
+   "organs",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Hỗng tràng",
+   "meshes": [
+    "jejunum_proximal",
+    "jejunum_middle",
+    "jejunum_distal"
+   ]
+  },
+  "b": {
+   "name": "Hồi tràng",
+   "meshes": [
+    "ileum_proximal",
+    "ileum_middle",
+    "ileum_distal"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí thường gặp",
+    "a": "Phần trên bên trái ổ bụng",
+    "b": "Phần dưới bên phải ổ bụng và chậu hông"
+   },
+   {
+    "label": "Thành và nếp vòng",
+    "a": "Thành dày, nếp vòng nhiều và cao",
+    "b": "Thành mỏng, nếp vòng thưa và thấp"
+   },
+   {
+    "label": "Mạch ở mạc treo",
+    "a": "Ít cung mạch, mạch thẳng dài",
+    "b": "Nhiều cung mạch, mạch thẳng ngắn"
+   },
+   {
+    "label": "Mô bạch huyết",
+    "a": "Rất ít mảng Peyer",
+    "b": "Nhiều mảng Peyer"
+   }
+  ],
+  "tip": "Hỗng tràng hấp thu nhiều nên thành dày và nhiều nếp; hồi tràng gần đại tràng nên nhiều mô bạch huyết."
+ },
+ {
+  "id": "quay-tru",
+  "lessons": [
+   "xuong-chi-tren"
+  ],
+  "layers": [
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Xương quay",
+   "meshes": [
+    "radius"
+   ]
+  },
+  "b": {
+   "name": "Xương trụ",
+   "meshes": [
+    "ulna"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí",
+    "a": "Phía ngoài, cùng bên ngón cái",
+    "b": "Phía trong, cùng bên ngón út"
+   },
+   {
+    "label": "Đầu to hơn",
+    "a": "Đầu dưới, ở cổ tay",
+    "b": "Đầu trên, ở khuỷu"
+   },
+   {
+    "label": "Khớp chính",
+    "a": "Khớp với xương cổ tay",
+    "b": "Khớp với ròng rọc xương cánh tay"
+   },
+   {
+    "label": "Khi sấp ngửa",
+    "a": "Xoay quanh xương còn lại",
+    "b": "Gần như đứng yên"
+   }
+  ],
+  "tip": "Bắt mạch quay ở bên ngón cái, nên xương quay nằm bên ngón cái."
+ },
+ {
+  "id": "chay-mac",
+  "lessons": [
+   "xuong-chi-duoi"
+  ],
+  "layers": [
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Xương chày",
+   "meshes": [
+    "tibia"
+   ]
+  },
+  "b": {
+   "name": "Xương mác",
+   "meshes": [
+    "fibula"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí",
+    "a": "Phía trong cẳng chân",
+    "b": "Phía ngoài cẳng chân"
+   },
+   {
+    "label": "Chịu lực",
+    "a": "Chịu gần hết trọng lượng cơ thể",
+    "b": "Chịu rất ít, chủ yếu cho cơ bám"
+   },
+   {
+    "label": "Mắt cá",
+    "a": "Tạo mắt cá trong",
+    "b": "Tạo mắt cá ngoài"
+   },
+   {
+    "label": "Khớp gối",
+    "a": "Tham gia khớp gối",
+    "b": "Không tham gia khớp gối"
+   }
+  ],
+  "tip": "Sờ thấy xương ngay dưới da ở mặt trước cẳng chân là xương chày."
+ },
+ {
+  "id": "doi-truc",
+  "lessons": [
+   "cot-song"
+  ],
+  "layers": [
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Đốt đội (C1)",
+   "meshes": [
+    "vertebra_c1"
+   ]
+  },
+  "b": {
+   "name": "Đốt trục (C2)",
+   "meshes": [
+    "vertebra_c2"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Hình dạng",
+    "a": "Hình vòng, không có thân đốt sống",
+    "b": "Có mỏm răng nhô lên từ thân"
+   },
+   {
+    "label": "Động tác chính",
+    "a": "Gật đầu, ở khớp với xương chẩm",
+    "b": "Xoay đầu, quanh mỏm răng"
+   },
+   {
+    "label": "Mỏm gai",
+    "a": "Chỉ có củ sau, không có mỏm gai",
+    "b": "Mỏm gai to, chẻ đôi"
+   }
+  ],
+  "tip": "C1 đội hộp sọ để gật; C2 làm trục để lắc đầu."
+ },
+ {
+  "id": "co-tron",
+  "lessons": [
+   "co-vai"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Cơ tròn bé",
+   "meshes": [
+    "teres_minor"
+   ]
+  },
+  "b": {
+   "name": "Cơ tròn lớn",
+   "meshes": [
+    "teres_major"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Chóp xoay",
+    "a": "Là một trong bốn cơ chóp xoay",
+    "b": "Không thuộc chóp xoay"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Củ lớn xương cánh tay",
+    "b": "Mép trong rãnh gian củ xương cánh tay"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Thần kinh nách",
+    "b": "Thần kinh dưới vai dưới"
+   },
+   {
+    "label": "Động tác",
+    "a": "Xoay ngoài cánh tay",
+    "b": "Khép và xoay trong cánh tay"
+   }
+  ],
+  "tip": "Tròn bé xoay ngoài như cơ dưới gai; tròn lớn xoay trong như cơ lưng rộng."
+ },
+ {
+  "id": "tren-gai-duoi-gai",
+  "lessons": [
+   "co-vai"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Cơ trên gai",
+   "meshes": [
+    "supraspinatus"
+   ]
+  },
+  "b": {
+   "name": "Cơ dưới gai",
+   "meshes": [
+    "infraspinatus"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nguyên ủy",
+    "a": "Hố trên gai xương vai",
+    "b": "Hố dưới gai xương vai"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Diện trên củ lớn xương cánh tay",
+    "b": "Diện giữa củ lớn xương cánh tay"
+   },
+   {
+    "label": "Động tác",
+    "a": "Khởi động dạng cánh tay",
+    "b": "Xoay ngoài cánh tay"
+   }
+  ],
+  "tip": "Cả hai cùng do thần kinh trên vai chi phối, nên phân biệt bằng động tác."
+ },
+ {
+  "id": "nguc-lon-be",
+  "lessons": [
+   "co-nguc"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ ngực lớn",
+   "meshes": [
+    "chest_muscles"
+   ]
+  },
+  "b": {
+   "name": "Cơ ngực bé",
+   "meshes": [
+    "pectoralis_minor"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Lớp",
+    "a": "Nông, ngay dưới da và tuyến vú",
+    "b": "Sâu, bị cơ còn lại che"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Mép ngoài rãnh gian củ xương cánh tay",
+    "b": "Mỏm quạ xương vai"
+   },
+   {
+    "label": "Tác động lên",
+    "a": "Cánh tay: khép và xoay trong",
+    "b": "Xương vai: kéo ra trước và xuống dưới"
+   }
+  ],
+  "tip": "Cơ lớn kéo cánh tay, cơ bé kéo xương vai."
+ },
+ {
+  "id": "nhi-dau-canh-tay",
+  "lessons": [
+   "co-canh-tay"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ nhị đầu cánh tay",
+   "meshes": [
+    "biceps_brachii"
+   ]
+  },
+  "b": {
+   "name": "Cơ cánh tay",
+   "meshes": [
+    "brachialis"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nguyên ủy",
+    "a": "Xương vai: củ trên ổ chảo và mỏm quạ",
+    "b": "Nửa dưới mặt trước xương cánh tay"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Lồi củ xương quay",
+    "b": "Mỏm vẹt và lồi củ xương trụ"
+   },
+   {
+    "label": "Động tác",
+    "a": "Gấp khuỷu và ngửa cẳng tay",
+    "b": "Chỉ gấp khuỷu"
+   }
+  ],
+  "tip": "Bám vào xương quay thì ngửa được cẳng tay, bám vào xương trụ thì không."
+ },
+ {
+  "id": "gap-ngon-nong-sau",
+  "lessons": [
+   "co-cang-tay"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ gấp các ngón nông",
+   "meshes": [
+    "flexor_digitorum_superficialis"
+   ]
+  },
+  "b": {
+   "name": "Cơ gấp các ngón sâu",
+   "meshes": [
+    "flexor_digitorum_profundus"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Bám tận",
+    "a": "Hai bên thân đốt giữa",
+    "b": "Nền đốt xa"
+   },
+   {
+    "label": "Khớp gấp",
+    "a": "Khớp gian đốt gần",
+    "b": "Khớp gian đốt xa"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Chỉ thần kinh giữa",
+    "b": "Thần kinh giữa và thần kinh trụ"
+   }
+  ],
+  "tip": "Giữ thẳng đốt giữa rồi gập đầu ngón: làm được là cơ gấp sâu còn tốt."
+ },
+ {
+  "id": "sap-tron-ngua",
+  "lessons": [
+   "co-cang-tay"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ sấp tròn",
+   "meshes": [
+    "pronator_teres"
+   ]
+  },
+  "b": {
+   "name": "Cơ ngửa",
+   "meshes": [
+    "supinator"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Động tác",
+    "a": "Sấp cẳng tay",
+    "b": "Ngửa cẳng tay"
+   },
+   {
+    "label": "Nguyên ủy ở khuỷu",
+    "a": "Phía mỏm trên lồi cầu trong",
+    "b": "Phía mỏm trên lồi cầu ngoài"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Thần kinh giữa",
+    "b": "Nhánh sâu thần kinh quay"
+   }
+  ],
+  "tip": "Lồi cầu trong là phía gấp và sấp, lồi cầu ngoài là phía duỗi và ngửa."
+ },
+ {
+  "id": "mong-lon-nho",
+  "lessons": [
+   "co-mong"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Cơ mông lớn",
+   "meshes": [
+    "gluteus_maximus"
+   ]
+  },
+  "b": {
+   "name": "Cơ mông nhỡ",
+   "meshes": [
+    "gluteus_medius"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Động tác",
+    "a": "Duỗi và xoay ngoài đùi",
+    "b": "Dạng đùi, giữ khung chậu ngang"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Thần kinh mông dưới",
+    "b": "Thần kinh mông trên"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Dải chậu chày và lồi củ cơ mông",
+    "b": "Mấu chuyển lớn xương đùi"
+   },
+   {
+    "label": "Khi yếu",
+    "a": "Khó đứng dậy từ ghế và leo cầu thang",
+    "b": "Chậu xệ sang bên chân nhấc lên (dấu Trendelenburg)"
+   }
+  ],
+  "tip": "Đứng một chân nhờ cơ mông nhỡ, leo cầu thang nhờ cơ mông lớn."
+ },
+ {
+  "id": "bung-chan-dep",
+  "lessons": [
+   "co-cang-chan"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Cơ bụng chân",
+   "meshes": [
+    "gastrocnemius"
+   ]
+  },
+  "b": {
+   "name": "Cơ dép",
+   "meshes": [
+    "soleus"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nguyên ủy",
+    "a": "Hai lồi cầu xương đùi",
+    "b": "Xương chày và xương mác"
+   },
+   {
+    "label": "Khớp gối",
+    "a": "Bắt qua khớp gối, giúp gấp gối",
+    "b": "Không bắt qua khớp gối"
+   },
+   {
+    "label": "Việc chính",
+    "a": "Bật nhảy, chạy nhanh",
+    "b": "Giữ tư thế khi đứng lâu"
+   }
+  ],
+  "tip": "Gập gối làm cơ bụng chân chùng, khi đó kiễng gót chủ yếu nhờ cơ dép."
+ },
+ {
+  "id": "chay-truoc-sau",
+  "lessons": [
+   "co-cang-chan"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ chày trước",
+   "meshes": [
+    "tibialis_anterior"
+   ]
+  },
+  "b": {
+   "name": "Cơ chày sau",
+   "meshes": [
+    "tibialis_posterior"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Khoang cẳng chân",
+    "a": "Khoang trước",
+    "b": "Khoang sau, lớp sâu"
+   },
+   {
+    "label": "Động tác cổ chân",
+    "a": "Gấp về phía mu chân",
+    "b": "Gấp về phía gan chân"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Thần kinh mác sâu",
+    "b": "Thần kinh chày"
+   },
+   {
+    "label": "Khi tổn thương",
+    "a": "Bàn chân rủ",
+    "b": "Bàn chân bẹt mắc phải"
+   }
+  ],
+  "tip": "Cả hai cùng nghiêng trong bàn chân, nhưng gập cổ chân theo hai hướng ngược nhau."
+ },
+ {
+  "id": "ban-gan-ban-mang",
+  "lessons": [
+   "co-dui"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Cơ bán gân",
+   "meshes": [
+    "semitendinosus"
+   ]
+  },
+  "b": {
+   "name": "Cơ bán màng",
+   "meshes": [
+    "semimembranosus"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Lớp",
+    "a": "Nông hơn",
+    "b": "Sâu hơn"
+   },
+   {
+    "label": "Hình dạng",
+    "a": "Nửa dưới là gân tròn, dài",
+    "b": "Phần trên là cân dẹt, rộng"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Mặt trong đầu trên xương chày, ở chân ngỗng",
+    "b": "Mặt sau lồi cầu trong xương chày"
+   }
+  ],
+  "tip": "Tên gọi nói lên hình dạng: một cơ nửa gân, một cơ nửa màng."
+ },
+ {
+  "id": "chu-tren-duoi",
+  "lessons": [
+   "tinh-mach-chu"
+  ],
+  "layers": [
+   "vessels",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Tĩnh mạch chủ trên",
+   "meshes": [
+    "vena_cava_superior"
+   ]
+  },
+  "b": {
+   "name": "Tĩnh mạch chủ dưới",
+   "meshes": [
+    "vena_cava_inferior"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nhận máu từ",
+    "a": "Đầu, cổ, tay và ngực",
+    "b": "Chân, chậu hông và bụng"
+   },
+   {
+    "label": "Hợp thành từ",
+    "a": "Hai tĩnh mạch cánh tay đầu",
+    "b": "Hai tĩnh mạch chậu chung, ngang L5"
+   },
+   {
+    "label": "Chiều dài",
+    "a": "Ngắn, nằm gọn trong ngực",
+    "b": "Dài, chui qua cơ hoành ngang T8"
+   }
+  ],
+  "tip": "Cả hai cùng đổ vào tâm nhĩ phải."
+ },
+ {
+  "id": "hien-lon-be",
+  "lessons": [
+   "mach-chi"
+  ],
+  "layers": [
+   "vessels",
+   "skeleton"
+  ],
+  "view": "back",
+  "a": {
+   "name": "Tĩnh mạch hiển lớn",
+   "meshes": [
+    "great_saphenous_vein"
+   ]
+  },
+  "b": {
+   "name": "Tĩnh mạch hiển bé",
+   "meshes": [
+    "small_saphenous_vein"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Ở cổ chân",
+    "a": "Đi trước mắt cá trong",
+    "b": "Đi sau mắt cá ngoài"
+   },
+   {
+    "label": "Đường đi",
+    "a": "Mặt trong cẳng chân và đùi",
+    "b": "Giữa mặt sau cẳng chân"
+   },
+   {
+    "label": "Đổ vào",
+    "a": "Tĩnh mạch đùi, ở bẹn",
+    "b": "Tĩnh mạch khoeo, sau gối"
+   }
+  ],
+  "tip": "Tĩnh mạch hiển lớn hay được lấy làm cầu nối động mạch vành."
+ }
+]

@@ -16,6 +16,7 @@ import {
   isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
   sendAuthCodeEmail,
 } from './authProvider.js';
+import { buildFigureQuiz } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
@@ -26,7 +27,7 @@ import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages,
 import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
-  normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic,
+  normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic, usesLibraryTopic,
   normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
 } from './quizRules.js';
 
@@ -125,8 +126,8 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
     dailyInFlight = (async () => {
       try {
         const recentTopics = await db.getRecentDailyTopics(14);
-        const picked = pickDailyTopic(recentTopics);
         const sharedDocuments = await searchableDocuments(null);
+        const picked = pickDailyTopic(recentTopics, Math.random, { libraryOnly: sharedDocuments.length > 0 && usesLibraryTopic(win.dailyNumber) });
         const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,
@@ -868,6 +869,27 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   res.status(201).json({ quiz, sources: generated.sources, warnings: generated.warnings });
 });
 
+// Quiz nháp từ hình trong sách: che một tên trên hình, không gọi AI nên không tính vào hạn mức AI.
+app.post('/api/quizzes/from-figures', requireAdmin, aiLimiter, async (req, res) => {
+  const topic = String(req.body?.topic || '').replace(/\s+/g, ' ').trim();
+  if (topic.length < 2 || topic.length > 150) throw new AppError(400, 'Chủ đề phải dài từ 2 đến 150 ký tự.');
+  const title = validateTitle(req.body?.title || `Nhìn hình đoán tên: ${topic}`);
+  const count = normalizeQuestionCount(req.body?.questionCount);
+  const built = await buildFigureQuiz(await db.listBookFigures(), topic, count, db.getBookFigureImages);
+  const quiz = await db.createQuiz({
+    ownerId: req.admin.id,
+    title,
+    topic,
+    hashtags: normalizeHashtags(req.body?.hashtags),
+    category: normalizeQuizCategory(req.body?.category || 'giai-phau', { topic, title }),
+    isPublic: req.body?.isPublic !== undefined ? Boolean(req.body.isPublic) : true,
+    source: 'manual',
+    questions: validateQuestions(built.questions, { count: built.questions.length }),
+    status: 'draft',
+  });
+  res.status(201).json({ quiz, sources: built.sources, warnings: built.warnings });
+});
+
 // Danh sách quiz công khai kiểu VNOI + thông tin Daily Quiz hôm nay (không cần đăng nhập).
 // Đặt trước các route /api/quizzes/:id để "public" không bị bắt vào :id.
 app.get('/api/quizzes/public', playLimiter, async (req, res) => {
@@ -1004,7 +1026,7 @@ const documentNamespace = (d) => d.vector_namespace || namespaceFor(d.owner_id);
 
 async function searchableDocuments(ownerId) {
   const rows = await db.listSearchableDocuments(ownerId);
-  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d) }));
+  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded }));
 }
 
 const toPublicDocument = (d) => ({

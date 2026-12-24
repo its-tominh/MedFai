@@ -663,10 +663,45 @@ export async function listSharedKnowledgeDocuments() {
 // Tài liệu AI được dùng khi tạo quiz: của chính tài khoản và của kho chung; ownerId null thì chỉ kho chung.
 export async function listSearchableDocuments(ownerId) {
   const { rows } = await query(
-    `SELECT id, owner_id, vector_namespace FROM knowledge_documents
-      WHERE (scope = 'shared' OR owner_id = $1) AND COALESCE(embedded_count, chunk_count) > 0
+    `SELECT id, owner_id, vector_namespace, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
+      WHERE scope = 'shared' OR owner_id = $1
       ORDER BY created_at DESC LIMIT 1000`,
     [ownerId]
+  );
+  return rows;
+}
+
+export async function countKnowledgeChunks(documentIds) {
+  const { rows } = await query('SELECT COUNT(*)::int AS total FROM knowledge_chunks WHERE document_id = ANY($1::uuid[])', [documentIds]);
+  return rows[0].total;
+}
+
+// `ids` có dạng "<mã tài liệu>#<số thứ tự đoạn>", giống mã vector.
+export async function getChunkTexts(ids) {
+  const { rows } = await query(
+    `SELECT c.document_id || '#' || c.chunk_index AS id, c.content AS text, c.section
+       FROM unnest($1::text[]) AS want(id)
+       JOIN knowledge_chunks c ON c.document_id = split_part(want.id, '#', 1)::uuid AND c.chunk_index = split_part(want.id, '#', 2)::int`,
+    [ids]
+  );
+  return rows;
+}
+
+// Mỗi cụm từ khớp trong mỗi đoạn là một dòng; `rank` cao khi cụm lặp lại nhiều trong đoạn ngắn. Cụm chỉ đi vào qua tham số.
+export async function searchKnowledgeText(documentIds, phrases, perPhrase = 200) {
+  const { rows } = await query(
+    `SELECT p.phrase, m.*
+       FROM unnest($2::text[]) AS p(phrase)
+      CROSS JOIN LATERAL (
+        SELECT c.document_id AS "documentId", c.chunk_index AS "chunkIndex", d.title, c.content AS text,
+               c.page_from AS "pageFrom", c.page_to AS "pageTo", c.section,
+               ts_rank(c.content_words, phraseto_tsquery('simple', p.phrase), 1) AS rank,
+               to_tsvector('simple', COALESCE(c.section, '')) @@ phraseto_tsquery('simple', p.phrase) AS "inSection"
+          FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id
+         WHERE c.document_id = ANY($1::uuid[]) AND c.content_words @@ phraseto_tsquery('simple', p.phrase)
+         ORDER BY rank DESC LIMIT $3
+      ) m`,
+    [documentIds, phrases, perPhrase]
   );
   return rows;
 }
@@ -757,7 +792,20 @@ async function readProgress(run, accountId) {
     guessBest: activity('guess_best') || {},
     guessCases: activity('guess_cases') || {},
     shift: activity('shift') || null,
+    study: { notes: {}, cards: {}, today: null, exam: null, ...activity('study_extra') },
   };
+}
+
+// CSDL chưa chạy lại db:init thì CHECK cũ còn chặn 'study_extra': bỏ qua phần này để các tiến độ khác vẫn lưu được.
+let studyExtraReady = false;
+async function canSaveStudyExtra(run) {
+  if (studyExtraReady) return true;
+  const { rows } = await run(
+    `SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'activity_progress'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%study_extra%'`);
+  studyExtraReady = rows.length > 0;
+  if (!studyExtraReady) console.warn('[db] Chưa đồng bộ được ghi chú và thẻ nhớ của Study: hãy chạy "npm run db:init".');
+  return studyExtraReady;
 }
 
 // Gộp dữ liệu trình duyệt gửi lên với bản đã lưu, trong một giao dịch có khoá theo tài khoản: hai máy gửi cùng lúc không ghi đè nhau.
@@ -784,6 +832,7 @@ export async function syncProgress(accountId, incoming, { firstTime = false } = 
                EXCLUDED.last_answered_at, EXCLUDED.seen_questions)`,
       [accountId, JSON.stringify(lessons)]);
     const activities = { guess_best: merged.guessBest, guess_cases: merged.guessCases, shift: merged.shift };
+    if (await canSaveStudyExtra(run)) activities.study_extra = merged.study;
     for (const [name, data] of Object.entries(activities)) {
       if (!data || !Object.keys(data).length) continue;
       await run(
@@ -852,4 +901,17 @@ export async function finishAiUsage({ id, status, model, inputTokens, outputToke
 export async function closeDb() {
   if (pool) await pool.end();
   pool = null;
+}
+
+// ---------- Hình trong sách ----------
+
+// Không kèm ảnh: danh sách chỉ dùng để tìm hình theo chủ đề.
+export async function listBookFigures() {
+  const { rows } = await query('SELECT id, book, page, number, caption, context, labels FROM book_figures ORDER BY book, page, number');
+  return rows;
+}
+
+export async function getBookFigureImages(ids) {
+  const { rows } = await query('SELECT id, image FROM book_figures WHERE id = ANY($1::uuid[])', [ids]);
+  return new Map(rows.map((row) => [row.id, row.image]));
 }
