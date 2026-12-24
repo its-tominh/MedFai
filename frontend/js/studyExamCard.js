@@ -119,9 +119,9 @@ function todayHtml(tasks) {
   const reviewLabel = review.length > REVIEW_AT_ONCE ? `Ôn ${REVIEW_AT_ONCE} bài đầu` : `Ôn ${review.length} bài`;
   return `<div class="study-exam-today">
     <h3>Hôm nay, khoảng ${planMinutes(tasks)} phút</h3>
-    ${learn.length ? `<p>${learn.length} bài mới</p><div class="study-exam-lessons">${names}</div>` : ''}
-    ${review.length ? `<p>${review.length} bài ${isFinal ? 'ôn tổng' : 'cần ôn lại'}</p>
-      <button type="button" class="btn btn-primary btn-small" data-exam-review>${reviewLabel}</button>` : ''}
+    ${learn.length ? `<div class="study-exam-task"><p>${learn.length} bài mới</p><div class="study-exam-lessons">${names}</div></div>` : ''}
+    ${review.length ? `<div class="study-exam-task"><p>${review.length} bài ${isFinal ? 'ôn tổng' : 'cần ôn lại'}</p>
+      <button type="button" class="btn btn-primary btn-small" data-exam-review>${reviewLabel}</button></div>` : ''}
   </div>`;
 }
 

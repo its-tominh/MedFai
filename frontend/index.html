@@ -553,10 +553,12 @@
           <div class="study-today">
             <span id="study-today-text"></span>
             <span class="study-today-dots" id="study-today-dots" aria-hidden="true"></span>
-            <button type="button" class="preset-pill" id="study-sound" aria-pressed="true">Âm thanh: bật</button>
-            <button type="button" class="preset-pill" id="study-exam-open" aria-expanded="false" aria-controls="study-exam">Lập lịch ôn thi</button>
+          </div>
+          <div class="study-tools" id="study-tools">
             <button type="button" class="preset-pill" id="study-mock-open" aria-expanded="false" aria-controls="study-mock">Thi thử</button>
-            <button type="button" class="preset-pill" id="study-stats-open" aria-expanded="false" aria-controls="study-stats">Kết quả học</button>
+            <button type="button" class="preset-pill" id="study-exam-open" aria-expanded="false" aria-controls="study-exam">Lập lịch ôn thi</button>
+            <button type="button" class="preset-pill" id="study-stats-open" aria-expanded="false" aria-controls="study-stats" hidden>Kết quả học</button>
+            <button type="button" class="preset-pill" id="study-sound" aria-pressed="true">Âm thanh: bật</button>
           </div>
         </div>
       </div>
@@ -574,11 +576,14 @@
           </div>
           <div class="study-search-row">
             <input type="search" id="study-search" placeholder="Tìm bài hoặc cơ: tim, cơ nhị đầu, femoris..." aria-label="Tìm bài hoặc bộ phận">
-            <span class="hint" id="study-result-count" role="status"></span>
+            <button type="button" class="preset-pill" id="study-filter-btn" aria-expanded="false" aria-controls="study-filters">Bộ lọc</button>
           </div>
+          <div id="study-filters" hidden>
           <div class="study-pills" id="study-levels" role="group" aria-label="Lọc theo mức độ"></div>
           <div class="study-pills" id="study-stages" role="group" aria-label="Lọc theo chủ đề"></div>
           <div class="study-pills study-legend" id="study-statuses" role="group" aria-label="Lọc theo trạng thái học"></div>
+          </div>
+          <p class="hint study-result-count" id="study-result-count" role="status"></p>
           <div class="study-part-hits" id="study-part-hits" hidden></div>
           <div class="study-map" id="study-map"></div>
           <p class="hint study-disclaimer">Nội dung dùng để ôn tập, hãy đối chiếu với giáo trình của trường bạn. Không dùng để chẩn đoán hay điều trị.</p>
@@ -1911,9 +1916,14 @@
               body: 'Bấm nút này để mở bài đang học dở hoặc bài kế tiếp. Nút "Ôn tập" bên cạnh hỏi lại các bài đã học, bài trả lời sai sẽ quay lại sớm hơn.'
             },
             {
-              el: ['#study-groups', '.study-search-row', '#study-levels', '#study-statuses'],
+              el: '#study-tools',
+              title: 'Sắp thi thì dùng thêm',
+              body: '"Thi thử" cho làm đề tính giờ theo khoa. "Lập lịch ôn thi" chia bài cho từng ngày tới hôm thi. Học được vài câu sẽ có thêm "Kết quả học" với sổ câu sai.'
+            },
+            {
+              el: ['#study-groups', '.study-search-row'],
               title: 'Tìm và lọc bài',
-              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Hàng nút trên cùng đổi cách xếp bài: theo khoa bệnh viện, theo hệ cơ quan hoặc sơ đồ lộ trình.'
+              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Hàng nút trên cùng đổi cách xếp bài: theo khoa bệnh viện, theo hệ cơ quan hoặc sơ đồ lộ trình. "Bộ lọc" chọn theo mức độ và trạng thái học.'
             },
             {
               el: '#study-map > section, .study-ward-head',
@@ -1929,6 +1939,34 @@
               el: '#study-modes',
               title: 'Xem mình còn nhớ gì',
               body: 'Chuyển sang "Trí nhớ" để tô màu cơ thể theo lịch ôn: đỏ là cần ôn, vàng là sắp đến hạn, xanh là còn nhớ. Bấm một vùng để ôn đúng vùng đó.'
+            }
+          ]
+        },
+        'study-mock': {
+          steps: [
+            {
+              el: '.study-mock-bar',
+              title: 'Đang tính giờ',
+              body: 'Hết giờ thì bài tự nộp. Tải lại hay rời trang vẫn làm tiếp được, nhưng đồng hồ không dừng.'
+            },
+            {
+              el: '.study-mock-steps',
+              title: 'Chưa chắc thì đánh dấu',
+              body: 'Bấm "Đánh dấu" rồi qua câu khác. Đổi đáp án lúc nào cũng được cho tới khi nộp.'
+            },
+            {
+              el: '.study-mock-dots',
+              title: 'Nhảy tới câu bất kỳ',
+              body: 'Ô hồng là câu đã trả lời, chấm đỏ là câu đã đánh dấu.'
+            }
+          ]
+        },
+        'study-mock-done': {
+          steps: [
+            {
+              el: '.study-mock-groups',
+              title: 'Kết quả từng khoa',
+              body: 'Khoa yếu nhất đứng trước. Câu sai ở bên dưới có đáp án và trang sách, và đã được đưa vào lịch ôn.'
             }
           ]
         },
@@ -2114,7 +2152,10 @@
 
       function tourKeyNow() {
         const flow = document.body.dataset.flow;
-        if (flow === 'study') return 'study';
+        if (flow === 'study') {
+          if (!document.querySelector('#screen-study.is-mock')) return 'study';
+          return document.querySelector('.study-mock-dots') ? 'study-mock' : 'study-mock-done';
+        }
         if (flow === 'guessing') {
           const tab = document.querySelector('#guess-tabs button.active');
           return `guessing-${tab ? tab.dataset.guessTab : 'parts'}`;
