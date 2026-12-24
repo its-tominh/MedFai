@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
-import { isPineconeConfigured, searchContext } from './vectorDb.js';
+import { recordTokens } from './aiUsage.js';
+import { isPineconeConfigured, searchContext, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, DEFAULT_QUESTION_COUNT,
@@ -227,7 +228,17 @@ export function compressContextText(text, topic = '', maxChars = 420) {
   return joined.length <= maxChars ? joined : joined.slice(0, maxChars).trim();
 }
 
-export function compressContexts(contexts, topic = '', { maxPerChunk = 420, maxTotalChars = 1800 } = {}) {
+// Lượng tài liệu AI được đọc tăng theo số câu: khoảng 4.000 ký tự cho 5 câu, 8.000 cho 10 câu.
+const CONTEXT_CHARS_PER_QUESTION = 800;
+const CONTEXT_CHUNK_CHARS = 900;
+
+export function contextBudget(count) {
+  const maxTotalChars = count * CONTEXT_CHARS_PER_QUESTION;
+  // Dư một đoạn vì các đoạn liền nhau có phần gối lên nhau sẽ bị bỏ.
+  return { maxTotalChars, maxPerChunk: CONTEXT_CHUNK_CHARS, maxContexts: Math.ceil(maxTotalChars / CONTEXT_CHUNK_CHARS) + 1 };
+}
+
+export function compressContexts(contexts, topic, { maxPerChunk, maxTotalChars }) {
   if (!Array.isArray(contexts) || contexts.length === 0) return [];
   const seenSentences = new Set();
   const out = [];
@@ -354,7 +365,7 @@ function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
   const hasContext = contexts.length > 0;
   const ref = hasContext
     ? `TÀI LIỆU THAM KHẢO:\n${contexts
-        .map((c, i) => `[${i + 1}] ${c.title}: ${c.text}`)
+        .map((c, i) => `[${i + 1}] ${c.title}: ${textWithSection(c)}`)
         .join('\n')}\n\n`
     : '';
   const mix = questionTypeMix(count);
@@ -471,6 +482,12 @@ function extractJsonPayload(rawText) {
   return null;
 }
 
+function recordGeminiTokens(model, response) {
+  const usage = response.usageMetadata;
+  // Token suy nghĩ của Gemini tính tiền như token trả lời nhưng nằm ở trường riêng.
+  if (usage) recordTokens(model, usage.promptTokenCount, (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0));
+}
+
 async function expandQueries(topic) {
   // Với Motapis hoặc khi không có Gemini client, tránh gọi thừa 1 lượt LLM; truy vấn trực tiếp theo chủ đề.
   if (GENERATION_PROVIDER === 'motapis' || !isGeminiConfigured()) {
@@ -482,6 +499,7 @@ async function expandQueries(topic) {
       contents: `Chủ đề: "${topic}". Tạo tối đa 2 truy vấn tìm kiếm ngắn (<12 từ, tiếng Việt) khai thác khía cạnh khác nhau.`,
       config: { responseMimeType: 'application/json', responseSchema: SUBQUERY_SCHEMA, temperature: 0.3 },
     });
+    recordGeminiTokens(MODEL, response);
     const list = extractJsonPayload(response.text) || [];
     return Array.isArray(list) ? list.filter((q) => typeof q === 'string').map((q) => q.slice(0, 160)).slice(0, 2) : [];
   } catch (err) {
@@ -490,34 +508,43 @@ async function expandQueries(topic) {
   }
 }
 
-async function retrieveContexts(topic, ownerId, documentCount, warnings) {
+async function retrieveContexts(topic, documents, count, warnings) {
   if (!isPineconeConfigured()) {
     warnings.push('Chưa cấu hình Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
     return [];
   }
-  if (!documentCount) {
+  if (documents.length === 0) {
     warnings.push('Bạn chưa nạp tài liệu nào — AI dùng kiến thức chung. Hãy nạp bài giảng ở tab "Tài liệu ôn tập".');
     return [];
   }
+  const budget = contextBudget(count);
   try {
-    const rawContexts = await searchContext(ownerId, [topic, ...(await expandQueries(topic))]);
+    const rawContexts = await searchContext(documents, [topic, ...(await expandQueries(topic))], budget);
     if (rawContexts.length === 0) {
       warnings.push('Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
     }
-    return compressContexts(rawContexts, topic);
+    return compressContexts(rawContexts, topic, budget);
   } catch (err) {
-    console.error('[aiAgent] Truy vấn Pinecone thất bại:', err.message);
-    warnings.push('Không truy vấn được Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
+    console.error('[aiAgent] Tìm trong tài liệu thất bại:', err.message);
+    warnings.push('Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.');
     return [];
   }
 }
 
-function attachSources(questions, contexts) {
+// Nhãn nguồn: "Tên tài liệu (trang PDF 12)"; nguồn không chia trang thì ghi tên chương/bài. Trang tính theo file,
+// có thể lệch với số in trên giấy nên phải nói rõ là trang PDF.
+export function sourceLabel({ title, pageFrom, pageTo, section }) {
+  if (pageFrom) return `${title} (trang PDF ${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom})`;
+  if (!section) return title;
+  return `${title} (${section.length > 60 ? `${section.slice(0, 57).trim()}...` : section})`;
+}
+
+export function attachSources(questions, contexts) {
   if (!Array.isArray(questions)) return questions;
   return questions.map((q) => {
     const refs = Array.isArray(q?.sourceRefs) ? q.sourceRefs : [];
-    const sources = [...new Set(refs.map((n) => contexts[Number(n) - 1]?.title).filter(Boolean))];
+    const sources = [...new Set(refs.map((n) => contexts[Number(n) - 1]).filter(Boolean).map(sourceLabel))];
     const { sourceRefs: _drop, ...rest } = q || {};
     return { ...rest, sources };
   });
@@ -657,6 +684,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
           err.status = res.status;
           throw err;
         }
+        recordTokens(model, data?.usage?.prompt_tokens, data?.usage?.completion_tokens);
         const text = normalizeAiContent(data?.choices?.[0]?.message?.content || data?.content || data?.message?.content || raw);
         if (!text) throw new Error('Motapis không trả về nội dung JSON hợp lệ.');
         return { text };
@@ -688,7 +716,9 @@ async function generateWithFallback(request) {
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
       try {
-        return await getClient().models.generateContent({ ...geminiRequest, model });
+        const response = await getClient().models.generateContent({ ...geminiRequest, model });
+        recordGeminiTokens(model, response);
+        return response;
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Gemini ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
@@ -749,10 +779,11 @@ async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {
   return enriched;
 }
 
-export async function generateQuiz(topic, { ownerId, documentCount = 0, questionCount, autoImages = true } = {}) {
+// `documents`: các tài liệu được phép dùng, [{ id, namespace }] — của tài khoản đang tạo quiz và của kho y khoa chung.
+export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true } = {}) {
   const count = normalizeQuestionCount(questionCount);
   const warnings = [];
-  const contexts = await retrieveContexts(topic, ownerId, documentCount, warnings);
+  const contexts = await retrieveContexts(topic, documents, count, warnings);
   const hasContext = contexts.length > 0;
   const needImages = autoImages !== false && isUnsplashConfigured();
 
@@ -793,11 +824,16 @@ export async function generateQuiz(topic, { ownerId, documentCount = 0, question
       const questions = needImages
         ? await attachUnsplashImages(validatedQuestions, data.questions, topic, warnings)
         : validatedQuestions;
+      // Chỉ tính là có nguồn khi câu hỏi thật sự dẫn tài liệu, không phải khi tài liệu chỉ được gửi kèm.
+      const cited = questions.filter((q) => q.sources?.length).length;
+      if (hasContext && cited < count) {
+        warnings.push(`${cited}/${count} câu dựa trên tài liệu. Câu ghi "Chưa có nguồn" do AI soạn từ kiến thức chung, hãy đối chiếu giáo trình.`);
+      }
       return {
         title: validateTitle(data.title),
         questions,
-        ragUsed: hasContext,
-        sources: [...new Set(contexts.map((c) => c.title))],
+        ragUsed: cited > 0,
+        sources: [...new Set(questions.flatMap((q) => q.sources || []))],
         warnings,
       };
     } catch (err) {
@@ -808,11 +844,10 @@ export async function generateQuiz(topic, { ownerId, documentCount = 0, question
   throw new AppError(502, `AI tạo bộ câu hỏi chưa hợp lệ (${lastError?.message || 'lỗi định dạng'}). Vui lòng thử lại hoặc đổi chủ đề.`);
 }
 
-// Sinh bộ Daily Quiz công khai hằng ngày: 5 câu chuẩn y khoa, không dùng tài liệu riêng của tài khoản nào, không tốn lượt Unsplash.
-export async function generateDailyQuiz(topicObj, dailyNumber) {
+// Sinh bộ Daily Quiz công khai hằng ngày: 5 câu chuẩn y khoa, chỉ dùng kho y khoa chung (nếu có), không tốn lượt Unsplash.
+export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments = []) {
   const generated = await generateQuiz(topicObj.topic, {
-    ownerId: null,
-    documentCount: 0,
+    documents: sharedDocuments,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoImages: false,
   });
@@ -823,5 +858,6 @@ export async function generateDailyQuiz(topicObj, dailyNumber) {
     category: topicObj.category || 'khac',
     hashtags: '#DailyQuiz',
     questions: generated.questions,
+    ragUsed: generated.ragUsed,
   };
 }

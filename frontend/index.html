@@ -705,12 +705,16 @@
               <label data-kb="text">Nội dung
                 <textarea id="kb-text" rows="8" placeholder="Dán nội dung tại đây (tối thiểu 50 ký tự)..."></textarea>
               </label>
-              <label data-kb="file" hidden>File (PDF, DOCX, TXT, MD — tối đa 8 MB)
+              <label data-kb="file" hidden>File (PDF, DOCX, TXT, MD — tối đa 25 MB)
                 <input id="kb-file" type="file" accept=".pdf,.docx,.txt,.md">
               </label>
               <label data-kb="url" hidden>Link trang web hoặc file PDF
                 <input id="kb-url" type="url" inputmode="url" placeholder="https://website-cua-truong.vn/bai-giang">
                 <span class="hint">Trang cần đăng nhập (VD: hệ thống học trực tuyến, Facebook) không đọc được từ link — hãy sao chép nội dung và chọn "Dán văn bản".</span>
+              </label>
+              <label class="check" id="kb-shared-row" hidden>
+                <input type="checkbox" id="kb-shared">
+                <span>Nạp vào kho y khoa chung: mọi tài khoản đều dùng được, chỉ chọn tài liệu bạn có quyền chia sẻ</span>
               </label>
               <button class="btn btn-primary" type="submit">Lưu tài liệu ôn tập</button>
             </form>

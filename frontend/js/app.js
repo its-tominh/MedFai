@@ -7,6 +7,7 @@ import * as createQuiz from './createQuiz.js';
 import * as playQuiz from './playQuiz.js';
 import * as resultLead from './resultLead.js';
 import * as leaderboard from './leaderboard.js';
+import * as progressSync from './progressSync.js';
 
 export const state = {
   quiz: null,        // quiz công khai đang chơi: { id, title, questions: [{ question, options }] }
@@ -41,10 +42,11 @@ export const storage = {
   set(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
-      return true;
     } catch {
       return false;
     }
+    document.dispatchEvent(new CustomEvent('qlv:stored', { detail: { key } }));
+    return true;
   },
   remove(key) {
     try { localStorage.removeItem(key); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
@@ -342,6 +344,7 @@ async function boot() {
     'is-player',
     Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study' && location.hash !== '#ca-truc'
   );
+  if (!isPlayerMode()) progressSync.init();
   // Đọc trước khi showScreen() bên dưới đổi địa chỉ trang.
   const wantsBoard = location.hash === '#bang-xep-hang';
   if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });

@@ -7,33 +7,89 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import mammoth from 'mammoth';
 import { AppError } from './errors.js';
 
-export const MAX_FILE_BYTES = 8 * 1024 * 1024;
-export const MAX_TEXT_CHARS = 100_000;
+export const MAX_FILE_BYTES = 25 * 1024 * 1024;
+export const MAX_TEXT_CHARS = 1_500_000;   // khoảng một giáo trình 600-700 trang
 const MAX_PAGE_BYTES = 8 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const FETCH_TIMEOUT_MS = 15_000;
 const FILE_TYPES = ['pdf', 'docx', 'txt', 'md'];
 const LOGIN_WALLED_HOSTS = ['facebook.com', 'fb.com', 'fb.me', 'instagram.com', 'tiktok.com'];
 
-// Chuẩn hoá khoảng trắng và cắt ở MAX_TEXT_CHARS; báo lại nếu đã cắt bớt.
-export function prepareText(raw) {
-  const clean = String(raw || '')
-    .replace(/^﻿/, '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/[ \t ]+/g, ' ')
-    .replace(/ *\n */g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  return { text: clean.slice(0, MAX_TEXT_CHARS), truncated: clean.length > MAX_TEXT_CHARS };
+// Dòng đầu/cuối trang lặp lại ở nhiều trang (tên sách, số trang): bỏ đi để không lẫn vào nội dung.
+const EDGE_LINES = 2;
+const MIN_REPEAT_PAGES = 4;
+const MIN_REPEAT_RATIO = 0.3;
+const edgeKey = (line) => line.toLowerCase().replace(/\d+/g, '#').trim();
+
+function dropRunningLines(pages) {
+  const edgesOf = (lines) => {
+    const filled = lines.map((line, i) => (line.trim() ? i : -1)).filter((i) => i >= 0);
+    return [...new Set([...filled.slice(0, EDGE_LINES), ...filled.slice(-EDGE_LINES)])];
+  };
+  const split = pages.map((p) => p.text.split('\n'));
+  const seen = new Map();
+  for (const lines of split) {
+    for (const key of new Set(edgesOf(lines).map((i) => edgeKey(lines[i])))) seen.set(key, (seen.get(key) || 0) + 1);
+  }
+  const limit = Math.max(MIN_REPEAT_PAGES, Math.ceil(pages.length * MIN_REPEAT_RATIO));
+  return pages.map((page, p) => {
+    const lines = split[p];
+    const drop = new Set(edgesOf(lines).filter((i) => /^[\s\d.\-–|/]+$/.test(lines[i]) || seen.get(edgeKey(lines[i])) >= limit));
+    return { ...page, text: lines.filter((_, i) => !drop.has(i)).join('\n') };
+  });
+}
+
+const cleanText = (raw) => String(raw || '')
+  .normalize('NFC')
+  .replace(/^\uFEFF/, '')
+  .replace(/\u0000/g, '')
+  .replace(/\r\n?/g, '\n')
+  .replace(/[ \t\u00A0]+/g, ' ')
+  .replace(/ *\n */g, '\n')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim();
+
+// PDF ngắt dòng theo khổ giấy: nối lại dòng bị ngắt giữa câu (dòng sau bắt đầu bằng chữ thường).
+const joinWrappedLines = (text) => text.replace(/([^\n.!?:;])\n(?=\p{Ll})/gu, '$1 ');
+
+// Font cũ TCVN3 (.VnTime) cho ra chữ kiểu "Gi¶i phÉu": nạp vào thì AI không đọc được.
+function looksLikeLegacyFont(text) {
+  const letters = text.match(/\p{L}|[¸¶·¹¨»¾¼½®]/gu)?.length || 0;
+  const odd = text.match(/[¸¶·¹¨»¾¼½®]/g)?.length || 0;
+  return letters > 200 && odd / letters > 0.02;
+}
+
+// Làm sạch từng trang và cắt ở MAX_TEXT_CHARS. `page` là số trang trong file (null nếu nguồn không chia trang).
+export function preparePages(rawPages) {
+  const paged = rawPages.some((p) => p.page);
+  let pages = rawPages.map((p) => ({ page: p.page ?? null, text: cleanText(p.text) }));
+  const emptyPages = paged ? pages.filter((p) => p.text.replace(/\s/g, '').length < 10).length : 0;
+  if (paged) pages = dropRunningLines(pages).map((p) => ({ ...p, text: joinWrappedLines(p.text.trim()) }));
+  pages = pages.filter((p) => p.text);
+  if (looksLikeLegacyFont(pages.map((p) => p.text).join('\n').slice(0, 200_000))) {
+    throw new AppError(400, 'Tài liệu dùng font chữ cũ (TCVN3/.VnTime) nên không đọc được tiếng Việt. Hãy chuyển sang Unicode rồi nạp lại.');
+  }
+
+  const kept = [];
+  let charCount = 0;
+  let truncated = false;
+  for (const p of pages) {
+    const text = p.text.slice(0, MAX_TEXT_CHARS - charCount);
+    truncated ||= text.length < p.text.length;
+    if (!text) break;
+    kept.push({ ...p, text });
+    charCount += text.length;
+  }
+  return { pages: kept, charCount, truncated, emptyPages, pageCount: paged ? rawPages.length : null };
 }
 
 // ---------- File ----------
 
-async function pdfToText(buffer) {
+async function pdfToPages(buffer) {
   try {
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
-    const { text } = await extractText(pdf, { mergePages: true });
-    return text;
+    const { text } = await extractText(pdf, { mergePages: false });
+    return text.map((page, i) => ({ page: i + 1, text: page }));
   } catch (err) {
     console.error('[knowledgeSources] Đọc PDF thất bại:', err.message);
     throw new AppError(400, 'Không đọc được file PDF. File có thể bị hỏng hoặc có mật khẩu.');
@@ -50,31 +106,38 @@ async function docxToText(buffer) {
   }
 }
 
-export async function extractFromFile(file) {
-  const name = String(file?.name || '').trim().slice(0, 255);
+// Kiểm tra tên và dung lượng trước khi nhận file, dùng cả khi bắt đầu tải lên theo từng phần.
+export function checkFile(rawName, size) {
+  const name = String(rawName || '').trim().slice(0, 255);
   const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
   if (!FILE_TYPES.includes(ext)) throw new AppError(400, 'Chỉ hỗ trợ file PDF, DOCX, TXT hoặc MD.');
+  if (!Number.isInteger(size) || size <= 0) throw new AppError(400, 'File đang trống.');
+  if (size > MAX_FILE_BYTES) throw new AppError(413, `File quá lớn (tối đa ${MAX_FILE_BYTES / 1024 / 1024} MB).`);
+  return { name, ext };
+}
 
-  const encoded = String(file?.dataBase64 || '');
+export function decodeBase64(raw) {
+  const encoded = String(raw || '');
   if (!encoded || !/^[A-Za-z0-9+/=\s]+$/.test(encoded)) throw new AppError(400, 'Dữ liệu file không hợp lệ.');
-  const buffer = Buffer.from(encoded, 'base64');
-  if (buffer.length === 0) throw new AppError(400, 'File đang trống.');
-  if (buffer.length > MAX_FILE_BYTES) throw new AppError(413, 'File quá lớn (tối đa 8 MB).');
+  return Buffer.from(encoded, 'base64');
+}
 
-  let text;
+export async function extractFromFile(rawName, buffer) {
+  const { name, ext } = checkFile(rawName, buffer.length);
+  let pages;
   if (ext === 'pdf') {
     if (buffer.subarray(0, 5).toString('latin1') !== '%PDF-') throw new AppError(400, 'File không phải PDF hợp lệ.');
-    text = await pdfToText(buffer);
-    if (text.replace(/\s/g, '').length < 50) {
+    pages = await pdfToPages(buffer);
+    if (pages.reduce((sum, p) => sum + p.text.replace(/\s/g, '').length, 0) < 50) {
       throw new AppError(400, 'File PDF gần như không có chữ (có thể là ảnh scan). Hãy dùng PDF có chữ chọn được hoặc dán nội dung.');
     }
   } else if (ext === 'docx') {
     if (buffer[0] !== 0x50 || buffer[1] !== 0x4b) throw new AppError(400, 'File không phải DOCX hợp lệ.');
-    text = await docxToText(buffer);
+    pages = [{ text: await docxToText(buffer) }];
   } else {
-    text = buffer.toString('utf8');
+    pages = [{ text: buffer.toString('utf8') }];
   }
-  return { title: name.replace(/\.[^.]+$/, ''), text, sourceName: name };
+  return { title: name.replace(/\.[^.]+$/, ''), pages, sourceName: name };
 }
 
 // ---------- Link (chặn SSRF: chỉ cho phép địa chỉ công khai, kiểm tra cả sau khi phân giải DNS) ----------
@@ -212,14 +275,14 @@ export async function extractFromUrl(raw) {
     const type = res.contentType.toLowerCase();
     const sourceName = url.toString().slice(0, 500);
     if (type.includes('application/pdf')) {
-      return { title: decodeURIComponent(url.pathname.split('/').pop() || url.hostname).replace(/\.pdf$/i, ''), text: await pdfToText(res.body), sourceName };
+      return { title: decodeURIComponent(url.pathname.split('/').pop() || url.hostname).replace(/\.pdf$/i, ''), pages: await pdfToPages(res.body), sourceName };
     }
     if (type.includes('text/plain')) {
-      return { title: url.hostname, text: decodeBody(res.body, type), sourceName };
+      return { title: url.hostname, pages: [{ text: decodeBody(res.body, type) }], sourceName };
     }
     if (type.includes('text/html') || type.includes('application/xhtml')) {
       const { title, text } = htmlToText(decodeBody(res.body, type));
-      return { title: title || url.hostname, text, sourceName };
+      return { title: title || url.hostname, pages: [{ text }], sourceName };
     }
     throw new AppError(400, 'Link không phải trang web, văn bản hay PDF nên không nạp được.');
   }

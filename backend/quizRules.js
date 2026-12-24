@@ -422,7 +422,7 @@ export function validateQuestions(raw, { count } = {}) {
     const imageUrl = validateQuestionImage(q?.imageUrl, n);
     const imageCredit = imageUrl ? validateImageCredit(q?.imageCredit) : null;
     const sources = Array.isArray(q?.sources)
-      ? q.sources.map(clean).filter(Boolean).map((s) => s.slice(0, 150)).slice(0, 3)
+      ? q.sources.map(clean).filter(Boolean).map((s) => s.slice(0, 250)).slice(0, 3)
       : [];
 
     const result = {

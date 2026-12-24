@@ -10,6 +10,7 @@ import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './s
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
 const LABELS_KEY = 'qlv_study_labels';       // true | false, mặc định bật
+const STATUS_AT_KEY = 'qlv_study_status_at'; // { [nodeId]: thời điểm (ms) đổi trạng thái }, để đồng bộ hai máy biết lần nào sau
 const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due, last } }: due = thời điểm (ms) cần ôn lại, last = lần trả lời gần nhất
 const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
@@ -57,6 +58,13 @@ let escListener = null;
 let pendingLesson = null;      // bài được mở sẵn từ màn khác (ca trực)
 
 export function init() {
+  // Tiến độ từ tài khoản vừa về: nạp lại, nếu không lần lưu sau sẽ ghi đè bằng bản cũ trong bộ nhớ.
+  document.addEventListener('qlv:progress-synced', () => {
+    if (!active) return;
+    loadProgress();
+    syncProgress();
+    if (mode === 'memory' && !review) showOnBody({ keepCamera: true });
+  });
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
   $('#study-stages').addEventListener('click', (e) => pickFilter(e, 'stage'));
@@ -123,15 +131,19 @@ export function init() {
   });
 }
 
+function loadProgress() {
+  progress = storage.get(PROGRESS_KEY) || {};
+  reviews = storage.get(REVIEW_KEY) || {};
+  seen = storage.get(SEEN_KEY) || {};
+}
+
 export function enter(opts = {}) {
   document.title = PAGE_TITLE;
   if (opts.sameScreen && active) return;
   active = true;
   session += 1;
   pendingLesson = opts.lesson || null;
-  progress = storage.get(PROGRESS_KEY) || {};
-  reviews = storage.get(REVIEW_KEY) || {};
-  seen = storage.get(SEEN_KEY) || {};
+  loadProgress();
   if (opts.memory) {
     leaveReview();
     selectedId = null;
@@ -222,6 +234,7 @@ function setStatus(id, status) {
   if (!id || !STATUS[status]) return;
   if (status === 'none') delete progress[id];
   else progress[id] = status;
+  storage.set(STATUS_AT_KEY, { ...storage.get(STATUS_AT_KEY), [id]: Date.now() });
   storage.set(PROGRESS_KEY, progress);
   syncProgress();
 }
