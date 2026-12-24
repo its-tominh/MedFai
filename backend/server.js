@@ -107,6 +107,16 @@ function formatPublicListItem(q) {
 }
 
 // Đảm bảo hôm nay (theo mốc 06:00 GMT+7) đã có Daily Quiz; chống sinh trùng bằng in-flight promise + UNIQUE(daily_date).
+// Danh sách này chỉ để tránh hỏi lặp, đọc lỗi thì vẫn soạn quiz bình thường.
+async function askedQuestions(ownerId, topic) {
+  try {
+    return await db.listAskedQuestions({ ownerId, topic });
+  } catch (err) {
+    console.error('[quiz] Không đọc được câu đã hỏi:', err.message);
+    return [];
+  }
+}
+
 async function ensureTodayDailyQuiz({ force = false } = {}) {
   const win = currentDailyWindow();
   if (!db.isDbConfigured()) {
@@ -128,7 +138,8 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
         const recentTopics = await db.getRecentDailyTopics(14);
         const sharedDocuments = await searchableDocuments(null);
         const picked = pickDailyTopic(recentTopics, Math.random, { libraryOnly: sharedDocuments.length > 0 && usesLibraryTopic(win.dailyNumber) });
-        const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments));
+        const asked = await askedQuestions(null, picked.topic);
+        const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments, asked));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,
           dailyNumber: win.dailyNumber,
@@ -846,8 +857,9 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   // 3–10 câu, mặc định 5 khi không truyền hoặc không hợp lệ.
   const questionCount = normalizeQuestionCount(req.body?.questionCount);
   const documents = await searchableDocuments(req.admin.id);
+  const asked = await askedQuestions(req.admin.id, topic);
   const generated = await withAiUsage({ accountId: req.admin.id, kind: 'generate_quiz' },
-    () => generateQuiz(topic, { documents, questionCount, autoImages }));
+    () => generateQuiz(topic, { documents, questionCount, autoImages, asked }));
   const title = req.body?.title ? validateTitle(req.body.title) : generated.title;
   const category = normalizeQuizCategory(req.body?.category, { topic, title });
   const quiz = await db.createQuiz({

@@ -88,6 +88,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 **Kiểm soát đầu ra** (không tin kết quả AI):
 - Máy chủ đọc lại JSON, chấp nhận vài tên trường AI hay đặt sai (`quizTitle`, `items`).
 - Chạy lại `validateTitle` và `validateQuestions`: đúng số câu, câu hỏi 5–300 ký tự, đúng số đáp án theo dạng câu (Đúng/Sai 2, còn lại 4), đáp án không trùng, đáp án đúng nằm trong phạm vi.
+- Tạo lại cùng chủ đề (hoặc Daily Quiz quay lại chủ đề cũ) thì AI nhận danh sách tối đa 20 câu đã hỏi để hỏi ý khác (`listAskedQuestions`).
 - Xáo vị trí đáp án của câu 4 lựa chọn (`shuffleOptions` trong `quizRules.js`), vì AI hay đặt đáp án đúng ở A và hầu như không đặt ở D. Giữ nguyên thứ tự khi đáp án là dãy số tăng dần hoặc có nhắc chữ cái ("Cả A và B").
 - `missingQuestionTypes`: bắt buộc đủ cả 3 dạng câu.
 - Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.

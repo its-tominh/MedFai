@@ -343,6 +343,7 @@ function quizSchema(count, { hasContext = false, needImages = false } = {}) {
 
 // Ít hơn chừng này đoạn thì sách chỉ nhắc thoáng qua chủ đề, ép đủ số câu sẽ thành hỏi lạc đề.
 const ENOUGH_CONTEXTS = 3;
+const MAX_ASKED_CHARS = 110;
 
 function systemInstruction(count, { contextCount = 0, needImages = false } = {}) {
   const mix = questionTypeMix(count);
@@ -377,7 +378,7 @@ function buildCompactJsonShape({ hasContext = false, needImages = false } = {}) 
 ]}`;
 }
 
-function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
+export function buildPrompt(topic, contexts, count, { needImages = false, asked = [] } = {}) {
   const hasContext = contexts.length > 0;
   const ref = hasContext
     ? `TÀI LIỆU THAM KHẢO:\n${contexts
@@ -389,6 +390,7 @@ function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
     + (hasContext
       ? 'Câu nào dựa trên tài liệu thì "sourceRefs" ghi [n] và "sourceQuote" chép NGUYÊN VĂN 8-20 từ liên tiếp trong tài liệu [n] chứng minh đáp án đúng, không sửa chữ, không dịch. Câu từ kiến thức chung để [] và "".\n'
       : '')
+    + (asked.length ? `ĐÃ HỎI ở các bộ trước, hãy hỏi ý khác, không viết lại:\n${asked.map((q) => `- ${q.slice(0, MAX_ASKED_CHARS)}`).join('\n')}\n` : '')
     + 'Các đáp án của một câu dài ngang nhau, đáp án đúng không được dài hơn hẳn. Câu boolean có cả câu Đúng và câu Sai khi có từ 2 câu.\n'
     + `Trả về DUY NHẤT 1 JSON object theo mẫu (mảng "questions" đúng ${count} phần tử):\n`
     + buildCompactJsonShape({ hasContext, needImages });
@@ -950,7 +952,7 @@ async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {
 }
 
 // `documents`: các tài liệu được phép dùng, [{ id, namespace }] — của tài khoản đang tạo quiz và của kho y khoa chung.
-export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false } = {}) {
+export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false, asked = [] } = {}) {
   const count = normalizeQuestionCount(questionCount);
   const warnings = [];
   const contexts = await retrieveContexts(topic, documents, count, warnings);
@@ -966,7 +968,7 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       : '';
     try {
       response = await generateWithFallback({
-        contents: `${buildPrompt(topic, contexts, count, { needImages })}${correction}`,
+        contents: `${buildPrompt(topic, contexts, count, { needImages, asked })}${correction}`,
         config: {
           systemInstruction: systemInstruction(count, { contextCount: contexts.length, needImages }),
           responseMimeType: 'application/json',
@@ -1024,12 +1026,13 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
 }
 
 // Sinh bộ Daily Quiz công khai hằng ngày: 5 câu chuẩn y khoa, chỉ dùng kho y khoa chung (nếu có), không tốn lượt Unsplash.
-export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments = []) {
+export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments = [], asked = []) {
   const generated = await generateQuiz(topicObj.topic, {
     documents: sharedDocuments,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoImages: false,
     strictAnswers: true,
+    asked,
   });
   const suffix = topicObj.shortTitle ? ` — ${topicObj.shortTitle}` : '';
   return {
