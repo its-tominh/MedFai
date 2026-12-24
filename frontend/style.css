@@ -151,6 +151,8 @@
   --sim-joint: #b07a00;
   --sim-heat-low: #ffd9cf;
   --sim-heat-high: #a50f26;
+  --slice-film: #06080a;          /* nền phim CT, MRI của phần Lát cắt */
+  --slice-film-text: #e6edf5;
 
   /* Chữ: Fraunces cho tiêu đề, Plus Jakarta Sans cho nội dung (đều có dấu tiếng Việt) */
   --font-display: 'Fraunces', Georgia, serif;
@@ -4560,4 +4562,55 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
   .bank-toolbar { padding: 12px; }
   .bank-col-actions .btn { flex: 1 1 0; }
   .bank-cta-card .btn { width: 100%; }
+}
+
+/* ==========================================================================
+   18. LÁT CẮT (sliceView.js): ảnh cắt 2D cạnh cơ thể 3D trong Khám phá
+   ========================================================================== */
+.slice-toggle { position: absolute; top: 8px; left: 8px; z-index: 7; padding: 0 14px; font-size: 13.5px; }
+.slice-toggle[hidden] { display: none; }
+.slice-toggle[aria-pressed="true"], .slice-tools [aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+.anatomy-stage.is-slice :is(.anatomy-camera-bar, .explode-bar:not(.slice-bar)) { display: none; }
+.anatomy-stage.is-slice .anatomy-canvas-host { position: absolute; inset: 0 0 64px 64%; width: auto; height: auto; }
+.slice-view { position: absolute; inset: 0 36% 64px 0; overflow: hidden; border-right: 1px solid var(--line); }
+.slice-view[hidden] { display: none; }
+.slice-view.is-film { background: var(--slice-film); color: var(--slice-film-text); }
+.slice-view canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: ns-resize; }
+.slice-view canvas.is-hovering { cursor: pointer; }
+.slice-view canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.slice-view .study-labels path { stroke-width: 1; }
+.slice-view .study-label { max-width: 25%; }
+.slice-view.is-film .study-labels path { stroke: var(--slice-film-text); }
+.slice-view.is-film .study-labels path.halo { stroke: var(--slice-film); }
+.slice-title { position: absolute; left: 12px; bottom: 8px; z-index: 5; max-width: calc(100% - 120px); margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.slice-side { position: absolute; z-index: 3; font-size: 12.5px; pointer-events: none; }
+.slice-view :is(.slice-side, .slice-title, .slice-ruler) { text-shadow: 0 0 3px var(--surface-solid), 0 0 3px var(--surface-solid), 0 0 6px var(--surface-solid); }
+.slice-view.is-film :is(.slice-side, .slice-title, .slice-ruler) { text-shadow: 0 0 3px var(--slice-film), 0 0 3px var(--slice-film), 0 0 6px var(--slice-film); }
+.slice-side[data-side="0"] { top: 58px; left: 50%; transform: translateX(-50%); }
+.slice-side[data-side="1"] { top: 58px; right: 12px; }
+.slice-side[data-side="2"] { bottom: 34px; left: 50%; transform: translateX(-50%); }
+.slice-side[data-side="3"] { top: 58px; left: 12px; }
+.slice-ruler { position: absolute; right: 12px; bottom: 10px; z-index: 5; font-size: 11.5px; font-weight: 600; text-align: center; border-bottom: 2px solid currentColor; pointer-events: none; }
+.slice-tools { position: absolute; top: 8px; right: 8px; z-index: 6; display: flex; gap: 6px; }
+.slice-looks { display: flex; gap: 4px; }
+.slice-tools .preset-pill { flex: none; padding: 0 13px; font-size: 13.5px; }
+.slice-bar { width: min(760px, calc(100% - 24px)); padding: 4px 18px 4px 4px; }
+.slice-bar .kb-modes { flex: none; margin: 0; }
+.slice-bar .kb-mode { padding: 0 14px; }
+.slice-bar b { min-width: 92px; }
+.slice-help { display: grid; gap: 8px; }
+.slice-help[hidden] { display: none; }
+@media (max-width: 640px) {
+  .anatomy-stage.is-slice:not(.focus3d-main > *) { height: min(620px, 84vh); }
+  .slice-view { inset: 0 0 auto; height: calc((100% - 116px) * 0.6); border-right: 0; border-bottom: 1px solid var(--line); }
+  .anatomy-stage.is-slice .anatomy-canvas-host { inset: calc((100% - 116px) * 0.6) 0 116px; }
+  .slice-title { top: 9px; bottom: auto; left: 94px; max-width: none; right: 8px; font-size: 12.5px; white-space: normal; }
+  .anatomy-stage:not(.focus3d-main > *) .slice-title { right: 60px; }
+  .slice-tools { top: auto; bottom: 6px; left: 6px; right: auto; }
+  .slice-side[data-side="2"] { bottom: 54px; }
+  .slice-ruler { right: 8px; bottom: 56px; }
+  .slice-bar { flex-wrap: wrap; justify-content: space-between; bottom: 8px; width: calc(100% - 16px); padding: 6px 12px 4px; border-radius: 26px; }
+  .slice-bar .kb-modes { flex: 1 1 100%; }
+  .slice-bar .kb-mode { position: relative; flex: 1 1 auto; justify-content: center; width: auto; height: auto; padding: 0 8px; overflow: visible; clip-path: none; }
+  .slice-bar input[type="range"] { flex: 1 1 0; }
 }

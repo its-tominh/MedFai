@@ -325,6 +325,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let loadSeq = 0;
   let dragging = false;
   let live = false;               // mô phỏng đang chạy: vẽ liên tục ở mức thưa
+  let slice = null;               // { plane, cap, keyAt } khi cơ thể đang bị cắt bởi một mặt phẳng (setSlice)
   let posed = false;              // cơ thể đang tạo dáng (simPose.js): không dò bộ phận dưới con trỏ
   let disposed = false;
 
@@ -363,7 +364,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     renderer.render(scene, camera);
     callbacks.onFrame?.();
     const moving = glide || glowing || tinting || spreading || dragging || coarse || frame || live;
-    if (still && parts.size) still.afterRender(stillStamp(), controls.target, !moving, !liteLoaded);
+    if (still && parts.size) still.afterRender(stillStamp(), controls.target, !moving && !slice, !liteLoaded);
     if (glide || glowing || tinting || spreading) invalidate();
     else if (coarse && !dragging && !live && !sharpTimer) sharpenSoon();
   }
@@ -472,8 +473,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const dir = VIEW_DIR[view]
-      ? new THREE.Vector3(...VIEW_DIR[view])
+    const dir = VIEW_DIR[view] || Array.isArray(view)
+      ? new THREE.Vector3(...(VIEW_DIR[view] || view)).normalize()
       : camera.position.clone().sub(controls.target).normalize();
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
     framed = { size, across, margin };
@@ -742,7 +743,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   // Bộ phận đã có dấu (đang chọn, đúng, sai...) giữ nguyên màu dấu.
   function lightHover() {
     const part = parts.get(hoverKey);
-    still?.highlight(part && part.opacity > 0 && !marks.has(hoverKey) ? part.meshes : null, reduceMotion.matches);
+    still?.highlight(part && part.opacity > 0 && !marks.has(hoverKey) && !slice ? part.meshes : null, reduceMotion.matches);
   }
 
   // ---------- Tách rời và xếp bảng ----------
@@ -1153,6 +1154,21 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         ((clientX + dx - rect.left) / rect.width) * 2 - 1,
         -((clientY + dy - rect.top) / rect.height) * 2 + 1
       ), camera);
+      raycaster.near = 0;
+      raycaster.far = Infinity;
+      if (slice) {
+        // Tia đi qua nửa cơ thể đã bỏ: chạm ảnh cắt thì lấy bộ phận trên ảnh, không thì dò tiếp phần còn lại.
+        const { ray } = raycaster;
+        const wall = ray.distanceToPlane(slice.plane);
+        if (slice.plane.distanceToPoint(ray.origin) < 0) {
+          if (wall === null) return null;
+          const key = slice.keyAt(ray.at(wall, projected));
+          if (key !== null) return key || null;
+          raycaster.near = wall;
+        } else if (wall !== null) {
+          raycaster.far = wall;
+        }
+      }
       const hits = raycaster.intersectObjects(targets, false);
       // Bộ phận đang học nằm sau lớp mờ vẫn phải bấm trúng được.
       const hit = hits.find((h) => look.prefer.has(h.object.userData.key)) || hits[0];
@@ -1293,6 +1309,68 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     };
   }
 
+  // ---------- Lát cắt (sliceView.js) ----------
+
+  // Lưới của mọi bộ phận ở vị trí trong cơ thể, dạng bodySlice.js cần.
+  const sliceUnits = () => atSpread({ apart: 0, table: 0 }, () => {
+    model.updateMatrixWorld(true);
+    return [...parts].filter(([, part]) => part.info.systemKey !== 'joints').map(([key, part]) => ({
+      key,
+      group: part.info.groupKey,
+      system: part.info.systemKey,
+      meshes: part.meshes.map(({ geometry, matrixWorld: { elements } }) => {
+        const { index, attributes: { position } } = geometry;
+        return {
+          array: position.array, stride: position.data?.stride || position.itemSize, offset: position.offset || 0,
+          index: index.array, count: geometry.userData.far || index.count, boxes: prepareRaycast(geometry),
+          unit: position.normalized ? 1 / 32767 : 1, scale: elements[0], move: [elements[12], elements[13], elements[14]],
+        };
+      }),
+    }));
+  });
+
+  // Cắt cơ thể tại tọa độ at của trục axis (0 = x, 1 = y, 2 = z), bỏ nửa phía dương và dán ảnh lát cắt lên mặt vừa lộ ra.
+  // image: canvas; u, v, width, height: tâm và cỡ của ảnh (mét, theo chiều của ảnh, xem PLANES trong bodySlice.js).
+  function setSlice(next) {
+    if (!next) {
+      if (!slice) return;
+      scene.remove(slice.cap);
+      slice.cap.material.map.dispose();
+      slice.cap.material.dispose();
+      slice.cap.geometry.dispose();
+      slice = null;
+      renderer.clippingPlanes = [];
+      if (floor) floor.visible = true;
+      invalidate();
+      return;
+    }
+    const { axis, at, image, u, v, width, height, keyAt } = next;
+    if (!slice) {
+      const map = new THREE.CanvasTexture(image);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.generateMipmaps = false;
+      map.minFilter = THREE.LinearFilter;
+      const cap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, toneMapped: false }));
+      slice = { plane: new THREE.Plane(), cap, keyAt };
+      scene.add(cap);
+      renderer.clippingPlanes = [slice.plane];
+    }
+    const { plane, cap } = slice;
+    plane.normal.set(axis === 0 ? -1 : 0, axis === 1 ? -1 : 0, axis === 2 ? -1 : 0);
+    plane.constant = at;
+    const inside = at - 0.0004;
+    cap.position.set(axis === 0 ? inside : u, axis === 1 ? inside : -v, axis === 2 ? inside : axis === 0 ? -u : -v);
+    cap.rotation.set(axis === 1 ? Math.PI / 2 : 0, axis === 0 ? Math.PI / 2 : 0, 0);
+    cap.scale.set(width, height, 1);
+    // Kích thước ảnh đổi theo hướng cắt nên phải cấp lại texture.
+    if (cap.userData.size !== `${image.width}x${image.height}`) cap.material.map.dispose();
+    cap.userData.size = `${image.width}x${image.height}`;
+    cap.material.map.needsUpdate = true;
+    slice.keyAt = keyAt;
+    if (floor) floor.visible = axis === 1;
+    invalidate();
+  }
+
   controls.addEventListener('change', invalidate);
   controls.addEventListener('start', () => {
     glide = null;
@@ -1396,6 +1474,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (trace) invalidate();
     },
     setExplode,
+    sliceUnits,
+    setSlice,
+    get bodyBox() { return bodyBox; },
     get inTable() { return spreadTo.table > 0; },
     // Tên dưới từng mẫu vật khi bảng đã xếp xong: [{ info, point, width (mét) }]; rỗng khi bảng quá dày.
     get tableNames() { return spread.table === 1 ? tableNames : []; },
@@ -1444,6 +1525,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       },
     },
     dispose() {
+      setSlice(null);
       disposed = true;
       loadSeq += 1;
       still?.dispose();
