@@ -1025,7 +1025,7 @@ const documentNamespace = (d) => d.vector_namespace || namespaceFor(d.owner_id);
 
 async function searchableDocuments(ownerId) {
   const rows = await db.listSearchableDocuments(ownerId);
-  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d) }));
+  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded }));
 }
 
 const toPublicDocument = (d) => ({

@@ -335,3 +335,7 @@ CREATE TABLE IF NOT EXISTS book_figures (
     image    BYTEA        NOT NULL,
     CONSTRAINT uq_book_figures UNIQUE (book, page, position)
 );
+
+-- Tìm theo từ khoá trong tài liệu ('simple' vì PostgreSQL không có từ điển tiếng Việt; khớp theo cụm từ liền nhau).
+ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS content_words tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED;
+CREATE INDEX IF NOT EXISTS idx_knowledge_chunks_words ON knowledge_chunks USING GIN (content_words);

@@ -1,0 +1,78 @@
+// Tìm theo từ khoá trong phần chữ của tài liệu (bảng knowledge_chunks), chạy cùng tìm theo nghĩa bằng Pinecone.
+// Vẫn dùng được khi khoá Gemini hoặc Pinecone lỗi. Hàm thuần; câu SQL nằm ở db.searchKnowledgeText().
+
+// Từ chỉ dạng nội dung, không phải nội dung: bỏ đi để "Giải phẫu tim" tìm "tim" chứ không tìm mọi trang có chữ "giải phẫu".
+const FILLER_PHRASES = ['giải phẫu học', 'giải phẫu', 'sinh lý học', 'sinh lý', 'bệnh học', 'bệnh lý', 'dược lý', 'lâm sàng', 'cơ chế',
+  'ôn tập', 'câu hỏi', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể'];
+const STOPWORDS = new Set(['các', 'của', 'và', 'ở', 'trong', 'về', 'những', 'một', 'với', 'theo', 'cho', 'là', 'có', 'khi', 'do', 'từ',
+  'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz']);
+const MAX_WORDS = 24;
+const WORD_WEIGHT = 0.2;      // từ đơn lẻ trong chủ đề nhiều từ ("thành", "ngoài")
+const PAIR_WEIGHT = 1;
+const TRIPLE_WEIGHT = 1.5;
+const MIN_COVERAGE = 0.22;    // phần của chủ đề (tính theo cụm 2 từ) phải có trong đoạn
+const MIN_FREQUENCY = 5;      // không để cụm chỉ gặp một hai lần lấn át mọi cụm khác
+const RRF_K = 20;
+
+// "Giải phẫu động mạch cánh tay" -> cụm 2 và 3 từ liền nhau kèm trọng số. Từ đơn tiếng Việt rất mơ hồ ("cơ", "mạch") nên chỉ dùng khi đứng một mình.
+export function keywordPhrases(text) {
+  let clean = ` ${String(text ?? '').normalize('NFC').toLowerCase()} `;
+  const full = clean;
+  for (const phrase of FILLER_PHRASES) clean = clean.replaceAll(new RegExp(`(?<![\\p{L}\\p{M}])${phrase}(?![\\p{L}\\p{M}])`, 'gu'), ' | ');
+  if (!/[\p{L}\d]/u.test(clean.replace(/[^\p{L}\d]+/gu, (gap) => (gap.includes('|') ? '|' : ' ')))) clean = full;   // chủ đề chỉ gồm từ chung
+  const runs = [[]];
+  let used = 0;
+  for (const token of clean.match(/[\p{L}\p{M}\d]+|[^\s\p{L}\p{M}\d]/gu) || []) {
+    if (!/[\p{L}\d]/u.test(token) || STOPWORDS.has(token)) {
+      if (runs.at(-1).length) runs.push([]);
+    } else if (used < MAX_WORDS) {
+      runs.at(-1).push(token);
+      used += 1;
+    }
+  }
+  const phrases = new Map();
+  for (const run of runs) {
+    const sizes = run.length === 1 ? [[1, used === 1 ? PAIR_WEIGHT : WORD_WEIGHT]] : [[2, PAIR_WEIGHT], [3, TRIPLE_WEIGHT]];
+    for (const [size, weight] of sizes) {
+      for (let i = 0; i + size <= run.length; i += 1) {
+        const phrase = run.slice(i, i + size).join(' ');
+        phrases.set(phrase, Math.max(weight, phrases.get(phrase) || 0));
+      }
+    }
+  }
+  return [...phrases].map(([phrase, weight]) => ({ phrase, weight }));
+}
+
+// `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
+export function rankKeywordHits(hits, phrases, totalChunks) {
+  const frequency = new Map();
+  for (const { phrase } of hits) frequency.set(phrase, (frequency.get(phrase) || 0) + 1);
+  const value = new Map(phrases.map(({ phrase, weight }) => [phrase, weight * Math.log(1 + totalChunks / Math.max(MIN_FREQUENCY, frequency.get(phrase) || 0))]));
+  const isTriple = (phrase) => phrase.split(' ').length === 3;   // cụm 3 từ chỉ để cộng điểm
+  const total = phrases.reduce((sum, { phrase }) => sum + (isTriple(phrase) ? 0 : value.get(phrase)), 0);
+  const chunks = new Map();
+  for (const { phrase, rank, inSection, ...chunk } of hits) {
+    const id = `${chunk.documentId}#${chunk.chunkIndex}`;
+    const entry = chunks.get(id) || { ...chunk, id, covered: 0, score: 0 };
+    if (!isTriple(phrase)) entry.covered += value.get(phrase);
+    entry.score += value.get(phrase) * (1 + rank + (inSection ? 0.5 : 0));
+    chunks.set(id, entry);
+  }
+  return [...chunks.values()]
+    .filter(({ covered }) => covered >= total * MIN_COVERAGE)
+    .sort((a, b) => b.score - a.score)
+    .map(({ covered, ...chunk }) => chunk);
+}
+
+// Trộn nhiều danh sách theo thứ hạng (reciprocal rank fusion): đoạn được cả hai cách tìm thấy sẽ lên đầu.
+export function fuseRankings(lists) {
+  const best = new Map();
+  for (const list of lists) {
+    list.forEach((match, i) => {
+      const entry = best.get(match.id) || { ...match, score: 0 };
+      entry.score += RRF_K / (RRF_K + i + 1);
+      best.set(match.id, entry);
+    });
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score);
+}

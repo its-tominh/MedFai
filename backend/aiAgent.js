@@ -1,7 +1,9 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
-import { isPineconeConfigured, searchContext, textWithSection } from './vectorDb.js';
+import { countKnowledgeChunks, searchKnowledgeText } from './db.js';
+import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
+import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, DEFAULT_QUESTION_COUNT,
@@ -19,6 +21,8 @@ const FALLBACK_MODEL = GENERATION_PROVIDER === 'motapis'
   ? (process.env.MOTAPIS_FALLBACK_MODEL || '')
   : (process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite');
 const MAX_ATTEMPTS = 2;
+const KEYWORD_LIMIT = 30;
+const SEARCH_FAILED_WARNING = 'Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.';
 const RETRY_DELAYS_MS = [1500, 4000];
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 const UNSPLASH_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -515,26 +519,53 @@ async function expandQueries(topic) {
   }
 }
 
-async function retrieveContexts(topic, documents, count, warnings) {
-  if (!isPineconeConfigured()) {
-    warnings.push('Chưa cấu hình Pinecone — AI dùng kiến thức chung, chưa dựa trên tài liệu riêng của bạn.');
-    return [];
+// Tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL).
+// Một cách hỏng thì cách kia vẫn cho AI đoạn sách để dựa vào. Trả về lỗi để chỗ gọi quyết định có báo người dùng không.
+export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords } = {}) {
+  const embedded = documents.filter((d) => d.embedded !== false);
+  const [meaning, keyword] = await Promise.allSettled([
+    isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
+    byKeyword(documents, queries),
+  ]);
+  for (const result of [meaning, keyword]) {
+    if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
+  const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  return {
+    contexts: pickContexts(fuseRankings(lists), budget.maxContexts),
+    failed: [meaning, keyword].some((r) => r.status === 'rejected'),
+  };
+}
+
+async function searchKeywords(documents, queries) {
+  const phrases = keywordPhrases(queries.join('. '));
+  if (!phrases.length || !documents.length) return [];
+  const ids = documents.map((d) => d.id);
+  const [hits, total] = await Promise.all([
+    searchKnowledgeText(ids, phrases.map((p) => p.phrase)),
+    countKnowledgeChunks(ids),
+  ]);
+  return rankKeywordHits(hits, phrases, total).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+    id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
+  }));
+}
+
+async function retrieveContexts(topic, documents, count, warnings) {
   if (documents.length === 0) {
     warnings.push('Bạn chưa nạp tài liệu nào — AI dùng kiến thức chung. Hãy nạp bài giảng ở tab "Tài liệu ôn tập".');
     return [];
   }
   const budget = contextBudget(count);
   try {
-    const rawContexts = await searchContext(documents, [topic, ...(await expandQueries(topic))], budget);
+    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget);
     if (rawContexts.length === 0) {
-      warnings.push('Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
+      warnings.push(failed ? SEARCH_FAILED_WARNING : 'Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
     }
     return compressContexts(rawContexts, topic, budget);
   } catch (err) {
     console.error('[aiAgent] Tìm trong tài liệu thất bại:', err.message);
-    warnings.push('Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.');
+    warnings.push(SEARCH_FAILED_WARNING);
     return [];
   }
 }

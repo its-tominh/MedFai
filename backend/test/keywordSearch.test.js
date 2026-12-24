@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fuseRankings, keywordPhrases, rankKeywordHits } from '../keywordSearch.js';
+import { findPassages } from '../aiAgent.js';
+
+const phrasesOf = (text) => keywordPhrases(text).map((p) => p.phrase);
+
+test('keywordPhrases bỏ từ chung, ghép cụm 2 và 3 từ liền nhau', () => {
+  assert.deepEqual(phrasesOf('Giải phẫu động mạch cánh tay'), ['động mạch', 'mạch cánh', 'cánh tay', 'động mạch cánh', 'mạch cánh tay']);
+  assert.deepEqual(phrasesOf('Tim'), ['tim']);
+  assert.deepEqual(phrasesOf('Giải phẫu học'), ['giải phẫu', 'phẫu học', 'giải phẫu học']);   // toàn từ chung thì giữ nguyên
+  assert.deepEqual(phrasesOf('Các thành của hố nách'), ['thành', 'hố nách']);
+  assert.deepEqual(phrasesOf('  ?! '), []);
+  assert.ok(phrasesOf('một hai ba bốn năm sáu bảy tám chín mười '.repeat(20)).length < 60);
+});
+
+test('rankKeywordHits ưu tiên đoạn có nhiều cụm hiếm, bỏ đoạn chỉ khớp phần phụ', () => {
+  const phrases = keywordPhrases('Các thành của hố nách');
+  const hit = (chunkIndex, phrase, extra) => ({ documentId: 'd', chunkIndex, phrase, rank: 0.1, inSection: false, ...extra });
+  const ranked = rankKeywordHits([
+    hit(1, 'hố nách'), hit(1, 'thành'), hit(2, 'hố nách'), hit(3, 'hố nách', { inSection: true }), hit(4, 'thành'),
+  ], phrases, 1000);
+  assert.deepEqual(ranked.map((c) => c.id), ['d#3', 'd#1', 'd#2']);
+});
+
+test('fuseRankings đưa đoạn được cả hai cách tìm thấy lên đầu', () => {
+  assert.deepEqual(fuseRankings([[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }, { id: 'b' }]]).map((m) => m.id), ['b', 'a', 'c']);
+});
+
+test('findPassages: một cách tìm hỏng thì vẫn dùng cách còn lại', async () => {
+  const match = (id) => ({ id, score: 1, metadata: { docId: 'd', title: 'Sách', text: 'Nội dung', pageFrom: 3, pageTo: 3 } });
+  const documents = [{ id: 'd', namespace: 'n', embedded: true }];
+  const budget = { maxContexts: 4 };
+  const fail = async () => { throw new Error('khoá hỏng'); };
+  const saved = [process.env.PINECONE_API_KEY, process.env.PINECONE_INDEX];
+  Object.assign(process.env, { PINECONE_API_KEY: 'thu', PINECONE_INDEX: 'thu' });
+  try {
+    const one = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#1')] });
+    assert.deepEqual([one.contexts.length, one.contexts[0].pageFrom, one.failed], [1, 3, true]);
+    const none = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: fail });
+    assert.deepEqual(none, { contexts: [], failed: true });
+    const pending = await findPassages([{ ...documents[0], embedded: false }], ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#2')] });
+    assert.deepEqual([pending.contexts.length, pending.failed], [1, false]);   // chưa có vector thì không gọi tìm theo nghĩa
+  } finally {
+    ['PINECONE_API_KEY', 'PINECONE_INDEX'].forEach((name, i) => {
+      if (saved[i] === undefined) delete process.env[name]; else process.env[name] = saved[i];
+    });
+  }
+});

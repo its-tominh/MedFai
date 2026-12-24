@@ -663,10 +663,34 @@ export async function listSharedKnowledgeDocuments() {
 // Tài liệu AI được dùng khi tạo quiz: của chính tài khoản và của kho chung; ownerId null thì chỉ kho chung.
 export async function listSearchableDocuments(ownerId) {
   const { rows } = await query(
-    `SELECT id, owner_id, vector_namespace FROM knowledge_documents
-      WHERE (scope = 'shared' OR owner_id = $1) AND COALESCE(embedded_count, chunk_count) > 0
+    `SELECT id, owner_id, vector_namespace, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
+      WHERE scope = 'shared' OR owner_id = $1
       ORDER BY created_at DESC LIMIT 1000`,
     [ownerId]
+  );
+  return rows;
+}
+
+export async function countKnowledgeChunks(documentIds) {
+  const { rows } = await query('SELECT COUNT(*)::int AS total FROM knowledge_chunks WHERE document_id = ANY($1::uuid[])', [documentIds]);
+  return rows[0].total;
+}
+
+// Mỗi cụm từ khớp trong mỗi đoạn là một dòng; `rank` cao khi cụm lặp lại nhiều trong đoạn ngắn. Cụm chỉ đi vào qua tham số.
+export async function searchKnowledgeText(documentIds, phrases, perPhrase = 200) {
+  const { rows } = await query(
+    `SELECT p.phrase, m.*
+       FROM unnest($2::text[]) AS p(phrase)
+      CROSS JOIN LATERAL (
+        SELECT c.document_id AS "documentId", c.chunk_index AS "chunkIndex", d.title, c.content AS text,
+               c.page_from AS "pageFrom", c.page_to AS "pageTo", c.section,
+               ts_rank(c.content_words, phraseto_tsquery('simple', p.phrase), 1) AS rank,
+               to_tsvector('simple', COALESCE(c.section, '')) @@ phraseto_tsquery('simple', p.phrase) AS "inSection"
+          FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id
+         WHERE c.document_id = ANY($1::uuid[]) AND c.content_words @@ phraseto_tsquery('simple', p.phrase)
+         ORDER BY rank DESC LIMIT $3
+      ) m`,
+    [documentIds, phrases, perPhrase]
   );
   return rows;
 }
