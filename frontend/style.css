@@ -3738,7 +3738,9 @@ body[data-flow="study"] { overflow-x: clip; }
 
 .study-search-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .study-search-row input { flex: 1; min-width: 0; }
-.study-search-row .hint { white-space: nowrap; }
+.study-search-row .preset-pill[aria-expanded="true"] { border-color: var(--accent); }
+#study-filters[hidden], .study-result-count:empty { display: none; }
+.study-result-count { margin: 0 0 12px; }
 .study-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .study-pills .preset-pill { padding: 0 13px; font-size: 13.5px; }
 .study-pills .preset-pill[aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
@@ -4080,8 +4082,9 @@ body[data-flow="study"] { overflow-x: clip; }
 @media (max-width: 640px) {
   .study-roadmap { padding: 16px 14px; }
   .study-progress { flex-basis: 100%; }
-  /* Đã học rồi thì không cần đoạn giới thiệu: đưa kế hoạch và nút Học tiếp lên cao. */
-  .study-hero.is-started .lead { display: none; }
+  /* Màn hẹp: bỏ đoạn giới thiệu để kế hoạch và nút học nằm cao hơn. */
+  .study-hero .lead { display: none; }
+  .study-modes .kb-mode { padding-inline: 8px; white-space: nowrap; }
   .study-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "right" "left"; row-gap: 8px; padding: 0 0 34px; }
   .study-stage:first-of-type { padding-top: 22px; }
   .study-branch { padding-left: 40px; }
@@ -4187,7 +4190,8 @@ body[data-flow="study"] { overflow-x: clip; }
 }
 
 /* Lịch ôn thi */
-.study-today .preset-pill { margin-left: 0; }
+.study-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.study-tools .preset-pill { padding: 0 14px; font-size: 13px; }
 .study-exam { display: grid; gap: 14px; padding: 20px; margin: 0 0 20px; animation: rise 0.35s var(--ease) both; }
 .study-exam[hidden] { display: none; }
 .study-exam:hover { transform: none; }
@@ -4202,6 +4206,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-exam-ready .anatomy-progress-track, .study-exam-ready .anatomy-progress-fill { display: block; width: 100%; }
 .study-exam-today { display: grid; justify-items: start; gap: 8px; }
 .study-exam-today p, .study-exam-note { font: 500 14px/1.5 var(--font-body); }
+.study-exam-task { display: grid; justify-items: start; gap: 8px; }
 .study-exam .btn { width: auto; }
 .study-exam-note.is-done { color: var(--good); }
 .study-exam-note.is-error { color: var(--bad); }
@@ -4218,6 +4223,10 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-exam-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 4px 12px; width: 100%; }
 .study-exam-group { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font: 500 14.5px/1.35 var(--font-body); cursor: pointer; }
 .study-exam-group input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
+@media (min-width: 921px) {
+  .study-exam-today { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; }
+  .study-exam-today h3 { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) {
   .study-exam { padding: 16px; }
   .study-exam-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }

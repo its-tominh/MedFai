@@ -9,7 +9,7 @@ const MOCK_KEY = 'qlv_study_mock';     // { groups, size, run: { endAt, startAt,
 const HURRY_MS = 60000;                // phút cuối đồng hồ đổi màu
 const SPOKEN_MINUTES = [5, 1];         // chỉ đọc giờ còn lại cho trình đọc màn hình ở các mốc này
 
-let host = null;        // { ward(), lessons(), pick(id), quizOf(id, qid), scope(), record(items), review(items), openLesson, source(quiz), onClose }
+let host = null;        // { ward(), lessons(), count(id), pick(id), toItem(id, qid), quizOf(id, qid), scope(), record(items), review(items), openLesson, source(quiz), onClose }
 let view = null;        // null | 'form' | 'run' | 'done'
 let run = null;         // như run trong bộ nhớ, mỗi câu kèm quiz
 let asking = false;     // đang hỏi lại trước khi nộp
@@ -33,7 +33,7 @@ export function initMockCard(callbacks) {
 export function resumeMock() {
   const kept = load().run;
   if (view || !kept) return;
-  const items = kept.items.map((item) => ({ ...item, quiz: host.lessons().has(item.id) ? host.quizOf(item.id, item.qid) : null }));
+  const items = kept.items.map((item) => ({ ...item, quiz: item.quiz || (host.lessons().has(item.id) ? host.quizOf(item.id, item.qid) : null) }));
   // Nội dung bài học đã đổi từ lúc làm: không chấm được cho đúng nên bỏ.
   if (items.some((item) => !item.quiz || item.order.length !== item.quiz.options.length || !groupOf(item.group))) {
     save({ run: null });
@@ -108,8 +108,8 @@ function draft() {
   const groups = boxes().filter((box) => box.checked).map((box) => box.value);
   const size = Number($('#study-mock [name="mock-size"]:checked').value);
   const wards = groups.map(groupOf);
-  const queues = new Map([...new Set(wards.flatMap((g) => g.lessons))].map((id) => [id, host.pick(id)]));
-  return { groups, size, wards, queues, count: Math.min(size, [...queues.values()].reduce((sum, list) => sum + list.length, 0)) };
+  const ids = [...new Set(wards.flatMap((g) => g.lessons))];
+  return { groups, size, wards, ids, count: Math.min(size, ids.reduce((sum, id) => sum + host.count(id), 0)) };
 }
 
 function renderEstimate() {
@@ -126,7 +126,7 @@ function renderEstimate() {
 }
 
 function begin() {
-  const { groups, size, wards, queues } = draft();
+  const { groups, size, wards, ids } = draft();
   if (!groups.length) {
     $('#study-mock-estimate').classList.add('is-error');
     boxes()[0].focus();
@@ -134,7 +134,8 @@ function begin() {
   }
   // Xáo khoa và bài, không thì đề ngắn luôn hỏi các khoa và bài đứng đầu danh sách.
   const mixed = shuffle(wards).map((g) => ({ id: g.id, lessons: shuffle(g.lessons) }));
-  const items = pickMock(mixed, queues, size).map((item) => ({ ...item, choice: null, flag: false }));
+  const items = pickMock(mixed, new Map(ids.map((id) => [id, host.pick(id)])), size)
+    .map(({ id, qid, group }) => ({ ...host.toItem(id, qid), group, flag: false }));
   const now = Date.now();
   run = { startAt: now, endAt: now + items.length * MOCK_SECONDS * 1000, at: 0, items };
   save({ groups, size });
@@ -143,8 +144,9 @@ function begin() {
   startRun();
 }
 
+// Câu về cơ có phương án nhiễu chọn ngẫu nhiên mỗi lần dựng, nên phải giữ nguyên câu; câu soạn sẵn thì chỉ cần mã.
 function keepRun() {
-  save({ run: { ...run, items: run.items.map(({ quiz, ...item }) => item) } });
+  save({ run: { ...run, items: run.items.map(({ quiz, ...item }) => (quiz.muscle ? { ...item, quiz } : item)) } });
 }
 
 // ---------- Làm bài ----------

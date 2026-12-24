@@ -131,7 +131,7 @@ export function init() {
   initMockCard({
     ward: () => lists.ward, lessons: () => lessons,
     scope: () => { const exam = storage.get('qlv_study_exam'); return exam?.date >= today() ? exam.groups : []; },
-    pick: (id) => pickQuestions(id, Math.max(...MOCK_SIZES)), quizOf, source, review: reviewItems,
+    count: countQuestions, pick: (id) => pickIds(id, Math.max(...MOCK_SIZES)).map((qid) => ({ id, qid })), toItem, quizOf, source, review: reviewItems,
     record: (items) => {
       items.forEach((it) => recordAnswer(it.id, it.choice === it.quiz.answer, it.qid));
       countToday(items.length, items.filter((it) => it.choice === it.quiz.answer).length);
@@ -147,7 +147,9 @@ export function init() {
     groupBy = e.target.value;
     wardId = null;
     clearFilter();
+    openFilters(groupBy === 'map');
   });
+  $('#study-filter-btn').addEventListener('click', () => openFilters($('#study-filters').hidden));
   $('#study-continue').addEventListener('click', () => {
     const next = nextLesson();
     if (next) openLesson(next, { scrollToNode: true });
@@ -237,6 +239,7 @@ export function enter(opts = {}) {
   syncSound();
   pendingLesson = opts.lesson || null;
   groupBy = ['system', 'map'].includes(storage.get(GROUP_KEY)) ? storage.get(GROUP_KEY) : 'ward';
+  openFilters(groupBy === 'map');   // các nút lọc trạng thái cũng là chú giải màu của sơ đồ
   loadProgress();
   if (opts.memory) {
     leaveReview();
@@ -488,6 +491,7 @@ function renderProgress() {
   $('#study-continue').classList.toggle('btn-primary', !due);
   $('#study-continue').classList.toggle('btn-ghost', due > 0);
   $('.study-hero').classList.toggle('is-started', known + learning > 0);
+  $('#study-stats-open').hidden = !Object.keys(reviews).length && !storage.get(LOG_KEY);
   renderPlan(due);
   renderToday();
   renderExamCard();
@@ -505,6 +509,18 @@ function renderFilters() {
   $('#study-statuses').innerHTML = states.map(([value, label]) =>
     `<button type="button" class="preset-pill" data-value="${value}" aria-pressed="${filter.status === value}">${value === 'all' ? '' : `<span data-status="${value}" aria-hidden="true"></span>`}${label}</button>`).join('');
   $('#study-stages').innerHTML = pills('stage', [['all', 'Tất cả chủ đề'], ...roadmap.stages.map((s) => [s.id, s.short])]);
+}
+
+function openFilters(open) {
+  $('#study-filters').hidden = !open;
+  $('#study-filter-btn').setAttribute('aria-expanded', String(open));
+}
+
+// Bộ lọc đang ẩn vẫn phải cho biết có mục nào đang lọc; số bài chỉ cần khi danh sách bị thu hẹp.
+function showCount(shown) {
+  const active = ['level', 'stage', 'status'].filter((name) => filter[name] !== 'all').length;
+  $('#study-filter-btn').textContent = active ? `Bộ lọc (${active})` : 'Bộ lọc';
+  $('#study-result-count').textContent = active || filter.query ? `${shown} bài khớp` : '';
 }
 
 function pickFilter(e, name) {
@@ -635,7 +651,7 @@ function renderWards() {
   const terms = queryTerms();
   const { shown, html } = wardId ? wardHtml(openedWard(), terms) : wardListHtml(terms);
   $('#study-map').innerHTML = html || NO_MATCH;
-  $('#study-result-count').textContent = `${shown} bài`;
+  showCount(shown);
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-ward-progress]').forEach(syncWard);
   renderPartHits();
@@ -665,7 +681,7 @@ function renderMap() {
   $('#study-map').innerHTML = html
     ? `<svg class="study-lines" aria-hidden="true"></svg>${html}`
     : NO_MATCH;
-  $('#study-result-count').textContent = `${shown} bài`;
+  showCount(shown);
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
   renderPartHits();
@@ -1539,8 +1555,23 @@ function roundOf(ids, size) {
 
 const startPractice = (id) => openReview({ items: pickQuestions(id, REVIEW_SIZE), at: 0, lesson: id });
 
+// Tìm phương án nhiễu cho từng cơ khá tốn, nên danh sách câu về cơ của mỗi bài chỉ tính một lần.
+const muscleIds = new Map();
+function muscleIdsOf(id) {
+  if (!muscleIds.has(id)) muscleIds.set(id, muscleQuizIds(muscles, lessons.get(id).muscles || []));
+  return muscleIds.get(id);
+}
+const countQuestions = (id) => lessonQuizzes(lessons.get(id)).length + muscleIdsOf(id).length;
+
+function toItem(id, qid) {
+  const quiz = quizById(lessons.get(id), muscles, qid);
+  return { id, qid, quiz, order: shuffledOrder(quiz), choice: null };
+}
+
+const pickQuestions = (id, count) => pickIds(id, count).map((qid) => toItem(id, qid));
+
 // Câu chưa trả lời đúng lên trước; bài về cơ xen kẽ câu của bài với câu về từng cơ.
-function pickQuestions(id, count) {
+function pickIds(id, count) {
   const lesson = lessons.get(id);
   const done = seen[id] || [];
   const fresh = (ids) => {
@@ -1548,15 +1579,14 @@ function pickQuestions(id, count) {
     return [...mixed.filter((qid) => !done.includes(qid)), ...mixed.filter((qid) => done.includes(qid))];
   };
   const own = fresh(lessonQuizzes(lesson).map((_, i) => String(i)));
-  const byMuscle = fresh(muscleQuizIds(muscles, lesson.muscles || []));
+  const byMuscle = fresh(muscleIdsOf(id));
   const queue = byMuscle.length && Math.random() < 0.5 ? [byMuscle, own] : [own, byMuscle];
-  const items = [];
-  for (let turn = 0; items.length < count && (own.length || byMuscle.length); turn += 1) {
+  const picked = [];
+  for (let turn = 0; picked.length < count && (own.length || byMuscle.length); turn += 1) {
     const qid = queue[turn % 2].shift();
-    const quiz = qid && quizById(lesson, muscles, qid);
-    if (quiz) items.push({ id, qid, quiz, order: shuffledOrder(quiz), choice: null });
+    if (qid) picked.push(qid);
   }
-  return items;
+  return picked;
 }
 
 function openReview(next) {
