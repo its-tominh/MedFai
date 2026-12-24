@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
-  dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
+  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
 } from '../vietnameseText.js';
 import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
@@ -260,6 +260,15 @@ describe('sách tiếng Việt đã quét', () => {
     const named = buildChunks([{ page: 1, text: `CHƯƠNG VIII\nHỆ TIM MẠCH\n${body}` }]);
     assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
+});
+
+test('dropMisreadAsides bỏ tên Latin đọc sai và số hình, giữ phần trong ngoặc có nghĩa', () => {
+  assert.equal(dropMisreadAsides('Có bốn lỗ tĩnh mạch phổi (osfiơ uenơrưm pulmonœlium) đổ vào tâm nhĩ trái (H.32.6), cạnh tiểu nhĩ (auricula).'),
+    'Có bốn lỗ tĩnh mạch phổi đổ vào tâm nhĩ trái, cạnh tiểu nhĩ.');
+  const kept = 'Cơ khép (trừ cơ thon) do thần kinh bịt (rơmus œnterior) chi phối, ép tim (CPR) sâu (khoảng 5 cm).';
+  assert.equal(dropMisreadAsides(kept), 'Cơ khép (trừ cơ thon) do thần kinh bịt chi phối, ép tim (CPR) sâu (khoảng 5 cm).');
+  const clean = 'Suy tim (heart failure) và hội chứng Ménière (Ménière) xem thêm (H.3.6).';
+  assert.equal(dropMisreadAsides(clean), clean);
 });
 
 test('dropQuizBlock bỏ câu hỏi kiểu Word và bảng Đúng/Sai, giữ đề mục A, B, C của bài', () => {

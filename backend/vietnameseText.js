@@ -195,3 +195,23 @@ export function dropFigureLabels(text) {
   });
   return lines.filter((_, i) => !drop.has(i)).join('\n');
 }
+
+// ---------- Tên Latin máy đọc sai trong ngoặc ----------
+
+const FIGURE_REF_RE = /\s*\((?:xem\s+)?(?:(?:H|Hình)\.?\s*\d+(?:\.\d+)*[A-Z]?[\s,;.và]*)+\)/giu;
+const SHORT_ASIDE_RE = /\s*\(([^()]{1,90})\)/gu;
+const isLatinWord = (word) => word.length > 2 && !isSyllable(word);
+const isMisreadLatin = (word) => /^[ƒ£¡œ¿†ø]|^\p{Ll}/u.test(word) && /[^a-z]/i.test(word) && isLatinWord(word);
+
+// "Có bốn lỗ tĩnh mạch phổi (osfiơ uenơrưm pulmonœlium) (H.32.6)": phần trong ngoặc không giúp gì cho AI mà tốn nhiều token.
+// Chỉ bỏ khi đoạn có tên Latin bị đọc sai; tài liệu sạch như "suy tim (heart failure)" giữ nguyên.
+export function dropMisreadAsides(text) {
+  const wordsIn = (aside) => aside.match(/[\p{L}\p{M}ƒ£¡¿†]+/gu) || [];
+  const asides = [...text.matchAll(SHORT_ASIDE_RE)].map((m) => wordsIn(m[1]));
+  if (!asides.some((words) => words.some(isMisreadLatin))) return text;
+  return text.replace(FIGURE_REF_RE, '').replace(SHORT_ASIDE_RE, (whole, aside) => {
+    const words = wordsIn(aside).filter((word) => word.length > 2);
+    const isLatin = words.length > 0 && !/^\p{Lu}+$/u.test(words.join('')) && words.filter(isLatinWord).length >= words.length / 2;
+    return isLatin ? '' : whole;
+  });
+}

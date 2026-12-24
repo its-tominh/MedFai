@@ -2,7 +2,9 @@
 // nên chỉ sửa khi cả cụm từ chắc chắn sai trong sách y. Cụm nào còn có nghĩa khác thì không đưa vào bảng.
 // Mỗi dòng: cụm đúng, rồi các cụm sai; "a/b" trong cụm sai là hai cách đọc nhầm của cùng một chữ.
 const TABLE = `
-thần kinh: thân/thận/thẩn/thấn kinh, thần/thân/thận kính
+thần kinh: thân/thận/thẩn/thấn kinh, thần/thân/thận kính, thân/thần/thận binh
+và: uò, uà, uùò, uùà
+tim: tỉm
 dây thần kinh: đây/dãy/đáy thần kinh
 dây chằng: dây/đây chẳng, đây chằng, dây/đây chăng
 tĩnh mạch: tỉnh/tình/tính/tinh/tỉnk mạch
