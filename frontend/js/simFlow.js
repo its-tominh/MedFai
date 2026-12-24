@@ -29,12 +29,10 @@ export function buildCircuit(paths, loopId, lungId, only = '') {
   const spread = [];
   const station = [];
   const kinds = [];
-  const missing = [];     // mô hình không có đoạn mạch này, đường đi là ước lượng
   const stations = [];
   let clock = 0;
   let last = null;
   const enter = (key) => { if (stations[stations.length - 1] !== key) stations.push(key); };
-  let guessed = false;
   const push = (p, r, kind, tint, toTint, part, wide) => {
     xyz.push(...p);
     radius.push(r);
@@ -44,7 +42,6 @@ export function buildCircuit(paths, loopId, lungId, only = '') {
     spread.push(wide);
     station.push(stations.length - 1);
     kinds.push(kind);
-    missing.push(guessed);
     last = p;
   };
   const run = (p, r, kind, tint) => {
@@ -66,9 +63,7 @@ export function buildCircuit(paths, loopId, lungId, only = '') {
     seg.pts.forEach(([x, y, z, mm], i) => {
       const part = seg.parts.findLast(([at]) => at <= i);
       enter(part[1]);
-      guessed = part[1].startsWith('~') || (part[0] === i && baseOf(part[1]) === 'internal_carotid');
       run([x, y, z], mm / 1000, kind, tint);
-      guessed = false;
     });
   };
   const bed = (name, seg, tint, toTint, wide) => {
@@ -119,7 +114,7 @@ export function buildCircuit(paths, loopId, lungId, only = '') {
     const natural = Math.max(0.001, to - from);
     tour.push(tour[i - 1] + (time[i] - time[i - 1]) * (Math.max(TOUR_SECONDS, natural * TOUR_SLOW) / natural));
   }
-  return { xyz: Float32Array.from(xyz), radius, time, tour, color, mixed, spread, station, kinds, missing, stations, count, seconds: clock, tourSeconds: tour[count - 1] };
+  return { xyz: Float32Array.from(xyz), radius, time, tour, color, mixed, spread, station, kinds, stations, count, seconds: clock, tourSeconds: tour[count - 1] };
 }
 
 // Vị trí trong mảng tăng dần values ứng với v.
@@ -248,24 +243,6 @@ export function createFlow({ rig, paths, organs, colors, crowd }) {
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     view = { w, h, scale: (camera.projectionMatrix.elements[5] * h) / 2 };
 
-    // Đoạn mạch mô hình không có: vẽ nét đứt để không lẫn với phần giải phẫu thật.
-    if (main) {
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = colors.guess;
-      ctx.beginPath();
-      let pen = false;
-      for (let i = 0; i < main.count; i += 1) {
-        if (!main.missing[i]) { pen = false; continue; }
-        const p = project(main, i, 0, null, 0);
-        if (pen) ctx.lineTo(p.x, p.y);
-        else ctx.moveTo(p.x, p.y);
-        pen = true;
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
     const layers = [new Path2D(), new Path2D(), new Path2D()];
     for (const drop of drops) {
       const { path, i } = drop;
@@ -324,7 +301,7 @@ export function createFlow({ rig, paths, organs, colors, crowd }) {
       return box.translate(shift);
     },
     vesselKeys(ids = [route.loop, route.lung]) {
-      return [...new Set(ids.flatMap((id) => paths.loops[id].segs).flatMap((seg) => seg.parts.map(([, key]) => key)))].filter((key) => !key.startsWith('~'));
+      return [...new Set(ids.flatMap((id) => paths.loops[id].segs).flatMap((seg) => seg.parts.map(([, key]) => key)))];
     },
     get loopIds() { return Object.keys(paths.loops); },
     get lungIds() { return LUNG_SHARE.map(([id]) => id); },

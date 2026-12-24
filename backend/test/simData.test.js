@@ -97,8 +97,7 @@ test('đường mạch máu đủ cho cả nam và nữ, tên đoạn có trên 
         assert.equal(seg.parts[0][0], 0, id);
         assert.ok(seg.pts.every((p) => p.length === 4 && p.every(Number.isFinite)), id);
         for (const [, key] of seg.parts) {
-          if (key.startsWith('~')) assert.ok(blood.vessels[key].name, key);
-          else for (const [name, set] of keys) assert.ok(set.has(key), `${name} thiếu ${key}`);
+          for (const [name, set] of keys) assert.ok(set.has(key), `${name} thiếu ${key}`);
         }
       }
     }

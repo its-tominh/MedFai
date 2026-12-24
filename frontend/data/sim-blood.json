@@ -436,10 +436,17 @@
    "o2": "Khoảng 75%",
    "text": "Hợp lưu của tĩnh mạch dưới đòn và tĩnh mạch cảnh trong. Bên trái dài và nằm ngang hơn."
   },
-  "~jugular": {
-   "name": "Xoang màng cứng và đoạn trên tĩnh mạch cảnh",
+  "superior_sagittal_sinus": {
    "o2": "Khoảng 60 đến 70%",
-   "text": "Máu não gom vào các xoang màng cứng rồi ra khỏi sọ ở lỗ tĩnh mạch cảnh. Mô hình 3D không có đoạn này nên đường đi được vẽ ước lượng."
+   "text": "Chạy dọc đường giữa dưới vòm sọ, gom máu từ mặt ngoài hai bán cầu và hút lại dịch não tuỷ. Huyết khối ở đây gây đau đầu, phù gai thị, co giật."
+  },
+  "transverse_sinus": {
+   "o2": "Khoảng 60 đến 70%",
+   "text": "Vòng ngang ra hai bên dọc theo mặt trong xương chẩm. Bên phải thường lớn hơn vì nhận phần nhiều máu từ xoang dọc trên."
+  },
+  "sigmoid_sinus": {
+   "o2": "Khoảng 60 đến 70%",
+   "text": "Uốn hình chữ S sau xương chũm rồi ra khỏi sọ qua lỗ tĩnh mạch cảnh. Viêm xương chũm có thể lan tới đây gây huyết khối."
   },
   "internal_jugular_vein": {
    "o2": "Khoảng 60 đến 70%",

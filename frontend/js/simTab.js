@@ -724,7 +724,7 @@ function renderBloodSide() {
     <div class="panel anatomy-card stack">
       <h2 class="panel-title">${r.clot ? 'Đường trôi của cục máu đông' : 'Các chặng'}</h2>
       ${r.startText ? `<p class="sim-text">${escapeHtml(r.startText)}</p>` : ''}
-      <ol class="sim-stations" id="sim-stations"></ol>${legend}${/^brain/.test(r.loop) ? '<p class="hint">Nét đứt là đoạn mạch mô hình 3D không có, đường đi được ước lượng.</p>' : ''}${note}${sourcesOf(data.blood.sources)}
+      <ol class="sim-stations" id="sim-stations"></ol>${legend}${note}${sourcesOf(data.blood.sources)}
     </div>`;
   renderStation();
 }
