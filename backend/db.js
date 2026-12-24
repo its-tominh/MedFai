@@ -806,7 +806,7 @@ async function readProgress(run, accountId) {
     guessBest: activity('guess_best') || {},
     guessCases: activity('guess_cases') || {},
     shift: activity('shift') || null,
-    study: { notes: {}, cards: {}, today: null, exam: null, wrong: {}, log: {}, ...activity('study_extra') },
+    study: { notes: {}, cards: {}, today: null, exam: null, wrong: {}, log: {}, mocks: {}, ...activity('study_extra') },
   };
 }
 

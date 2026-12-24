@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../../frontend/js/studyMock.js', import.meta.url), 'utf8');
-const { pickMock, scoreMock, answersToRecord, clockText } = await import(`data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}`);
+const { addMockResult, mockList, pickMock, scoreMock, answersToRecord, clockText } = await import(`data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}`);
 
 const queue = (id, n) => [id, Array.from({ length: n }, (_, i) => ({ id, qid: String(i) }))];
 const count = (items, key) => items.reduce((all, item) => ({ ...all, [item[key]]: (all[item[key]] || 0) + 1 }), {});
@@ -42,6 +42,12 @@ describe('Chấm bài thi thử', () => {
 
   test('ghi lịch ôn: bỏ câu trống, câu sai ghi sau câu đúng', () => {
     assert.deepEqual(answersToRecord(items).map((it) => `${it.id}${it.choice}`), ['a0', 'b0', 'a2']);
+  });
+
+  test('kết quả các lần thi xếp theo giờ nộp, chỉ giữ 20 lần gần nhất', () => {
+    const all = Array.from({ length: 22 }, (_, i) => 1000 + i).reduce((list, at) => addMockResult(list, at, { right: 1, total: 10, blank: 3 }), {});
+    assert.equal(mockList(all).length, 20);
+    assert.deepEqual(mockList(all)[0], { at: 1002, right: 1, total: 10 });
   });
 
   test('đồng hồ', () => {
