@@ -14,6 +14,11 @@ const MAX_PER_SIDE = 7;
 const sideless = (text) => text.replace(/ \((trái|phải)\)$/, '');
 const shortName = (text) => text.replace(/ \(.*\)$/, '');
 
+// Lượt tự nhớ tên của study.js: nameOf(id) trả về true thì nhãn chỉ hiện dấu hỏi; onLaid(ids) báo những nhãn vừa vẽ,
+// để biết bộ phận đang hỏi có bị che khuất không.
+let mask = null;
+export function setNameMask(next) { mask = next; }
+
 // body: khung 3D (bodyViewer3d.js). wanted(info) trả về { id, name, first?, plain? } hoặc null cho từng bộ phận đang hiện.
 export function createLabels(box, body, wanted) {
   let on = true;
@@ -71,11 +76,11 @@ export function createLabels(box, body, wanted) {
     }
     const chosen = choose();
     box.innerHTML = `<svg>${chosen.map(() => '<path class="halo"/><path/><circle r="3.5"/>').join('')}</svg>${chosen.map((c) =>
-      `<span class="study-label is-${c.side}${c.first && !c.plain ? ' is-picked' : ''}">${escapeHtml(c.name)}</span>`).join('')}`;
+      `<span class="study-label is-${c.side}${c.first && !c.plain ? ' is-picked' : ''}${mask?.hides(c.id) ? ' is-masked">?' : `">${escapeHtml(c.name)}`}</span>`).join('')}`;
     const labels = box.querySelectorAll('.study-label');
     const shapes = box.querySelectorAll('path, circle');
     rows = chosen.map((c, i) => ({
-      side: c.side, el: labels[i], halo: shapes[i * 3], line: shapes[i * 3 + 1], dot: shapes[i * 3 + 2],
+      id: c.id, side: c.side, el: labels[i], halo: shapes[i * 3], line: shapes[i * 3 + 1], dot: shapes[i * 3 + 2],
       point: body.pin(c.spot.key, c.spot.x, c.spot.y), y: c.spot.y, h: labels[i].offsetHeight, w: labels[i].offsetWidth,
     })).filter((row) => row.point);
     for (const side of ['left', 'right']) stack(fit(rows.filter((row) => row.side === side)));
@@ -88,6 +93,7 @@ export function createLabels(box, body, wanted) {
     }
     for (const row of rows) row.el.style.transform = `translate3d(0, ${Math.round(row.y - row.h / 2)}px, 0)`;
     drawLines();
+    mask?.onLaid(rows.map((row) => row.id));
   }
 
   // Bảng mẫu vật của một bài: tên đứng ngay dưới từng mẫu, không cần dây chỉ. Bảng quá dày thì không có tên nào.

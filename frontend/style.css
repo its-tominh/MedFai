@@ -4080,6 +4080,86 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-pulse.is-on { animation: none; opacity: 1; }
 }
 
+/* Bài học chia tab, thẻ ghi nhớ, học từng bước. Tab gạch chân để không lẫn với nút dạng viên thuốc. */
+.study-today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 600 13px/1.3 var(--font-body); }
+.study-today .preset-pill { margin-left: auto; padding: 0 14px; font-size: 13px; }
+.study-today-dots { display: flex; gap: 4px; }
+.study-today-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-solid); border: 1px solid var(--line-strong); }
+.study-today-dots .is-on { background: var(--accent); border-color: var(--accent); }
+.study-today-dots .is-new { animation: pop 0.4s var(--ease-spring); }
+.study-detail-head .study-hard { margin-left: auto; padding: 0 14px; font-size: 13px; }
+.study-hard[aria-pressed="true"] { background: var(--sun-butter); border-color: var(--warn); }
+.study-node[data-hard] b::after { content: " · khó"; color: var(--warn); }
+.study-tabs { position: sticky; top: -18px; z-index: 2; display: flex; margin: 14px 0 0; background: var(--surface-solid); border-bottom: 1px solid var(--line-strong); }
+.study-tabs button {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 0 4px;
+  font: 700 14px/1.2 var(--font-body);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.study-tabs button::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px; background: var(--accent); transform: scaleX(0); transition: transform 0.25s var(--ease); }
+.study-tabs [aria-selected="true"] { color: var(--accent-ink); }
+.study-tabs [aria-selected="true"]::after { transform: none; }
+.study-tab-panel { padding-top: 14px; animation: rise 0.3s var(--ease) both; }
+.study-tab-panel > h3:first-child, .study-tab-panel > .study-quiz:first-child { margin-top: 0; }
+.study-tab-panel details:first-child summary { margin-top: 0; }
+.study-guide-start { width: 100%; }
+.study-note { display: block; margin-top: 16px; }
+.study-note span { font: 700 14px/1.3 var(--font-body); color: var(--accent-ink); }
+.study-note textarea { width: 100%; margin-top: 4px; font-size: 16px; resize: vertical; }
+.study-drills { display: grid; gap: 8px; }
+.study-drills button {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform var(--press) var(--ease), border-color var(--press) var(--ease);
+}
+.study-drills [hidden] { display: none; }
+.study-drills button:active { transform: scale(0.98); }
+.study-drills b { font: 700 14.5px/1.3 var(--font-body); }
+.study-drills span { font: 500 13px/1.35 var(--font-body); color: var(--muted); }
+.study-steps { display: flex; gap: 6px; margin: 4px 0 14px; padding: 0; list-style: none; }
+.study-detail .study-steps { padding: 0; }
+.study-steps li { flex: 1; padding-top: 6px; font: 700 12.5px/1.3 var(--font-body); color: var(--muted); border-top: 4px solid var(--line-strong); }
+.study-steps .is-done { color: var(--good); border-color: var(--good); }
+.study-steps .is-now { color: var(--accent-ink); border-color: var(--accent); }
+.study-round-bar { width: 100%; max-width: none; margin: 4px 0 14px; }
+.study-card { perspective: 900px; }
+.study-card-turn { display: grid; transform-style: preserve-3d; transition: transform 0.45s var(--ease); }
+.study-card.is-flipped .study-card-turn { transform: rotateY(180deg); }
+.study-card-face { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 180px; padding: 20px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); backface-visibility: hidden; outline: none; }
+.study-card-face.is-back { background: var(--surface-2); border-color: var(--accent); transform: rotateY(180deg); }
+.study-card-face[hidden] { display: none; }
+/* Thẻ dài hơn khung (điện thoại): hai nút tự chấm vẫn nằm trong tầm tay. */
+#study-card-actions { position: sticky; bottom: 0; z-index: 1; flex-wrap: nowrap; padding: 6px 0; background: var(--surface-solid); }
+#study-card-actions .btn { flex: 1 1 0; width: auto; }
+.focus3d-side .study-card-face { min-height: 112px; padding: 14px 16px; }
+.study-result { display: flex; align-items: center; gap: 14px; }
+.study-cat { flex: none; animation: pop 0.5s var(--ease-spring) both; }
+.study-quiz-options .is-right { animation: pop 0.35s var(--ease-spring); }
+.study-quiz-options .is-wrong { animation: shake 0.4s var(--ease); }
+.study-label.is-masked { min-width: 28px; text-align: center; }
+.study-ward { animation: rise 0.35s var(--ease) both; }
+.study-ward:nth-child(2n) { animation-delay: 40ms; }
+.study-ward:nth-child(3n) { animation-delay: 80ms; }
+@media (prefers-reduced-motion: reduce) {
+  .study-tab-panel, .study-ward { animation: fade 0.2s linear; }
+  .study-today-dots .is-new, .study-cat, .study-quiz-options .is-right, .study-quiz-options .is-wrong { animation: none; }
+  .study-tabs button::after, .study-card-turn, .study-drills button { transition: none; }
+}
+
 /* ==========================================================================
    14. CA TRỰC HÔM NAY — THẺ TRÊN STUDY VÀ MÀN TOÀN KHUNG
    ========================================================================== */
