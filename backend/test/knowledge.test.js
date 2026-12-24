@@ -217,3 +217,11 @@ describe('sách tiếng Việt đã quét', () => {
     assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
 });
+
+test('dropQuizBlock bỏ câu hỏi điền khuyết theo hình ở cuối bài', () => {
+  const lesson = 'Cơ hoành là cơ quan trọng nhất của sự hô hấp.\nCơ khép lớn bám vào đường ráp.';
+  assert.equal(dropQuizBlock(`${lesson}\nDùng hình vẽ sau để trả lời các câu 109 - 113.\nCơ bán gân\n109. Chi tiết số (1) là :`), lesson);
+  assert.equal(dropQuizBlock(`${lesson}\n390. Chi tiết số (1) là :\n391. Chi tiết số (2) là :`), lesson);
+  const plain = `${lesson}\nDùng các ngón tay ép chặt mép vết thương.\nDùng hình vẽ để mô tả đường đi của động mạch.`;
+  assert.equal(dropQuizBlock(plain), plain);
+});

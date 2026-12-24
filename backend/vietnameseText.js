@@ -105,13 +105,18 @@ const DOT_CUE_RE = /nào sau đây|câu\s?:?nào|dùng (?:các )?(?:chi|chỉ) t
 const QUIZ_TITLE_RE = /^[^\p{L}]*(?:CÂU H[ỎỒ]I (?:TRẮC NGHIỆM|LƯỢNG GIÁ|TỰ LƯỢNG GIÁ|ÔN TẬP)|Chọn câu (?:trả lời )?đúng)/u;
 const QUIZ_CUE_RE = /[Cc]họn câu|[Cc]âu nào|nào sau đây|mệnh đề|đúng hay sai|đánh dấu|chi tiết nào|A (?:đúng|sai), B (?:đúng|sai)|[a-c], ?[b-d](?:, ?[c-e])? (?:đều )?(?:đúng|sai)|[a-d] và [b-e]\.|(?<!\p{L})(?:SAI|ĐÚNG)(?!\p{L})/u;
 const QUESTION_LINE_RE = /^\s*\d{1,4}\s?[.)/]|^\s*câu \d+/iu;
+// Câu hỏi điền khuyết theo hình ở cuối bài: từ dòng này tới hết trang là phần ôn tập.
+const QUIZ_TAIL_RE = /^\s*Dùng (?:các|hình|bảng)\s.*(?:trả l[ờồ]i|bảng trả)|^\s*\S{2,4}[./]\s*Chi tiết (?:số )?\S{0,2}\s*(?:\(\d\)|trên hình)|^\s*Câu \d+ (?:đến|và) \d+\. Chọn/u;
 const MIN_OPTION_LINES = 3;
 const MANY_OPTION_LINES = 8;
 
 // Phần trắc nghiệm cuối bài có nhiều phương án SAI. Đưa cho AI đọc thì AI có thể lấy phương án sai làm kiến thức, nên bỏ
 // từ tiêu đề phần trắc nghiệm (hoặc câu hỏi đầu tiên) đến hết trang.
 export function dropQuizBlock(text) {
-  const lines = text.split('\n');
+  let lines = text.split('\n');
+  const tail = lines.findIndex((_, i) => QUIZ_TAIL_RE.test(lines.slice(i, i + 5).join(' ')));   // máy đọc hay ngắt câu dẫn thành nhiều dòng
+  if (tail >= 0) lines = lines.slice(0, tail);
+  text = lines.join('\n').trim();
   const title = lines.findIndex((line) => QUIZ_TITLE_RE.test(line));
   const linesLike = (re) => lines.map((line, i) => (re.test(line) ? i : -1)).filter((i) => i >= 0);
   let options = linesLike(OPTION_RE);
