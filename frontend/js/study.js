@@ -1,5 +1,5 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Các cặp dễ nhầm: /data/study-compare.json.
+// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Chỗ bám và vai trò của dây chằng, sụn, bao khớp: /data/study-joints.json. Các cặp dễ nhầm: /data/study-compare.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
@@ -63,6 +63,7 @@ let lessons = new Map();       // id -> { ...bài học, stage }
 const searchDocs = new Map();    // id -> chữ để tìm bài
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
 let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
+let joints = {};               // { [dây chằng, sụn hoặc bao khớp, không kèm bên]: { place, role?, source } }
 let progress = {};
 let reviews = {};
 let seen = {};
@@ -297,10 +298,11 @@ async function start() {
   if (!roadmap) {
     $('#study-map').innerHTML = '<div class="study-map-note"><span class="spinner"></span><p class="hint">Đang tải lộ trình...</p></div>';
     try {
-      const [content, mapping, muscleFacts, hospital, compares] = await Promise.all(
-        ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare'].map((name) => api(`/data/${name}.json`)));
+      const [content, mapping, muscleFacts, hospital, compares, jointFacts] = await Promise.all(
+        ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare', 'study-joints'].map((name) => api(`/data/${name}.json`)));
       muscles = muscleFacts;
       pairs = compares;
+      joints = jointFacts;
       lists = {
         ward: groupList('khoa', hospital.blocks),
         system: groupList('hệ', [{ id: 'he-co-quan', title: 'Các hệ cơ quan', departments: content.stages.map((stage) => ({
@@ -1128,11 +1130,10 @@ function flipCard() {
   reviewShownAt = performance.now();
   cards = { ...cards, shown: true };
   const card = cards.items[cards.at];
-  const facts = muscles[card.base];
   const back = $('#study-card-back');
   back.innerHTML = `<h2 class="panel-title">${escapeHtml(card.name)}</h2>
     ${card.info ? `<p class="hint">(${escapeHtml(card.info.enName)})</p>` : ''}
-    ${facts ? (cards.kind === 'names' ? FACT_ROWS.slice(3) : FACT_ROWS).map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('') : ''}`;
+    ${factsHtml(card.base, cards.kind === 'names')}`;
   back.hidden = false;
   back.previousElementSibling.setAttribute('aria-hidden', 'true');
   $('.study-card').classList.add('is-flipped');
@@ -1267,7 +1268,8 @@ function renderCompare() {
         ${pair.rows.map((row) => `<tbody><tr><th colspan="2" scope="rowgroup">${escapeHtml(row.label)}</th></tr>
           <tr>${['a', 'b'].map((name) => `<td${side === name ? ' class="is-on"' : ''}>${escapeHtml(row[name])}</td>`).join('')}</tr></tbody>`).join('')}
       </table>
-      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>
+      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>${pair.source ? `
+      <p class="hint">${escapeHtml(sourceText(pair.source, 'Nguồn'))}</p>` : ''}
       <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-compare-quiz>${quiz ? 'Làm lại' : 'Tự phân biệt'}</button></div>`;
   }
   box.scrollTop = 0;
@@ -1325,6 +1327,17 @@ const partButton = (p) =>
   `<button type="button" class="preset-pill" data-part="${escapeHtml(p.base)}" aria-pressed="${p.base === part?.base}">${escapeHtml(p.name)}</button>`;
 
 const FACT_ROWS = [['origin', 'Nguyên ủy'], ['insertion', 'Bám tận'], ['nerve', 'Thần kinh chi phối'], ['action', 'Động tác']];
+const JOINT_ROWS = [['place', 'Vị trí, chỗ bám'], ['role', 'Vai trò']];
+
+// brief: chỉ hiện dòng nói bộ phận dùng để làm gì (mặt sau của thẻ nhớ tên).
+function factsHtml(base, brief = false) {
+  const facts = muscles[base] || joints[base];
+  if (!facts) return '';
+  const all = muscles[base] ? FACT_ROWS : JOINT_ROWS;
+  const rows = (brief ? all.slice(-1) : all).filter(([field]) => facts[field]);
+  return rows.map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('')
+    + (rows.length && facts.source ? `<p class="hint">${escapeHtml(sourceText(facts.source, 'Nguồn'))}</p>` : '');
+}
 
 function renderParts() {
   const box = $('#study-parts');
@@ -1335,7 +1348,7 @@ function renderParts() {
   // Bài chỉ có một cơ (cơ hoành): hiện luôn thẻ của cơ đó, không cần danh sách để chọn.
   const single = parts.length === 1;
   const chosen = single ? parts[0] : part && parts.find((p) => p.base === part.base);
-  const facts = chosen && muscles[chosen.base];
+  const facts = chosen ? factsHtml(chosen.base) : '';
   if (!parts.length || (single && !facts)) {
     box.innerHTML = `<p class="hint study-no-parts">${viewerReady ? 'Bài này không có bộ phận riêng trên mô hình.' : 'Danh sách bộ phận hiện ra khi mô hình 3D tải xong.'}</p>`;
     return;
@@ -1348,7 +1361,7 @@ function renderParts() {
   box.innerHTML = `${list}
     <div class="study-part-card" role="status"${chosen ? '' : ' hidden'}>${chosen ? `
       <p><b>${escapeHtml(chosen.name)}</b> <i>(${escapeHtml(chosen.info.enName)})</i></p>
-      ${facts ? FACT_ROWS.map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('') : ''}
+      ${facts}
       ${single ? '' : '<button type="button" class="btn btn-ghost btn-small" data-whole>Xem lại cả bài</button>'}` : ''}
     </div>`;
 }
