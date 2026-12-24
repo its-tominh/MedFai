@@ -3,9 +3,12 @@
 
 // Từ chỉ dạng nội dung, không phải nội dung: bỏ đi để "Giải phẫu tim" tìm "tim" chứ không tìm mọi trang có chữ "giải phẫu".
 const FILLER_PHRASES = ['giải phẫu học', 'giải phẫu', 'sinh lý học', 'sinh lý', 'bệnh học', 'bệnh lý', 'dược lý', 'lâm sàng', 'cơ chế',
-  'ôn tập', 'câu hỏi', 'đề kiểm tra', 'bài kiểm tra', 'trắc nghiệm', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể'];
+  'ôn tập', 'câu hỏi', 'đề kiểm tra', 'bài kiểm tra', 'trắc nghiệm', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể',
+  'biến chứng', 'triệu chứng', 'dấu hiệu', 'tiêu chuẩn', 'chẩn đoán', 'điều trị', 'nguyên nhân', 'nguyên tắc', 'phân độ', 'phân biệt', 'nhận biết',
+  'bệnh sinh', 'vai trò', 'chống chỉ định', 'chỉ định', 'tác dụng phụ', 'tác dụng không mong muốn', 'tác dụng', 'xử trí', 'ban đầu', 'cơ bản'];
 const STOPWORDS = new Set(['các', 'của', 'và', 'ở', 'trong', 'về', 'những', 'một', 'với', 'theo', 'cho', 'là', 'có', 'khi', 'do', 'từ',
   'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz', 'số']);
+const FILLER_RE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{M}])`, 'gu');
 const NUMERAL_RE = /^(?:\d+|[ivx]+)$/;
 const MAX_WORDS = 24;
 const WORD_WEIGHT = 0.2;      // từ đơn lẻ trong chủ đề nhiều từ ("thành", "ngoài")
@@ -17,11 +20,17 @@ const WINDOW_WORDS = 25;       // các từ của chủ đề phải nằm gần
 const MIN_FREQUENCY = 5;      // không để cụm chỉ gặp một hai lần lấn át mọi cụm khác
 const RRF_K = 20;
 
+// Vế chỉ gồm từ chung ("biến chứng", "tiêu chuẩn chẩn đoán") thì sách nào cũng có, tìm riêng chỉ ra đoạn lạc đề.
+export function isGeneric(text) {
+  const rest = ` ${String(text ?? '').normalize('NFC').toLowerCase()} `.replaceAll(FILLER_RE, ' ');
+  return (rest.match(/[\p{L}\p{M}\d]+/gu) || []).every((word) => STOPWORDS.has(word));
+}
+
 // "Giải phẫu động mạch cánh tay" -> cụm 2 và 3 từ liền nhau kèm trọng số. Từ đơn tiếng Việt rất mơ hồ ("cơ", "mạch") nên chỉ dùng khi đứng một mình.
 export function keywordPhrases(text) {
   let clean = ` ${String(text ?? '').normalize('NFC').toLowerCase()} `;
   const full = clean;
-  for (const phrase of FILLER_PHRASES) clean = clean.replaceAll(new RegExp(`(?<![\\p{L}\\p{M}])${phrase}(?![\\p{L}\\p{M}])`, 'gu'), ' | ');
+  clean = clean.replaceAll(FILLER_RE, ' | ');
   if (!/[\p{L}\d]/u.test(clean.replace(/[^\p{L}\d]+/gu, (gap) => (gap.includes('|') ? '|' : ' ')))) clean = full;   // chủ đề chỉ gồm từ chung
   const runs = [[]];
   let used = 0;

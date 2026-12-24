@@ -3,7 +3,7 @@ import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
-import { fuseRankings, keywordPhrases, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
+import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
@@ -561,8 +561,10 @@ async function withStoredText(contexts, loadText) {
 // Thêm cách gọi trong sách ("khớp háng" -> "khớp hông"); tìm theo nghĩa không cần vì mỗi truy vấn tốn một lượt Gemini.
 // Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính. Chủ đề nhiều vế thì các vế
 // lần lượt góp đoạn đứng đầu của mình, để vế nào cũng có đoạn sách trong số đoạn ít ỏi gửi cho AI.
+const SUBJECT_RE = /^\s*(?:bệnh học|dược lý(?: học)?|lâm sàng|điều trị|chẩn đoán)\s+([^:]{3,}):/iu;
+
 async function searchKeywords(documents, queries) {
-  const groups = queries.flatMap((query) => [...topicParts(query), query])
+  const groups = queries.flatMap((query) => [...topicParts(query).filter((part) => !isGeneric(part)), query])
     .map((query) => [...relatedQueries(query), query].map(keywordPhrases).filter((phrases) => phrases.length))
     .filter((group) => group.length);
   if (!groups.length || !documents.length) return [];
@@ -575,6 +577,9 @@ async function searchKeywords(documents, queries) {
     const wanted = new Set(phrases.map((p) => p.phrase));
     return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
   };
+  const subjects = queries.map((query) => SUBJECT_RE.exec(query.normalize('NFC'))?.[1]).filter((subject) => subject && !isGeneric(subject));
+  // Sách không nhắc tới bệnh hay thuốc đứng đầu chủ đề thì các vế sau ("đề kháng", "biến chứng") cũng là chuyện khác.
+  if (subjects.length === queries.length && !subjects.some((subject) => [...relatedQueries(subject), subject].some((q) => rank(keywordPhrases(q)).length))) return [];
   const lists = groups.map((group) => fuseRankings(group.map(rank)));
   const ranked = groups.length > queries.length ? fuseRankings([takeTurns(lists)]) : fuseRankings(lists);
   return ranked.slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
