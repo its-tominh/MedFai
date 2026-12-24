@@ -508,7 +508,8 @@
         <div class="panel study-roadmap">
           <div class="kb-modes study-modes" id="study-groups" role="radiogroup" aria-label="Cách xếp bài học">
             <label class="kb-mode"><input type="radio" name="study-group" value="ward" checked> Theo khoa</label>
-            <label class="kb-mode"><input type="radio" name="study-group" value="system"> Theo hệ cơ quan</label>
+            <label class="kb-mode"><input type="radio" name="study-group" value="system"> Theo hệ</label>
+            <label class="kb-mode"><input type="radio" name="study-group" value="map"> Sơ đồ</label>
           </div>
           <div class="study-search-row">
             <input type="search" id="study-search" placeholder="Tìm bài hoặc cơ: tim, cơ nhị đầu, femoris..." aria-label="Tìm bài hoặc bộ phận">
@@ -1849,12 +1850,12 @@
             {
               el: ['#study-groups', '.study-search-row', '#study-levels', '#study-statuses'],
               title: 'Tìm và lọc bài',
-              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Hàng nút trên cùng đổi cách xếp bài: theo khoa bệnh viện hoặc theo hệ cơ quan.'
+              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Hàng nút trên cùng đổi cách xếp bài: theo khoa bệnh viện, theo hệ cơ quan hoặc sơ đồ lộ trình.'
             },
             {
               el: '#study-map > section, .study-ward-head',
-              title: 'Chọn khoa, chọn bài',
-              body: 'Mở một khoa rồi bấm một bài để đọc nội dung, làm câu tự kiểm tra và đánh dấu "Đang học" hoặc "Đã nắm".'
+              title: 'Chọn nhóm, chọn bài',
+              body: 'Mở một khoa hoặc hệ rồi bấm một bài để đọc nội dung, làm câu tự kiểm tra và đánh dấu "Đang học" hoặc "Đã nắm".'
             },
             {
               el: '#study-stage',

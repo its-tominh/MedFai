@@ -15,8 +15,8 @@ const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due, last } 
 const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
 const MEMORY_KEY = 'qlv_study_memory';       // true khi đã mở hoặc đã bỏ qua gợi ý bản đồ trí nhớ
-const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system': xem bài theo khoa (mặc định) hay theo hệ cơ quan
-const WARD_TEST_SIZE = 10;                   // số câu của một lượt "Kiểm tra khoa"
+const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system' | 'map': xem theo khoa (mặc định), theo hệ cơ quan hay sơ đồ lộ trình
+const WARD_TEST_SIZE = 10;                   // số câu của một lượt "Kiểm tra khoa", "Kiểm tra hệ"
 const MEMORY_HINT_FROM = 3;                  // có lịch ôn của chừng này bài mới gợi ý, để bản đồ không toàn màu xám
 const REVIEW_SIZE = 10;
 const ZONE_SIZE = 5;                         // số câu của một lượt "Ôn vùng này"
@@ -32,10 +32,10 @@ const noFilter = () => ({ query: '', level: 'all', stage: 'all', status: 'all' }
 
 let roadmap = null;            // { levels, stages } sau lần tải đầu
 let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
-let blocks = [];               // khối -> khoa -> id bài; một bài có thể thuộc nhiều khoa, tiến độ dùng chung
-let wards = new Map();         // id khoa -> khoa
+// Hai cách xếp dạng danh sách, cùng cấu trúc khối -> nhóm (khoa hoặc hệ) -> id bài. Một bài có thể thuộc nhiều khoa, tiến độ dùng chung.
+let lists = {};                // { ward: { unit, blocks, groups }, system: ... }; groups: id nhóm -> nhóm
 let groupBy = 'ward';
-let wardId = null;             // khoa đang mở, null = danh sách khoa
+let wardId = null;             // khoa hoặc hệ đang mở, null = danh sách
 let lessons = new Map();       // id -> { ...bài học, stage, haystack }
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
 let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
@@ -96,8 +96,8 @@ export function init() {
     const ward = e.target.closest('[data-ward]');
     if (ward) openWard(ward.dataset.ward);
     else if (e.target.closest('[data-ward-back]')) closeWard();
-    else if (e.target.closest('[data-ward-next]')) openLesson(nextInWard(wards.get(wardId)));
-    else if (e.target.closest('[data-ward-test]')) startWardTest(wardId);
+    else if (e.target.closest('[data-ward-next]')) openLesson(nextInWard(openedWard()));
+    else if (e.target.closest('[data-ward-test]')) startWardTest(openedWard());
     else if (node && mode === 'memory') openZone(node.dataset.node);
     else if (node) openLesson(node.dataset.node);
     else if (e.target.closest('[data-retry]')) start();
@@ -160,7 +160,7 @@ export function enter(opts = {}) {
   active = true;
   session += 1;
   pendingLesson = opts.lesson || null;
-  groupBy = storage.get(GROUP_KEY) === 'system' ? 'system' : 'ward';
+  groupBy = ['system', 'map'].includes(storage.get(GROUP_KEY)) ? storage.get(GROUP_KEY) : 'ward';
   loadProgress();
   if (opts.memory) {
     leaveReview();
@@ -198,8 +198,11 @@ async function start() {
       const [content, mapping, muscleFacts, hospital] = await Promise.all(
         ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments'].map((name) => api(`/data/${name}.json`)));
       muscles = muscleFacts;
-      blocks = hospital.blocks;
-      wards = new Map(blocks.flatMap((block) => block.departments).map((ward) => [ward.id, ward]));
+      lists = {
+        ward: groupList('khoa', hospital.blocks),
+        system: groupList('hệ', [{ id: 'he-co-quan', title: 'Các hệ cơ quan', departments: content.stages.map((stage) => ({
+          id: stage.id, title: stage.title, about: stage.function, lessons: [stage, ...stage.topics].map((l) => l.id) })) }]),
+      };
       indexData(content, mapping.nodes);
     } catch (err) {
       if (seq !== session) return;
@@ -318,7 +321,7 @@ function renderProgress() {
 
 function renderFilters() {
   for (const input of document.querySelectorAll('#study-groups input')) input.checked = input.value === groupBy;
-  $('#study-stages').hidden = groupBy === 'ward';
+  $('#study-stages').hidden = groupBy !== 'map';
   const pills = (name, items) => items.map(([value, label]) =>
     `<button type="button" class="preset-pill" data-value="${escapeHtml(value)}" aria-pressed="${filter[name] === value}">${escapeHtml(label)}</button>`).join('');
   $('#study-levels').innerHTML = pills('level', [['all', 'Mọi mức độ'], ...Object.entries(roadmap.levels)]);
@@ -372,7 +375,10 @@ function nodeHtml(lesson, main) {
   </button>`;
 }
 
-// ---------- Xem theo khoa ----------
+// ---------- Xem theo khoa, theo hệ ----------
+
+const groupList = (unit, blocks) => ({ unit, blocks, groups: new Map(blocks.flatMap((b) => b.departments).map((g) => [g.id, g])) });
+const openedWard = () => lists[groupBy]?.groups.get(wardId);
 
 const isFiltering = () => Boolean(filter.query) || filter.level !== 'all' || filter.status !== 'all';
 const nextInWard = (ward) => ward.lessons.find((id) => statusOf(id) !== 'known') || ward.lessons[0];
@@ -392,18 +398,18 @@ function closeWard() {
   $('#study-groups').scrollIntoView({ block: 'nearest' });
 }
 
-// Đi hết các bài trong khoa, bài đến hạn và bài chưa nắm được hỏi trước.
-function startWardTest(id) {
+// Đi qua các bài trong nhóm, bài đến hạn và bài chưa nắm được hỏi trước.
+function startWardTest(ward) {
   const rank = (lessonId) => (isDue(lessonId) ? 0 : statusOf(lessonId) === 'known' ? 2 : 1);
-  const ids = shuffle(wards.get(id).lessons).sort((a, b) => rank(a) - rank(b));
-  openReview({ items: roundOf(ids, WARD_TEST_SIZE), at: 0, ward: id });
+  const ids = shuffle(ward.lessons).sort((a, b) => rank(a) - rank(b));
+  openReview({ items: roundOf(ids, WARD_TEST_SIZE), at: 0, ward });
 }
 
 const wardProgressHtml = (ward) => `<span class="study-ward-progress" data-ward-progress="${escapeHtml(ward.id)}">
   <span class="hint"></span><span class="anatomy-progress-track" aria-hidden="true"><span class="anatomy-progress-fill"></span></span></span>`;
 
 function syncWard(el) {
-  const { lessons: ids } = wards.get(el.dataset.wardProgress);
+  const { lessons: ids } = lists[groupBy].groups.get(el.dataset.wardProgress);
   const known = ids.filter((id) => statusOf(id) === 'known').length;
   const due = ids.filter(isDue).length;
   $('.hint', el).textContent = `Nắm ${known}/${ids.length} bài${due ? `, ${due} bài cần ôn` : ''}`;
@@ -412,17 +418,17 @@ function syncWard(el) {
 
 const wardNodes = (ids) => `<div class="study-ward-lessons">${ids.map((id) => nodeHtml(lessons.get(id), false)).join('')}</div>`;
 
-// Danh sách khoa; đang tìm hoặc lọc thì hiện thẳng các bài khớp, xếp dưới khoa của chúng.
+// Danh sách khoa hoặc hệ; đang tìm hoặc lọc thì hiện thẳng các bài khớp, xếp dưới nhóm của chúng.
 function wardListHtml(terms) {
   if (!isFiltering()) {
-    return { shown: lessons.size, html: blocks.map((block) => `<section class="study-ward-block" aria-labelledby="study-block-${block.id}">
+    return { shown: lessons.size, html: lists[groupBy].blocks.map((block) => `<section class="study-ward-block" aria-labelledby="study-block-${block.id}">
       <h2 id="study-block-${block.id}">${escapeHtml(block.title)}</h2>
       <div class="study-ward-grid">${block.departments.map((ward) => `<button type="button" class="study-ward" data-ward="${escapeHtml(ward.id)}">
         <b>${escapeHtml(ward.title)}</b><span class="study-ward-about">${escapeHtml(ward.about)}</span>${wardProgressHtml(ward)}</button>`).join('')}</div>
     </section>`).join('') };
   }
   const listed = new Set();
-  const html = [...wards.values()].map((ward) => {
+  const html = [...lists[groupBy].groups.values()].map((ward) => {
     const ids = ward.lessons.filter((id) => !listed.has(id) && matches({ id }, terms));
     ids.forEach((id) => listed.add(id));
     return ids.length ? `<section class="study-ward-block"><h2>${escapeHtml(ward.title)}</h2>${wardNodes(ids)}</section>` : '';
@@ -431,15 +437,16 @@ function wardListHtml(terms) {
 }
 
 function wardHtml(ward, terms) {
+  const { unit } = lists[groupBy];
   const ids = ward.lessons.filter((id) => matches({ id }, terms));
   return { shown: ids.length, html: `<div class="study-ward-head">
-      <button type="button" class="btn btn-ghost btn-small" data-ward-back>Tất cả khoa</button>
+      <button type="button" class="btn btn-ghost btn-small" data-ward-back>Tất cả ${unit}</button>
       <h2 class="panel-title" id="study-ward-title" tabindex="-1">${escapeHtml(ward.title)}</h2>
       <p>${escapeHtml(ward.about)}</p>
       ${wardProgressHtml(ward)}
       <div class="study-ward-actions">
-        <button type="button" class="btn btn-primary btn-small" data-ward-next>Học khoa này</button>
-        <button type="button" class="btn btn-ghost btn-small" data-ward-test>Kiểm tra khoa (${WARD_TEST_SIZE} câu)</button>
+        <button type="button" class="btn btn-primary btn-small" data-ward-next>Học ${unit} này</button>
+        <button type="button" class="btn btn-ghost btn-small" data-ward-test>Kiểm tra ${unit} (${WARD_TEST_SIZE} câu)</button>
       </div>
     </div>
     ${ids.length ? wardNodes(ids) : NO_MATCH}` };
@@ -449,7 +456,7 @@ const NO_MATCH = '<div class="study-map-note"><p>Không có bài nào khớp b�
 
 function renderWards() {
   const terms = queryTerms();
-  const { shown, html } = wardId ? wardHtml(wards.get(wardId), terms) : wardListHtml(terms);
+  const { shown, html } = wardId ? wardHtml(openedWard(), terms) : wardListHtml(terms);
   $('#study-map').innerHTML = html || NO_MATCH;
   $('#study-result-count').textContent = `${shown} bài`;
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
@@ -457,10 +464,10 @@ function renderWards() {
   renderPartHits();
 }
 
-// ---------- Xem theo hệ cơ quan ----------
+// ---------- Xem theo sơ đồ lộ trình ----------
 
 function renderMap() {
-  if (groupBy === 'ward') {
+  if (groupBy !== 'map') {
     renderWards();
     return;
   }
@@ -630,8 +637,8 @@ function renderDetail() {
     box.innerHTML = '';
     return;
   }
-  // Đang ở trong một khoa thì "Bài trước", "Bài tiếp" đi theo thứ tự của khoa đó.
-  const inWard = groupBy === 'ward' && wards.get(wardId)?.lessons;
+  // Đang mở một khoa hoặc hệ thì "Bài trước", "Bài tiếp" đi theo thứ tự của nhóm đó.
+  const inWard = openedWard()?.lessons;
   const order = inWard && inWard.includes(lesson.id) ? inWard : [...lessons.keys()];
   const at = order.indexOf(lesson.id);
   const step = (id, label) => (id ? `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${label}</button>` : '');
