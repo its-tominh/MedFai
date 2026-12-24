@@ -510,7 +510,7 @@ async function startViewer() {
   }
   viewer = current;
   try {
-    if (!await current.load('male', { lite: isLiteModel() })) return;
+    if (!await current.load(run.info.sex, { lite: isLiteModel() })) return;
   } catch {
     if (viewer === current) show3dError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;

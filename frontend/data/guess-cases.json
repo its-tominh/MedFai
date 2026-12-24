@@ -79,6 +79,7 @@
   {
    "id": "ruot-thua",
    "patient": "Nam, 21 tuổi, đau bụng từ đêm qua.",
+   "sex": "male",
    "disease": "Viêm ruột thừa cấp",
    "options": [
     "Viêm ruột thừa cấp",
@@ -119,6 +120,7 @@
   {
    "id": "nhoi-mau-co-tim",
    "patient": "Nam, 62 tuổi, hút thuốc lá nhiều năm, đau ngực 1 giờ nay.",
+   "sex": "male",
    "disease": "Nhồi máu cơ tim cấp",
    "options": [
     "Nhồi máu cơ tim cấp",
@@ -159,6 +161,7 @@
   {
    "id": "viem-phoi",
    "patient": "Nữ, 45 tuổi, sốt cao và ho 3 ngày.",
+   "sex": "female",
    "disease": "Viêm phổi thùy",
    "options": [
     "Viêm phổi thùy",
@@ -199,6 +202,7 @@
   {
    "id": "soi-nieu-quan",
    "patient": "Nam, 35 tuổi, đau hông lưng trái dữ dội từng cơn.",
+   "sex": "male",
    "disease": "Sỏi niệu quản trái",
    "options": [
     "Sỏi niệu quản trái",
@@ -240,6 +244,7 @@
   {
    "id": "tui-mat",
    "patient": "Nữ, 48 tuổi, đau bụng sau bữa ăn nhiều dầu mỡ.",
+   "sex": "female",
    "disease": "Viêm túi mật cấp",
    "options": [
     "Viêm túi mật cấp",
@@ -280,6 +285,7 @@
   {
    "id": "dot-quy",
    "patient": "Nam, 68 tuổi, tăng huyết áp, đột ngột yếu nửa người 40 phút trước.",
+   "sex": "male",
    "disease": "Đột quỵ thiếu máu não",
    "options": [
     "Đột quỵ thiếu máu não",
@@ -323,6 +329,7 @@
   {
    "id": "gay-co-xuong-dui",
    "patient": "Nữ, 78 tuổi, ngã trong nhà tắm, không đứng dậy được.",
+   "sex": "female",
    "disease": "Gãy cổ xương đùi",
    "options": [
     "Gãy cổ xương đùi",
@@ -364,6 +371,7 @@
   {
    "id": "chop-xoay",
    "patient": "Nam, 55 tuổi, thợ sơn, đau vai phải vài tháng.",
+   "sex": "male",
    "disease": "Rách chóp xoay",
    "options": [
     "Rách chóp xoay",
@@ -405,6 +413,7 @@
   {
    "id": "huyet-khoi",
    "patient": "Nữ, 50 tuổi, nằm bất động 10 ngày sau phẫu thuật.",
+   "sex": "female",
    "disease": "Huyết khối tĩnh mạch sâu",
    "options": [
     "Huyết khối tĩnh mạch sâu",
@@ -445,6 +454,7 @@
   {
    "id": "thoat-vi",
    "patient": "Nam, 40 tuổi, bốc vác nặng, đau lưng lan xuống chân.",
+   "sex": "male",
    "disease": "Thoát vị đĩa đệm thắt lưng",
    "options": [
     "Thoát vị đĩa đệm thắt lưng",
@@ -486,6 +496,7 @@
   {
    "id": "loet-da-day",
    "patient": "Nam, 38 tuổi, dùng thuốc giảm đau kéo dài, đau thượng vị.",
+   "sex": "male",
    "disease": "Loét dạ dày",
    "options": [
     "Loét dạ dày",
@@ -526,6 +537,7 @@
   {
    "id": "xo-gan",
    "patient": "Nam, 57 tuổi, uống rượu nhiều năm, bụng to dần.",
+   "sex": "male",
    "disease": "Xơ gan",
    "options": [
     "Xơ gan",

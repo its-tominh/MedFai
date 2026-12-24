@@ -30,6 +30,7 @@ let active = false;
 let sessionSeq = 0;
 let tab = 'parts';
 let sex = 'male';
+let requestedSex = null;       // cơ thể đang có hoặc đang tải
 
 // Trạng thái riêng của phần Khám phá.
 let skinOpacity = SKIN_DEFAULT;
@@ -43,6 +44,8 @@ let layerVisible = { skin: true, muscles: true, skeleton: true, organs: true, ve
 const stage = {
   get viewer() { return modelReady ? viewer : null; },
   isActive: (name) => active && tab === name,
+  // Gọi khi ca bệnh vừa đổi: chỉ tải lại khi người bệnh khác giới với mô hình đang có hoặc đang tải.
+  syncBody() { if (viewer && bodySex() !== requestedSex) loadModel(sessionSeq); },
 };
 
 // ---------- Khởi tạo nhẹ (gọi 1 lần lúc boot, KHÔNG tải mã 3D) ----------
@@ -227,11 +230,15 @@ async function boot3D(seq) {
   await loadModel(seq);
 }
 
-// Hai trò chơi luôn dùng mô hình nam (bản gốc, không co giãn); chỉ phần Khám phá đổi được nam và nữ.
+// Đoán bộ phận luôn dùng mô hình nam (bản gốc, không co giãn), Đoán bệnh theo giới tính người bệnh, các tab khác theo nút chọn.
+const bodySex = () => (tab === 'cases' ? caseGame.patientSex() : tab === 'parts' ? 'male' : sex);
+
 async function loadModel(seq) {
-  const wanted = tab === 'explore' ? sex : 'male';
+  const wanted = bodySex();
   const current = viewer;
-  if (!current) return;
+  // Chưa có ca bệnh nào thì chưa biết giới tính; caseGame gọi syncBody() khi ca bắt đầu.
+  if (!current || !wanted) return;
+  requestedSex = wanted;
   const lite = isLiteModel();
   const firstLoad = current.sex !== wanted;
   if (firstLoad || current.lite !== lite) {
@@ -258,6 +265,7 @@ async function loadModel(seq) {
 
 function dispose3D() {
   modelReady = false;
+  requestedSex = null;
   hideTooltip();
   viewer?.dispose();
   viewer = null;

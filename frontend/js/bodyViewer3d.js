@@ -161,7 +161,8 @@ vec3 grainColor(vec3 color, float meat, float grain) {
 #elif GRAIN_KIND == 4
   // Da loang nhẹ giữa hồng và vàng như da thật.
   float blush = grainNoise(vGrain * 14.0) + 0.7 * grainNoise(vGrain * 48.0 + 3.0) + 0.35 * grainNoise(vGrain * 160.0 + 6.0);
-  return color * (1.0 + smoothstep(0.2, 0.4, color.r) * vec3(0.05, 0.13, 0.17) * blush);
+  // Vải áo quần (màu lạnh) thì giữ màu phẳng.
+  return color * (1.0 + smoothstep(0.2, 0.4, color.r) * step(color.b, color.r) * vec3(0.05, 0.13, 0.17) * blush);
 #else
   float tone = grainNoise(vGrain * 30.0) + 0.6 * grainNoise(vGrain * 85.0 + 4.0);
   color *= 1.0 + grainLook.x * vec3(0.5, 0.9, 0.8) * tone;
@@ -198,6 +199,7 @@ const ORGAN_LOOK = {
 };
 const ORGAN_PLAIN = [0.12, 0, 0, 0, 0.35];
 const VESSEL_WET = 0.4;
+const SKIN_GHOST = [0.6, 0.335, 0.215];
 const KIND_OF = { muscles: 1, skeleton: 2, organs: 3, skin: 4 };
 // Màu trí nhớ (Study) thay màu thật của bộ phận nhưng giữ bóng khe và vân; mức trộn 0 là màu thật.
 const TINT_MS = 320;
@@ -853,6 +855,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const ghost = material.clone();
     ghost.transparent = true;
     ghost.depthWrite = false;
+    if (system === 'skin') {
+      // Da mờ chỉ để thấy dáng người: một màu da, không hiện tóc và áo quần đè lên cơ quan bên trong.
+      ghost.vertexColors = false;
+      ghost.color.setRGB(...SKIN_GHOST);
+    }
     ghost.onBeforeCompile = (shader) => ghostShader(shader, memTint);
     ghost.customProgramCacheKey = () => 'medfai-ghost';
     mesh.userData.ghostMaterial = ghost;
@@ -887,8 +894,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế.
   async function load(nextSex, { lite = false } = {}) {
     const url = modelUrl(nextSex, lite);
-    if (url === loadedUrl && model) return true;
+    // Tăng số thứ tự cả khi mô hình đã có sẵn, để lượt tải đang chờ của giới tính kia không thay nó.
     const seq = ++loadSeq;
+    if (url === loadedUrl && model) return true;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.loadAsync(url, (e) => {

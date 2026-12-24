@@ -17,10 +17,13 @@ Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lit
 - Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
 - Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
 - Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
-- Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
+- Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh; tô lại mỡ dọc mạch vành, dải cơ dọc đại tràng, lách và túi mật.
 - Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
 - Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.
-- Da được chia nhỏ và làm mịn, tô màu da, tóc, lông mày, môi; thêm hai nhãn cầu đơn giản. Tóc, lông mày, môi của bản nữ chỉ là màu vẽ trên da.
+- Da được chia nhỏ và làm mịn, bỏ lớp trong của lưới da nam, thêm hai nhãn cầu đơn giản. Lưới da nữ được nắn lại cho khớp với xương và cơ nữ.
+- Lớp da mặc áo ba lỗ và quần thể thao trơn, bề mặt dưới lớp vải được làm phẳng, không có chi tiết giải phẫu. Tóc, lông mày, mi mắt, môi, móng, nếp ngón, chỉ tay, tĩnh mạch và gân dưới da là phần khắc và tô thêm theo vị trí xương và mạch trong cùng mô hình, không phải dữ liệu quét.
+- Bộ phận nằm sát hoặc lòi khỏi da được lùi vào dưới da tối đa khoảng 4 mm, chủ yếu ở bàn tay và bàn chân nữ; riêng vài nhánh mạch nhỏ và niệu đạo ở vùng chậu nữ lùi khoảng 2 cm.
+- Dữ liệu gốc đặt cả hai tuyến vú ở bên phải và chìm trong cơ ngực: tuyến trái được dời sang đúng bên trái, cả hai được đặt lại thành lớp nằm trên cơ, dưới da.
 - Hướng thớ của các cơ rộng bản và vùng cân trắng ở thành bụng, ở cơ thang được suy từ nguyên ủy và bám tận, không phải dữ liệu quét.
 - Nguồn không có cơ lưng rộng, cơ cắn, cơ thái dương và các cơ mặt nên mô hình cũng chưa có.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.

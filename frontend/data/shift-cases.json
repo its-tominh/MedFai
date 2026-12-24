@@ -4,6 +4,7 @@
       "id": "ruot-thua",
       "disease": "Viêm ruột thừa cấp",
       "patient": "Nam, 21 tuổi, đau bụng từ đêm qua.",
+      "sex": "male",
       "teaser": "Tối qua đau quanh rốn, sáng nay cơn đau lại chuyển hẳn xuống bụng dưới bên phải.",
       "story": [
         "Ban đầu đau âm ỉ quanh rốn, khoảng 8 giờ sau thì đau khu trú ở hố chậu phải. Chán ăn, buồn nôn, sốt 37,9 °C.",
@@ -64,6 +65,7 @@
       "id": "nhoi-mau-co-tim",
       "disease": "Nhồi máu cơ tim thành trước",
       "patient": "Nam, 62 tuổi, hút thuốc lá nhiều năm, đau ngực 1 giờ nay.",
+      "sex": "male",
       "teaser": "Đau thắt sau xương ức đã một giờ, vã mồ hôi lạnh, nghỉ mãi vẫn không đỡ.",
       "story": [
         "Đau như bóp nghẹt sau xương ức, lan lên hàm và tay trái. Da tái, vã mồ hôi lạnh.",
@@ -124,6 +126,7 @@
       "id": "chop-xoay",
       "disease": "Rách chóp xoay",
       "patient": "Nam, 55 tuổi, thợ sơn, đau vai phải vài tháng.",
+      "sex": "male",
       "teaser": "Người thợ sơn không nhấc nổi tay qua đầu, đêm nằm nghiêng bên phải là đau.",
       "story": [
         "Đau vai phải tăng về đêm và khi giơ tay quá đầu. Không tê bì, cổ xoay bình thường.",
@@ -184,6 +187,7 @@
       "id": "viem-phoi",
       "disease": "Viêm phổi thùy",
       "patient": "Nữ, 45 tuổi, sốt cao và ho 3 ngày.",
+      "sex": "female",
       "teaser": "Sốt cao, rét run, ho ra đờm màu gỉ sắt và đau ngực mỗi lần hít sâu.",
       "story": [
         "Sốt 39,5 °C, rét run, thở nhanh, ho khạc đờm màu gỉ sắt.",
@@ -244,6 +248,7 @@
       "id": "soi-nieu-quan",
       "disease": "Sỏi niệu quản trái",
       "patient": "Nam, 35 tuổi, đau hông lưng trái dữ dội từng cơn.",
+      "sex": "male",
       "teaser": "Đau quặn hông lưng trái, lăn lộn mãi mà không tìm được tư thế nào đỡ đau.",
       "story": [
         "Đau quặn từng cơn ở hông lưng trái, lan xuống bẹn. Nước tiểu màu hồng.",
@@ -304,6 +309,7 @@
       "id": "dot-quy",
       "disease": "Đột quỵ thiếu máu não",
       "patient": "Nam, 68 tuổi, tăng huyết áp, đột ngột yếu nửa người 40 phút trước.",
+      "sex": "male",
       "teaser": "Đang ăn sáng thì tay phải làm rơi đũa, miệng méo và nói không thành lời.",
       "story": [
         "Tay và chân phải yếu đột ngột, miệng méo, nói khó nhưng vẫn hiểu người khác nói gì.",
@@ -365,6 +371,7 @@
       "id": "gay-co-xuong-dui",
       "disease": "Gãy cổ xương đùi",
       "patient": "Nữ, 78 tuổi, ngã trong nhà tắm, không đứng dậy được.",
+      "sex": "female",
       "teaser": "Trượt ngã trong nhà tắm, không đứng dậy được và một chân trông ngắn hẳn đi.",
       "story": [
         "Đau vùng bẹn phải, không nhấc được gót chân phải khỏi mặt giường.",
@@ -425,6 +432,7 @@
       "id": "tui-mat",
       "disease": "Viêm túi mật cấp",
       "patient": "Nữ, 48 tuổi, đau bụng sau bữa ăn nhiều dầu mỡ.",
+      "sex": "female",
       "teaser": "Sau bữa cỗ nhiều dầu mỡ, hạ sườn phải đau liên tục rồi lan lên tận vai.",
       "story": [
         "Đau liên tục ở hạ sườn phải, lan lên vai phải, kèm sốt 38,3 °C và buồn nôn.",
@@ -486,6 +494,7 @@
       "id": "huyet-khoi",
       "disease": "Huyết khối tĩnh mạch sâu",
       "patient": "Nữ, 50 tuổi, nằm bất động 10 ngày sau phẫu thuật.",
+      "sex": "female",
       "teaser": "Mười ngày nằm viện sau mổ, bắp chân trái bỗng sưng nóng, to hơn hẳn chân phải.",
       "story": [
         "Bắp chân trái sưng, nóng, đỏ, to hơn chân phải 4 cm. Bóp bắp chân đau sâu.",
@@ -546,6 +555,7 @@
       "id": "thoat-vi",
       "disease": "Thoát vị đĩa đệm L5–S1",
       "patient": "Nam, 40 tuổi, bốc vác nặng, đau lưng lan xuống chân.",
+      "sex": "male",
       "teaser": "Cúi xuống bê bao gạo, lưng nhói một cái rồi chân phải tê dọc xuống tận bàn chân.",
       "story": [
         "Đau từ thắt lưng lan xuống mông và mặt sau chân phải, tăng khi ho. Tê bờ ngoài bàn chân phải.",
@@ -606,6 +616,7 @@
       "id": "loet-da-day",
       "disease": "Loét dạ dày",
       "patient": "Nam, 38 tuổi, dùng thuốc giảm đau kéo dài, đau thượng vị.",
+      "sex": "male",
       "teaser": "Uống thuốc giảm đau khớp cả tháng, giờ vùng thượng vị đau rát và đi ngoài phân đen.",
       "story": [
         "Đau rát vùng thượng vị, thường tăng sau khi ăn, ợ chua. Vài ngày nay đi ngoài phân đen.",
@@ -666,6 +677,7 @@
       "id": "xo-gan",
       "disease": "Xơ gan",
       "patient": "Nam, 57 tuổi, uống rượu nhiều năm, bụng to dần.",
+      "sex": "male",
       "teaser": "Bụng to dần, mắt vàng, trên ngực nổi những chấm đỏ tỏa ra như mạng nhện.",
       "story": [
         "Vàng da, vàng mắt, ngực có nhiều sao mạch, lòng bàn tay son. Bụng có dịch, hai chân phù nhẹ.",
@@ -726,6 +738,7 @@
       "id": "gan-got",
       "disease": "Đứt gân gót",
       "patient": "Nam, 42 tuổi, đang chơi cầu lông thì đau nhói sau cổ chân phải.",
+      "sex": "male",
       "teaser": "Đang bật nhảy đập cầu thì nghe \"bụp\" sau gót, ngoảnh lại chẳng thấy ai đá mình.",
       "story": [
         "Cảm giác như bị đá mạnh vào sau cổ chân phải. Đi khập khiễng, không kiễng gót phải lên được.",
@@ -787,6 +800,7 @@
       "id": "viem-tuy",
       "disease": "Viêm tụy cấp",
       "patient": "Nam, 45 tuổi, đau bụng dữ dội sau một bữa nhậu.",
+      "sex": "male",
       "teaser": "Sau bữa nhậu, bụng trên đau xuyên thẳng ra lưng, phải ngồi gập người mới dễ chịu hơn.",
       "story": [
         "Đau thượng vị dữ dội, liên tục, xuyên ra sau lưng. Nôn nhiều lần mà không đỡ.",
@@ -847,6 +861,7 @@
       "id": "xuong-thuyen",
       "disease": "Gãy xương thuyền",
       "patient": "Nam, 23 tuổi, ngã trượt ván, chống tay phải xuống đất.",
+      "sex": "male",
       "teaser": "Ngã chống tay, phim X-quang đầu tiên không thấy gãy, vậy mà gốc ngón cái vẫn đau mãi.",
       "story": [
         "Ngã chống bàn tay phải đang duỗi. Phim X-quang chụp ngay hôm đó chưa thấy đường gãy.",
@@ -907,6 +922,7 @@
       "id": "nhuoc-co",
       "disease": "Bệnh nhược cơ",
       "patient": "Nữ, 29 tuổi, sụp mi và nhìn đôi vài tuần nay.",
+      "sex": "female",
       "teaser": "Sáng dậy mắt mở to bình thường, tới chiều hai mí sụp xuống, nhai cơm cũng thấy mỏi.",
       "story": [
         "Sụp mi và nhìn đôi tăng dần về chiều, nghỉ ngơi thì đỡ. Nhai lâu mỏi hàm, nói nhiều thì giọng yếu dần.",
@@ -967,6 +983,7 @@
       "id": "vo-lach",
       "disease": "Vỡ lách",
       "patient": "Nữ, 26 tuổi, ngã xe máy, sườn trái đập vào tay lái.",
+      "sex": "female",
       "teaser": "Ngã xe máy tưởng chỉ xây xát, nửa tiếng sau bụng bên trái đau dữ, mặt tái và choáng.",
       "story": [
         "Đau hạ sườn trái, đau cả vai trái dù vai không bị thương. Da tái, chân tay lạnh.",
@@ -1027,6 +1044,7 @@
       "id": "phinh-dmc",
       "disease": "Phình động mạch chủ bụng",
       "patient": "Nam, 72 tuổi, hút thuốc lá 40 năm, tăng huyết áp.",
+      "sex": "male",
       "teaser": "Nằm im trên giường mà thấy giữa bụng mình đập thình thịch theo nhịp tim.",
       "story": [
         "Đau âm ỉ giữa bụng và lưng vài tuần nay, không nôn, không sốt.",
@@ -1087,6 +1105,7 @@
       "id": "tieu-nao",
       "disease": "Nhồi máu tiểu não",
       "patient": "Nam, 60 tuổi, rung nhĩ, đột ngột chóng mặt và đi loạng choạng.",
+      "sex": "male",
       "teaser": "Không uống giọt rượu nào mà sáng dậy đi xiêu vẹo như người say, với cốc nước thì trượt tay.",
       "story": [
         "Đột ngột chóng mặt, nôn, đi loạng choạng và hay ngã về bên phải. Tay chân hai bên vẫn khỏe.",
@@ -1147,6 +1166,7 @@
       "id": "u-thuong-than",
       "disease": "U tủy thượng thận",
       "patient": "Nữ, 36 tuổi, có những cơn tăng huyết áp bất chợt.",
+      "sex": "female",
       "teaser": "Đang ngồi yên thì tim đập dồn, đầu đau như búa bổ, mồ hôi túa ra, hai mươi phút sau lại hết.",
       "story": [
         "Mỗi tuần vài cơn đau đầu, hồi hộp, vã mồ hôi. Trong cơn huyết áp lên 210/120 mmHg, ngoài cơn gần bình thường.",
