@@ -12,17 +12,20 @@ const MIN_SHARE = 0.00015;  // phần khung hình nhìn thấy tối thiểu đ�
 const MAX_PER_SIDE = 7;
 
 const sideless = (text) => text.replace(/ \((trái|phải)\)$/, '');
+const shortName = (text) => text.replace(/ \(.*\)$/, '');
 
 // body: khung 3D (bodyViewer3d.js). wanted(info) trả về { id, name, first?, plain? } hoặc null cho từng bộ phận đang hiện.
 export function createLabels(box, body, wanted) {
   let on = true;
   let rows = [];           // { el, line, dot, point, side, x, y }
+  let captions = [];       // tên ngay dưới mẫu vật khi các bộ phận đã xếp thành bảng: { el, point, reach }
   let edge = { left: EDGE_PX, right: EDGE_PX };   // khoảng cách từ mép khung tới cột nhãn
   let stamp = '';
   let timer = 0;
 
   function clear() {
     rows = [];
+    captions = [];
     stamp = '';
     box.replaceChildren();
   }
@@ -61,6 +64,11 @@ export function createLabels(box, body, wanted) {
     timer = 0;
     if (!on || !box.clientWidth || stamp === body.viewStamp) return;
     stamp = body.viewStamp;
+    captions = [];
+    if (body.inTable) {
+      layCaptions();
+      return;
+    }
     const chosen = choose();
     box.innerHTML = `<svg>${chosen.map(() => '<path class="halo"/><path/><circle r="3.5"/>').join('')}</svg>${chosen.map((c) =>
       `<span class="study-label is-${c.side}${c.first && !c.plain ? ' is-picked' : ''}">${escapeHtml(c.name)}</span>`).join('')}`;
@@ -80,6 +88,24 @@ export function createLabels(box, body, wanted) {
     }
     for (const row of rows) row.el.style.transform = `translate3d(0, ${Math.round(row.y - row.h / 2)}px, 0)`;
     drawLines();
+  }
+
+  // Bảng mẫu vật của một bài: tên đứng ngay dưới từng mẫu, không cần dây chỉ. Bảng quá dày thì không có tên nào.
+  function layCaptions() {
+    rows = [];
+    const names = body.tableNames;
+    box.innerHTML = names.map(({ info }) => `<span class="study-caption">${escapeHtml(shortName(info.viName))}</span>`).join('');
+    captions = names.map(({ point, width }, i) => ({ el: box.children[i], point, reach: point.clone().setX(point.x + width / 2) }));
+    placeCaptions();
+  }
+
+  function placeCaptions() {
+    for (const { el, point, reach } of captions) {
+      const { x, y } = body.toScreen(point);
+      const half = body.toScreen(reach).x - x;
+      el.style.width = `${Math.round(half * 2) - 4}px`;
+      el.style.transform = `translate3d(${Math.round(x - half) + 2}px, ${Math.round(y)}px, 0)`;
+    }
   }
 
   // Tên dài xuống nhiều dòng có thể tràn cột: bỏ bớt từ bộ phận nhìn thấy ít nhất (đứng cuối danh sách).
@@ -125,6 +151,8 @@ export function createLabels(box, body, wanted) {
     // Gọi sau mỗi khung hình đã vẽ.
     follow() {
       if (!on || stamp === body.viewStamp) return;
+      if (!body.tableNames.length && captions.length) clear();   // bảng đang ghép lại: tên không còn ở dưới mẫu nào
+      placeCaptions();
       drawLines();
       clearTimeout(timer);
       timer = setTimeout(layout, SETTLE_MS);

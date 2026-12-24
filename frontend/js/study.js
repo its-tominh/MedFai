@@ -43,6 +43,8 @@ let paused = null;             // lượt ôn đang dở khi mở một bài t�
 let part = null;               // bộ phận đang chọn trong bài: { base, keys, isolate }
 let mode = 'body';             // 'body' = Giải phẫu, 'memory' = bản đồ trí nhớ
 let held = null;               // lịch ôn lúc bắt đầu lượt ôn: bản đồ giữ màu cũ, xong lượt mới đổi màu một thể
+let apart = 0;                 // thanh "Tách rời", 0..1
+let apartOpen = false;
 let filter = noFilter();
 let selectedId = null;
 let active = false;
@@ -96,6 +98,9 @@ export function init() {
     storage.set(LABELS_KEY, !labelsOn());
     syncLabels();
   });
+  $('#study-apart-btn').addEventListener('click', () => openApart(!apartOpen));
+  $('#study-apart').addEventListener('input', (e) => setApart(Number(e.target.value) / 100));
+  $('#study-apart-all').addEventListener('click', () => setApart(apart ? 0 : 1));
   $('#study-layers').addEventListener('change', (e) => {
     if (viewerReady) viewer.setLayer(e.target.value, e.target.checked);
   });
@@ -145,6 +150,8 @@ export function enter(opts = {}) {
     storage.set(MEMORY_KEY, true);
   }
   mode = opts.memory || (review && mode === 'memory') ? 'memory' : 'body';
+  apart = 0;
+  apartOpen = false;
   escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
@@ -495,6 +502,7 @@ function renderDetail() {
   box.hidden = !lesson && !review;
   box.classList.remove('is-short');
   renderMemoryBar();
+  renderApart();
   refreshModelFocus();
   if (review) {
     renderReview();
@@ -624,7 +632,7 @@ function renderParts() {
 
 function selectPart(base) {
   const found = partsOf(meshMap[selectedId].meshes).find((p) => p.base === base);
-  part = found && base !== part?.base ? { ...found, isolate: true } : null;
+  part = found && base !== part?.base ? { ...found, isolate: !apart } : null;
   const at = $('#study-detail').scrollTop;
   showOnBody();
   $('#study-detail').scrollTop = at;
@@ -650,6 +658,45 @@ function setMode(next) {
   if (mode === next) return;
   mode = next;
   syncMode();
+}
+
+// ---------- Tách rời ----------
+
+// Bấm nút thì tách một phần ngay để thấy tác dụng, sau đó người dùng kéo tiếp hoặc bấm "Tách hết".
+const APART_START = 0.3;
+
+function openApart(open) {
+  apartOpen = open;
+  setApart(open ? APART_START : 0);
+}
+
+function setApart(value) {
+  // Đang tách riêng một cơ thì quay lại cả bài, vì tách rời cần nhiều bộ phận.
+  const whole = value > 0 && part?.isolate;
+  if (whole) part = null;
+  apart = value;
+  hoverTip(null);
+  if (viewerReady) viewer.setApart(value);
+  renderApart();
+  if (whole) showOnBody();
+}
+
+// Câu hỏi ôn và bản đồ trí nhớ cần cơ thể nguyên vẹn, nên cất công cụ này đi.
+function renderApart() {
+  const off = mode === 'memory' || Boolean(review);
+  if (off && (apart || apartOpen)) {
+    apartOpen = false;
+    apart = 0;
+    if (viewerReady) viewer.setApart(0);
+  }
+  const percent = Math.round(apart * 100);
+  $('#study-apart-btn').hidden = off;
+  $('#study-apart-btn').setAttribute('aria-pressed', String(apartOpen));
+  $('#study-apart-bar').hidden = !apartOpen;
+  $('#study-stage').classList.toggle('is-apart', apartOpen);
+  $('#study-apart').value = String(percent);
+  $('#study-apart-val').textContent = `${percent}%`;
+  $('#study-apart-all').textContent = percent ? 'Ghép lại' : 'Tách hết';
 }
 
 function syncMode() {
@@ -1042,6 +1089,7 @@ async function startViewer() {
     return;
   }
   syncLabels();
+  if (apart) viewer.setApart(apart);
   await showOnBody({ immediate: true });
 }
 

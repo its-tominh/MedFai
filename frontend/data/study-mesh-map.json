@@ -18,6 +18,7 @@
     "khop-goi": {"layers": ["skeleton", "joints"], "meshes": ["knee_l", "knee_r"], "view": "front"},
     "khop-co-chan": {"layers": ["skeleton", "joints"], "meshes": ["ankle_l", "ankle_r"], "view": "front"},
     "he-co": {"layers": ["muscles", "skeleton"], "meshes": [], "view": "front"},
+    "co-nhai-co-mat": {"layers": ["muscles", "skeleton"], "meshes": ["head_muscles_l", "head_muscles_r"], "view": "front"},
     "co-co-thang": {"layers": ["muscles", "skeleton"], "meshes": ["neck_muscles_l", "neck_muscles_r", "trapezius_l", "trapezius_r"], "view": "back"},
     "co-lung": {"layers": ["muscles", "skeleton"], "meshes": ["back_muscles_l", "back_muscles_r"], "view": "back"},
     "co-nguc": {"layers": ["muscles", "skeleton"], "meshes": ["chest_muscles_l", "chest_muscles_r", "intercostals_l", "intercostals_r"], "view": "front"},

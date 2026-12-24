@@ -1,7 +1,7 @@
 // Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh), phần Khám phá và phần Mô phỏng.
 // File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; ba tab còn lại nằm ở partGame.js, caseGame.js và simTab.js.
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
-import { $, debounce, escapeHtml } from './app.js';
+import { $, debounce, escapeHtml, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
@@ -39,6 +39,8 @@ let requestedSex = null;       // cơ thể đang có hoặc đang tải
 let skinOpacity = SKIN_DEFAULT;
 let explodeAmount = 0;
 let activePreset = 'all';
+let sliceView = null;          // sliceView.js, chỉ nạp khi bấm "Lát cắt"
+let sliceOn = false;
 let soloSystem = null;
 let selectedKey = null;
 let layerVisible = { skin: true, muscles: true, skeleton: true, organs: true, vessels: true, nerves: true, joints: false };
@@ -88,7 +90,8 @@ export function init() {
   });
   $('.anatomy-camera-bar').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-cam]');
-    if (btn && !(tab === 'sim' && simTab.look(btn.dataset.cam))) stage.viewer?.look(btn.dataset.cam);
+    // Mô phỏng và Đoán bệnh có góc nhìn riêng khi đang chạy kịch bản hay đang xem tổn thương.
+    if (btn && !TABS[tab]?.look?.(btn.dataset.cam)) stage.viewer?.look(btn.dataset.cam);
   });
   $('#anatomy-retry-btn').addEventListener('click', () => { if (active) boot3D(++sessionSeq); });
 
@@ -125,6 +128,7 @@ export function init() {
     setExplodeAmount(Number(e.target.value) / 100);
   });
   $('#anatomy-explode-toggle').addEventListener('click', () => setExplodeAmount(explodeAmount > 0 ? 0 : 1));
+  $('#slice-toggle').addEventListener('click', () => (sliceOn ? closeSlice() : openSlice()));
   $('#anatomy-search').addEventListener('input', onSearchInput);
   $('#anatomy-search-results').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-part-key]');
@@ -133,7 +137,8 @@ export function init() {
     revealStage();
   });
   $('#anatomy-focus-btn').addEventListener('click', () => {
-    if (selectedKey) stage.viewer?.focus([selectedKey]);
+    if (selectedKey && sliceOn) sliceView.select(selectedKey, { goTo: true });
+    else if (selectedKey) stage.viewer?.focus([selectedKey]);
   });
 }
 
@@ -155,6 +160,7 @@ export function leave() {
   active = false;
   sessionSeq += 1;
   onSearchInput.cancel();
+  closeSlice();
   TABS[tab]?.leave();
   closeCelebration(true);
   dispose3D();
@@ -163,6 +169,7 @@ export function leave() {
 // ---------- Tab ----------
 
 function selectTab(next) {
+  closeSlice();
   TABS[tab]?.leave();
   closeCelebration(true);
   hideTooltip();
@@ -245,7 +252,7 @@ async function boot3D(seq) {
       },
     }, {
       // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
-      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (tab === 'explore' || tab === 'sim' ? EXPLODE_BAR_PX : 0),
+      barHeight: () => (sliceOn ? 0 : window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (!sliceOn && (tab === 'explore' || tab === 'sim') ? EXPLODE_BAR_PX : 0),
     });
   } catch {
     showError('Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.');
@@ -315,6 +322,7 @@ function onPick(key, x, y, pointerType) {
   }
   selectedKey = key;
   viewer.mark(key ? { [key]: 'select' } : {});
+  sliceView?.select(key);
   updatePartCard(key);
   if (pointerType === 'touch') {
     if (key) showTooltip(viewer.info(key), x, y);
@@ -368,6 +376,51 @@ function startExplore() {
   updatePartCard(null);
   renderSearchResults($('#anatomy-search').value);
   paintExplore();
+  if (sliceOn) sliceView.attach(viewer);
+}
+
+// ---------- Lát cắt ----------
+
+async function openSlice() {
+  if (!stage.viewer || sliceOn) return;
+  const seq = sessionSeq;
+  const btn = $('#slice-toggle');
+  btn.disabled = true;
+  try {
+    sliceView ??= (await import('./sliceView.js')).createSliceView({
+      onHover: (info, x, y) => onHover(info, x, y),
+      onPick: (key, x, y, pointerType) => onPick(key, x, y, pointerType),
+    });
+  } catch {
+    toast('Không tải được phần lát cắt. Kiểm tra mạng rồi thử lại.', 'error');
+    return;
+  } finally {
+    btn.disabled = false;
+  }
+  if (seq !== sessionSeq || tab !== 'explore' || !stage.viewer) return;
+  if (explodeAmount) setExplodeAmount(0);
+  sliceOn = true;
+  renderSliceState();
+  viewer.refit();
+  sliceView.select(selectedKey);
+  sliceView.attach(viewer);
+}
+
+function closeSlice() {
+  if (!sliceOn) return;
+  sliceOn = false;
+  sliceView.close();
+  renderSliceState();
+  hideTooltip();
+  if (!stage.viewer) return;
+  viewer.refit();
+  viewer.look('front');
+}
+
+function renderSliceState() {
+  $('#slice-toggle').setAttribute('aria-pressed', String(sliceOn));
+  $('#anatomy-stage').classList.toggle('is-slice', sliceOn);
+  $('#slice-help').hidden = !sliceOn;
 }
 
 function applyLayerPreset(preset) {
@@ -458,6 +511,13 @@ function selectAndFocusPart(key) {
   selectedKey = key;
   if (viewer.inTable) setExplodeAmount(0);
   paintExplore();
+  // Đang xem lát cắt: dời mặt cắt tới giữa bộ phận thay vì phóng camera tới nó.
+  if (sliceOn) {
+    viewer.mark({ [key]: 'select' });
+    sliceView.select(key, { goTo: true });
+    updatePartCard(key);
+    return;
+  }
   const { view, share } = viewer.bestView(key, FOCUS_MARGIN);
   if (share < MIN_VISIBLE) paintExplore(key);
   viewer.mark({ [key]: 'select' });
@@ -475,11 +535,12 @@ function renderSearchResults(rawQuery) {
     box.innerHTML = '<p class="hint">Nhập tên tiếng Việt hoặc tiếng Anh để lọc và phóng tới bộ phận.</p>';
     return;
   }
-  // Tên bắt đầu bằng từ khóa đứng trước: gõ "gan" thì Gan phải trên Cơ gân kheo.
+  // Tên bắt đầu bằng từ khóa đứng trước: gõ "gan" thì Gan phải trên Cơ gân kheo, đúng cả dấu thì trên nữa ("thận" trước Thanh quản).
   // Sau đó đến tên có chứa từ khóa, cuối cùng là các cơ chỉ khớp theo tên nhóm.
+  const typed = rawQuery.trim().toLowerCase().normalize('NFC');
   const rank = (info) => {
     const at = libs.vi.normalizeSearchText(info.viName).indexOf(query);
-    return at === 0 ? 0 : at > 0 ? 1 : 2;
+    return (at === 0 ? 0 : at > 0 ? 2 : 4) + (info.viName.toLowerCase().includes(typed) ? 0 : 1);
   };
   // Nhóm (Tim, Gan, Cột sống cổ...) cũng tìm được, chọn vào thì chỉ ra cả nhóm.
   const matches = [...viewer.groupInfos(), ...viewer.infos()].filter((info) => info.searchHaystack.includes(query))

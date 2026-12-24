@@ -11,6 +11,7 @@ const MAX_TRIES = 2;
 const POINTS = [100, 50];
 const HINT_COST = 30;
 const FINISH_DELAY_MS = 500;
+const FRAME_MARGIN = 1.3;
 
 let stage = null;
 let data = null;
@@ -151,7 +152,7 @@ function openQuestion(index) {
   setHideMode(false);
   showLayers();
   const item = round.items[index];
-  if (item.status === 'open') stage.viewer?.look('reset');
+  if (item.status === 'open') aim(item.set, 'reset');
   else stage.viewer?.focus(item.q.keys, { view: item.q.view });
   render();
 }
@@ -211,7 +212,7 @@ function showHint() {
   const item = round.items[round.index];
   if (item.status !== 'open' || item.hinted) return;
   item.hinted = true;
-  stage.viewer?.look(item.q.view);
+  aim(item.set, item.q.view);
   render();
 }
 
@@ -235,10 +236,18 @@ function finish() {
 
 // ---------- Hiển thị ----------
 
+// Bộ câu hỏi về một vùng nhỏ (mặt) thì đưa khung nhìn tới vùng đó ngay từ đầu.
+function aim(set, view) {
+  if (set.frame) stage.viewer?.focus(set.frame, { view: view === 'reset' ? 'front' : view, margin: FRAME_MARGIN });
+  else stage.viewer?.look(view);
+}
+
 function showLayers() {
   const item = round?.items[round.index];
   const set = item?.set || data?.sets.find((s) => s.id === 'co');
   stage.viewer?.show(set ? { solid: set.solid, ghost: set.ghost } : { solid: ['muscles', 'skeleton'] });
+  // Lớp nông che mất đáp án được bỏ ra sẵn.
+  for (const key of item?.q.lift || []) stage.viewer?.hide(key);
   if (!item || item.status === 'open') stage.viewer?.mark(Object.fromEntries((item?.wrong || []).map((k) => [k, 'bad'])));
   else stage.viewer?.mark(Object.fromEntries([...item.wrong.map((k) => [k, 'bad']), ...item.q.keys.map((k) => [k, 'good'])]));
 }
@@ -258,6 +267,7 @@ function renderTools() {
 const nameOf = (key) => stage.viewer?.info(key)?.viName || 'bộ phận khác';
 // Đáp án có cả hai bên thì đọc tên chung, bỏ phần "(trái)".
 // Câu hỏi về cả nhóm cơ ghi sẵn tên chung trong "answer".
+const liftedNames = (keys) => [...new Set(keys.map((key) => nameOf(key).replace(/ \((trái|phải)\)$/, '').toLowerCase()))].join(', ');
 const answerName = ({ keys, answer }) => answer || nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
 
 function render() {
@@ -298,6 +308,7 @@ function renderQuestion() {
   let note = '';
   let actions = '';
   if (item.status === 'open') {
+    if (item.q.lift && stage.viewer) note += `<p class="hint">Đã bỏ ra: ${escapeHtml(liftedNames(item.q.lift))}.</p>`;
     if (item.wrong.length) note += `<p class="feedback bad">Đó là ${escapeHtml(nameOf(item.wrong.at(-1)))}. Bạn còn ${left} lần bấm.</p>`;
     if (item.hinted) note += `<p class="guess-hint">Gợi ý: ${escapeHtml(item.q.hint)}</p>`;
     actions = `${item.hinted ? '' : `<button type="button" class="btn btn-ghost btn-small" data-act="hint">Gợi ý (−${HINT_COST} điểm)</button>`}

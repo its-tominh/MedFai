@@ -63,7 +63,7 @@ function boxEntry(boxes, at) {
   return near;
 }
 
-// Gán vào mesh.raycast. Khác bản gốc của Three.js: chỉ trả về điểm chạm gần nhất của mesh.
+// Gán vào mesh.raycast. Khác bản gốc của Three.js: chỉ trả về điểm chạm gần nhất của mesh, tính từ raycaster.near.
 export function clusterRaycast(raycaster, hits) {
   const { geometry, matrixWorld } = this;
   if (!geometry.boundingSphere) geometry.computeBoundingSphere();
@@ -74,6 +74,8 @@ export function clusterRaycast(raycaster, hits) {
   const boxes = prepareRaycast(geometry);
   const { index, attributes: { position } } = geometry;
   const count = geometry.userData.far || index.count;
+  // Bỏ qua chỗ chạm gần hơn raycaster.near: phần đã bị mặt phẳng cắt đi (bodyViewer3d.js, setSlice).
+  const from = raycaster.near / matrixWorld.getMaxScaleOnAxis();
   let best = Infinity;
   for (let at = 0, start = 0; at < boxes.length; at += 6, start += CLUSTER) {
     if (boxEntry(boxes, at) >= best) continue;
@@ -82,7 +84,9 @@ export function clusterRaycast(raycaster, hits) {
       a.fromBufferAttribute(position, index.getX(i));
       b.fromBufferAttribute(position, index.getX(i + 1));
       c.fromBufferAttribute(position, index.getX(i + 2));
-      if (ray.intersectTriangle(a, b, c, true, point)) best = Math.min(best, point.distanceTo(ray.origin));
+      if (!ray.intersectTriangle(a, b, c, true, point)) continue;
+      const reach = point.distanceTo(ray.origin);
+      if (reach >= from && reach < best) best = reach;
     }
   }
   if (best === Infinity) return;

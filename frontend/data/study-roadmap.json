@@ -1272,6 +1272,78 @@
       "practice": "co",
       "topics": [
         {
+          "id": "co-nhai-co-mat",
+          "title": "Cơ nhai và cơ mặt",
+          "latin": "Mm. masticatorii et mm. faciei",
+          "level": "trung-cap",
+          "overview": "Bốn cơ nhai vận động xương hàm dưới và do thần kinh hàm dưới (V3) chi phối. Các cơ mặt bám vào da, tạo nét mặt và do thần kinh mặt (VII) chi phối.",
+          "location": "Cơ nhai nằm ở hố thái dương và quanh ngành xương hàm dưới; cơ mặt nằm ngay dưới da quanh mắt, mũi, miệng và trán.",
+          "function": "Cơ nhai nâng, hạ và đưa hàm dưới sang bên. Cơ mặt nhắm mắt, khép miệng, ép má khi nhai và biểu lộ cảm xúc.",
+          "landmarks": [
+            "Bốn cơ nhai: cơ cắn, cơ thái dương, cơ chân bướm trong và cơ chân bướm ngoài.",
+            "Cơ mút giúp nhai nhưng là cơ mặt, do thần kinh mặt (VII) chi phối."
+          ],
+          "quiz": {
+            "question": "Cơ nhai nào kéo hàm dưới ra trước và giúp há miệng?",
+            "options": [
+              "Cơ cắn",
+              "Cơ thái dương",
+              "Cơ chân bướm ngoài",
+              "Cơ chân bướm trong"
+            ],
+            "answer": 2,
+            "explain": "Cơ chân bướm ngoài kéo cổ lồi cầu và đĩa khớp ra trước. Ba cơ nhai còn lại chủ yếu nâng hàm dưới."
+          },
+          "clinical": "Tổn thương thần kinh mặt ngoại biên, như liệt Bell, làm yếu cả nửa mặt kể cả trán, và mắt nhắm không kín. Tổn thương trung ương thường chừa lại vùng trán vì vùng này nhận chi phối từ cả hai bán cầu.",
+          "clinicalQuiz": {
+            "question": "Người bệnh đột ngột méo miệng một bên nhưng vẫn nhăn trán đều hai bên. Tổn thương nào phù hợp nhất?",
+            "options": [
+              "Liệt Bell",
+              "Tổn thương trung ương phía trên nhân thần kinh mặt",
+              "Tổn thương thần kinh hàm dưới (V3)",
+              "Viêm khớp thái dương hàm"
+            ],
+            "answer": 1,
+            "explain": "Vùng trán còn vận động gợi ý tổn thương trung ương, cần nghĩ tới đột quỵ não và xử trí cấp cứu."
+          },
+          "practice": "co-mat-nhai",
+          "moreQuiz": [
+            {
+              "question": "Các cơ nhai nhận chi phối vận động từ thần kinh nào?",
+              "options": [
+                "Thần kinh mặt (VII)",
+                "Thần kinh hàm trên (V2)",
+                "Thần kinh hạ thiệt (XII)",
+                "Thần kinh hàm dưới (V3)"
+              ],
+              "answer": 3,
+              "explain": "Trong ba nhánh của dây sinh ba, chỉ thần kinh hàm dưới có sợi vận động."
+            },
+            {
+              "question": "Cơ nào giúp nhắm mắt?",
+              "options": [
+                "Cơ vòng mắt",
+                "Cơ nâng mi trên",
+                "Cơ trán",
+                "Cơ cau mày"
+              ],
+              "answer": 0,
+              "explain": "Cơ vòng mắt do dây VII chi phối. Cơ nâng mi trên có tác dụng ngược lại và do dây III chi phối."
+            },
+            {
+              "question": "Thức ăn hay đọng lại giữa má và răng khi cơ nào bị liệt?",
+              "options": [
+                "Cơ cắn",
+                "Cơ mút",
+                "Cơ gò má lớn",
+                "Cơ hạ góc miệng"
+              ],
+              "answer": 1,
+              "explain": "Cơ mút ép má vào cung răng, đưa thức ăn trở lại mặt nhai."
+            }
+          ]
+        },
+        {
           "id": "co-co-thang",
           "title": "Cơ cổ và cơ thang",
           "latin": "Mm. colli et m. trapezius",

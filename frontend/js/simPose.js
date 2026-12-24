@@ -156,6 +156,7 @@ export function createPose(rig) {
 
   const rigidOf = (key, group, s) => {
     const base = group.replace(/_[lr]$/, '');
+    if (base === 'head_muscles') return key.startsWith('platysma') ? null : 'head';
     if (base === 'skull' || base === 'mandible' || base === 'teeth' || base === 'brain' || base === 'cerebellum' || base === 'eye') return 'head';
     if (base === 'pelvis' || base === 'pelvic_floor') return 'pelvis';
     if (base === 'ribs' || base === 'sternum' || base === 'spine_thoracic') return 'thorax';
@@ -174,6 +175,16 @@ export function createPose(rig) {
     if (ARM_GROUPS.test(group)) {
       // Gân nguyên uỷ của cơ nhị đầu, tam đầu bám xương vai; phần còn lại theo xương cánh tay.
       blend('thorax', armChain(p, s, ramp(-0.015, 0.045, along(p, shoulder, rest[`upperArm_${s}`]))), out);
+      return;
+    }
+    if (info.key.startsWith('latissimus')) {
+      // Cơ lưng rộng nằm yên theo thân, chỉ dải gân ở nách kéo dần theo chỗ bám trên xương cánh tay.
+      const end = near.copy(shoulder).addScaledVector(rest[`upperArm_${s}`], 0.06);
+      const onArm = ramp(0.15, 0.03, end.distanceTo(p));
+      const still = [];
+      trunk(p, still, 0.03);
+      for (const [bone, w] of still) out.push([bone, w * (1 - onArm)]);
+      if (onArm > 0) out.push([`upperArm_${s}`, onArm]);
       return;
     }
     if (GIRDLE_MUSCLES.test(group)) {
@@ -218,9 +229,9 @@ export function createPose(rig) {
         return;
       }
     }
-    // Phần còn lại của thân; đi xuống quá khớp háng thì theo đùi.
+    // Phần còn lại của thân; đi xuống quá khớp háng thì theo đùi. Cơ thành bụng bám vào xương mu nên không theo.
     const reach = along(p, hipPoint, rest[`thigh_${s}`]);
-    if (reach > -0.03 && p.y < hipPoint.y + 0.03 && group !== 'reproductive') {
+    if (reach > -0.03 && p.y < hipPoint.y + 0.03 && group !== 'reproductive' && group !== 'abdominal_muscles') {
       blend('pelvis', legChain(p, s, ramp(-0.03, 0.09, reach)), out);
       return;
     }

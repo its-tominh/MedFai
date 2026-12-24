@@ -188,7 +188,7 @@
         <div class="hero-copy-col">
           <p class="eyebrow">Giải phẫu 3D tương tác</p>
           <h1 class="screen-title">Khám phá <i>cơ thể người.</i></h1>
-          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và kéo thanh Tách rời để xếp hàng trăm bộ phận ra bảng.</p>
+          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp, kéo thanh Tách rời để xếp các bộ phận ra bảng, hoặc bấm Lát cắt để tập đọc ảnh CT và MRI.</p>
         </div>
         <div class="guessing-hero-controls">
           <div class="kb-modes" id="anatomy-sex-switch" data-guess-for="explore" hidden role="radiogroup" aria-label="Chọn mô hình giới tính">
@@ -218,6 +218,31 @@
               <b id="anatomy-explode-val">0%</b>
               <button type="button" class="preset-pill" id="anatomy-explode-toggle">Tách hết</button>
             </div>
+            <button type="button" class="preset-pill slice-toggle" id="slice-toggle" data-guess-for="explore" aria-pressed="false" aria-controls="slice-view" title="Cắt cơ thể ra từng lát để tập đọc CT và MRI" hidden>Lát cắt</button>
+            <div class="slice-view" id="slice-view" hidden>
+              <canvas id="slice-canvas" tabindex="0" role="img" aria-label="Ảnh lát cắt. Phím mũi tên đổi lát."></canvas>
+              <div class="study-labels" id="slice-names" aria-hidden="true"></div>
+              <p class="slice-title" id="slice-title" role="status"></p>
+              <b class="slice-side" data-side="0"></b><b class="slice-side" data-side="1"></b><b class="slice-side" data-side="2"></b><b class="slice-side" data-side="3"></b>
+              <span class="slice-ruler" id="slice-ruler" aria-hidden="true"></span>
+              <div class="slice-tools">
+                <div class="slice-looks" id="slice-looks" role="group" aria-label="Kiểu ảnh">
+                  <button type="button" class="preset-pill" data-look="atlas" aria-pressed="true">Hình vẽ</button>
+                  <button type="button" class="preset-pill" data-look="ct" aria-pressed="false">CT</button>
+                  <button type="button" class="preset-pill" data-look="mri" aria-pressed="false">MRI</button>
+                </div>
+                <button type="button" class="preset-pill" id="slice-names-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận trên ảnh">Nhãn tên</button>
+              </div>
+            </div>
+            <div class="explode-bar slice-bar" id="slice-bar" hidden>
+              <div class="kb-modes" id="slice-planes" role="radiogroup" aria-label="Hướng cắt">
+                <label class="kb-mode"><input type="radio" name="slice-plane" value="axial" checked> Ngang</label>
+                <label class="kb-mode"><input type="radio" name="slice-plane" value="coronal"> Đứng ngang</label>
+                <label class="kb-mode"><input type="radio" name="slice-plane" value="sagittal"> Đứng dọc</label>
+              </div>
+              <input type="range" id="slice-at" min="0" max="100" value="0" step="1" aria-label="Vị trí lát cắt">
+              <b id="slice-value"></b>
+            </div>
             <div class="sim-overlay" data-guess-for="sim" hidden>
               <canvas id="sim-canvas" aria-hidden="true"></canvas>
               <p class="sim-caption" id="sim-caption" hidden></p>
@@ -229,6 +254,11 @@
               <button type="button" class="preset-pill" id="sim-speed">1x</button>
             </div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
+            <div class="lesion-bar" id="case-lesion" role="group" aria-label="So sánh tổn thương với bình thường" hidden>
+              <button type="button" class="preset-pill" data-lesion="on" aria-pressed="true">Tổn thương</button>
+              <button type="button" class="preset-pill" data-lesion="off" aria-pressed="false">Bình thường</button>
+              <small>Hình minh hoạ, cần giảng viên duyệt</small>
+            </div>
             <div class="layer-picker" data-guess-for="cases" hidden>
               <span class="layer-picker-label" id="layer-roller-label">Lăn để đổi lớp</span>
               <div class="layer-roller" id="layer-roller" role="group" aria-labelledby="layer-roller-label" tabindex="0"></div>
@@ -276,6 +306,13 @@
             <p class="hint anatomy-part-en" id="anatomy-part-en">Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.</p>
             <div class="anatomy-part-tags" id="anatomy-part-tags" hidden></div>
             <button type="button" class="btn btn-ghost btn-small anatomy-focus-btn" id="anatomy-focus-btn" hidden>Phóng tới bộ phận này</button>
+          </div>
+
+          <div class="panel anatomy-card slice-help" id="slice-help" hidden>
+            <h2 class="panel-title">Cách đọc ảnh cắt</h2>
+            <p class="hint" id="slice-note"></p>
+            <p class="hint" id="slice-plane-note"></p>
+            <p class="hint">Cuộn hoặc kéo lên xuống trên ảnh để đổi lát, nhấp đúp để phóng to, bấm vào một vùng để xem tên. Ảnh được tính từ mô hình 3D để tập nhận biết vị trí, không phải phim chụp thật.</p>
           </div>
 
           <div class="panel anatomy-card stack">
@@ -391,6 +428,12 @@
               </details>
               <div class="study-labels" id="study-labels" aria-hidden="true"></div>
               <button type="button" class="preset-pill study-labels-btn" id="study-labels-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận quanh mô hình">Nhãn tên</button>
+              <button type="button" class="preset-pill study-apart-btn" id="study-apart-btn" aria-pressed="false" aria-controls="study-apart-bar" title="Tách các bộ phận của bài ra khỏi nhau">Tách rời</button>
+              <div class="explode-bar" id="study-apart-bar" hidden>
+                <input type="range" id="study-apart" min="0" max="100" value="0" step="1" aria-label="Mức tách rời" aria-describedby="study-apart-val">
+                <b id="study-apart-val">0%</b>
+                <button type="button" class="preset-pill" id="study-apart-all">Tách hết</button>
+              </div>
               <div class="study-views" id="study-views" role="group" aria-label="Góc nhìn">
                 <button type="button" class="preset-pill" data-view="front">Trước</button>
                 <button type="button" class="preset-pill" data-view="back">Sau</button>
@@ -418,7 +461,7 @@
               <li><span data-mem="soon"></span>Sắp đến hạn</li>
               <li><span data-mem="good-1"></span><span data-mem="good-3"></span><span data-mem="good-5"></span>Còn nhớ, càng đậm càng vững</li>
             </ul>
-            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
+            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS (CC BY 4.0), Z-Anatomy (CC BY-SA 4.0). Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
@@ -443,6 +486,11 @@
               <button type="button" class="preset-pill" data-view="left">Trái</button>
               <button type="button" class="preset-pill" data-view="right">Phải</button>
               <button type="button" class="preset-pill" data-view="reset">Đặt lại</button>
+            </div>
+            <div class="lesion-bar" id="shift-lesion" role="group" aria-label="So sánh tổn thương với bình thường" hidden>
+              <button type="button" class="preset-pill" data-lesion="on" aria-pressed="true">Tổn thương</button>
+              <button type="button" class="preset-pill" data-lesion="off" aria-pressed="false">Bình thường</button>
+              <small>Hình minh hoạ, cần giảng viên duyệt</small>
             </div>
             <div id="shift-3d-loading" class="anatomy-overlay">
               <span class="spinner"></span>
@@ -1483,12 +1531,14 @@
           'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
           'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
-          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.'
+          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.',
+          'Mẹo: mở một bài rồi bấm "Tách rời" để xếp các bộ phận của bài thành bảng mẫu vật.'
         ],
         guessing: [
           'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
           'Mẹo: ở "Đoán bệnh", tìm đủ dấu hiệu rồi mới đoán thì điểm cao hơn.',
-          'Mẹo: vào "Khám phá" để xem tên từng bộ phận trước khi chơi.'
+          'Mẹo: vào "Khám phá" để xem tên từng bộ phận trước khi chơi.',
+          'Mẹo: trong "Khám phá", bấm "Lát cắt" để tập nhận ra các tạng trên ảnh CT và MRI.'
         ],
         quiz: [
           'Mẹo: nạp bài giảng hoặc giáo trình để câu hỏi sát với nội dung bạn học.',
@@ -1690,7 +1740,7 @@
             {
               el: '#study-stage',
               title: 'Xem trên mô hình 3D',
-              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng.'
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Đang mở một bài thì bấm "Tách rời" để xem từng bộ phận riêng ra.'
             },
             {
               el: '#study-modes',
@@ -1782,6 +1832,11 @@
               el: '#anatomy-stage',
               title: 'Xem tên bộ phận',
               body: 'Rê chuột hoặc chạm vào mô hình để xem tên. Kéo để xoay, dùng các nút trên khung để đổi góc nhìn, kéo thanh "Tách rời" để tách các bộ phận ra.'
+            },
+            {
+              el: '#slice-toggle',
+              title: 'Tập đọc ảnh cắt',
+              body: 'Bấm "Lát cắt" để xem bên trong cơ thể theo mặt phẳng ngang, đứng ngang hoặc đứng dọc. Đổi giữa hình vẽ, CT và MRI để quen với màu của từng loại mô.'
             },
             {
               el: ['#anatomy-layers', '.anatomy-sliders'],

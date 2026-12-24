@@ -30,10 +30,12 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     ...callbacks,
     onPick: (key) => { if (key) callbacks.onPick?.(key); },
     onFrame: () => { labels?.follow(); followPulse(); },
-  }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0) });
+  }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0), tableTop: () => VIEW_BAR_PX });
   let layers = new Set();
   let focusKeys = [];
   let picked = [];
+  let apart = 0;                   // thanh "Tách rời": 0 = còn nguyên, 1 = xếp hết thành bảng
+  let homeView = 'front';          // góc nhìn của bài đang mở, để quay về khi ghép lại
   let memory = null;               // xem showMemory; khác null khi đang ở chế độ Trí nhớ
   let flipTimer = 0;
   let pulseTimer = 0;
@@ -59,14 +61,15 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   function paint() {
     const studying = focusKeys.length > 0;
     const seeThroughSkin = layers.has('skin') && (layers.size > 1 || studying);
-    const ghost = studying ? Object.fromEntries([...layers].map((name) => [name, GHOST_OPACITY])) : {};
+    // Đang tách rời thì chỉ giữ bộ phận của bài: lớp mờ xung quanh cũng bay ra sẽ rất rối.
+    const ghost = studying && !apart ? Object.fromEntries([...layers].map((name) => [name, GHOST_OPACITY])) : {};
     if (!studying && seeThroughSkin) ghost.skin = SKIN_OPACITY;
     body.show({
       solid: studying ? [] : [...layers].filter((name) => name !== 'skin' || !seeThroughSkin),
       ghost, extra: focusKeys, pickGhost: true, prefer: focusKeys,
     });
     // Da mà nhuộm màu thì cả người đổi sắc, nên chỉ đánh dấu các bộ phận bên trong.
-    const marks = Object.fromEntries(focusKeys.filter((key) => key !== 'skin').map((key) => [key, 'focus']));
+    const marks = Object.fromEntries(focusKeys.filter((key) => key !== 'skin' && !apart).map((key) => [key, 'focus']));
     for (const key of picked) marks[key] = 'select';
     body.mark(marks);
     labels.refresh();
@@ -128,8 +131,12 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     }
   }
 
+  // Bài học thì camera ôm các bộ phận của bài và ghi tên dưới từng mẫu; bài tổng quan thì ôm cả cơ thể.
+  const spreadOptions = () => ({ table: true, keys: focusKeys.length ? focusKeys : null, named: labelsOn && focusKeys.length > 0 });
+
   function look(view, immediate = false) {
-    if (focusKeys.length && view !== 'reset') body.focus(focusKeys, { view, margin: memory ? MEMORY_MARGIN : FOCUS_MARGIN, immediate });
+    if (apart) body.look(view, immediate);
+    else if (focusKeys.length && view !== 'reset') body.focus(focusKeys, { view, margin: memory ? MEMORY_MARGIN : FOCUS_MARGIN, immediate });
     else body.look(view, immediate);
   }
 
@@ -148,16 +155,39 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
         body.tint(null);
         clearPulse();
       }
+      // Đang tách rời thì giữ cả bài trên bảng, bộ phận được chọn chỉ sáng lên.
+      const before = focusKeys.join();
+      const alone = isolate && !apart;
       layers = new Set(target.layers);
-      focusKeys = isolate ? pick : target.meshes;
+      focusKeys = alone ? pick : target.meshes;
       picked = pick;
+      homeView = target.view;
       paint();
-      if (!keepCamera) look(isolate ? body.bestView(pick[0], FOCUS_MARGIN).view : target.view, immediate);
+      if (apart) {
+        if (!keepCamera || before !== focusKeys.join()) body.setExplode(apart, spreadOptions());
+      } else if (!keepCamera) look(alone ? body.bestView(pick[0], FOCUS_MARGIN).view : target.view, immediate);
     },
+    // Thanh "Tách rời": nửa đầu tách tại chỗ, nửa sau xếp thành bảng mẫu vật.
+    setApart(amount) {
+      const wasApart = apart > 0;
+      apart = amount;
+      if (wasApart !== amount > 0) paint();
+      if (amount) {
+        body.setExplode(amount, spreadOptions());
+      } else {
+        body.setExplode(0, { table: true, frame: false });
+        if (wasApart) look(homeView);
+      }
+    },
+    get inTable() { return body.inTable; },
     // Bản đồ trí nhớ. map = { lessonAt(info), stateOf(info), colorOf(state), labelFor(info), lineColor }.
     // target = { meshes, view }: vùng cần đưa vào khung, meshes rỗng là cả người.
     showMemory(map, target, { pick = [], keepCamera = false, immediate = false } = {}) {
       const entering = !memory;
+      if (apart) {
+        apart = 0;
+        body.setExplode(0, { table: true, frame: false });
+      }
       memory = map;
       clearTimeout(flipTimer);
       // Các lớp có vùng đã lên màu được bật sẵn; sau đó người dùng tắt lớp nào thì lớp đó tắt tới khi vào lại chế độ này.
@@ -192,6 +222,7 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     keepView: body.keepView,
     setLabels(on) {
       labelsOn = on;
+      if (apart) body.setExplode(apart, spreadOptions());
       labels.setOn(on);
     },
     dispose() {

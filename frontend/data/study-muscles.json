@@ -915,5 +915,222 @@
     "insertion": "Cơ gian gai: mỏm gai đốt kế trên; cơ gian ngang: mỏm ngang đốt kế trên",
     "nerve": "Nhánh sau thần kinh gai sống cổ (một phần cơ gian ngang do nhánh trước)",
     "action": "Giữ vững cột sống cổ, hỗ trợ duỗi và nghiêng cổ"
+  },
+  "latissimus_dorsi": {
+    "group": "back_muscles",
+    "origin": "Mỏm gai các đốt sống T7–L5 và xương cùng (qua mạc ngực thắt lưng), phần sau mào chậu, các xương sườn 9–12",
+    "insertion": "Đáy rãnh gian củ xương cánh tay",
+    "nerve": "Ngực lưng (C6–C8)",
+    "action": "Duỗi, khép và xoay trong cánh tay; kéo thân lên khi tay được cố định"
+  },
+  "multifidus": {
+    "group": "back_muscles",
+    "origin": "Mặt sau xương cùng, gai chậu sau trên, mỏm vú các đốt sống thắt lưng, mỏm ngang các đốt sống ngực và mỏm khớp C4–C7",
+    "insertion": "Mỏm gai của đốt sống nằm cao hơn 2–4 đốt",
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Giữ vững từng đoạn cột sống, duỗi cột sống, xoay thân sang bên đối diện"
+  },
+  "rectus_abdominis": {
+    "group": "abdominal_muscles",
+    "origin": "Mào mu của xương mu và khớp mu",
+    "insertion": "Mỏm mũi kiếm và các sụn sườn 5–7",
+    "nerve": "Thần kinh ngực bụng T7–T11 và dưới sườn (T12)",
+    "action": "Gấp thân, tăng áp lực ổ bụng, giữ khung chậu khi đi"
+  },
+  "pyramidalis": {
+    "group": "abdominal_muscles",
+    "origin": "Thân xương mu và dây chằng mu trước",
+    "insertion": "Đường trắng, đoạn dưới rốn",
+    "nerve": "Dưới sườn (T12)",
+    "action": "Căng đường trắng; cơ này không có ở một số người"
+  },
+  "internal_oblique": {
+    "group": "abdominal_muscles",
+    "origin": "Mạc ngực thắt lưng, hai phần ba trước mào chậu và mô liên kết sâu dưới một phần ba ngoài dây chằng bẹn",
+    "insertion": "Bờ dưới các xương sườn 10–12, đường trắng và lược xương mu (qua liềm bẹn)",
+    "nerve": "Thần kinh ngực bụng T7–T11, dưới sườn (T12) và nhánh trước L1",
+    "action": "Gấp thân, xoay thân về cùng bên"
+  },
+  "transversus_abdominis": {
+    "group": "abdominal_muscles",
+    "origin": "Mặt trong các sụn sườn 7–12, mạc ngực thắt lưng, mào chậu và mô liên kết sâu dưới một phần ba ngoài dây chằng bẹn",
+    "insertion": "Đường trắng, mào mu và lược xương mu (qua liềm bẹn)",
+    "nerve": "Thần kinh ngực bụng T7–T11, dưới sườn (T12) và nhánh trước L1",
+    "action": "Ép và nâng đỡ tạng bụng, tăng áp lực ổ bụng"
+  },
+  "quadratus_lumborum": {
+    "group": "abdominal_muscles",
+    "origin": "Dây chằng chậu thắt lưng và mép trong mào chậu",
+    "insertion": "Nửa trong bờ dưới xương sườn 12 và đầu mỏm ngang các đốt sống thắt lưng",
+    "nerve": "Nhánh trước T12 và L1–L4",
+    "action": "Duỗi và nghiêng cột sống thắt lưng, cố định xương sườn 12 khi hít vào"
+  },
+  "masseter": {
+    "group": "head_muscles",
+    "origin": "Bờ dưới và mặt trong cung gò má, mỏm hàm trên của xương gò má",
+    "insertion": "Góc hàm và mặt ngoài ngành xương hàm dưới",
+    "nerve": "Hàm dưới (V3)",
+    "action": "Nâng hàm dưới, giúp cắn chặt hai hàm"
+  },
+  "temporalis": {
+    "group": "head_muscles",
+    "origin": "Hố thái dương và mặt sâu mạc thái dương",
+    "insertion": "Mỏm vẹt và bờ trước ngành xương hàm dưới",
+    "nerve": "Hàm dưới (V3)",
+    "action": "Nâng hàm dưới; các sợi sau kéo hàm dưới ra sau"
+  },
+  "medial_pterygoid": {
+    "group": "head_muscles",
+    "origin": "Đầu sâu: mặt trong mảnh chân bướm ngoài; đầu nông: củ xương hàm trên và mỏm tháp xương khẩu cái",
+    "insertion": "Mặt trong góc và ngành xương hàm dưới, phía dưới lỗ hàm dưới",
+    "nerve": "Hàm dưới (V3)",
+    "action": "Nâng hàm dưới, đưa hàm dưới ra trước và sang bên đối diện"
+  },
+  "lateral_pterygoid": {
+    "group": "head_muscles",
+    "origin": "Đầu trên: mặt dưới cánh lớn xương bướm; đầu dưới: mặt ngoài mảnh chân bướm ngoài",
+    "insertion": "Hố cơ chân bướm ở cổ lồi cầu xương hàm dưới, bao khớp và đĩa khớp thái dương hàm",
+    "nerve": "Hàm dưới (V3)",
+    "action": "Đưa hàm dưới ra trước, hạ hàm dưới khi há miệng, đưa hàm dưới sang bên đối diện"
+  },
+  "frontalis": {
+    "group": "head_muscles",
+    "origin": "Cân trên sọ",
+    "insertion": "Da lông mày và da trán",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng lông mày, tạo nếp nhăn ngang trên trán"
+  },
+  "occipitalis": {
+    "group": "head_muscles",
+    "origin": "Hai phần ba ngoài đường gáy trên và mỏm chũm",
+    "insertion": "Cân trên sọ",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo da đầu ra sau"
+  },
+  "temporoparietalis": {
+    "group": "head_muscles",
+    "origin": "Mạc thái dương, phía trên tai",
+    "insertion": "Bờ bên cân trên sọ",
+    "nerve": "Mặt (VII)",
+    "action": "Căng da đầu vùng thái dương, hỗ trợ nâng tai"
+  },
+  "orbicularis_oculi": {
+    "group": "head_muscles",
+    "origin": "Bờ trong ổ mắt, dây chằng mí trong và xương lệ",
+    "insertion": "Da quanh bờ ổ mắt, sụn mí trên và sụn mí dưới",
+    "nerve": "Mặt (VII)",
+    "action": "Nhắm mắt: phần mí nhắm nhẹ, phần ổ mắt nhắm chặt"
+  },
+  "corrugator_supercilii": {
+    "group": "head_muscles",
+    "origin": "Đầu trong cung mày của xương trán",
+    "insertion": "Da phía trên phần giữa bờ trên ổ mắt",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo lông mày vào trong và xuống dưới, tạo nếp dọc giữa hai lông mày"
+  },
+  "procerus": {
+    "group": "head_muscles",
+    "origin": "Mạc phủ xương mũi và sụn mũi bên",
+    "insertion": "Da phần dưới trán, giữa hai lông mày",
+    "nerve": "Mặt (VII)",
+    "action": "Hạ đầu trong lông mày, tạo nếp ngang ở gốc mũi"
+  },
+  "nasalis": {
+    "group": "head_muscles",
+    "origin": "Xương hàm trên, phía trên răng nanh và răng cửa",
+    "insertion": "Sụn cánh mũi lớn và cân ở sống mũi",
+    "nerve": "Mặt (VII)",
+    "action": "Phần ngang ép hẹp mũi, phần cánh làm nở lỗ mũi"
+  },
+  "depressor_septi_nasi": {
+    "group": "head_muscles",
+    "origin": "Hố răng cửa của xương hàm trên",
+    "insertion": "Phần di động của vách mũi",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo vách mũi xuống"
+  },
+  "levator_nasolabialis": {
+    "group": "head_muscles",
+    "origin": "Mỏm trán xương hàm trên",
+    "insertion": "Sụn cánh mũi lớn và da môi trên",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng môi trên và làm nở lỗ mũi"
+  },
+  "levator_labii_superioris": {
+    "group": "head_muscles",
+    "origin": "Bờ dưới ổ mắt, phía trên lỗ dưới ổ mắt",
+    "insertion": "Da môi trên",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng môi trên"
+  },
+  "levator_anguli_oris": {
+    "group": "head_muscles",
+    "origin": "Hố nanh của xương hàm trên, phía dưới lỗ dưới ổ mắt",
+    "insertion": "Góc miệng",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng góc miệng khi cười"
+  },
+  "zygomaticus_major": {
+    "group": "head_muscles",
+    "origin": "Mặt ngoài xương gò má",
+    "insertion": "Góc miệng",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo góc miệng lên trên và ra ngoài khi cười"
+  },
+  "zygomaticus_minor": {
+    "group": "head_muscles",
+    "origin": "Mặt ngoài xương gò má, phía trước cơ gò má lớn",
+    "insertion": "Da môi trên",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng môi trên, làm rõ rãnh mũi má"
+  },
+  "risorius": {
+    "group": "head_muscles",
+    "origin": "Mạc tuyến mang tai và da vùng má",
+    "insertion": "Góc miệng",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo góc miệng ra ngoài"
+  },
+  "buccinator": {
+    "group": "head_muscles",
+    "origin": "Mỏm huyệt răng của xương hàm trên và xương hàm dưới vùng răng hàm, đường đan chân bướm hàm dưới",
+    "insertion": "Góc miệng, đan vào các sợi cơ vòng miệng",
+    "nerve": "Mặt (VII)",
+    "action": "Ép má vào răng khi nhai; giúp thổi và mút"
+  },
+  "orbicularis_oris": {
+    "group": "head_muscles",
+    "origin": "Mặt trước xương hàm trên và xương hàm dưới gần đường giữa, góc miệng",
+    "insertion": "Da và niêm mạc môi",
+    "nerve": "Mặt (VII)",
+    "action": "Khép miệng, chu môi"
+  },
+  "depressor_anguli_oris": {
+    "group": "head_muscles",
+    "origin": "Mặt ngoài thân xương hàm dưới, dọc đường chếch",
+    "insertion": "Góc miệng",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo góc miệng xuống dưới"
+  },
+  "depressor_labii_inferioris": {
+    "group": "head_muscles",
+    "origin": "Mặt ngoài thân xương hàm dưới, gần lỗ cằm",
+    "insertion": "Da và niêm mạc môi dưới",
+    "nerve": "Mặt (VII)",
+    "action": "Kéo môi dưới xuống dưới và ra ngoài"
+  },
+  "mentalis": {
+    "group": "head_muscles",
+    "origin": "Thân xương hàm dưới, phía dưới các răng cửa dưới",
+    "insertion": "Da cằm",
+    "nerve": "Mặt (VII)",
+    "action": "Nâng và đẩy môi dưới ra trước, làm nhăn da cằm"
+  },
+  "platysma": {
+    "group": "head_muscles",
+    "origin": "Mô dưới da vùng dưới đòn và trên đòn",
+    "insertion": "Bờ dưới xương hàm dưới, da phần dưới mặt và góc miệng",
+    "nerve": "Nhánh cổ của thần kinh mặt (VII)",
+    "action": "Căng da cổ, hạ hàm dưới và góc miệng"
   }
 }
