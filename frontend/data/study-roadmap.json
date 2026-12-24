@@ -114,6 +114,51 @@
               ],
               "answer": 3,
               "explain": "Mô tả vẫn theo tư thế giải phẫu đứng thẳng, nên xương ức nằm trước tim dù người bệnh đang nằm."
+            },
+            {
+              "question": "Khái niệm trong và ngoài được xác định theo mặt phẳng nào?",
+              "options": [
+                "Mặt phẳng đứng dọc giữa",
+                "Mặt phẳng đứng ngang",
+                "Mặt phẳng ngang",
+                "Mặt phẳng chếch"
+              ],
+              "answer": 0,
+              "explain": "Cấu trúc gần mặt phẳng đứng dọc giữa hơn là ở trong, xa hơn là ở ngoài.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
+            },
+            {
+              "question": "Vì sao có tên đầu trong và đầu ngoài mi mắt?",
+              "options": [
+                "Chúng nông hay sâu so với da",
+                "Chúng cao hay thấp so với mũi",
+                "Chúng to hay nhỏ khi so với nhau",
+                "Chúng gần hay xa mặt phẳng giữa"
+              ],
+              "answer": 3,
+              "explain": "Trong và ngoài phân biệt hai cấu trúc giống nhau theo khoảng cách tới mặt phẳng đứng dọc giữa.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
+            },
+            {
+              "question": "Khái niệm trên và dưới dựa vào mặt phẳng nào?",
+              "options": [
+                "Mặt phẳng đứng dọc",
+                "Mặt phẳng đứng ngang",
+                "Mặt phẳng ngang",
+                "Mặt phẳng trán"
+              ],
+              "answer": 2,
+              "explain": "Mặt phẳng ngang cho khái niệm trên và dưới. Mặt phẳng đứng ngang song song với mặt phẳng trán, cho khái niệm trước và sau.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
             }
           ]
         },
@@ -186,6 +231,51 @@
               ],
               "answer": 0,
               "explain": "Mặt phẳng này đi qua đường giữa nên chia cơ thể thành hai nửa phải và trái."
+            },
+            {
+              "question": "Mặt phẳng nào song song với mặt phẳng trán?",
+              "options": [
+                "Mặt phẳng đứng dọc",
+                "Mặt phẳng đứng ngang",
+                "Mặt phẳng ngang",
+                "Mặt phẳng đứng dọc giữa"
+              ],
+              "answer": 1,
+              "explain": "Mặt phẳng đứng ngang song song với trán và cho khái niệm trước sau.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
+            },
+            {
+              "question": "Tên cơ răng trước và cơ răng sau khác nhau dựa vào mặt phẳng nào?",
+              "options": [
+                "Mặt phẳng ngang",
+                "Mặt phẳng đứng ngang",
+                "Mặt phẳng đứng dọc",
+                "Mặt phẳng đứng dọc giữa"
+              ],
+              "answer": 1,
+              "explain": "Cơ răng trước ở thành bên ngực, cơ răng sau ở lưng. Trước và sau được phân biệt nhờ mặt phẳng đứng ngang.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
+            },
+            {
+              "question": "Tên cơ gấp nông và cơ gấp sâu được đặt theo nguyên tắc nào?",
+              "options": [
+                "Theo độ nông và sâu",
+                "Theo tên người phát hiện",
+                "Theo số đầu nguyên ủy",
+                "Theo đồ vật giống nó"
+              ],
+              "answer": 0,
+              "explain": "Ngoài ba mặt phẳng, tên giải phẫu còn dựa vào độ nông sâu, hình dạng và chức năng.",
+              "source": {
+                "book": "gy",
+                "page": 15
+              }
             }
           ]
         },
@@ -1154,6 +1244,66 @@
           ],
           "answer": 1,
           "explain": "Gãy qua sụn tiếp hợp ở trẻ em có thể ảnh hưởng tới sự phát triển chiều dài xương."
+        },
+        {
+          "question": "Thân xương dài được cấu tạo chủ yếu bởi chất nào?",
+          "options": [
+            "Chất xương xốp",
+            "Sụn khớp",
+            "Sụn sợi",
+            "Chất xương đặc"
+          ],
+          "answer": 3,
+          "explain": "Thân xương là ống xương đặc bọc trong màng xương, ở giữa có buồng tủy. Xương xốp nằm ở trung tâm đầu xương.",
+          "source": {
+            "book": "gy",
+            "page": 49
+          }
+        },
+        {
+          "question": "Xương vòm sọ có cấu tạo thế nào?",
+          "options": [
+            "Lớp xương đặc giữa hai bản xương xốp",
+            "Một bản xương đặc bọc quanh buồng tủy",
+            "Lớp xương xốp giữa hai bản xương đặc",
+            "Toàn bộ là xương xốp phủ sụn khớp"
+          ],
+          "answer": 2,
+          "explain": "Đây là cấu tạo của xương dẹt. Màng xương chỉ phủ mặt ngoài của bản ngoài.",
+          "source": {
+            "book": "gy",
+            "page": 49
+          }
+        },
+        {
+          "question": "Xương thái dương được xếp vào loại nào theo hình thể?",
+          "options": [
+            "Xương dài",
+            "Xương ngắn",
+            "Xương bất định hình",
+            "Xương vừng"
+          ],
+          "answer": 2,
+          "explain": "Xương thái dương và xương hàm trên là xương bất định hình. Các xương ở vòm sọ và xương ức là xương dẹt.",
+          "source": {
+            "book": "gy",
+            "page": 47
+          }
+        },
+        {
+          "question": "Các hốc nằm trong một số xương đầu mặt được gọi là gì?",
+          "options": [
+            "Khuyết",
+            "Xoang",
+            "Ròng rọc",
+            "Lồi củ"
+          ],
+          "answer": 1,
+          "explain": "Các hốc này gọi là xoang hoặc hang.",
+          "source": {
+            "book": "gy",
+            "page": 49
+          }
         }
       ]
     },
@@ -1861,6 +2011,66 @@
               ],
               "answer": 1,
               "explain": "Cơ mút ép má vào cung răng, đưa thức ăn trở lại mặt nhai."
+            },
+            {
+              "question": "Cơ mặt khác cơ bám xương ở điểm nào?",
+              "options": [
+                "Không có nguyên ủy",
+                "Bám tận vào da",
+                "Hoạt động ngoài ý muốn",
+                "Chỉ bám vào sụn"
+              ],
+              "answer": 1,
+              "explain": "Cơ mặt có nguyên ủy ở sâu và bám tận ở da quanh các lỗ tự nhiên, nhờ đó biểu hiện nét mặt.",
+              "source": {
+                "book": "gy",
+                "page": 117
+              }
+            },
+            {
+              "question": "Khi liệt thần kinh mặt một bên, mặt bị kéo về phía nào?",
+              "options": [
+                "Sang bên đối diện",
+                "Về bên bị liệt",
+                "Xuống dưới đều hai bên",
+                "Lên trên đều hai bên"
+              ],
+              "answer": 0,
+              "explain": "Cơ mặt bên lành còn trương lực nên kéo mặt sang bên đó.",
+              "source": {
+                "book": "gy",
+                "page": 117
+              }
+            },
+            {
+              "question": "Cơ nào nâng hàm dưới và kéo hàm dưới ra sau?",
+              "options": [
+                "Cơ thái dương",
+                "Cơ cắn",
+                "Cơ chân bướm trong",
+                "Cơ chân bướm ngoài"
+              ],
+              "answer": 0,
+              "explain": "Cơ thái dương bám từ hố thái dương đến mỏm vẹt.",
+              "source": {
+                "book": "gy",
+                "page": 122
+              }
+            },
+            {
+              "question": "Cơ cắn bám tận ở đâu?",
+              "options": [
+                "Mỏm vẹt xương hàm dưới",
+                "Mỏm lồi cầu xương hàm dưới",
+                "Mặt trong góc hàm",
+                "Mặt ngoài góc hàm"
+              ],
+              "answer": 3,
+              "explain": "Cơ cắn đi từ cung gò má xuống mặt ngoài góc hàm, có tác dụng nâng hàm dưới.",
+              "source": {
+                "book": "gy",
+                "page": 122
+              }
             }
           ]
         },
@@ -1933,6 +2143,66 @@
               ],
               "answer": 0,
               "explain": "Phần trên cơ thang nâng xương vai."
+            },
+            {
+              "question": "Cơ ức đòn chũm bám tận ở đâu?",
+              "options": [
+                "Mỏm trâm",
+                "Xương móng",
+                "Mỏm chũm",
+                "Góc hàm"
+              ],
+              "answer": 2,
+              "explain": "Cơ đi từ xương ức và xương đòn lên mỏm chũm, đúng như tên gọi.",
+              "source": {
+                "book": "gy",
+                "page": 122
+              }
+            },
+            {
+              "question": "Các cơ bậc thang bám tận vào đâu?",
+              "options": [
+                "Xương đòn và xương ức",
+                "Xương sườn I và II",
+                "Xương sườn III và IV",
+                "Mỏm chũm và xương chẩm"
+              ],
+              "answer": 1,
+              "explain": "Chúng đi từ mỏm ngang đốt sống cổ xuống mặt trên xương sườn I, II, nâng hai xương này và nghiêng cổ sang bên.",
+              "source": {
+                "book": "gy",
+                "page": 125
+              }
+            },
+            {
+              "question": "Các cơ trên móng nâng xương móng và đáy lưỡi lên khi nào?",
+              "options": [
+                "Khi thở ra",
+                "Khi nuốt",
+                "Khi nhắm mắt",
+                "Khi cúi đầu"
+              ],
+              "answer": 1,
+              "explain": "Nhóm này gồm cơ nhị thân, trâm móng, hàm móng và cằm móng.",
+              "source": {
+                "book": "gy",
+                "page": 122
+              }
+            },
+            {
+              "question": "Cơ nào kéo hàm dưới, môi dưới xuống và làm căng da cổ?",
+              "options": [
+                "Cơ bám da cổ",
+                "Cơ bậc thang trước",
+                "Cơ ức đòn chũm",
+                "Cơ dài cổ"
+              ],
+              "answer": 0,
+              "explain": "Cơ bám da cổ là tấm cơ rất mỏng, đi từ vùng ngực trên và vai lên vùng mặt dưới.",
+              "source": {
+                "book": "gy",
+                "page": 122
+              }
             }
           ]
         },
@@ -2005,6 +2275,66 @@
               ],
               "answer": 3,
               "explain": "Từ ngoài vào trong là cơ chậu sườn, cơ dài và cơ gai."
+            },
+            {
+              "question": "Hai cơ nào nằm ở lớp nông nhất của lưng?",
+              "options": [
+                "Cơ trám và cơ nâng vai",
+                "Cơ gối đầu và cơ gối cổ",
+                "Cơ răng sau trên và dưới",
+                "Cơ thang và cơ lưng rộng"
+              ],
+              "answer": 3,
+              "explain": "Lớp thứ hai là cơ nâng vai và cơ trám, lớp thứ ba là hai cơ răng sau.",
+              "source": {
+                "book": "gy",
+                "page": 125
+              }
+            },
+            {
+              "question": "Ba cột của cơ dựng sống xếp từ ngoài vào trong thế nào?",
+              "options": [
+                "Cơ gai, cơ dài, cơ chậu sườn",
+                "Cơ dài, cơ chậu sườn, cơ gai",
+                "Cơ chậu sườn, cơ dài, cơ gai",
+                "Cơ chậu sườn, cơ gai, cơ dài"
+              ],
+              "answer": 2,
+              "explain": "Sách gọi nhóm này là các cơ dựng gai và gọi cơ dài là cơ cực dài.",
+              "source": {
+                "book": "gy",
+                "page": 125
+              }
+            },
+            {
+              "question": "Cơ nhiều chân thuộc nhóm nào?",
+              "options": [
+                "Cơ dựng sống",
+                "Cơ dưới chẩm",
+                "Cơ ngang gai",
+                "Cơ gian ngang"
+              ],
+              "answer": 2,
+              "explain": "Nhóm ngang gai gồm cơ bán gai, cơ nhiều chân và cơ xoay.",
+              "source": {
+                "book": "gy",
+                "page": 125
+              }
+            },
+            {
+              "question": "Các cơ dưới chẩm có tác dụng gì?",
+              "options": [
+                "Nâng xương sườn",
+                "Ngửa và xoay đầu",
+                "Kéo vai xuống",
+                "Gấp thân mình"
+              ],
+              "answer": 1,
+              "explain": "Nhóm này gồm cơ thẳng đầu sau lớn, thẳng đầu sau bé, chéo đầu trên và chéo đầu dưới.",
+              "source": {
+                "book": "gy",
+                "page": 125
+              }
             }
           ]
         },
@@ -2077,6 +2407,66 @@
               ],
               "answer": 2,
               "explain": "Hai thần kinh này xuất phát từ bó trong và bó ngoài đám rối cánh tay."
+            },
+            {
+              "question": "Cơ ngực bé bám tận ở đâu?",
+              "options": [
+                "Mỏm quạ xương vai",
+                "Mỏm cùng vai",
+                "Củ bé xương cánh tay",
+                "Mặt dưới xương đòn"
+              ],
+              "answer": 0,
+              "explain": "Cơ ngực bé đi từ xương sườn 3, 4, 5 đến mỏm quạ, kéo xương vai xuống dưới và ra trước.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
+            },
+            {
+              "question": "Thớ của cơ gian sườn ngoài chạy theo hướng nào?",
+              "options": [
+                "Xuống dưới, ra sau",
+                "Nằm ngang",
+                "Thẳng đứng",
+                "Xuống dưới, ra trước"
+              ],
+              "answer": 3,
+              "explain": "Cơ gian sườn trong có hướng thớ ngược lại, xuống dưới và ra sau.",
+              "source": {
+                "book": "gy",
+                "page": 131
+              }
+            },
+            {
+              "question": "Bó mạch thần kinh gian sườn nằm giữa hai cơ nào?",
+              "options": [
+                "Gian sườn ngoài và trong",
+                "Cơ nâng sườn và gian sườn ngoài",
+                "Cơ dưới sườn và ngang ngực",
+                "Gian sườn trong và trong cùng"
+              ],
+              "answer": 3,
+              "explain": "Bó mạch thần kinh ngăn cách cơ gian sườn trong với cơ gian sườn trong cùng.",
+              "source": {
+                "book": "gy",
+                "page": 131
+              }
+            },
+            {
+              "question": "Khi tay cố định như lúc leo trèo, cơ ngực lớn làm gì?",
+              "options": [
+                "Xoay ngoài cánh tay",
+                "Duỗi cột sống",
+                "Nâng lồng ngực và thân lên",
+                "Hạ xương sườn cuối"
+              ],
+              "answer": 2,
+              "explain": "Khi bám tận ở xương cánh tay bị cố định, nguyên ủy sẽ di chuyển về phía bám tận.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
             }
           ]
         },
@@ -2149,6 +2539,66 @@
               ],
               "answer": 0,
               "explain": "Thần kinh hoành nhận sợi từ C3 đến C5, nên tổn thương trên mức này làm mất hô hấp tự chủ."
+            },
+            {
+              "question": "Phần trung tâm của cơ hoành là gì?",
+              "options": [
+                "Lớp cơ dày nhất",
+                "Gân trung tâm",
+                "Tấm sụn mỏng",
+                "Lớp mỡ đệm"
+              ],
+              "answer": 1,
+              "explain": "Phần chu vi là cơ, phần giữa là gân trung tâm có ba lá: phải, trái và giữa.",
+              "source": {
+                "book": "gy",
+                "page": 137
+              }
+            },
+            {
+              "question": "Lỗ động mạch chủ của cơ hoành được giới hạn bởi dây chằng nào và thân đốt sống ngực XII?",
+              "options": [
+                "Dây chằng cung giữa",
+                "Dây chằng cung trong",
+                "Dây chằng cung ngoài",
+                "Dây chằng liềm"
+              ],
+              "answer": 0,
+              "explain": "Dây chằng cung trong bắc qua cơ thắt lưng, dây chằng cung ngoài bắc qua cơ vuông thắt lưng.",
+              "source": {
+                "book": "gy",
+                "page": 137
+              }
+            },
+            {
+              "question": "So với lỗ động mạch chủ, lỗ thực quản của cơ hoành nằm ở đâu?",
+              "options": [
+                "Phía trước",
+                "Phía sau",
+                "Cùng một lỗ",
+                "Ngay phía dưới"
+              ],
+              "answer": 0,
+              "explain": "Lỗ động mạch chủ nằm sau dây chằng cung giữa, lỗ thực quản ở trước nó.",
+              "source": {
+                "book": "gy",
+                "page": 137
+              }
+            },
+            {
+              "question": "Cơ hoành cùng các cơ thành bụng giúp ích gì khi đại tiện và sinh đẻ?",
+              "options": [
+                "Giảm áp lực ổ bụng",
+                "Mở rộng khung chậu",
+                "Giãn cơ nâng hậu môn",
+                "Tăng áp lực ổ bụng"
+              ],
+              "answer": 3,
+              "explain": "Cơ hoành còn giúp đẩy máu trong gan và ổ bụng về tim.",
+              "source": {
+                "book": "gy",
+                "page": 137
+              }
             }
           ]
         },
@@ -2221,6 +2671,66 @@
               ],
               "answer": 2,
               "explain": "Ở nữ, dây chằng tròn tử cung đi qua ống bẹn."
+            },
+            {
+              "question": "Dây chằng bẹn được tạo thành từ cấu trúc nào?",
+              "options": [
+                "Bờ dưới cân cơ ngang bụng",
+                "Chỗ dày lên của mạc ngang",
+                "Bờ dưới cân cơ chéo bụng ngoài",
+                "Trẽ gân của cơ thẳng bụng"
+              ],
+              "answer": 2,
+              "explain": "Bờ dưới cân cơ này căng từ gai chậu trước trên đến củ mu và dày lên thành dây chằng bẹn.",
+              "source": {
+                "book": "gy",
+                "page": 134
+              }
+            },
+            {
+              "question": "Lỗ bẹn sâu nằm trên lớp nào?",
+              "options": [
+                "Phúc mạc thành",
+                "Mạc ngang",
+                "Cân cơ chéo bụng ngoài",
+                "Bao cơ thẳng bụng"
+              ],
+              "answer": 1,
+              "explain": "Lỗ bẹn nông nằm ở cân cơ chéo bụng ngoài, lỗ bẹn sâu nằm trên mạc ngang.",
+              "source": {
+                "book": "gy",
+                "page": 135
+              }
+            },
+            {
+              "question": "Liềm bẹn do bờ dưới của hai cơ nào dính nhau tạo thành?",
+              "options": [
+                "Chéo bụng ngoài và chéo bụng trong",
+                "Chéo bụng trong và ngang bụng",
+                "Thẳng bụng và ngang bụng",
+                "Chéo bụng ngoài và cơ tháp"
+              ],
+              "answer": 1,
+              "explain": "Liềm bẹn có khi bờ dưới cơ ngang bụng dính với bờ dưới cân cơ chéo bụng trong.",
+              "source": {
+                "book": "gy",
+                "page": 134
+              }
+            },
+            {
+              "question": "Thành sau ống bẹn chủ yếu là gì?",
+              "options": [
+                "Mạc ngang và phúc mạc",
+                "Dây chằng bẹn",
+                "Da và cân cơ chéo bụng ngoài",
+                "Cơ thẳng bụng và cơ tháp"
+              ],
+              "answer": 0,
+              "explain": "Thành này yếu nên thoát vị hay xảy ra ở đây, nhất là ở nam giới.",
+              "source": {
+                "book": "gy",
+                "page": 135
+              }
             }
           ]
         },
@@ -2294,6 +2804,66 @@
               ],
               "answer": 3,
               "explain": "Cơ răng trước do thần kinh ngực dài chi phối, giữ xương vai áp vào lồng ngực."
+            },
+            {
+              "question": "Cơ dưới vai bám tận ở đâu?",
+              "options": [
+                "Củ lớn xương cánh tay",
+                "Lồi củ delta",
+                "Mép ngoài rãnh gian củ",
+                "Củ bé xương cánh tay"
+              ],
+              "answer": 3,
+              "explain": "Cơ trên gai, dưới gai và tròn bé bám vào củ lớn. Cơ dưới vai bám vào củ bé.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
+            },
+            {
+              "question": "Cơ tròn lớn bám tận ở đâu?",
+              "options": [
+                "Củ lớn xương cánh tay",
+                "Mỏm quạ xương vai",
+                "Mép trong rãnh gian củ",
+                "Lồi củ delta"
+              ],
+              "answer": 2,
+              "explain": "Cơ tròn bé bám vào củ lớn, còn cơ tròn lớn bám vào mép trong rãnh gian củ.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
+            },
+            {
+              "question": "Cơ nào phủ trùm lên khớp vai?",
+              "options": [
+                "Cơ tròn lớn",
+                "Cơ dưới vai",
+                "Cơ delta",
+                "Cơ ngực bé"
+              ],
+              "answer": 2,
+              "explain": "Cơ delta đi từ xương đòn và gai vai đến lồi củ delta.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
+            },
+            {
+              "question": "Khoang hình tháp giữa các cơ vai, cơ ngực, đầu trên xương cánh tay và lồng ngực gọi là gì?",
+              "options": [
+                "Hố trên đòn",
+                "Hố nách",
+                "Hố khuỷu",
+                "Ống cánh tay"
+              ],
+              "answer": 1,
+              "explain": "Các nhóm cơ ngực và vai cùng xương cánh tay và lồng ngực giới hạn hố nách.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
             }
           ]
         },
@@ -2366,6 +2936,66 @@
               ],
               "answer": 0,
               "explain": "Nhánh tận của thần kinh cơ bì là thần kinh bì cẳng tay ngoài."
+            },
+            {
+              "question": "Đầu dài cơ nhị đầu cánh tay bám nguyên ủy ở đâu?",
+              "options": [
+                "Củ trên ổ chảo",
+                "Củ dưới ổ chảo",
+                "Mỏm quạ xương vai",
+                "Mỏm cùng vai"
+              ],
+              "answer": 0,
+              "explain": "Đầu ngắn bám ở mỏm quạ. Củ dưới ổ chảo là nguyên ủy đầu dài cơ tam đầu.",
+              "source": {
+                "book": "gy",
+                "page": 142
+              }
+            },
+            {
+              "question": "Cơ cánh tay bám tận ở đâu?",
+              "options": [
+                "Lồi củ xương quay",
+                "Mỏm khuỷu xương trụ",
+                "Mỏm trâm quay",
+                "Mỏm vẹt xương trụ"
+              ],
+              "answer": 3,
+              "explain": "Cơ nhị đầu bám vào lồi củ xương quay, cơ tam đầu bám vào mỏm khuỷu.",
+              "source": {
+                "book": "gy",
+                "page": 142
+              }
+            },
+            {
+              "question": "Đầu nào của cơ tam đầu cánh tay bám vào xương vai?",
+              "options": [
+                "Đầu ngoài",
+                "Đầu trong",
+                "Cả ba đầu",
+                "Đầu dài"
+              ],
+              "answer": 3,
+              "explain": "Đầu dài bám củ dưới ổ chảo. Đầu ngoài và đầu trong bám mặt sau xương cánh tay.",
+              "source": {
+                "book": "gy",
+                "page": 143
+              }
+            },
+            {
+              "question": "Ống cánh tay còn được gọi là gì?",
+              "options": [
+                "Hố khuỷu",
+                "Hõm lào giải phẫu",
+                "Khoang thần kinh mạch",
+                "Lỗ tứ giác"
+              ],
+              "answer": 2,
+              "explain": "Ống này nằm phía trước trong cánh tay, chứa mạch máu và thần kinh chính.",
+              "source": {
+                "book": "gy",
+                "page": 141
+              }
             }
           ]
         },
@@ -2439,6 +3069,66 @@
               ],
               "answer": 0,
               "explain": "Đau ở nguyên ủy này thường được gọi là khuỷu tay quần vợt."
+            },
+            {
+              "question": "Các cơ lớp nông vùng cẳng tay trước có nguyên ủy chung ở đâu?",
+              "options": [
+                "Mỏm trên lồi cầu ngoài",
+                "Mỏm trên lồi cầu trong",
+                "Mỏm khuỷu xương trụ",
+                "Lồi củ xương quay"
+              ],
+              "answer": 1,
+              "explain": "Lớp này gồm cơ sấp tròn, gấp cổ tay quay, gan tay dài và gấp cổ tay trụ.",
+              "source": {
+                "book": "gy",
+                "page": 146
+              }
+            },
+            {
+              "question": "Cơ nào nằm riêng ở lớp giữa vùng cẳng tay trước?",
+              "options": [
+                "Cơ gấp các ngón nông",
+                "Cơ gấp các ngón sâu",
+                "Cơ sấp vuông",
+                "Cơ gan tay dài"
+              ],
+              "answer": 0,
+              "explain": "Vùng cẳng tay trước có 8 cơ xếp ba lớp, lớp giữa chỉ có một cơ này.",
+              "source": {
+                "book": "gy",
+                "page": 146
+              }
+            },
+            {
+              "question": "Cơ gấp các ngón sâu bám tận ở đâu?",
+              "options": [
+                "Đốt xa các ngón tay",
+                "Đốt giữa các ngón tay",
+                "Đốt gần các ngón tay",
+                "Các xương đốt bàn tay"
+              ],
+              "answer": 0,
+              "explain": "Cơ gấp các ngón nông bám đốt giữa, cơ gấp các ngón sâu bám đốt xa.",
+              "source": {
+                "book": "gy",
+                "page": 147
+              }
+            },
+            {
+              "question": "Hõm lào giải phẫu nằm ở đâu?",
+              "options": [
+                "Giữa gan bàn tay",
+                "Mặt trước khuỷu",
+                "Phần trong mu tay",
+                "Phần trên ngoài mu tay"
+              ],
+              "answer": 3,
+              "explain": "Hõm được giới hạn bởi gân các cơ dạng ngón cái dài, duỗi ngón cái ngắn và duỗi ngón cái dài.",
+              "source": {
+                "book": "gy",
+                "page": 147
+              }
             }
           ]
         },
@@ -2511,6 +3201,51 @@
               ],
               "answer": 2,
               "explain": "Thần kinh mông trên chi phối cơ mông nhỡ, mông bé và cơ căng mạc đùi."
+            },
+            {
+              "question": "Cơ thắt lưng chậu bám tận ở đâu?",
+              "options": [
+                "Mấu chuyển lớn",
+                "Đường ráp",
+                "Mấu chuyển bé",
+                "Gai chậu trước trên"
+              ],
+              "answer": 2,
+              "explain": "Cơ thắt lưng lớn và cơ chậu từ đốt sống thắt lưng và hố chậu chạy xuống mấu chuyển bé.",
+              "source": {
+                "book": "gy",
+                "page": 152
+              }
+            },
+            {
+              "question": "Hai cơ nào tạo nên lớp giữa của vùng mông?",
+              "options": [
+                "Cơ mông lớn và cơ căng mạc đùi",
+                "Cơ mông nhỡ và cơ hình lê",
+                "Cơ mông bé và cơ vuông đùi",
+                "Cơ bịt trong và cơ bịt ngoài"
+              ],
+              "answer": 1,
+              "explain": "Lớp nông có cơ mông lớn và cơ căng mạc đùi, các cơ còn lại ở lớp sâu.",
+              "source": {
+                "book": "gy",
+                "page": 153
+              }
+            },
+            {
+              "question": "Nhóm cơ bịt, cơ sinh đôi và cơ vuông đùi có động tác chủ yếu nào?",
+              "options": [
+                "Xoay trong đùi",
+                "Xoay ngoài đùi",
+                "Gấp đùi",
+                "Duỗi cẳng chân"
+              ],
+              "answer": 1,
+              "explain": "Nhóm này đi từ xương mu và ụ ngồi đến mấu chuyển lớn.",
+              "source": {
+                "book": "gy",
+                "page": 153
+              }
             }
           ]
         },
@@ -2583,6 +3318,66 @@
               ],
               "answer": 0,
               "explain": "Trong bốn cơ của cơ tứ đầu, chỉ cơ thẳng đùi đi qua cả khớp háng và khớp gối."
+            },
+            {
+              "question": "Cơ nào dài nhất cơ thể?",
+              "options": [
+                "Cơ may",
+                "Cơ thon",
+                "Cơ thẳng đùi",
+                "Cơ khép lớn"
+              ],
+              "answer": 0,
+              "explain": "Cơ may đi từ gai chậu trước trên đến mặt trong đầu trên xương chày.",
+              "source": {
+                "book": "gy",
+                "page": 153
+              }
+            },
+            {
+              "question": "Đầu nào của cơ tứ đầu đùi bám vào xương chậu?",
+              "options": [
+                "Cơ rộng ngoài",
+                "Cơ rộng giữa",
+                "Cơ rộng trong",
+                "Cơ thẳng đùi"
+              ],
+              "answer": 3,
+              "explain": "Cơ thẳng đùi bám gai chậu trước dưới. Ba cơ rộng đều bám vào xương đùi.",
+              "source": {
+                "book": "gy",
+                "page": 153
+              }
+            },
+            {
+              "question": "Tam giác đùi được giới hạn phía ngoài bởi cấu trúc nào?",
+              "options": [
+                "Bờ trong cơ khép dài",
+                "Dây chằng bẹn",
+                "Bờ trong cơ may",
+                "Bờ ngoài cơ thon"
+              ],
+              "answer": 2,
+              "explain": "Phía trên là dây chằng bẹn, phía trong là bờ trong cơ khép dài.",
+              "source": {
+                "book": "gy",
+                "page": 158
+              }
+            },
+            {
+              "question": "Cấu trúc nào đi trong ống cơ khép?",
+              "options": [
+                "Mạch kheo và thần kinh chày",
+                "Mạch bịt và thần kinh bịt",
+                "Mạch đùi và thần kinh hiển",
+                "Tĩnh mạch hiển lớn và thần kinh ngồi"
+              ],
+              "answer": 2,
+              "explain": "Ống nối đỉnh tam giác đùi với vòng gân cơ khép.",
+              "source": {
+                "book": "gy",
+                "page": 159
+              }
             }
           ]
         },
@@ -2656,6 +3451,66 @@
               ],
               "answer": 0,
               "explain": "Cơ mác dài và cơ mác ngắn do thần kinh mác nông chi phối."
+            },
+            {
+              "question": "Cơ mác ngắn bám tận ở đâu?",
+              "options": [
+                "Nền xương đốt bàn I",
+                "Nền xương đốt bàn V",
+                "Xương gót",
+                "Đốt xa ngón cái"
+              ],
+              "answer": 1,
+              "explain": "Cơ mác dài bám nền xương đốt bàn I, cơ mác ngắn bám nền xương đốt bàn V.",
+              "source": {
+                "book": "gy",
+                "page": 162
+              }
+            },
+            {
+              "question": "Cơ tam đầu cẳng chân gồm những cơ nào?",
+              "options": [
+                "Cơ bụng chân và cơ dép",
+                "Cơ dép và cơ kheo",
+                "Cơ chày sau và cơ gan chân",
+                "Cơ mác dài và cơ mác ngắn"
+              ],
+              "answer": 0,
+              "explain": "Cơ bám vào xương gót bằng gân gót, gấp gan chân rất mạnh khi chạy nhảy.",
+              "source": {
+                "book": "gy",
+                "page": 162
+              }
+            },
+            {
+              "question": "Cơ kheo thuộc lớp nào của cẳng chân?",
+              "options": [
+                "Lớp nông phía sau",
+                "Nhóm cẳng chân ngoài",
+                "Nhóm cẳng chân trước",
+                "Lớp sâu phía sau"
+              ],
+              "answer": 3,
+              "explain": "Lớp sâu gồm cơ kheo, gấp ngón chân cái dài, chày sau và gấp các ngón chân dài.",
+              "source": {
+                "book": "gy",
+                "page": 162
+              }
+            },
+            {
+              "question": "Cơ nào là cơ nội tại nằm ở mu chân?",
+              "options": [
+                "Cơ duỗi các ngón chân dài",
+                "Cơ gấp các ngón chân ngắn",
+                "Cơ vuông gan chân",
+                "Cơ duỗi các ngón chân ngắn"
+              ],
+              "answer": 3,
+              "explain": "Cơ này bám từ xương gót đến các ngón chân. Các gân khác ở mu chân đi từ cẳng chân xuống.",
+              "source": {
+                "book": "gy",
+                "page": 164
+              }
             }
           ]
         },
@@ -2728,6 +3583,66 @@
               ],
               "answer": 1,
               "explain": "Khi áp lực ổ bụng tăng, sàn chậu yếu không nâng đỡ đủ cổ bàng quang và niệu đạo."
+            },
+            {
+              "question": "Đường nối hai ụ ngồi chia đáy chậu thành hai phần nào?",
+              "options": [
+                "Tam giác đùi và tam giác bẹn",
+                "Khoang nông và khoang sâu",
+                "Tam giác niệu dục và hậu môn",
+                "Hố ngồi trực tràng phải và trái"
+              ],
+              "answer": 2,
+              "explain": "Tam giác niệu dục ở trước, tam giác hậu môn ở sau.",
+              "source": {
+                "book": "gy",
+                "page": 166
+              }
+            },
+            {
+              "question": "Nút gân nơi phần lớn cơ và mạc đáy chậu bám vào gọi là gì?",
+              "options": [
+                "Gân trung tâm cơ hoành",
+                "Trung tâm gân đáy chậu",
+                "Dây chằng cùng ụ ngồi",
+                "Liềm bẹn"
+              ],
+              "answer": 1,
+              "explain": "Nút này giữ cho đáy chậu bền vững, dễ bị tổn thương khi sinh.",
+              "source": {
+                "book": "gy",
+                "page": 169
+              }
+            },
+            {
+              "question": "Cơ thắt ngoài hậu môn thuộc loại cơ nào?",
+              "options": [
+                "Cơ vân",
+                "Cơ trơn",
+                "Cơ tim",
+                "Cơ bám da mặt"
+              ],
+              "answer": 0,
+              "explain": "Cơ thắt ngoài là cơ vân bao quanh ống hậu môn. Cơ thắt trong thuộc thành ống hậu môn.",
+              "source": {
+                "book": "gy",
+                "page": 167
+              }
+            },
+            {
+              "question": "Hố ngồi trực tràng nằm ở đâu?",
+              "options": [
+                "Hai bên ống hậu môn",
+                "Trước bàng quang",
+                "Trên hoành chậu",
+                "Giữa tử cung và bàng quang"
+              ],
+              "answer": 0,
+              "explain": "Hố nằm dưới hoành chậu, phía ngoài là ụ ngồi và cơ bịt trong.",
+              "source": {
+                "book": "gy",
+                "page": 167
+              }
             }
           ]
         }
@@ -2765,6 +3680,66 @@
           ],
           "answer": 2,
           "explain": "Cơ bắp chân ép tĩnh mạch sâu, các van giữ cho máu chỉ chảy về tim."
+        },
+        {
+          "question": "Gân dẹt và rộng của một cơ được gọi là gì?",
+          "options": [
+            "Cân",
+            "Mạc",
+            "Bao sợi",
+            "Túi hoạt dịch"
+          ],
+          "answer": 0,
+          "explain": "Phần gân tạo thành bản dẹt rộng thì gọi là cân. Mạc là màng mô liên kết bọc quanh cơ.",
+          "source": {
+            "book": "gy",
+            "page": 115
+          }
+        },
+        {
+          "question": "Nguyên ủy của một cơ thường có đặc điểm gì?",
+          "options": [
+            "Xa gốc và di động hơn",
+            "Luôn bám vào da",
+            "Luôn nằm ở phần thịt",
+            "Gần gốc và cố định hơn"
+          ],
+          "answer": 3,
+          "explain": "Chỗ bám tận thì xa gốc và di động hơn, khi cơ co thường bị kéo về phía nguyên ủy.",
+          "source": {
+            "book": "gy",
+            "page": 115
+          }
+        },
+        {
+          "question": "Tên cơ đenta và cơ thang được đặt theo cách nào?",
+          "options": [
+            "Theo hướng thớ cơ",
+            "Theo số đầu bám",
+            "Theo chức năng",
+            "Theo hình dạng cơ"
+          ],
+          "answer": 3,
+          "explain": "Cơ thẳng bụng đặt tên theo hướng thớ, cơ nhị đầu theo số đầu nguyên ủy.",
+          "source": {
+            "book": "gy",
+            "page": 115
+          }
+        },
+        {
+          "question": "Vách gian cơ là gì?",
+          "options": [
+            "Gân chung của hai cơ",
+            "Bao chứa dịch quanh gân",
+            "Mạc ngăn giữa hai vùng cơ",
+            "Dải sụn giữa hai cơ"
+          ],
+          "answer": 2,
+          "explain": "Mạc bọc quanh cơ hoặc nhóm cơ, chỗ ngăn cách hai vùng cơ gọi là vách gian cơ.",
+          "source": {
+            "book": "gy",
+            "page": 117
+          }
         }
       ]
     },
@@ -4845,6 +5820,66 @@
           ],
           "answer": 2,
           "explain": "Tuyến nước bọt, gan và tụy đổ dịch tiết vào ống tiêu hóa."
+        },
+        {
+          "question": "Chức năng chính của ruột non là gì?",
+          "options": [
+            "Tạo phân",
+            "Nghiền thức ăn",
+            "Dự trữ mật",
+            "Hấp thu"
+          ],
+          "answer": 3,
+          "explain": "Ruột già hấp thu nước và tạo phân, trực tràng tích trữ phân.",
+          "source": {
+            "book": "gy",
+            "page": 267
+          }
+        },
+        {
+          "question": "Tuyến nước bọt mang tai đổ vào đâu?",
+          "options": [
+            "Dưới lưỡi",
+            "Eo họng",
+            "Tiền đình miệng",
+            "Hạnh nhân khẩu cái"
+          ],
+          "answer": 2,
+          "explain": "Lỗ đổ nằm đối diện răng cối trên thứ hai.",
+          "source": {
+            "book": "gy",
+            "page": 269
+          }
+        },
+        {
+          "question": "Ổ miệng thông với hầu qua cấu trúc nào?",
+          "options": [
+            "Khe miệng",
+            "Eo họng",
+            "Tiền đình miệng",
+            "Khẩu cái cứng"
+          ],
+          "answer": 1,
+          "explain": "Khe miệng mở ra ngoài ở phía trước, eo họng thông với phần miệng của hầu ở phía sau.",
+          "source": {
+            "book": "gy",
+            "page": 268
+          }
+        },
+        {
+          "question": "Ở tá tràng, thức ăn được xử lý bởi những dịch nào?",
+          "options": [
+            "Dịch vị và nước bọt",
+            "Dịch mật và dịch tụy",
+            "Dịch vị và dịch não tủy",
+            "Nước bọt và dịch mật"
+          ],
+          "answer": 1,
+          "explain": "Dạ dày nghiền và trộn thức ăn với dịch vị rồi đưa từng đợt xuống tá tràng.",
+          "source": {
+            "book": "gy",
+            "page": 267
+          }
         }
       ]
     },
@@ -5374,6 +6409,51 @@
               ],
               "answer": 0,
               "explain": "Khối vú dính vào mạc cơ thì kém di động khi người bệnh chống tay gồng cơ ngực."
+            },
+            {
+              "question": "Vòng niêm mạc nhiễm sắc tố quanh đầu vú gọi là gì?",
+              "options": [
+                "Quầng vú",
+                "Nhú vú",
+                "Xoang sữa",
+                "Tiểu thùy"
+              ],
+              "answer": 0,
+              "explain": "Nhú vú là phần lồi ở đỉnh, nơi các ống tiết sữa mở ra.",
+              "source": {
+                "book": "gy",
+                "page": 469
+              }
+            },
+            {
+              "question": "Trước khi mở ra đầu vú, ống tiết sữa phình thành cấu trúc nào?",
+              "options": [
+                "Quầng vú",
+                "Tiểu thùy",
+                "Hố mỡ",
+                "Xoang sữa"
+              ],
+              "answer": 3,
+              "explain": "Mỗi thùy đổ sữa vào một ống tiết sữa, ống phình thành xoang sữa rồi mở ra đầu vú.",
+              "source": {
+                "book": "gy",
+                "page": 470
+              }
+            },
+            {
+              "question": "Lớp sâu nhất của vú, nằm ngay trước cơ ngực lớn, là lớp nào?",
+              "options": [
+                "Lớp mỡ dưới da",
+                "Lớp tuyến sữa",
+                "Lớp mỡ sau vú",
+                "Lớp da quầng vú"
+              ],
+              "answer": 2,
+              "explain": "Từ nông vào sâu có da, hốc mỡ dưới da, tuyến sữa rồi đến lớp mỡ sau vú.",
+              "source": {
+                "book": "gy",
+                "page": 470
+              }
             }
           ]
         }
