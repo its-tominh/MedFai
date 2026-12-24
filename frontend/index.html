@@ -43,6 +43,8 @@
   <link rel="modulepreload" href="js/modelQuality.js">
   <link rel="modulepreload" href="js/modelFiles.js">
   <link rel="modulepreload" href="js/partGame.js">
+  <link rel="modulepreload" href="js/stationGame.js">
+  <link rel="modulepreload" href="js/stationRules.js">
   <link rel="modulepreload" href="js/caseGame.js">
   <link rel="modulepreload" href="js/lesionStage.js">
   <link rel="modulepreload" href="js/simTab.js">
@@ -418,6 +420,7 @@
               <span class="sim-note" id="sim-note" hidden></span>
               <button type="button" class="preset-pill" id="sim-speed">1x</button>
             </div>
+            <div class="case-markers" data-guess-for="parts"><span id="part-pin" class="case-marker part-pin" aria-hidden="true" hidden></span></div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
             <div class="lesion-bar" id="case-lesion" role="group" aria-label="So sánh tổn thương với bình thường" hidden>
               <button type="button" class="preset-pill" data-lesion="on" aria-pressed="true">Tổn thương</button>
@@ -1986,7 +1989,7 @@
             {
               el: '#part-side',
               title: 'Chọn bộ câu hỏi',
-              body: 'Bấm một bộ để bắt đầu, mỗi lượt tối đa 10 câu. Trong lúc chơi, danh sách câu và kết quả từng câu hiện ở đây.'
+              body: 'Bấm một bộ để bắt đầu, mỗi lượt tối đa 10 câu. "Luyện tập" là bấm vào mô hình để trả lời, "Thi chạy trạm" là nhìn chỗ được đánh dấu và chọn tên trong 40 giây. Trong lúc chơi, danh sách câu và kết quả từng câu hiện ở đây.'
             },
             {
               el: '#part-prompt',

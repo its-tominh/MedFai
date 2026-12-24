@@ -175,7 +175,9 @@ export function createSlicer(units) {
   const cordLabel = units.findIndex((unit) => unit.key === 'spinal_cord') + 1;
   const cordTop = boundsOf('spinal_cord');
   const waist = boundsOf('vertebra_l1');
-  const cordEnds = cordTop && waist ? { high: cordTop.min[1] + 0.004, low: waist.min[1] - 0.004 } : null;
+  // Tủy vẽ phỏng chừng chỉ dùng khi thiếu tệp more-*, tệp đó đã có tủy từ cổ đến thắt lưng.
+  const hasCord = units.some((unit) => unit.key === 'spinal_cord_lower');
+  const cordEnds = cordTop && waist && !hasCord ? { high: cordTop.min[1] + 0.004, low: waist.min[1] - 0.004 } : null;
   const nose = boundsOf(/^inferior_nasal_concha_[lr]$/);
   const ethmoid = boundsOf(/^ethmoid$/);
   if (nose && ethmoid) {

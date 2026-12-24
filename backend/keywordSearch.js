@@ -5,9 +5,10 @@
 const FILLER_PHRASES = ['giải phẫu học', 'giải phẫu', 'sinh lý học', 'sinh lý', 'bệnh học', 'bệnh lý', 'dược lý', 'lâm sàng', 'cơ chế',
   'ôn tập', 'câu hỏi', 'đề kiểm tra', 'bài kiểm tra', 'trắc nghiệm', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể',
   'biến chứng', 'triệu chứng', 'dấu hiệu', 'tiêu chuẩn', 'chẩn đoán', 'điều trị', 'nguyên nhân', 'nguyên tắc', 'phân độ', 'phân biệt', 'nhận biết',
-  'bệnh sinh', 'vai trò', 'chống chỉ định', 'chỉ định', 'tác dụng phụ', 'tác dụng không mong muốn', 'tác dụng', 'xử trí', 'ban đầu', 'cơ bản'];
+  'bệnh sinh', 'vai trò', 'chống chỉ định', 'chỉ định', 'tác dụng phụ', 'tác dụng không mong muốn', 'tác dụng', 'xử trí', 'ban đầu', 'cơ bản',
+  'cơ quan xung quanh', 'xung quanh', 'ra sao', 'như thế nào', 'thế nào', 'ở đâu'];
 const STOPWORDS = new Set(['các', 'của', 'và', 'ở', 'trong', 'về', 'những', 'một', 'với', 'theo', 'cho', 'là', 'có', 'khi', 'do', 'từ',
-  'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz', 'số']);
+  'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'mấy', 'gồm', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz', 'số']);
 const FILLER_RE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{M}])`, 'gu');
 const NUMERAL_RE = /^(?:\d+|[ivx]+)$/;
 const MAX_WORDS = 24;
