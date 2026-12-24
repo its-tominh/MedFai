@@ -4,7 +4,8 @@ import { $, api, debounce, escapeHtml, showScreen, storage, toast, toastError } 
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
-import { SYSTEM_META, SYSTEM_ORDER, isRestKey, normalizeSearchText } from './anatomyVi.js';
+import { SYSTEM_META, SYSTEM_ORDER, isRestKey } from './anatomyVi.js';
+import { searchDoc, searchLessons } from './studySearch.js';
 import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } from './studyCards.js';
 import { setNameMask } from './studyLabels.js';
 import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamReview } from './studyExamCard.js';
@@ -58,7 +59,8 @@ let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
 let lists = {};                // { ward: { unit, blocks, groups }, system: ... }; groups: id nhóm -> nhóm
 let groupBy = 'ward';
 let wardId = null;             // khoa hoặc hệ đang mở, null = danh sách
-let lessons = new Map();       // id -> { ...bài học, stage, haystack }
+let lessons = new Map();       // id -> { ...bài học, stage }
+const searchDocs = new Map();    // id -> chữ để tìm bài
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
 let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
 let progress = {};
@@ -327,14 +329,13 @@ function indexData(content, nodes) {
   roadmap = content;
   meshMap = nodes;
   lessons = new Map();
+  searchDocs.clear();
   nodeByMesh = new Map();
   for (const stage of content.stages) {
     for (const lesson of [stage, ...stage.topics]) {
-      lessons.set(lesson.id, {
-        ...lesson, stage,
-        haystack: normalizeSearchText([lesson.title, lesson.latin, stage.short, lesson.overview, lesson.location,
-          lesson.function, lesson.clinical, ...lesson.landmarks].join(' ')),
-      });
+      lessons.set(lesson.id, { ...lesson, stage });
+      searchDocs.set(lesson.id, searchDoc([lesson.title, lesson.latin, ...lesson.keywords],
+        [stage.short, lesson.overview, lesson.location, lesson.function, lesson.clinical, ...lesson.landmarks]));
     }
   }
   // Một mesh có thể thuộc nhiều bài (cả hệ và từng cơ quan): bấm trên mô hình thì mở bài có ít mesh nhất.
@@ -504,7 +505,9 @@ function renderProgress() {
   $('#study-continue').classList.toggle('btn-primary', !due);
   $('#study-continue').classList.toggle('btn-ghost', due > 0);
   $('.study-hero').classList.toggle('is-started', known + learning > 0);
-  $('#study-stats-open').hidden = !Object.keys(reviews).length && !storage.get(LOG_KEY);
+  // Đang học dở mà nút hiện ra thì hàng nút xuống dòng, đẩy bài đang đọc đi: đợi đóng bài rồi mới hiện.
+  const stats = $('#study-stats-open');
+  stats.hidden = (stats.hidden && Boolean(selectedId || review)) || !Object.keys(reviews).length && !storage.get(LOG_KEY);
   renderPlan(due);
   renderToday();
   renderExamCard();
@@ -545,7 +548,7 @@ function pickFilter(e, name) {
 }
 
 const onSearch = debounce(() => {
-  filter.query = normalizeSearchText($('#study-search').value);
+  filter.query = $('#study-search').value.trim();
   if (roadmap) renderMap();
 }, 150);
 
@@ -556,18 +559,12 @@ function clearFilter() {
   renderMap();
 }
 
-// Ưu tiên bài chứa nguyên cụm từ ("thần kinh quay"); không có bài nào thì mới khớp từng từ rời.
-function queryTerms() {
-  const { query } = filter;
-  return [...lessons.values()].some((l) => l.haystack.includes(query)) ? [query] : query.split(/\s+/);
-}
-
-const matches = ({ id }, terms) => {
+const matches = ({ id }, hits) => {
   const lesson = lessons.get(id);
   return (filter.level === 'all' || lesson.level === filter.level)
     && (filter.stage === 'all' || lesson.stage.id === filter.stage)
     && (filter.status === 'all' || (filter.status === 'due' ? isDue(id) : filter.status === 'hard' ? Boolean(notes[id]?.hard) : statusOf(id) === filter.status))
-    && terms.every((word) => lesson.haystack.includes(word));
+    && (!hits || hits.has(id));
 };
 
 // ---------- Sơ đồ lộ trình ----------
@@ -625,7 +622,7 @@ function syncWard(el) {
 const wardNodes = (ids) => `<div class="study-ward-lessons">${ids.map((id) => nodeHtml(lessons.get(id), false)).join('')}</div>`;
 
 // Danh sách khoa hoặc hệ; đang tìm hoặc lọc thì hiện thẳng các bài khớp, xếp dưới nhóm của chúng.
-function wardListHtml(terms) {
+function wardListHtml(hits) {
   if (!isFiltering()) {
     return { shown: lessons.size, html: lists[groupBy].blocks.map((block) => `<section class="study-ward-block" aria-labelledby="study-block-${block.id}">
       <h2 id="study-block-${block.id}">${escapeHtml(block.title)}</h2>
@@ -633,18 +630,26 @@ function wardListHtml(terms) {
         <b>${escapeHtml(ward.title)}</b><span class="study-ward-about">${escapeHtml(ward.about)}</span>${wardProgressHtml(ward)}</button>`).join('')}</div>
     </section>`).join('') };
   }
+  // Tìm theo chữ thì bài đúng tên lên trước, bài chỉ nhắc tới xuống dưới.
+  if (hits) {
+    const found = [...lessons.keys()].filter((id) => matches({ id }, hits));
+    const main = found.filter((id) => hits.get(id) === 'main');
+    const more = found.filter((id) => hits.get(id) === 'more');
+    const block = (title, ids) => (ids.length ? `<section class="study-ward-block"><h2>${title}</h2>${wardNodes(ids)}</section>` : '');
+    return { shown: found.length, html: block('Đúng chủ đề', main) + block(main.length ? 'Có nhắc tới' : 'Bài có nhắc tới', more) };
+  }
   const listed = new Set();
   const html = [...lists[groupBy].groups.values()].map((ward) => {
-    const ids = ward.lessons.filter((id) => !listed.has(id) && matches({ id }, terms));
+    const ids = ward.lessons.filter((id) => !listed.has(id) && matches({ id }, hits));
     ids.forEach((id) => listed.add(id));
     return ids.length ? `<section class="study-ward-block"><h2>${escapeHtml(ward.title)}</h2>${wardNodes(ids)}</section>` : '';
   }).join('');
   return { shown: listed.size, html };
 }
 
-function wardHtml(ward, terms) {
+function wardHtml(ward, hits) {
   const { unit } = lists[groupBy];
-  const ids = ward.lessons.filter((id) => matches({ id }, terms));
+  const ids = ward.lessons.filter((id) => matches({ id }, hits));
   return { shown: ids.length, html: `<div class="study-ward-head">
       <button type="button" class="btn btn-ghost btn-small" data-ward-back>Tất cả ${unit}</button>
       <h2 class="panel-title" id="study-ward-title" tabindex="-1">${escapeHtml(ward.title)}</h2>
@@ -661,8 +666,9 @@ function wardHtml(ward, terms) {
 const NO_MATCH = '<div class="study-map-note"><p>Không có bài nào khớp bộ lọc.</p><button type="button" class="btn btn-ghost btn-small" data-clear>Xoá bộ lọc</button></div>';
 
 function renderWards() {
-  const terms = queryTerms();
-  const { shown, html } = wardId ? wardHtml(openedWard(), terms) : wardListHtml(terms);
+  const hits = searchLessons(filter.query, searchDocs);
+  // Đang mở một khoa mà gõ tìm thì vẫn tìm trong mọi khoa, xoá ô tìm là quay lại khoa đó.
+  const { shown, html } = wardId && !hits ? wardHtml(openedWard(), hits) : wardListHtml(hits);
   $('#study-map').innerHTML = html || NO_MATCH;
   showCount(shown);
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
@@ -678,10 +684,10 @@ function renderMap() {
     return;
   }
   let shown = 0;
-  const terms = queryTerms();
+  const hits = searchLessons(filter.query, searchDocs);
   const html = roadmap.stages.map((stage, i) => {
-    const topics = stage.topics.filter((t) => matches(t, terms));
-    const stageMatches = matches(stage, terms);
+    const topics = stage.topics.filter((t) => matches(t, hits));
+    const stageMatches = matches(stage, hits);
     if (!topics.length && !stageMatches) return '';
     shown += topics.length + (stageMatches ? 1 : 0);
     const half = Math.ceil(topics.length / 2);
@@ -841,6 +847,7 @@ function closeLesson() {
   review = null;
   held = null;
   renderDetail();
+  renderProgress();
   // Đang lọc theo trạng thái thì bài vừa đổi trạng thái có thể không còn khớp bộ lọc.
   if (filter.status === 'all') document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   else renderMap();
@@ -1025,7 +1032,7 @@ function renderGuide(lesson) {
     <h2 class="panel-title" id="study-detail-title" tabindex="-1">${escapeHtml(lesson.title)}</h2>
     <div class="study-tab-panel">${step === 'look' ? summaryHtml(lesson)
     : '<p>Kéo thanh trên mô hình để tách các bộ phận, bấm từng bộ phận để xem tên. Bước sau tên sẽ bị che.</p><div id="study-parts"></div>'}</div>
-    <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-guide-next>Tiếp: ${GUIDE_STEPS[guide.steps[guide.at + 1]]}</button></div>`;
+    <div class="study-detail-links study-guide-next"><button type="button" class="btn btn-primary btn-small" data-guide-next>Tiếp: ${GUIDE_STEPS[guide.steps[guide.at + 1]]}</button></div>`;
   box.scrollTop = 0;
   if (step === 'parts') renderParts();
 }
@@ -1354,8 +1361,9 @@ function selectPart(base) {
 
 function renderPartHits() {
   const box = $('#study-part-hits');
-  const hits = filter.query.length < 2 ? [] : partsOf()
-    .filter((p) => lessonOfPart(p.info) && normalizeSearchText(`${p.name} ${p.info.enName}`).includes(filter.query)).slice(0, PART_HITS);
+  const parts = filter.query.length < 2 ? [] : partsOf().filter((p) => lessonOfPart(p.info));
+  const found = searchLessons(filter.query, new Map(parts.map((p) => [p, searchDoc([p.name, p.info.enName])])));
+  const hits = parts.filter((p) => found?.has(p)).slice(0, PART_HITS);
   box.hidden = !hits.length;
   box.innerHTML = hits.length ? `<span class="hint">Bộ phận trên mô hình</span><div class="study-pills">${hits.map(partButton).join('')}</div>` : '';
 }

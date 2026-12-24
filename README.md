@@ -295,6 +295,7 @@ VIBE-CODING-2026/
 │       ├── studyExamCard.js  # Thẻ "Lịch ôn thi" trên trang Study: đặt lịch, việc hôm nay, lịch từng ngày
 │       ├── studyMock.js      # Thi thử: chia câu cho các khoa, chấm điểm (hàm thuần, có kiểm thử)
 │       ├── studyMockCard.js  # Màn "Thi thử" trên trang Study: chọn đề, làm bài có đồng hồ, kết quả
+│       ├── studySearch.js    # Tìm bài theo từ trọn vẹn, từ khoá bệnh và tên thường gọi (hàm thuần, có kiểm thử)
 │       ├── studyStats.js     # Nhật ký học theo ngày, sổ câu sai, khoa cần ôn thêm (hàm thuần, có kiểm thử)
 │       ├── studyStatsCard.js # Thẻ "Kết quả học" trên trang Study
 │       ├── studyLabels.js    # Nhãn tên có đường chỉ quanh mô hình 3D của Study: chọn bộ phận nhìn thấy, xếp cột trái phải, kéo dây

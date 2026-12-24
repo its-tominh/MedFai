@@ -3992,6 +3992,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .is-memory .study-node[data-mem="none"], .is-memory .study-node.is-main[data-mem="none"] { background: var(--surface-solid); }
 .is-memory .study-node em:not(:empty) { display: block; }
 .is-memory .study-node > .study-node-mark { background: var(--mem); border-color: var(--mem); outline: none; }
+.is-memory .study-node small { color: var(--text); }
 .is-memory .study-node[data-mem="due"] > .study-node-mark { outline: 2px solid var(--mem-line); outline-offset: 2px; }
 .is-memory .study-lines path { stroke: var(--line-strong); }
 .is-memory .study-stage-step { color: var(--muted); }
@@ -4130,6 +4131,8 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-tab-panel > h3:first-child, .study-tab-panel > .study-quiz:first-child { margin-top: 0; }
 .study-tab-panel details:first-child summary { margin-top: 0; }
 .study-guide-start { width: 100%; }
+/* Bài dài thì nút sang bước sau vẫn luôn thấy ở đáy khung. */
+.study-guide-next { position: sticky; bottom: -18px; z-index: 1; margin: 0 0 -18px; padding: 12px 0 18px; background: var(--surface-solid); }
 .study-note { display: block; margin-top: 16px; }
 .study-note span { font: 700 14px/1.3 var(--font-body); color: var(--accent-ink); }
 .study-note textarea { width: 100%; margin-top: 4px; font-size: 16px; resize: vertical; }
