@@ -114,6 +114,79 @@ vật: uật
 vòng: uòng
 dưới: đưới
 khớp: khóp
+trực tràng: trục/trúc tràng, trực tròng
+buồng trứng: buồng/buông trúng
+dây chằng: đáy/dây chàng, đáy chằng
+xương ức: xương úc
+xương trụ: xương tru
+xương móng: xương mồng
+xương thuyền: xương thuyển
+âm đạo: am đạo
+nguyên ủy: nguyên úy
+thân tử cung: thân tứ cung
+phần tử cung: phần tứ cung
+của tử cung: của tử củng
+ngón cái: ngón cải
+cẳng tay: cảng tay
+cẳng chân: cảng chân
+nhãn cầu: nhãn câu
+hai đầu: hai đâu
+bắt đầu: bắt đâu, bất đầu
+đầu tiên: đâu tiên
+màng phổi: màng phối
+màng cứng: màng cúng
+tĩnh mạch tim: tĩnh/tỉnh/fĩnh/ứnh mạch tỉm
+của tim: của tỉm
+cơ tim: cơ tỉm
+mạch chủ: mạch chú
+đám rối: đám rồi
+đồi thị: đối/đải thị
+điều hòa: điểu hòa
+đàn hồi: đàn hổi
+dinh dưỡng: đinh dưỡng
+xảy ra: xẩy/xây ra
+áp sát: ấp sát
+tạo thành: tổa thành
+chức năng: chúc năng
+chui qua: chưi qua
+ngang qua: ngang quo
+chiều dài: chiểu dài
+gọi là: gọi lạ
+mỏm ngang: mỗm/mổm ngang
+mỏm trâm: mỗm/mổm trâm
+gan tay: gơn tay
+gan chân: gơn chân
+gai sống: gơi sống
+tủy gai: tủy gơi
+cơ khép lớn: cơ khép lón
+cơ ngực lớn: cơ ngực lón
+nhú tá lớn: nhú tá lón
+mạc nối lớn: mạc nối lón
+lớp cơ: lóp cơ
+bám tận: bám tôn, báứm tận
+ốc tai: ốc tơi/tại/tái
+hồi manh: hổi manh
+xoăn mũi: xoăn múi
+thiết đồ ngang: thiết đồ ngàng
+ụ ngồi: u ngồi
+đốt bàn: đốt bờn/bòn
+phản xạ: phần xạ
+dưới da: dưới đa
+tĩnh mạch: fĩnh/ứnh mạch
+dương vật: dương uột
+xương vai: xương uơi
+đoan não: đoơn não
+gian não: giơn não
+nhánh: nhúnh
+ngoài: ngoời
+vỏ: uỏ
+võng: uõng
+vị: uị
+ví: uí
+vận: uận
+vành: uành
+vách: uách
+vào: uào, uàò
 `;
 const MIN_DISTINCT = 5;
 // "Chỉ trên xác, mô hình", "chỉ dưới da", "chỉ tiết ra dịch nhầy" là câu đúng, không phải "chi trên", "chi dưới", "chi tiết".
