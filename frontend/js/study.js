@@ -152,7 +152,16 @@ export function init() {
   $('#study-filter-btn').addEventListener('click', () => openFilters($('#study-filters').hidden));
   $('#study-continue').addEventListener('click', () => {
     const next = nextLesson();
-    if (next) openLesson(next, { scrollToNode: true });
+    if (!next) return;
+    // Mở luôn khoa chứa bài để thấy các bài kế tiếp, trừ khi người học đang xem một khoa hay đang lọc.
+    if (!openedWard() && !isFiltering()) {
+      const home = [...(lists[groupBy]?.groups.values() ?? [])].find((group) => group.lessons.includes(next));
+      if (home) {
+        wardId = home.id;
+        renderMap();
+      }
+    }
+    openLesson(next, { scrollToNode: true });
   });
   $('#study-review').addEventListener('click', startReview);
   $('#study-statuses').addEventListener('click', (e) => pickFilter(e, 'status'));
@@ -249,7 +258,11 @@ export function enter(opts = {}) {
   mode = opts.memory || (review && mode === 'memory') ? 'memory' : 'body';
   apart = 0;
   apartOpen = false;
-  escListener = (e) => { if (e.key === 'Escape' && (selectedId || review)) closeLesson(); };
+  escListener = (e) => {
+    if (e.key !== 'Escape' || !(selectedId || review)) return;
+    closeLesson();
+    if (!selectedId) document.activeElement?.scrollIntoView({ block: 'nearest' });
+  };
   document.addEventListener('keydown', escListener);
   mapObserver = new ResizeObserver(scheduleLines);
   mapObserver.observe($('#study-map'));
@@ -756,6 +769,7 @@ function drawLines() {
 
 function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  const byKeyboard = usingKeyboard();
   leaveReview();
   selectedId = id;
   setMode('body');
@@ -765,7 +779,8 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'center' });
-  if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
+  bringDetailIntoView();
+  if (narrow.matches || byKeyboard) $('#study-detail-title').focus({ preventScroll: true });
   showOnBody({ keepCamera: Boolean(part && !part.isolate) });
   // Vừa chọn một bộ phận cụ thể: đưa phần thông tin của nó vào tầm mắt trong khung bài học.
   const card = part && $('#study-parts .study-part-card:not([hidden])');
@@ -774,6 +789,16 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
     box.scrollTop += $('#study-parts').getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
   }
 }
+
+// Bấm "Bắt đầu học", "Ôn tập" ở đầu trang: bài mở bên dưới mép màn hình, không cuộn tới thì như chưa có gì xảy ra.
+function bringDetailIntoView() {
+  if (narrow.matches) return;   // ngăn kéo luôn nằm trong màn hình
+  if ($('#study-detail').getBoundingClientRect().top < innerHeight * 0.75) return;
+  $('.study-layout').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+
+// Mở bài bằng bàn phím thì đưa tiêu điểm vào bài, không phải Tab qua hết danh sách. Bấm chuột thì để yên.
+const usingKeyboard = () => Boolean(document.activeElement?.matches('#study-map :focus-visible, #study-search:focus-visible'));
 
 // Lượt ôn chung đang dở thì cất lại để làm tiếp sau.
 function leaveReview() {
@@ -797,6 +822,8 @@ function closeLesson() {
   // Đang làm thêm câu hỏi của một bài thì quay về bài đó.
   if (review?.lesson) {
     openLesson(review.lesson);
+    pickTab('test');
+    $('#study-tab-test').focus({ preventScroll: true });
     return;
   }
   if (review?.zone && review.at < review.items.length) {
@@ -807,7 +834,8 @@ function closeLesson() {
     return;
   }
   const id = selectedId;
-  const hadFocus = $('#study-detail').contains(document.activeElement);
+  // Ngăn kéo trên màn hình hẹp che trang phía sau, nên đóng lại thì luôn về đúng bài vừa mở.
+  const hadFocus = narrow.matches || $('#study-detail').contains(document.activeElement);
   selectedId = null;
   part = null;
   review = null;
@@ -1257,7 +1285,7 @@ function quizHtml(quiz, order, titleId, choice = null) {
     <div class="study-quiz-options" role="group" aria-labelledby="${titleId}">
       ${order.map((i) => `<button type="button" data-answer="${i}"${mark(i)}${choice === null ? '' : ' disabled'}>${escapeHtml(quiz.options[i])}</button>`).join('')}
     </div>
-    <p class="study-quiz-result" role="status">${choice === null ? '' : escapeHtml(verdict(quiz, choice))}</p>`;
+    <p class="study-quiz-result" role="status" tabindex="-1">${choice === null ? '' : escapeHtml(verdict(quiz, choice))}</p>`;
 }
 
 const verdict = (quiz, choice) =>
@@ -1433,13 +1461,15 @@ function renderMemoryBar() {
 
 function openZone(id, { keepCamera = false, scrollToNode = false } = {}) {
   if (!lessons.has(id)) return;
+  const byKeyboard = usingKeyboard();
   leaveReview();
   selectedId = id;
   part = null;
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   if (scrollToNode && !narrow.matches) nodeEl(id)?.scrollIntoView({ block: 'nearest' });
-  if (narrow.matches) $('#study-detail-title').focus({ preventScroll: true });
+  bringDetailIntoView();
+  if (narrow.matches || byKeyboard) $('#study-detail-title').focus({ preventScroll: true });
   showOnBody({ keepCamera });
 }
 
@@ -1601,6 +1631,7 @@ function openReview(next) {
   part = null;
   renderDetail();
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  bringDetailIntoView();
   $('#study-detail-title').focus({ preventScroll: true });
   showOnBody();
 }
@@ -1741,7 +1772,9 @@ function answerQuiz(btn) {
     recordAnswer(item.id, correct, item.qid, item.again);
     renderReview();
     cheerAnswer(correct, $('#study-detail .is-right'));
-    $('[data-review-next]').focus({ preventScroll: true });
+    const next = $('[data-review-next]');
+    next.scrollIntoView({ block: 'nearest' });
+    next.focus({ preventScroll: true });
     showOnBody();
     return;
   }
@@ -1754,7 +1787,10 @@ function answerQuiz(btn) {
     if (i === quiz.answer) option.classList.add('is-right');
     else if (i === choice) option.classList.add('is-wrong');
   });
-  $('.study-quiz-result', box).textContent = verdict(quiz, choice);
+  const result = $('.study-quiz-result', box);
+  result.textContent = verdict(quiz, choice);
+  result.scrollIntoView({ block: 'nearest' });
+  result.focus({ preventScroll: true });   // nút vừa bấm đã khoá, không chuyển thì bàn phím mất chỗ đang đứng
   recordAnswer(lesson.id, choice === quiz.answer, box.dataset.quiz);
   cheerAnswer(choice === quiz.answer, $('.is-right', box));
   $(`#study-detail [name="study-status"][value="${statusOf(lesson.id)}"]`).checked = true;
