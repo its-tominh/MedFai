@@ -152,7 +152,7 @@ export function createSliceView(hooks) {
     const view = frames[plane] = homeFrame();
     const span = spanOf(slicer.boundsOf(key));
     if (isTiny(span)) {
-      Object.assign(view, { u: (span.u[0] + span.u[1]) / 2, v: (span.v[0] + span.v[1]) / 2, zoom: TAP_ZOOM });
+      Object.assign(view, { u: (span.u[0] + span.u[1]) / 2, v: (span.v[0] + span.v[1]) / 2, zoom: TAP_ZOOM, aimed: key });
       return;
     }
     const clear = clearArea();
@@ -176,7 +176,8 @@ export function createSliceView(hooks) {
       const [first, last] = clear[side];
       return view.zoom === 1 ? low >= first && high <= last : (low + high) / 2 > first && (low + high) / 2 < last;
     });
-    if (!inView || (view.zoom === 1 && isTiny(span)) || at[plane] <= bounds.min[axis()] || at[plane] >= bounds.max[axis()]) aimAt(picked);
+    const stale = view.aimed && view.aimed !== picked;      // đang phóng to sẵn vào một bộ phận khác
+    if (!inView || stale || (view.zoom === 1 && isTiny(span)) || at[plane] <= bounds.min[axis()] || at[plane] >= bounds.max[axis()]) aimAt(picked);
   }
 
   // Camera của khung 3D ôm phần cơ thể quanh mặt cắt, chỉ dời khi mặt cắt đi khỏi phần đang thấy.
