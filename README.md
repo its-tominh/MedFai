@@ -61,7 +61,8 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 **Luồng xử lý** (`backend/aiAgent.js`, `backend/vectorDb.js`):
 1. **Kiểm tra đầu vào**: chủ đề 2–150 ký tự; số câu kẹp trong 3–10 (sai thì dùng 5); chỉ admin đăng nhập mới gọi được; tối đa 6 lần/phút.
 2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm trong Pinecone, **chỉ trong tài liệu của tài khoản đang đăng nhập và kho y khoa chung** (ngưỡng tương đồng 0,55) → chọn các đoạn gần nhất, chia chỗ cho nhiều tài liệu rồi lấp phần còn trống → đưa khoảng 800 ký tự cho mỗi câu hỏi vào câu lệnh (4.000 ký tự cho 5 câu, 8.000 cho 10 câu).
-   - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc bài, và nhớ số trang PDF.
+   - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc mục lớn, và nhớ số trang PDF cùng tên mục.
+   - Với sách đã quét (`backend/vietnameseText.js`): nối lại chữ bị tách ("g iải p h ẫ u" → "giải phẫu"); bỏ mục lục, mục tiêu bài học, nhãn rời trong hình và phần câu hỏi trắc nghiệm (để AI không lấy phương án sai làm kiến thức); từ chối sách bị mất dấu tiếng Việt và hướng dẫn nhận dạng lại.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
 3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
 
@@ -71,7 +72,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 - `missingQuestionTypes`: bắt buộc đủ cả 3 dạng câu.
 - Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.
 - Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật kèm trang PDF hoặc chương; số nào không tồn tại thì bỏ.
-- Với mỗi câu dựa trên tài liệu, AI phải chép kèm một câu trích nguyên văn 8–20 từ. Máy chủ dò câu trích trong các đoạn đã gửi cho AI (bỏ qua dấu câu, hoa thường): tìm thấy thì ghi nguồn theo trang của đúng đoạn đó và hiện câu trích ở khung duyệt nháp, không thấy thì bỏ nguồn và ghi "Chưa có nguồn". Bước này chứng minh câu trích có thật trong tài liệu, không chứng minh câu hỏi và đáp án suy ra đúng từ câu trích, nên người tạo quiz vẫn cần đọc đối chiếu.
+- Với mỗi câu dựa trên tài liệu, AI phải chép kèm một câu trích nguyên văn 8–20 từ. Máy chủ dò câu trích trong các đoạn đã gửi cho AI (bỏ qua dấu câu, hoa thường và dấu tiếng Việt vì sách scan hay sai dấu): tìm thấy thì ghi nguồn theo trang của đúng đoạn đó và hiện câu trích ở khung duyệt nháp, không thấy thì bỏ nguồn và ghi "Chưa có nguồn". Bước này chứng minh câu trích có thật trong tài liệu, không chứng minh câu hỏi và đáp án suy ra đúng từ câu trích, nên người tạo quiz vẫn cần đọc đối chiếu.
 - Sai bất kỳ điều nào ở trên thì AI soạn lại **1 lần**; vẫn sai thì báo lỗi 502 bằng tiếng Việt, không lưu quiz hỏng.
 - Quiz AI luôn lưu ở trạng thái **Bản nháp**: người tạo quiz xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
 
@@ -278,6 +279,7 @@ VIBE-CODING-2026/
 │   ├── aiAgent.js            # Sinh quiz (Gemini hoặc Motapis): tách truy vấn, prompt, JSON, thử lại + model dự phòng
 │   ├── vectorDb.js           # Pinecone + embedding: cắt đoạn theo chương và trang, nạp, xoá, tìm ngữ cảnh trong tài liệu được phép
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF (theo trang)/DOCX/TXT/MD và link web (chống SSRF), làm sạch văn bản
+│   ├── vietnameseText.js     # Sửa lớp chữ của sách tiếng Việt đã quét, bỏ trắc nghiệm và mục lục (hàm thuần, có kiểm thử)
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
 │   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)

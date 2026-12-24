@@ -550,9 +550,10 @@ export function sourceLabel({ title, pageFrom, pageTo, section }) {
 const MIN_QUOTE_WORDS = 5;
 const MIN_QUOTE_PART_WORDS = 3;
 
-// Chỉ giữ chữ và số để khác biệt về dấu câu, hoa thường hay xuống dòng không làm trượt một câu trích đúng.
+// Chỉ giữ chữ cái không dấu và số: AI thường tự sửa lỗi dấu của sách scan ("đâu tụy" thành "đầu tụy") khi chép lại.
 function plainWords(value) {
-  return String(value ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  return String(value ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/đ/g, 'd')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 // Câu trích có nằm nguyên văn trong đoạn tài liệu không. AI được phép lược bằng "...", khi đó mọi vế đều phải có mặt.

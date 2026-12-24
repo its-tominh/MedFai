@@ -1090,7 +1090,7 @@ app.post(KNOWLEDGE_UPLOAD_PATH, requireAdmin, aiLimiter, jsonKnowledge, async (r
   const source = await readSource(req, body);
   const title = String(body.title || '').replace(/\s+/g, ' ').trim() || String(source.title || '').replace(/\s+/g, ' ').trim().slice(0, 150);
   if (title.length < 2 || title.length > 150) throw new AppError(400, 'Tiêu đề tài liệu phải dài từ 2 đến 150 ký tự.');
-  const { pages, charCount, truncated, emptyPages, pageCount } = preparePages(source.pages);
+  const { pages, charCount, truncated, emptyPages, quizPages, pageCount } = preparePages(source.pages);
   if (charCount < 50) throw new AppError(400, 'Nội dung lấy được quá ngắn (tối thiểu 50 ký tự).');
   if (!shared && await db.sumKnowledgeChars(req.admin.id) + charCount > MAX_CHARS_PER_ACCOUNT) {
     throw new AppError(413, `Kho tài liệu của bạn đã đầy (tối đa ${MAX_CHARS_PER_ACCOUNT.toLocaleString('vi-VN')} ký tự). Hãy xoá bớt tài liệu cũ.`);
@@ -1114,6 +1114,7 @@ app.post(KNOWLEDGE_UPLOAD_PATH, requireAdmin, aiLimiter, jsonKnowledge, async (r
   const warnings = [];
   if (truncated) warnings.push(`Tài liệu quá dài nên chỉ nạp ${MAX_TEXT_CHARS.toLocaleString('vi-VN')} ký tự đầu tiên. Hãy tách phần sau thành file khác.`);
   if (emptyPages) warnings.push(`${emptyPages}/${pageCount} trang không có chữ đọc được (thường là ảnh scan) nên chưa được nạp.`);
+  if (quizPages) warnings.push(`Đã bỏ phần câu hỏi trắc nghiệm ở ${quizPages} trang để AI không lấy nhầm phương án sai làm kiến thức.`);
   res.status(201).json({ document: toPublicDocument(document), warnings });
 });
 
