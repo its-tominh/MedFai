@@ -4194,9 +4194,23 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-tabs button::after, .study-card-turn, .study-drills button { transition: none; }
 }
 
+/* Điện thoại: đầu trang và thẻ khoa thấp lại để đỡ phải cuộn. */
+@media (max-width: 640px) {
+  .study-hero { padding: 18px 16px; gap: 14px; }
+  .study-hero .screen-title { font-size: 28px; }
+  .study-ward { flex-flow: row wrap; align-items: baseline; column-gap: 12px; padding: 12px 14px; }
+  .study-ward b { flex: 1 1 auto; }
+  .study-ward .study-ward-progress { display: contents; }
+  .study-ward .hint { order: 1; }
+  .study-ward-about { order: 2; flex: 1 0 100%; }
+  .study-ward .anatomy-progress-track { order: 3; }
+  .study-ward-block { margin-bottom: 18px; }
+}
+
 /* Lịch ôn thi */
 .study-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .study-tools .preset-pill { padding: 0 14px; font-size: 13px; }
+@media (max-width: 640px) { .study-tools .preset-pill { padding: 0 12px; } }
 .study-exam { display: grid; gap: 14px; padding: 20px; margin: 0 0 20px; animation: rise 0.35s var(--ease) both; }
 .study-exam[hidden] { display: none; }
 .study-exam:hover { transform: none; }
@@ -4257,6 +4271,17 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-stats-wards button { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 16px; text-align: left; font: 500 13.5px/1.4 var(--font-body); color: var(--text); background: var(--surface-solid); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
 .study-stats-wards b { font-size: 14.5px; }
 .study-stats-wards span { color: var(--muted); }
+.study-print { display: none; }
+@media print {
+  body:has(> .study-print) > :not(.study-print) { display: none !important; }
+  body:has(> .study-print) { background: none; }
+  .study-print { display: block; color: var(--text); font: 500 11pt/1.45 var(--font-body); }
+  .study-print h1, .study-print h2 { font: 600 18pt/1.3 var(--font-display); }
+  .study-print h2 { break-before: page; }
+  .study-print p { margin: 0 0 3pt; }
+  .study-print ol { padding-left: 20pt; }
+  .study-print li { margin-bottom: 10pt; break-inside: avoid; }
+}
 .study-stats-wrong details { border-top: 1px solid var(--line); }
 .study-stats-wrong summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; min-height: 44px; padding: 10px 0; font: 600 14.5px/1.45 var(--font-body); cursor: pointer; list-style: none; }
 .study-stats-wrong summary::-webkit-details-marker { display: none; }

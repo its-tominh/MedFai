@@ -10,6 +10,7 @@ const KEYS = {
   status: 'qlv_study_progress', statusAt: 'qlv_study_status_at', review: 'qlv_study_review', seen: 'qlv_study_seen',
   guessBest: 'qlv_guess_best', guessCases: 'qlv_guess_cases', shift: 'qlv_shift',
   notes: 'qlv_study_notes', cards: 'qlv_study_cards', today: 'qlv_study_today', exam: 'qlv_study_exam', wrong: 'qlv_study_wrong', log: 'qlv_study_log',
+  mocks: 'qlv_study_mocks',
 };
 const DEVICE_KEYS = ['qlv_study_last', 'qlv_shift_run', 'qlv_study_mock'];   // việc đang làm dở của người trước, không đưa cho người sau
 const SYNCED = new Set(Object.values(KEYS));
@@ -57,7 +58,7 @@ function collect() {
     lessons, guessBest: read(KEYS.guessBest), guessCases: read(KEYS.guessCases), shift: storage.get(KEYS.shift),
     study: {
       notes: read(KEYS.notes), cards: read(KEYS.cards), today: storage.get(KEYS.today), exam: storage.get(KEYS.exam),
-      wrong: read(KEYS.wrong), log: read(KEYS.log),
+      wrong: read(KEYS.wrong), log: read(KEYS.log), mocks: read(KEYS.mocks),
     },
   };
 }
@@ -81,6 +82,7 @@ function save(progress) {
     ...(progress.study?.today ? { [KEYS.today]: progress.study.today } : {}),
     ...(progress.study?.exam ? { [KEYS.exam]: progress.study.exam } : {}),
     ...(progress.study?.wrong ? { [KEYS.wrong]: progress.study.wrong, [KEYS.log]: progress.study.log } : {}),
+    ...(progress.study?.mocks ? { [KEYS.mocks]: progress.study.mocks } : {}),
   };
   const changed = Object.keys(next).filter((key) => sorted(next[key]) !== sorted(read(key)));
   saving = true;
