@@ -26,7 +26,7 @@ import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages,
 import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
-  normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic,
+  normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic, usesLibraryTopic,
   normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
 } from './quizRules.js';
 
@@ -125,8 +125,8 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
     dailyInFlight = (async () => {
       try {
         const recentTopics = await db.getRecentDailyTopics(14);
-        const picked = pickDailyTopic(recentTopics);
         const sharedDocuments = await searchableDocuments(null);
+        const picked = pickDailyTopic(recentTopics, Math.random, { libraryOnly: sharedDocuments.length > 0 && usesLibraryTopic(win.dailyNumber) });
         const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,

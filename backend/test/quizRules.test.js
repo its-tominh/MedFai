@@ -10,7 +10,7 @@ import {
   maskPhone, toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
   pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
-  normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, DAILY_QUIZ_TOPICS,
+  normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, usesLibraryTopic, DAILY_QUIZ_TOPICS,
 } from '../quizRules.js';
 
 // Kiểm tra lỗi là AppError đúng mã HTTP, kèm thông điệp (nếu truyền) để chắc chắn người dùng thấy câu tiếng Việt đúng.
@@ -632,5 +632,16 @@ describe('Phân loại quiz công khai & lịch Daily Quiz (06:00 GMT+7 từ 24/
     const allUsed = DAILY_QUIZ_TOPICS.map((t) => t.topic);
     const fallback = pickDailyTopic(allUsed, () => 0);
     assert.equal(fallback.topic, DAILY_QUIZ_TOPICS[0].topic);
+  });
+
+  test('pickDailyTopic chỉ lấy chủ đề có trong sách khi được yêu cầu, đủ dùng cho 14 ngày không lặp', () => {
+    const recent = [];
+    for (let i = 0; i < 14; i += 1) {
+      const picked = pickDailyTopic(recent, () => 0.999, { libraryOnly: true });
+      assert.equal(picked.inLibrary, true);
+      assert.ok(!recent.includes(picked.topic));
+      recent.push(picked.topic);
+    }
+    assert.deepEqual([1, 2, 3, 4].map(usesLibraryTopic), [true, true, false, true]);
   });
 });

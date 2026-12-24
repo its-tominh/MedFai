@@ -676,6 +676,17 @@ export async function countKnowledgeChunks(documentIds) {
   return rows[0].total;
 }
 
+// `ids` có dạng "<mã tài liệu>#<số thứ tự đoạn>", giống mã vector.
+export async function getChunkTexts(ids) {
+  const { rows } = await query(
+    `SELECT c.document_id || '#' || c.chunk_index AS id, c.content AS text, c.section
+       FROM unnest($1::text[]) AS want(id)
+       JOIN knowledge_chunks c ON c.document_id = split_part(want.id, '#', 1)::uuid AND c.chunk_index = split_part(want.id, '#', 2)::int`,
+    [ids]
+  );
+  return rows;
+}
+
 // Mỗi cụm từ khớp trong mỗi đoạn là một dòng; `rank` cao khi cụm lặp lại nhiều trong đoạn ngắn. Cụm chỉ đi vào qua tham số.
 export async function searchKnowledgeText(documentIds, phrases, perPhrase = 200) {
   const { rows } = await query(

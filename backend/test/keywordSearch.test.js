@@ -16,11 +16,17 @@ test('keywordPhrases bỏ từ chung, ghép cụm 2 và 3 từ liền nhau', () 
 
 test('rankKeywordHits ưu tiên đoạn có nhiều cụm hiếm, bỏ đoạn chỉ khớp phần phụ', () => {
   const phrases = keywordPhrases('Các thành của hố nách');
-  const hit = (chunkIndex, phrase, extra) => ({ documentId: 'd', chunkIndex, phrase, rank: 0.1, inSection: false, ...extra });
+  const hit = (chunkIndex, phrase, extra) => ({ documentId: 'd', chunkIndex, phrase, rank: 0.1, inSection: false, text: `Đoạn nói về ${phrase}, thành trước`, ...extra });
   const ranked = rankKeywordHits([
     hit(1, 'hố nách'), hit(1, 'thành'), hit(2, 'hố nách'), hit(3, 'hố nách', { inSection: true }), hit(4, 'thành'),
   ], phrases, 1000);
   assert.deepEqual(ranked.map((c) => c.id), ['d#3', 'd#1', 'd#2']);
+});
+
+test('rankKeywordHits bỏ đoạn chỉ khớp một nửa chủ đề', () => {
+  const phrases = keywordPhrases('Chu kỳ tim');
+  const hit = (chunkIndex, text) => ({ documentId: 'd', chunkIndex, phrase: 'chu kỳ', rank: 0.1, inSection: false, text });
+  assert.deepEqual(rankKeywordHits([hit(1, 'Chu kỳ kinh nguyệt của tử cung'), hit(2, 'Một chu kỳ của tim')], phrases, 1000).map((c) => c.id), ['d#2']);
 });
 
 test('fuseRankings đưa đoạn được cả hai cách tìm thấy lên đầu', () => {
@@ -31,16 +37,17 @@ test('findPassages: một cách tìm hỏng thì vẫn dùng cách còn lại', 
   const match = (id) => ({ id, score: 1, metadata: { docId: 'd', title: 'Sách', text: 'Nội dung', pageFrom: 3, pageTo: 3 } });
   const documents = [{ id: 'd', namespace: 'n', embedded: true }];
   const budget = { maxContexts: 4 };
+  const loadText = async () => [{ id: 'd#1', text: 'Nội dung đã sửa', section: null }];
   const fail = async () => { throw new Error('khoá hỏng'); };
   const saved = [process.env.PINECONE_API_KEY, process.env.PINECONE_INDEX];
   Object.assign(process.env, { PINECONE_API_KEY: 'thu', PINECONE_INDEX: 'thu' });
   try {
-    const one = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#1')] });
-    assert.deepEqual([one.contexts.length, one.contexts[0].pageFrom, one.failed], [1, 3, true]);
+    const one = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#1')], loadText });
+    assert.deepEqual([one.contexts.length, one.contexts[0].pageFrom, one.contexts[0].text, one.failed], [1, 3, 'Nội dung đã sửa', true]);
     const none = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: fail });
     assert.deepEqual(none, { contexts: [], failed: true });
-    const pending = await findPassages([{ ...documents[0], embedded: false }], ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#2')] });
-    assert.deepEqual([pending.contexts.length, pending.failed], [1, false]);   // chưa có vector thì không gọi tìm theo nghĩa
+    const pending = await findPassages([{ ...documents[0], embedded: false }], ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#2')], loadText: fail });
+    assert.deepEqual([pending.contexts.length, pending.contexts[0].text, pending.failed], [1, 'Nội dung', false]);   // chưa có vector thì không gọi tìm theo nghĩa
   } finally {
     ['PINECONE_API_KEY', 'PINECONE_INDEX'].forEach((name, i) => {
       if (saved[i] === undefined) delete process.env[name]; else process.env[name] = saved[i];

@@ -3,14 +3,16 @@
 
 // Từ chỉ dạng nội dung, không phải nội dung: bỏ đi để "Giải phẫu tim" tìm "tim" chứ không tìm mọi trang có chữ "giải phẫu".
 const FILLER_PHRASES = ['giải phẫu học', 'giải phẫu', 'sinh lý học', 'sinh lý', 'bệnh học', 'bệnh lý', 'dược lý', 'lâm sàng', 'cơ chế',
-  'ôn tập', 'câu hỏi', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể'];
+  'ôn tập', 'câu hỏi', 'đề kiểm tra', 'bài kiểm tra', 'trắc nghiệm', 'tổng quan', 'đại cương', 'cấu tạo', 'chức năng', 'đặc điểm', 'phân loại', 'hình thể'];
 const STOPWORDS = new Set(['các', 'của', 'và', 'ở', 'trong', 'về', 'những', 'một', 'với', 'theo', 'cho', 'là', 'có', 'khi', 'do', 'từ',
-  'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz']);
+  'đến', 'tại', 'hoặc', 'hay', 'được', 'bị', 'nào', 'gì', 'nhóm', 'hệ', 'vùng', 'bài', 'quiz', 'số']);
+const NUMERAL_RE = /^(?:\d+|[ivx]+)$/;
 const MAX_WORDS = 24;
 const WORD_WEIGHT = 0.2;      // từ đơn lẻ trong chủ đề nhiều từ ("thành", "ngoài")
 const PAIR_WEIGHT = 1;
 const TRIPLE_WEIGHT = 1.5;
 const MIN_COVERAGE = 0.22;    // phần của chủ đề (tính theo cụm 2 từ) phải có trong đoạn
+const MIN_WORDS = 0.7;        // phần số từ của chủ đề phải có trong đoạn: "chu kỳ kinh nguyệt" không được trả lời cho "chu kỳ tim"
 const MIN_FREQUENCY = 5;      // không để cụm chỉ gặp một hai lần lấn át mọi cụm khác
 const RRF_K = 20;
 
@@ -45,6 +47,11 @@ export function keywordPhrases(text) {
 
 // `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
 export function rankKeywordHits(hits, phrases, totalChunks) {
+  const words = new Set(phrases.flatMap(({ phrase }) => phrase.split(' ')).filter((w) => !NUMERAL_RE.test(w)));
+  const hasWords = (chunk) => {
+    const inChunk = new Set(`${chunk.section || ''} ${chunk.text || ''}`.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\d]+/gu));
+    return [...words].filter((w) => inChunk.has(w)).length >= words.size * MIN_WORDS;
+  };
   const frequency = new Map();
   for (const { phrase } of hits) frequency.set(phrase, (frequency.get(phrase) || 0) + 1);
   const value = new Map(phrases.map(({ phrase, weight }) => [phrase, weight * Math.log(1 + totalChunks / Math.max(MIN_FREQUENCY, frequency.get(phrase) || 0))]));
@@ -60,6 +67,7 @@ export function rankKeywordHits(hits, phrases, totalChunks) {
   }
   return [...chunks.values()]
     .filter(({ covered }) => covered >= total * MIN_COVERAGE)
+    .filter(hasWords)
     .sort((a, b) => b.score - a.score)
     .map(({ covered, ...chunk }) => chunk);
 }

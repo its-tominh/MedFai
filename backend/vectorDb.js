@@ -258,6 +258,7 @@ export function pickContexts(matches, maxContexts) {
     picked.add(m);
   }
   return sorted.filter((m) => picked.has(m)).map((m) => ({
+    id: m.id,
     docId: m.metadata.docId,
     title: m.metadata.title,
     text: m.metadata.text,

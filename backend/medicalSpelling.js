@@ -27,7 +27,7 @@ phế quản: phế quần/quân/quẩn
 thực quản: thực quần/quân/quẩn
 niệu quản: niệu quần/quân/quẩn
 bán cầu: bán câu/cẩu
-lồi cầu: lồi câu/cẩu, lỗi/lổi/lời/lôi cầu/câu
+lồi cầu: lồi câu/cẩu, lỗi/lổi/lôi cầu/câu, lời cầu
 cầu thận: câu/cẩu thận
 đồi thị: đôi/đổi thị
 tiểu não: tiêu não
@@ -60,7 +60,9 @@ mỏm tim: mồm tim/tìm, mỏm tìm
 xương chũm: xương chữm
 đòn chũm: đòn chữm
 nền sọ: nên sọ
-nền xương: nên xương
+nền xương đốt: nên xương đốt
+nền xương chẩm: nên xương chẩm
+nền xương bàn đạp: nên xương bàn đạp
 lồng ngực: lổng/lông/lống ngực
 chi tiết: chỉ tiết
 chi phối: chỉ phối
@@ -74,7 +76,6 @@ tĩnh mạch cảnh trong: tĩnh/tỉnh mạch cánh/cạnh trong
 tĩnh mạch cảnh ngoài: tĩnh/tỉnh mạch cánh/cạnh ngoài
 cơ tim: cơ tìm
 van tim: van tìm
-tim mạch: tìm mạch
 hệ tim: hệ tìm
 quả tim: quả tìm
 buồng tim: buồng/buông tìm
@@ -115,8 +116,8 @@ dưới: đưới
 khớp: khóp
 `;
 const MIN_DISTINCT = 5;
-// "Chỉ trên xác, mô hình", "chỉ dưới da" là câu đúng, không phải "chi trên", "chi dưới".
-const REAL_ONLY_RE = /^\s+(?:xác|mô|tiêu|xương|phim|hình|tranh|ảnh|bản|sơ|người|bề|da|một|các)(?!\p{L})/iu;
+// "Chỉ trên xác, mô hình", "chỉ dưới da", "chỉ tiết ra dịch nhầy" là câu đúng, không phải "chi trên", "chi dưới", "chi tiết".
+const REAL_ONLY_RE = /^\s+(?:xác|mô|tiêu|xương|phim|hình|tranh|ảnh|bản|sơ|người|bề|da|một|các|ra|chất|dịch|nh[aầ]y)(?!\p{L})/iu;
 
 const RULES = new Map();
 for (const line of TABLE.trim().split('\n')) {
@@ -138,7 +139,7 @@ function likeCase(word, sample) {
 
 export function repairMedicalText(text) {
   return text.normalize('NFC').replace(WRONG_RE, (found, offset, whole) => {
-    if (/^chỉ\s+(?:trên|dưới)$/iu.test(found) && REAL_ONLY_RE.test(whole.slice(offset + found.length, offset + found.length + 12))) return found;
+    if (/^chỉ\s+(?:trên|dưới|tiết)$/iu.test(found) && REAL_ONLY_RE.test(whole.slice(offset + found.length, offset + found.length + 12))) return found;
     const right = RULES.get(keyOf(found));
     let i = 0;
     return found.replace(/\S+/g, (word) => likeCase(right[i++], word));

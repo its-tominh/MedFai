@@ -14,6 +14,7 @@ test('repairMedicalText giữ nguyên câu đúng', () => {
   for (const text of [
     'Động mạch cánh tay, thần kinh giữa và tĩnh mạch nền', 'Chỉ trên xác, mô hình các chi tiết sau', 'Tiêm chỉ dưới da',
     'Thân đốt sống, thận phải, tỉnh Nam Định', 'Xuất phát từ cung động mạch chủ', 'vết thương thận trái', 'cạnh trong xương hộp',
+    'Để trả lời câu hỏi 12', 'Tuyến này chỉ tiết ra chất kiềm', 'là mốc để tìm mạch máu',
   ]) assert.equal(repairMedicalText(text), text);
 });
 

@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
-import { countKnowledgeChunks, searchKnowledgeText } from './db.js';
+import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -521,7 +521,7 @@ async function expandQueries(topic) {
 
 // Tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL).
 // Một cách hỏng thì cách kia vẫn cho AI đoạn sách để dựa vào. Trả về lỗi để chỗ gọi quyết định có báo người dùng không.
-export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords } = {}) {
+export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts } = {}) {
   const embedded = documents.filter((d) => d.embedded !== false);
   const [meaning, keyword] = await Promise.allSettled([
     isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
@@ -531,21 +531,38 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
     if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const contexts = pickContexts(fuseRankings(lists), budget.maxContexts);
   return {
-    contexts: pickContexts(fuseRankings(lists), budget.maxContexts),
+    contexts: contexts.length ? await withStoredText(contexts, loadText) : [],
     failed: [meaning, keyword].some((r) => r.status === 'rejected'),
   };
 }
 
+// Chữ trong PostgreSQL là bản gốc (có thể đã được sửa sau khi tạo vector); không đọc được thì dùng bản lưu kèm vector.
+async function withStoredText(contexts, loadText) {
+  try {
+    const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
+    return contexts.map((c) => ({ ...c, ...stored.get(c.id) }));
+  } catch (err) {
+    console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);
+    return contexts;
+  }
+}
+
+// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
 async function searchKeywords(documents, queries) {
-  const phrases = keywordPhrases(queries.join('. '));
-  if (!phrases.length || !documents.length) return [];
+  const perQuery = queries.map(keywordPhrases).filter((phrases) => phrases.length);
+  if (!perQuery.length || !documents.length) return [];
   const ids = documents.map((d) => d.id);
   const [hits, total] = await Promise.all([
-    searchKnowledgeText(ids, phrases.map((p) => p.phrase)),
+    searchKnowledgeText(ids, [...new Set(perQuery.flat().map((p) => p.phrase))]),
     countKnowledgeChunks(ids),
   ]);
-  return rankKeywordHits(hits, phrases, total).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+  const lists = perQuery.map((phrases) => {
+    const wanted = new Set(phrases.map((p) => p.phrase));
+    return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
+  });
+  return fuseRankings(lists).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
     id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
   }));
 }

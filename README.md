@@ -60,10 +60,13 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 
 **Luồng xử lý** (`backend/aiAgent.js`, `backend/vectorDb.js`):
 1. **Kiểm tra đầu vào**: chủ đề 2–150 ký tự; số câu kẹp trong 3–10 (sai thì dùng 5); chỉ admin đăng nhập mới gọi được; tối đa 6 lần/phút.
-2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm trong Pinecone, **chỉ trong tài liệu của tài khoản đang đăng nhập và kho y khoa chung** (ngưỡng tương đồng 0,55) → chọn các đoạn gần nhất, chia chỗ cho nhiều tài liệu rồi lấp phần còn trống → đưa khoảng 800 ký tự cho mỗi câu hỏi vào câu lệnh (4.000 ký tự cho 5 câu, 8.000 cho 10 câu).
+2. **Lấy ngữ cảnh (RAG)**: AI tách chủ đề thành tối đa 3 câu truy vấn con → tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (vector Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL, `backend/keywordSearch.js`), **chỉ trong tài liệu của tài khoản đang đăng nhập và kho y khoa chung** (ngưỡng tương đồng 0,55) → chọn các đoạn gần nhất, chia chỗ cho nhiều tài liệu rồi lấp phần còn trống → đưa khoảng 800 ký tự cho mỗi câu hỏi vào câu lệnh (4.000 ký tự cho 5 câu, 8.000 cho 10 câu).
    - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc mục lớn, và nhớ số trang PDF cùng tên mục.
    - Với sách đã quét (`backend/vietnameseText.js`): nối lại chữ bị tách ("g iải p h ẫ u" → "giải phẫu"); bỏ mục lục, mục tiêu bài học, nhãn rời trong hình và phần câu hỏi trắc nghiệm (để AI không lấy phương án sai làm kiến thức); từ chối sách bị mất dấu tiếng Việt và hướng dẫn nhận dạng lại.
+   - Sách quét hay bị máy đọc nhầm dấu ("thân kinh", "tỉnh mạch", "chỉ phối"): `backend/medicalSpelling.js` sửa theo bảng cụm từ y khoa, chỉ khi tài liệu có từ 5 cụm sai khác nhau trở lên.
+   - Tìm theo từ khoá không cần Gemini hay Pinecone, nên tài liệu vừa lưu đã dùng được ngay, và vẫn dùng được khi hết hạn mức embedding. Đoạn phải chứa ít nhất 70% số từ của chủ đề mới được chọn.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
+   - Daily Quiz: khi kho chung có sách, 2 trong 3 ngày lấy chủ đề mà sách có nội dung, vì quiz này được công khai mà không qua người duyệt.
    - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề, che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
 3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
 
@@ -80,7 +83,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 **Khi AI hoặc dịch vụ ngoài lỗi**:
 - Lỗi tạm thời (500/502/503/504, mất mạng): thử lại sau 1,5 giây và 4 giây, rồi chuyển sang model dự phòng. Lỗi 404/429: chuyển thẳng sang model dự phòng. Sai key (400/401/403): dừng ngay.
 - Mọi lỗi đổi thành câu tiếng Việt: hết hạn mức → 429; sai key, sai model, quá tải → 502; thiếu key → 503 (tab "Tự soạn" vẫn dùng được).
-- Pinecone lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho người tạo quiz. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
+- Một trong hai cách tìm bị lỗi thì dùng cách còn lại. Cả hai đều lỗi, chưa có tài liệu hoặc không tìm thấy đoạn liên quan: vẫn tạo quiz bằng kiến thức chung và **hiện cảnh báo** cho người tạo quiz. Bước tách truy vấn lỗi thì chỉ tìm theo chủ đề.
 - Unsplash hết lượt hoặc lỗi: quiz vẫn tạo được, câu thiếu ảnh có cảnh báo.
 
 - **Bảo mật khoá API**: khoá chỉ nằm trong biến môi trường của máy chủ (`backend/.env` khi chạy local, Environment Variables trên Vercel), không commit. Trình duyệt chỉ gọi API của máy chủ LaziFai, không bao giờ thấy khoá. Link web nạp vào kho tri thức bị chặn truy cập địa chỉ nội bộ (chống SSRF).
@@ -287,6 +290,8 @@ VIBE-CODING-2026/
 │   ├── vectorDb.js           # Pinecone + embedding: cắt đoạn theo chương và trang, nạp, xoá, tìm ngữ cảnh trong tài liệu được phép
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF (theo trang)/DOCX/TXT/MD và link web (chống SSRF), làm sạch văn bản
 │   ├── vietnameseText.js     # Sửa lớp chữ của sách tiếng Việt đã quét, bỏ trắc nghiệm và mục lục (hàm thuần, có kiểm thử)
+│   ├── medicalSpelling.js    # Sửa cụm chữ y khoa bị máy đọc sai trong sách quét (hàm thuần, có kiểm thử)
+│   ├── keywordSearch.js      # Tìm theo từ khoá: tách cụm từ, chấm điểm đoạn, trộn thứ hạng với tìm theo nghĩa (hàm thuần)
 │   ├── figureQuiz.js         # Câu hỏi che tên từ hình trong sách: tìm hình theo chủ đề, che tên trên PNG, chọn đáp án nhiễu (hàm thuần, không gọi AI)
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
 │   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu

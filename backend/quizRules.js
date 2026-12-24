@@ -34,14 +34,30 @@ export const DAILY_QUIZ_ROLLOVER_HOUR_VN = 6;
 const VN_OFFSET_HOURS = 7;
 const DAY_MS = 86_400_000;
 
+// Cứ 3 ngày thì 2 ngày lấy chủ đề có trong sách, 1 ngày lấy cả danh sách để vẫn có sinh lý, bệnh học, dược lý.
+export const usesLibraryTopic = (dailyNumber) => dailyNumber % 3 !== 0;
+
+// `inLibrary`: kho y khoa chung (sách giải phẫu, giáo trình cấp cứu) có nội dung cho chủ đề này, câu hỏi có nguồn đối chiếu.
 export const DAILY_QUIZ_TOPICS = [
-  { category: 'giai-phau', shortTitle: 'Giải phẫu cơ chi trên', topic: 'Giải phẫu các nhóm cơ, đám rối cánh tay và mạch máu chi trên' },
-  { category: 'giai-phau', shortTitle: 'Giải phẫu chi dưới', topic: 'Giải phẫu xương, khớp gối và các nhóm cơ chi dưới' },
-  { category: 'giai-phau', shortTitle: 'Giải phẫu tim & mạch lớn', topic: 'Giải phẫu cấu tạo buồng tim, van tim và hệ mạch vành' },
-  { category: 'giai-phau', shortTitle: 'Giải phẫu đường hô hấp', topic: 'Giải phẫu thanh quản, khí phế quản, phổi và màng phổi' },
-  { category: 'giai-phau', shortTitle: '12 đôi dây thần kinh sọ', topic: 'Giải phẫu chức năng và đường đi 12 đôi dây thần kinh sọ não' },
-  { category: 'giai-phau', shortTitle: 'Giải phẫu hệ tiêu hóa', topic: 'Giải phẫu dạ dày, gan, đường mật và mạch máu ổ bụng' },
-  { category: 'giai-phau', shortTitle: 'Giải phẫu thận & tiết niệu', topic: 'Giải phẫu thận, niệu quản và bàng quang' },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu cơ chi trên', topic: 'Giải phẫu các nhóm cơ, đám rối cánh tay và mạch máu chi trên', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu chi dưới', topic: 'Giải phẫu xương, khớp gối và các nhóm cơ chi dưới', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu tim & mạch lớn', topic: 'Giải phẫu cấu tạo buồng tim, van tim và hệ mạch vành', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu đường hô hấp', topic: 'Giải phẫu thanh quản, khí phế quản, phổi và màng phổi', inLibrary: true },
+  { category: 'giai-phau', shortTitle: '12 đôi dây thần kinh sọ', topic: 'Giải phẫu chức năng và đường đi 12 đôi dây thần kinh sọ não', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu hệ tiêu hóa', topic: 'Giải phẫu dạ dày, gan, đường mật và mạch máu ổ bụng', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Giải phẫu thận & tiết niệu', topic: 'Giải phẫu thận, niệu quản và bàng quang', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Hố nách', topic: 'Các thành của hố nách và đám rối thần kinh cánh tay', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Xương sọ mặt', topic: 'Giải phẫu xương sọ, nền sọ và khớp thái dương hàm', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Cột sống', topic: 'Đặc điểm các đốt sống cổ, ngực, thắt lưng và cột sống', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Đại não & tiểu não', topic: 'Giải phẫu bán cầu đại não, tiểu não và thân não', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Mắt & cơ vận nhãn', topic: 'Giải phẫu nhãn cầu, cơ vận nhãn và thần kinh vận nhãn', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Tai & tiền đình', topic: 'Giải phẫu tai giữa, tai trong và cơ quan tiền đình ốc tai', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Tử cung & buồng trứng', topic: 'Giải phẫu tử cung, buồng trứng và vòi tử cung', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Tĩnh mạch cửa', topic: 'Giải phẫu tĩnh mạch cửa, động mạch thân tạng và mạch máu của gan', inLibrary: true },
+  { category: 'giai-phau', shortTitle: 'Động mạch chi dưới', topic: 'Giải phẫu động mạch đùi, động mạch kheo và thần kinh ngồi', inLibrary: true },
+  { category: 'lam-sang', shortTitle: 'Hồi sinh tim phổi cơ bản', topic: 'Hồi sinh tim phổi cơ bản: ép tim ngoài lồng ngực và thổi ngạt', inLibrary: true },
+  { category: 'lam-sang', shortTitle: 'Sơ cứu gãy xương', topic: 'Sơ cứu gãy xương, bong gân và cố định chi gãy', inLibrary: true },
+  { category: 'lam-sang', shortTitle: 'Cầm máu vết thương', topic: 'Sơ cứu vết thương, cầm máu và băng ép', inLibrary: true },
   { category: 'sinh-ly', shortTitle: 'Sinh lý chu kỳ tim', topic: 'Sinh lý tuần hoàn: chu kỳ tim, cung lượng tim và điều hòa huyết áp' },
   { category: 'sinh-ly', shortTitle: 'Sinh lý hô hấp', topic: 'Sinh lý thông khí phổi, trao đổi khí và vận chuyển O2/CO2 trong máu' },
   { category: 'sinh-ly', shortTitle: 'Sinh lý thận & lọc cầu thận', topic: 'Sinh lý lọc cầu thận, tái hấp thu ống thận và điều hòa dịch điện giải' },
@@ -120,14 +136,16 @@ export function dailyQuizWindow(now = new Date(), { epoch = DAILY_QUIZ_EPOCH, ro
 }
 
 // Chọn 1 chủ đề Daily Quiz chưa xuất hiện gần đây; trộn ngẫu nhiên trong danh sách ứng viên.
-export function pickDailyTopic(recentTopics = [], randomFn = Math.random) {
+// Daily Quiz được công khai mà không qua người duyệt, nên khi có kho chung (`libraryOnly`) thì chọn chủ đề mà sách có nội dung.
+export function pickDailyTopic(recentTopics = [], randomFn = Math.random, { libraryOnly = false } = {}) {
   const recentSet = new Set(
     (Array.isArray(recentTopics) ? recentTopics : [])
       .map((t) => String(t || '').trim().toLowerCase())
       .filter(Boolean)
   );
-  const fresh = DAILY_QUIZ_TOPICS.filter((item) => !recentSet.has(item.topic.toLowerCase()));
-  const pool = fresh.length ? fresh : DAILY_QUIZ_TOPICS;
+  const candidates = libraryOnly ? DAILY_QUIZ_TOPICS.filter((item) => item.inLibrary) : DAILY_QUIZ_TOPICS;
+  const fresh = candidates.filter((item) => !recentSet.has(item.topic.toLowerCase()));
+  const pool = fresh.length ? fresh : candidates;
   const idx = Math.floor(Math.max(0, Math.min(0.999999, Number(randomFn()) || 0)) * pool.length);
   return pool[idx];
 }
