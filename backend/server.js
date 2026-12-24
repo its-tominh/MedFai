@@ -15,6 +15,7 @@ import {
   isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
   sendAuthCodeEmail,
 } from './authProvider.js';
+import { buildFigureQuiz } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
@@ -865,6 +866,27 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
     endsAt,
   });
   res.status(201).json({ quiz, sources: generated.sources, warnings: generated.warnings });
+});
+
+// Quiz nháp từ hình trong sách: che một tên trên hình, không gọi AI nên không tính vào hạn mức AI.
+app.post('/api/quizzes/from-figures', requireAdmin, aiLimiter, async (req, res) => {
+  const topic = String(req.body?.topic || '').replace(/\s+/g, ' ').trim();
+  if (topic.length < 2 || topic.length > 150) throw new AppError(400, 'Chủ đề phải dài từ 2 đến 150 ký tự.');
+  const title = validateTitle(req.body?.title || `Nhìn hình đoán tên: ${topic}`);
+  const count = normalizeQuestionCount(req.body?.questionCount);
+  const built = await buildFigureQuiz(await db.listBookFigures(), topic, count, db.getBookFigureImages);
+  const quiz = await db.createQuiz({
+    ownerId: req.admin.id,
+    title,
+    topic,
+    hashtags: normalizeHashtags(req.body?.hashtags),
+    category: normalizeQuizCategory(req.body?.category || 'giai-phau', { topic, title }),
+    isPublic: req.body?.isPublic !== undefined ? Boolean(req.body.isPublic) : true,
+    source: 'manual',
+    questions: validateQuestions(built.questions, { count: built.questions.length }),
+    status: 'draft',
+  });
+  res.status(201).json({ quiz, sources: built.sources, warnings: built.warnings });
 });
 
 // Danh sách quiz công khai kiểu VNOI + thông tin Daily Quiz hôm nay (không cần đăng nhập).

@@ -2223,6 +2223,12 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   height: auto;
   object-fit: contain;
 }
+/* Hình trong sách có tên cấu trúc nhỏ, cần cao hơn ảnh minh hoạ thường để đọc được. */
+.q-media-frame.is-book-figure {
+  max-height: none;
+  background: var(--surface-solid);
+}
+.is-book-figure .q-question-img { max-height: min(48vh, 440px); }
 
 /* ----- Huy hiệu Chuỗi (Streak) & Bong bóng bảo vệ (Shield Bubble) trên HUD ----- */
 .hud {

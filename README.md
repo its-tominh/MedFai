@@ -64,6 +64,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
    - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc mục lớn, và nhớ số trang PDF cùng tên mục.
    - Với sách đã quét (`backend/vietnameseText.js`): nối lại chữ bị tách ("g iải p h ẫ u" → "giải phẫu"); bỏ mục lục, mục tiêu bài học, nhãn rời trong hình và phần câu hỏi trắc nghiệm (để AI không lấy phương án sai làm kiến thức); từ chối sách bị mất dấu tiếng Việt và hướng dẫn nhận dạng lại.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
+   - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề, che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
 3. **Ràng buộc khi gọi AI**: câu lệnh hệ thống bắt viết tiếng Việt, không bịa số liệu/tên riêng/giá, ưu tiên tài liệu tham khảo, nêu rõ số câu từng dạng. Đầu ra bị ép về JSON (Gemini: `responseMimeType: application/json` + `responseSchema` có `enum` dạng câu; Motapis: `response_format: json_object` + khung JSON mẫu trong câu lệnh).
 
 **Kiểm soát đầu ra** (không tin kết quả AI):
@@ -177,6 +178,12 @@ Mở `backend/.env` bằng VS Code hoặc Notepad. Dán giá trị ngay sau dấ
    npm run pinecone:init
    ```
 
+   Kho hình cho nút "Tạo từ hình trong sách giải phẫu" (không bắt buộc) nạp bằng file `.jsonl` đã tách sẵn, không nằm trong repo vì là nội dung sách:
+
+   ```bash
+   npm run figures:import -- "<đường dẫn hinh.jsonl>"
+   ```
+
 4. **Đăng nhập Google OAuth & gửi mã OTP qua Resend** (không bắt buộc khi chạy thử local):
    - **Google OAuth 2.0**: tạo OAuth Client ID tại Google Cloud Console, khai báo Authorized redirect URI là `http://localhost:3000/api/auth/google/callback` (và `https://<tên miền>/api/auth/google/callback` khi deploy), điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và `APP_BASE_URL` trong `backend/.env`.
    - **Resend** (mã OTP 6 số cho đăng nhập email, xác minh email và quên mật khẩu): điền `RESEND_API_KEY` và `EMAIL_FROM` trong `backend/.env`.
@@ -280,12 +287,13 @@ VIBE-CODING-2026/
 │   ├── vectorDb.js           # Pinecone + embedding: cắt đoạn theo chương và trang, nạp, xoá, tìm ngữ cảnh trong tài liệu được phép
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF (theo trang)/DOCX/TXT/MD và link web (chống SSRF), làm sạch văn bản
 │   ├── vietnameseText.js     # Sửa lớp chữ của sách tiếng Việt đã quét, bỏ trắc nghiệm và mục lục (hàm thuần, có kiểm thử)
+│   ├── figureQuiz.js         # Câu hỏi che tên từ hình trong sách: tìm hình theo chủ đề, che tên trên PNG, chọn đáp án nhiễu (hàm thuần, không gọi AI)
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
 │   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
-│   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
+│   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, figureQuiz.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md

@@ -853,3 +853,16 @@ export async function closeDb() {
   if (pool) await pool.end();
   pool = null;
 }
+
+// ---------- Hình trong sách ----------
+
+// Không kèm ảnh: danh sách chỉ dùng để tìm hình theo chủ đề.
+export async function listBookFigures() {
+  const { rows } = await query('SELECT id, book, page, number, caption, context, labels FROM book_figures ORDER BY book, page, number');
+  return rows;
+}
+
+export async function getBookFigureImages(ids) {
+  const { rows } = await query('SELECT id, image FROM book_figures WHERE id = ANY($1::uuid[])', [ids]);
+  return new Map(rows.map((row) => [row.id, row.image]));
+}

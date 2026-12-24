@@ -135,6 +135,7 @@ export function init() {
     onAuthChanged(e.detail?.account || null);
   });
   $('#ai-form').addEventListener('submit', onGenerate);
+  $('#figure-submit').addEventListener('click', onGenerateFromFigures);
   $('#ai-count').addEventListener('change', syncAiSubmitLabel);
   $('#ai-count').addEventListener('input', syncAiSubmitLabel);
   syncAiSubmitLabel();
@@ -1286,6 +1287,37 @@ async function onGenerate(e) {
       loadMyQuizzes();
     }
     toastError(err, () => $('#ai-form').requestSubmit(btn), 7000);
+  } finally {
+    setBusy(btn, false);
+  }
+}
+
+// Quiz che tên từ hình trong sách: cùng chủ đề và số câu với form AI, máy chủ không gọi AI.
+async function onGenerateFromFigures() {
+  if (!requireToken()) return;
+  const topicInput = $('#ai-topic');
+  if (!topicInput.reportValidity()) return;
+  const btn = $('#figure-submit');
+  setBusy(btn, true, 'Đang tìm hình...');
+  try {
+    const { quiz, warnings, sources } = await api('/api/quizzes/from-figures', {
+      method: 'POST',
+      admin: true,
+      body: {
+        topic: topicInput.value,
+        title: $('#ai-title').value.trim() || undefined,
+        category: $('#ai-category')?.value || undefined,
+        isPublic: Boolean($('#ai-is-public')?.checked ?? true),
+        hashtags: $('#ai-hashtags')?.value.trim() || undefined,
+        questionCount: aiQuestionCount(),
+      },
+    });
+    toast('Đã tạo bản nháp từ hình trong sách! Hãy đối chiếu từng câu rồi bấm Công khai.', 'success');
+    renderCreated(quiz, { warnings, sources });
+    $('#created-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    loadMyQuizzes();
+  } catch (err) {
+    toastError(err, onGenerateFromFigures, 7000);
   } finally {
     setBusy(btn, false);
   }
