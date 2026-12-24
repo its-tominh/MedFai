@@ -4179,6 +4179,48 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-tabs button::after, .study-card-turn, .study-drills button { transition: none; }
 }
 
+/* Lịch ôn thi */
+.study-today #study-exam-open { margin-left: 0; }
+.study-exam { display: grid; gap: 14px; padding: 20px; margin: 0 0 20px; animation: rise 0.35s var(--ease) both; }
+.study-exam[hidden] { display: none; }
+.study-exam:hover { transform: none; }
+.study-exam p, .study-exam h2, .study-exam h3 { margin: 0; }
+.study-exam h2 { outline: none; }
+.study-exam h2 i { color: var(--accent); }
+.study-exam h3, .study-exam-form legend { padding: 0; font: 700 15px/1.4 var(--font-body); }
+.study-exam-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.study-exam-tools, .study-exam-lessons, .study-exam-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-exam-lessons .preset-pill { max-width: 100%; white-space: normal; text-align: left; }
+.study-exam-ready { display: grid; gap: 6px; font: 500 14px/1.4 var(--font-body); }
+.study-exam-ready .anatomy-progress-track, .study-exam-ready .anatomy-progress-fill { display: block; width: 100%; }
+.study-exam-today { display: grid; justify-items: start; gap: 8px; }
+.study-exam-today p, .study-exam-note { font: 500 14px/1.5 var(--font-body); }
+.study-exam .btn { width: auto; }
+.study-exam-note.is-done { color: var(--good); }
+.study-exam-note.is-error { color: var(--bad); }
+.study-exam-list summary { display: flex; align-items: center; min-height: 44px; font: 700 14px/1.4 var(--font-body); cursor: pointer; }
+.study-exam-list summary::before { content: "+"; width: 20px; font-size: 18px; color: var(--accent); }
+.study-exam-list[open] summary::before { content: "\2212"; }
+.study-exam-list ol { max-height: 340px; margin: 0 0 8px; padding: 0; overflow-y: auto; list-style: none; }
+.study-exam-list li { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font: 500 14px/1.45 var(--font-body); }
+.study-exam-list em { font-style: normal; color: var(--muted); white-space: nowrap; }
+.study-exam-form { display: grid; gap: 14px; }
+.study-exam-form fieldset { display: grid; justify-items: start; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.study-exam-form legend { margin-bottom: 8px; }
+.study-exam-date { max-width: 240px; }
+.study-exam-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 4px 12px; width: 100%; }
+.study-exam-group { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font: 500 14.5px/1.35 var(--font-body); cursor: pointer; }
+.study-exam-group input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
+@media (max-width: 640px) {
+  .study-exam { padding: 16px; }
+  .study-exam-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .study-exam-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .study-exam-list li span { grid-area: 2 / 1 / 3 / 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-exam { animation: fade 0.2s linear; }
+}
+
 /* ==========================================================================
    14. CA TRỰC HÔM NAY — THẺ TRÊN STUDY VÀ MÀN TOÀN KHUNG
    ========================================================================== */

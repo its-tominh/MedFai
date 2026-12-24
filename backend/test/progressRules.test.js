@@ -77,7 +77,16 @@ test('ghi chú và thẻ nhớ lạ bị loại, bản cũ không có phần nà
   assert.deepEqual([out.notes.tim.hard, out.notes.tim.text.length, out.notes.tim.at], [false, 500, NOW]);
   assert.deepEqual(out.cards, { 'names:a': NOW });
   assert.equal(out.today, null);
-  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null });
+  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null });
+
+test('lịch thi: lần sửa sau thắng, bỏ lịch ở một máy thì máy kia không đưa lịch cũ trở lại', () => {
+  const set = study({ exam: { date: '2027-01-10', from: '2026-12-24', groups: ['tim-mach', 'tim-mach', '<b>', 3], at: 10 } });
+  assert.deepEqual(set.study.exam, { date: '2027-01-10', from: '2026-12-24', groups: ['tim-mach'], at: 10 });
+  const dropped = study({ exam: { date: '', from: '', groups: [], at: 20 } });
+  for (const out of [mergeProgress(set, dropped), mergeProgress(dropped, set)]) assert.equal(out.study.exam.date, '');
+  assert.equal(mergeProgress(study({}), set).study.exam.date, '2027-01-10');
+  assert.equal(study({ exam: { date: '2027-01-10' } }).study.exam, null);
+});
 });
 
 test('gộp lại nhiều lần không làm số liệu tăng thêm', () => {

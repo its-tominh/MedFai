@@ -7,6 +7,8 @@ import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, isRestKey, normalizeSearchText } from './anatomyVi.js';
 import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } from './studyCards.js';
 import { setNameMask } from './studyLabels.js';
+import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamReview } from './studyExamCard.js';
+import { QUESTIONS_PER_REVIEW } from './studyExam.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
@@ -94,6 +96,13 @@ export function init() {
     if (note && note !== document.activeElement) note.value = notes[selectedId]?.text || '';
     $('#study-detail [data-hard-toggle]')?.setAttribute('aria-pressed', String(Boolean(notes[selectedId]?.hard)));
     if (mode === 'memory' && !review) showOnBody({ keepCamera: true });
+  });
+  initExamCard({
+    today, statusOf, learnedToday: (ids) => learnedToday().filter((id) => ids.includes(id)).length,
+    ward: () => lists.ward, lessons: () => lessons, reviewOf: (id) => reviews[id],
+    openLesson: (id) => openLesson(id, { scrollToNode: true }),
+    startReview: (ids) => openReview({ items: roundOf(ids, ids.length * QUESTIONS_PER_REVIEW), at: 0, repeat: true, exam: true }),
+    onChange: renderProgress,
   });
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
@@ -212,6 +221,7 @@ export function enter(opts = {}) {
 export function leave() {
   closeModelFocus({ instant: true });
   fx.clearFx();
+  closeExamForm();
   dropCards();
   guide = null;
   compare = null;
@@ -323,6 +333,8 @@ function syncProgress() {
 
 // Bài mở gần nhất nếu chưa nắm, không thì bài chưa nắm kế tiếp sau nó, hết thì quay lại từ đầu.
 function nextLesson() {
+  const exam = examLessons().find((id) => statusOf(id) !== 'known');
+  if (exam) return exam;
   const ids = [...lessons.keys()];
   const from = Math.max(0, ids.indexOf(storage.get(LAST_KEY)));
   return [...ids.slice(from), ...ids.slice(0, from)].find((id) => statusOf(id) !== 'known') || ids[from];
@@ -352,10 +364,14 @@ function renderToday(fresh = 0) {
     `<i class="${i < count ? 'is-on' : ''}${i + 1 === fresh ? ' is-new' : ''}"></i>`).join('');
 }
 
+function learnedToday() {
+  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  return Object.entries(storage.get(STATUS_AT_KEY) || {}).filter(([id, at]) => at >= startOfDay && lessons.has(id) && statusOf(id) === 'known').map(([id]) => id);
+}
+
 // Kế hoạch hôm nay suy ra từ dữ liệu đang có, nên không bao giờ lệch với tiến độ thật.
 function renderPlan(due) {
-  const startOfDay = new Date().setHours(0, 0, 0, 0);
-  const learned = Object.entries(storage.get(STATUS_AT_KEY) || {}).filter(([id, at]) => at >= startOfDay && lessons.has(id) && statusOf(id) === 'known').length;
+  const learned = learnedToday().length;
   const minutes = Math.max(1, Math.round(Math.max(due, REVIEW_SIZE) / 3));
   const plan = [
     [!due, due ? `Ôn ${due} bài đến hạn, khoảng ${minutes} phút` : 'Đã ôn hết bài đến hạn', Object.keys(reviews).length > 0],
@@ -430,6 +446,7 @@ function renderProgress() {
   $('.study-hero').classList.toggle('is-started', known + learning > 0);
   renderPlan(due);
   renderToday();
+  renderExamCard();
   renderMemoryBar();
 }
 
@@ -744,6 +761,9 @@ function closeLesson() {
 
 const nodeEl = (id) => $(`#study-map [data-node="${id}"]`);
 
+// "Bài trước", "Bài tiếp" đi theo khoa hoặc hệ đang mở, rồi tới phạm vi thi, không thì theo cả lộ trình.
+const orderAround = (id) => [openedWard()?.lessons || [], examLessons()].find((ids) => ids.includes(id)) || [...lessons.keys()];
+
 function renderDetail() {
   const box = $('#study-detail');
   const lesson = lessons.get(selectedId);
@@ -777,9 +797,7 @@ function renderDetail() {
     renderGuide(lesson);
     return;
   }
-  // Đang mở một khoa hoặc hệ thì "Bài trước", "Bài tiếp" đi theo thứ tự của nhóm đó.
-  const inWard = openedWard()?.lessons;
-  const order = inWard && inWard.includes(lesson.id) ? inWard : [...lessons.keys()];
+  const order = orderAround(lesson.id);
   const at = order.indexOf(lesson.id);
   const step = (id, label) => (id ? `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${label}</button>` : '');
   const status = statusOf(lesson.id);
@@ -1564,7 +1582,7 @@ function roundText(ids) {
 
 // Học xong từng bước: đúng quá nửa số câu thì bài được đánh dấu "Đã nắm", người học vẫn đổi lại được.
 function guideEndButtons(id) {
-  const order = openedWard()?.lessons.includes(id) ? openedWard().lessons : [...lessons.keys()];
+  const order = orderAround(id);
   const next = order[order.indexOf(id) + 1];
   return `${next ? `<button type="button" class="btn btn-primary btn-small" data-open="${escapeHtml(next)}">Bài tiếp: ${escapeHtml(lessons.get(next).title)}</button>` : ''}
     <button type="button" class="btn btn-ghost btn-small" data-close>Về bài học</button>`;
@@ -1600,7 +1618,7 @@ function onDetailClick(e) {
   else if ('practice' in btn.dataset) startPractice(selectedId);
   else if ('zoneReview' in btn.dataset) startZoneReview(selectedId);
   else if ('reviewDue' in btn.dataset) reviewDue();
-  else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : review.ward ? startWardTest(review.ward) : startReview());
+  else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : review.ward ? startWardTest(review.ward) : review.exam && startExamReview() || startReview());
   else if ('reviewNext' in btn.dataset) {
     review.at += 1;
     renderReview();

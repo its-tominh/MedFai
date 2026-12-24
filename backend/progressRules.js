@@ -11,6 +11,7 @@ const MAX_ITEMS = 200;
 const MAX_SEEN = 200;
 const MAX_CARDS = 3000;
 const MAX_NOTE = 500;
+const MAX_EXAM_GROUPS = 50;
 const WEEK = 7;
 const YEAR_MS = 365 * 86_400_000;
 const DAY_MS = 86_400_000;
@@ -59,9 +60,22 @@ function cleanShift(value) {
   };
 }
 
+// Ngày thi rỗng là đã bỏ lịch: vẫn giữ mốc giờ để máy khác không đưa lịch cũ trở lại.
+function cleanExam(value, now) {
+  if (!isObject(value) || !pastTime(value.at, now)) return null;
+  const date = DAY_RE.test(value.date) ? value.date : '';
+  return {
+    date,
+    from: date && DAY_RE.test(value.from) ? value.from : date,
+    groups: date && Array.isArray(value.groups)
+      ? [...new Set(value.groups.filter((id) => typeof id === 'string' && ID_RE.test(id)))].slice(0, MAX_EXAM_GROUPS) : [],
+    at: pastTime(value.at, now),
+  };
+}
+
 // Ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày của Study. Thẻ: { [thẻ]: mốc ms }, số âm là lần cuối tự chấm "chưa nhớ".
 function cleanStudy(value, now) {
-  const { notes, cards, today } = isObject(value) ? value : {};
+  const { notes, cards, today, exam } = isObject(value) ? value : {};
   if (isObject(cards) && Object.keys(cards).length > MAX_CARDS) throw new AppError(400, 'Dữ liệu tiến độ quá lớn.');
   return {
     notes: Object.fromEntries(entries(notes, MAX_LESSONS).map(([id, item]) => [id, {
@@ -71,6 +85,7 @@ function cleanStudy(value, now) {
       .filter(([id, at]) => QUESTION_RE.test(id) && Number.isFinite(at) && at !== 0)
       .map(([id, at]) => [id, Math.sign(at) * pastTime(Math.abs(at), now)])),
     today: isObject(today) && DAY_RE.test(today.day) ? { day: today.day, count: int(today.count, 10_000) } : null,
+    exam: cleanExam(exam, now),
   };
 }
 
@@ -143,10 +158,13 @@ function mergeToday(mine, theirs) {
   return mine.count > theirs.count ? mine : theirs;
 }
 
+const mergeExam = (mine, theirs) => (mine && theirs ? (mine.at > theirs.at ? mine : theirs) : mine || theirs || null);
+
 const mergeStudy = (mine, theirs, firstTime) => ({
   notes: mergeKeys(mine.notes, theirs.notes, (a, b) => mergeNote(a, b, firstTime)),
   cards: mergeKeys(mine.cards, theirs.cards, (a, b) => (Math.abs(a) > Math.abs(b) ? a : b)),
   today: mergeToday(mine.today, theirs.today),
+  exam: mergeExam(mine.exam, theirs.exam),
 });
 
 export function mergeProgress(mine, theirs, { firstTime = false } = {}) {

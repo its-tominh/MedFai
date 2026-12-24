@@ -37,6 +37,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 - **Tự nhớ tên**: tên trên mô hình 3D đổi thành dấu hỏi, người học tự gọi tên, lật thẻ rồi tự chấm; tên hiện dần khi đã nhớ, thẻ quên được hỏi lại ở cuối lượt.
 - **Thẻ ghi nhớ cơ**: mặt trước là tên cơ và vị trí trên mô hình, mặt sau là nguyên ủy, bám tận, thần kinh, động tác.
 - **Dễ nhầm** (tab Bộ phận): 21 cặp như cơ tròn bé và cơ tròn lớn, van hai lá và van ba lá được đặt cạnh nhau trên mô hình và trong bảng, sau đó tự phân biệt từng đặc điểm.
+- **Lịch ôn thi**: chọn ngày thi và các khoa cần ôn, app chia đều bài mới cho từng ngày, xen lượt ôn lại theo lịch giãn cách và dành 1 đến 3 ngày cuối để ôn tổng. Bỏ lỡ một ngày thì phần còn thiếu tự chia cho các ngày sau; nút "Học tiếp" và "Bài tiếp" đi theo phạm vi thi.
 - Đầu trang có kế hoạch hôm nay: ôn bài đến hạn, học bài tiếp theo, trực một ca; việc xong tự đánh dấu.
 - Mục tiêu 10 câu mỗi ngày, lời khen khi đúng liên tiếp 3, 5, 10 câu, âm thanh ngắn (tổng hợp bằng Web Audio, có nút tắt) và chuyển động khi trả lời, lật thẻ, nắm xong bài. Máy bật "giảm chuyển động" thì bỏ các hiệu ứng này.
 
@@ -269,6 +270,8 @@ VIBE-CODING-2026/
 │       ├── studyCards.js     # Lượt thẻ ghi nhớ (tự nhớ tên, thẻ cơ): chọn thẻ, hỏi lại thẻ quên (hàm thuần, có kiểm thử)
 │       ├── studySound.js     # Âm thanh ngắn của Study tổng hợp bằng Web Audio, dùng chung nút tắt tiếng qlv_sound
 │       ├── studyMemory.js    # Bản đồ trí nhớ: lịch ôn 1, 3, 7, 14, 30 ngày, trạng thái nhớ, bài nào tô màu cho bộ phận nào (hàm thuần, có kiểm thử)
+│       ├── studyExam.js      # Lịch ôn thi: chia bài mới và lượt ôn cho từng ngày tới hôm thi (hàm thuần, có kiểm thử)
+│       ├── studyExamCard.js  # Thẻ "Lịch ôn thi" trên trang Study: đặt lịch, việc hôm nay, lịch từng ngày
 │       ├── studyLabels.js    # Nhãn tên có đường chỉ quanh mô hình 3D của Study: chọn bộ phận nhìn thấy, xếp cột trái phải, kéo dây
 │       ├── shift.js          # Ca trực hôm nay (#ca-truc): thẻ đầu trang Study, màn toàn khung, lời nhắc của mèo
 │       ├── shiftLog.js       # Sổ trực: chuỗi ngày, 7 ngày gần đây, chọn ca cho hôm nay (hàm thuần, có kiểm thử)
@@ -298,7 +301,7 @@ VIBE-CODING-2026/
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, studyCards.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, studyCards.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, studyExam.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
