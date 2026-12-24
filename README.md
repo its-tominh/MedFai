@@ -106,6 +106,8 @@ CORS_ORIGIN=             # chỉ cần khi frontend ở domain khác
 TRUST_PROXY=0            # đặt 1 khi chạy sau reverse proxy (Render, Nginx, Cloudflare)
 NODE_ENV=                # đặt production khi triển khai để cookie admin có cờ Secure
 DATABASE_POOL_MAX=10
+BACKUP_DIR=              # thư mục chứa bản sao lưu; để trống = MedFai-backups trong thư mục người dùng
+BACKUP_KEEP=30           # số bản sao lưu gần nhất được giữ lại
 UNSPLASH_ACCESS_KEY=     # Access Key của Unsplash để tự động tìm/chọn ảnh minh họa cho câu hỏi
 DAILY_QUIZ_ENABLED=true  # tự động sinh Daily Quiz mỗi ngày lúc 06:00 GMT+7
 DAILY_QUIZ_EPOCH=2024-10-24   # ngày bắt đầu tính số thứ tự Daily Quiz 1, 2, ...
@@ -141,6 +143,17 @@ Mở `backend/.env` bằng VS Code hoặc Notepad. Dán giá trị ngay sau dấ
    ```
 
    Hoặc dán `backend/sql/schema.sql` vào SQL Editor của Neon. Lệnh `db:init` chạy lại nhiều lần được.
+
+   Sao lưu (chỉ đọc cơ sở dữ liệu, không gồm phiên đăng nhập) và khôi phục:
+
+   ```bash
+   npm run db:backup                                   # ghi một file .json.gz vào BACKUP_DIR
+   npm run db:schedule                                 # Windows: tự sao lưu mỗi ngày lúc 21:00 (-- -At 07:30 để đổi giờ, -- -Remove để gỡ)
+   npm run db:restore -- "<file .json.gz>"             # chỉ nạp vào cơ sở dữ liệu trống đã chạy db:init
+   npm run db:restore -- "<file>" --account <tên>      # chỉ nạp tài khoản đó và quiz của họ
+   ```
+
+   File sao lưu chứa SĐT người chơi và mật khẩu đã băm: không commit, không gửi cho người khác. Kết quả từng lần chạy nằm trong `backup.log` cùng thư mục.
 
 2. **AI tạo quiz** (chọn một):
    - **Gemini**: điền `GEMINI_API_KEY`, đặt `AI_PROVIDER=gemini` (hoặc để trống và không điền `MOTAPIS_API_KEY`).
@@ -242,8 +255,8 @@ VIBE-CODING-2026/
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF/DOCX/TXT/MD và link web (chống SSRF)
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
-│   ├── scripts/              # initDb.js, initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js (chạy bằng npm test)
+│   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
+│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, backupDb.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
@@ -263,6 +276,8 @@ VIBE-CODING-2026/
 
 ## 8. Giới hạn hiện tại
 
+- Tiến độ học, hạn mức AI, dùng thử và thanh toán: đã có bảng (`study_progress`, `activity_progress`, `plans`, `subscriptions`, `ai_usage`, `payments`) nhưng ứng dụng chưa đọc hay ghi các bảng này; giá và hạn mức chưa chốt nên bảng `plans` còn trống.
+- Sao lưu tự động chỉ chạy trên máy đã đặt lịch, khi máy bật và đã đăng nhập Windows. Vector trong Pinecone không nằm trong bản sao.
 - Daily Quiz: chỉ tự sinh khi máy chủ đang chạy, đã nối cơ sở dữ liệu và có khoá AI; câu hỏi do AI soạn và lên danh sách ngay, chưa được giảng viên hay bác sĩ duyệt.
 - Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh chỉ lưu trên trình duyệt đang dùng, không lên bảng xếp hạng. Mô hình nặng 11 đến 12,5 MB mỗi cơ thể ở lần mở đầu (bản nhẹ khoảng 3 MB). Tên và cách chia các bộ phận nhỏ dựa trên tên trong BodyParts3D, bản dịch tiếng Việt do AI soạn, cần giảng viên soát lại; vân cơ, vân xương, mạch nhỏ trên bề mặt nội tạng và vùng sụn khớp chỉ để dễ nhìn, không phải dữ liệu quét. Dữ liệu gốc không có cơ lưng rộng, cơ thẳng bụng, cơ chéo bụng trong, cơ ngang bụng, cơ vuông thắt lưng, cơ nhiều chân và các cơ nhai, nên mô hình và câu hỏi chưa có các cơ này. Lớp da là hình người mặc áo ba lỗ và quần thể thao trơn như mô hình giáo khoa; tóc, mi mắt, móng, nếp tay, tĩnh mạch và gân dưới da là phần khắc thêm cho dễ nhìn. Phổi và ranh giới 5 thùy phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
 - Mô phỏng: lực được tính bằng cân bằng đòn bẩy ở tư thế đứng yên (bỏ qua gia tốc, dây chằng, áp lực ổ bụng, cơ đối kháng cùng co), dùng để so sánh tư thế chứ không để chẩn đoán hay kê bài tập; động tác, mức đậm nhạt của cơ, tốc độ và số chấm hồng cầu là minh hoạ. Mô hình thiếu đoạn trên tĩnh mạch cảnh trong và một đoạn động mạch cảnh, hai đoạn này vẽ nét đứt. Nội dung chữ và số liệu do AI biên soạn từ các nguồn ghi trong tab, chưa được giảng viên hay bác sĩ duyệt.

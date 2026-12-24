@@ -146,3 +146,87 @@ ALTER TABLE quiz_plays DROP CONSTRAINT IF EXISTS quiz_plays_correct_count_check;
 ALTER TABLE quiz_plays ADD CONSTRAINT quiz_plays_correct_count_check CHECK (correct_count BETWEEN 0 AND 10);
 ALTER TABLE quiz_attempts DROP CONSTRAINT IF EXISTS quiz_attempts_current_index_check;
 ALTER TABLE quiz_attempts ADD CONSTRAINT quiz_attempts_current_index_check CHECK (current_index BETWEEN 0 AND 10);
+
+-- ===== Tiến độ học, hạn mức AI, dùng thử và thanh toán =====
+-- Các bảng dưới đây đã sẵn sàng nhưng app CHƯA đọc/ghi: tiến độ học hiện vẫn nằm trong localStorage của trình duyệt.
+
+-- Tiến độ từng bài của trang Study, tương ứng qlv_study_progress / qlv_study_review / qlv_study_seen.
+CREATE TABLE IF NOT EXISTS study_progress (
+    account_id       UUID         NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    node_id          VARCHAR(100) NOT NULL,
+    status           VARCHAR(10)  NOT NULL DEFAULT 'learning' CHECK (status IN ('learning', 'known')),
+    review_step      SMALLINT     NOT NULL DEFAULT 0 CHECK (review_step >= 0),
+    due_at           TIMESTAMPTZ,
+    last_answered_at TIMESTAMPTZ,
+    seen_questions   JSONB        NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(seen_questions) = 'array'),
+    updated_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (account_id, node_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_study_progress_due ON study_progress (account_id, due_at);
+
+-- Phần còn lại, mỗi loại một khối JSON như trong localStorage: qlv_guess_best, qlv_guess_cases, qlv_shift.
+CREATE TABLE IF NOT EXISTS activity_progress (
+    account_id  UUID        NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    activity    VARCHAR(20) NOT NULL CHECK (activity IN ('guess_best', 'guess_cases', 'shift')),
+    data        JSONB       NOT NULL CHECK (jsonb_typeof(data) = 'object'),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (account_id, activity)
+);
+
+-- Gói dịch vụ: giá, số ngày dùng thử và hạn mức AI là dữ liệu, đổi bằng UPDATE chứ không sửa code.
+-- Hạn mức NULL = không giới hạn. Chưa có gói nào được tạo sẵn vì giá và hạn mức chưa chốt.
+CREATE TABLE IF NOT EXISTS plans (
+    code              VARCHAR(30)  PRIMARY KEY,
+    name              VARCHAR(100) NOT NULL,
+    price_vnd         INTEGER      NOT NULL CHECK (price_vnd >= 0),
+    duration_days     INTEGER      CHECK (duration_days > 0),             -- NULL = không hết hạn
+    trial_days        INTEGER      NOT NULL DEFAULT 0 CHECK (trial_days >= 0),
+    ai_daily_limit    INTEGER      CHECK (ai_daily_limit >= 0),
+    ai_monthly_limit  INTEGER      CHECK (ai_monthly_limit >= 0),
+    is_active         BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id  UUID        NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    plan_code   VARCHAR(30) NOT NULL REFERENCES plans(code) ON UPDATE CASCADE,
+    is_trial    BOOLEAN     NOT NULL DEFAULT FALSE,
+    status      VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'cancelled')),
+    starts_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    ends_at     TIMESTAMPTZ CHECK (ends_at > starts_at),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Mỗi tài khoản chỉ dùng thử một lần và chỉ có một gói đang hiệu lực.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_subscriptions_trial ON subscriptions (account_id) WHERE is_trial;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_subscriptions_active ON subscriptions (account_id) WHERE status = 'active';
+
+-- Mỗi lần gọi AI thành công một dòng; đếm theo ngày/tháng rồi so với hạn mức của gói.
+CREATE TABLE IF NOT EXISTS ai_usage (
+    id          BIGSERIAL   PRIMARY KEY,
+    account_id  UUID        NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    kind        VARCHAR(20) NOT NULL CHECK (kind IN ('generate_quiz', 'ingest_document')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_usage_account ON ai_usage (account_id, created_at DESC);
+
+-- Xoá tài khoản vẫn giữ giao dịch để đối soát. (provider, provider_ref) chống ghi trùng khi cổng thanh toán báo lại nhiều lần.
+CREATE TABLE IF NOT EXISTS payments (
+    id               UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id       UUID         REFERENCES admin_accounts(id) ON DELETE SET NULL,
+    subscription_id  UUID         REFERENCES subscriptions(id) ON DELETE SET NULL,
+    plan_code        VARCHAR(30)  NOT NULL REFERENCES plans(code) ON UPDATE CASCADE,
+    amount_vnd       INTEGER      NOT NULL CHECK (amount_vnd >= 0),
+    provider         VARCHAR(30)  NOT NULL,
+    provider_ref     VARCHAR(200) NOT NULL,
+    status           VARCHAR(10)  NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'refunded')),
+    paid_at          TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_payments_provider_ref UNIQUE (provider, provider_ref)
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_account ON payments (account_id, created_at DESC);
