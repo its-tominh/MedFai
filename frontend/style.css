@@ -3731,7 +3731,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-progress .anatomy-progress-track { width: 100%; }
 #study-progress-fill { transform: scaleX(0); }
 
-.study-layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 20px; align-items: start; }
+.study-layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 20px; align-items: start; scroll-margin-top: 90px; }
 .study-roadmap, .study-stage-panel, .study-detail { margin: 0; }
 .study-roadmap { padding: 20px; }
 .study-roadmap:hover, .study-stage-panel:hover, .study-detail:hover { transform: none; }
@@ -4074,6 +4074,8 @@ body[data-flow="study"] { overflow-x: clip; }
   }
   /* Mèo gợi ý che chữ và nút của bài đang mở. */
   body:has(#study-detail:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
+  /* Tab ra khỏi ngăn kéo thì trang tự cuộn để nút đang chọn không nằm sau ngăn kéo. */
+  html:has(#screen-study:not([hidden]) #study-detail:not([hidden])) { scroll-padding-bottom: 73vh; }
 }
 /* Điện thoại xoay ngang: thanh đầu trang cuộn theo trang để không che nội dung và ngăn kéo bài học */
 @media (max-width: 920px) and (max-height: 480px) {
