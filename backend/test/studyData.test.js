@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(`../../frontend/${path}`, import.meta.url), 'utf8');
-const { levels, stages } = JSON.parse(await read('data/study-roadmap.json'));
+const { levels, books, stages } = JSON.parse(await read('data/study-roadmap.json'));
 const { nodes } = JSON.parse(await read('data/study-mesh-map.json'));
 const source = await read('js/anatomyVi.js');
-const { MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { DETAIL_VI, MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const lessons = stages.flatMap((stage) => [stage, ...stage.topics]);
 // Trình duyệt nạp studyQuestions.js như ES module; ở đây ghép sẵn anatomyVi.js vì data: URL không import được đường dẫn tương đối.
 const questionSource = (await read('js/studyQuestions.js')).replace(/from '\.\/anatomyVi\.js'/, `from 'data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}'`);
@@ -102,12 +102,20 @@ describe('Dữ liệu trang Study', () => {
 
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {
     const all = lessons.flatMap((l) => lessonQuizzes(l).map((quiz, i) => ({ id: `${l.id} câu ${i + 1}`, quiz })));
-    assert.equal(all.length, lessons.length * 5);
+    for (const l of lessons) assert.ok(lessonQuizzes(l).length >= 5, `${l.id}: cần ít nhất 5 câu`);
     assert.equal(new Set(all.map(({ quiz }) => quiz.question)).size, all.length, 'câu hỏi trùng nhau');
     for (const { id, quiz } of all) {
       assert.ok(quiz.question && quiz.explain, id);
       assert.equal(new Set(quiz.options).size, quiz.options.length, `${id}: lựa chọn trùng nhau`);
       assert.ok(Number.isInteger(quiz.answer) && quiz.options[quiz.answer], `${id}: answer`);
+      if (quiz.source) assert.ok(books[quiz.source.book] && Number.isInteger(quiz.source.page), `${id}: nguồn sách`);
+    }
+  });
+
+  test('bài chờ giảng viên duyệt phải ghi nguồn sách cho cả bài và từng câu hỏi', () => {
+    for (const l of lessons.filter((lesson) => lesson.review)) {
+      assert.ok(books[l.source?.book] && /^\d+(–\d+)?$/.test(l.source.page), `${l.id}: nguồn sách`);
+      assert.ok(lessonQuizzes(l).every((quiz) => quiz.source), `${l.id}: câu hỏi thiếu số trang`);
     }
   });
 
@@ -130,7 +138,7 @@ describe('Dữ liệu trang Study', () => {
     for (const [id, node] of Object.entries(nodes)) {
       assert.ok(node.layers.length > 0, `${id}: thiếu layers`);
       for (const layer of node.layers) assert.ok(SYSTEM_ORDER.includes(layer), `${id}: lớp "${layer}"`);
-      for (const mesh of node.meshes) assert.ok(PART_VI[mesh], `${id}: mesh "${mesh}"`);
+      for (const mesh of node.meshes) assert.ok(PART_VI[mesh] || DETAIL_VI[mesh.replace(/_[lr]$/, '')], `${id}: mesh "${mesh}"`);
       assert.ok(['front', 'back', 'left', 'right'].includes(node.view), `${id}: view`);
       if (node.sex) assert.ok(['male', 'female'].includes(node.sex), `${id}: sex`);
     }

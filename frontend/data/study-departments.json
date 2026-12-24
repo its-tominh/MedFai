@@ -4,8 +4,8 @@
       "id": "tiep-don",
       "title": "Tiếp đón",
       "departments": [
-        { "id": "nen-tang", "title": "Giải phẫu cơ sở", "about": "Tư thế chuẩn, mặt phẳng, từ định hướng và lớp da. Nên học trước khi vào các khoa.",
-          "lessons": ["nen-tang", "tu-the-giai-phau", "mat-phang", "thuat-ngu-dinh-huong", "da"] },
+        { "id": "nen-tang", "title": "Giải phẫu cơ sở", "about": "Tư thế chuẩn, mặt phẳng, từ định hướng, da và các giác quan. Nên học trước khi vào các khoa.",
+          "lessons": ["nen-tang", "tu-the-giai-phau", "mat-phang", "thuat-ngu-dinh-huong", "da", "giac-quan"] },
         { "id": "cap-cuu", "title": "Cấp cứu", "about": "Đường thở, hô hấp, tuần hoàn và thần kinh: những cấu trúc cần nhớ trước tiên khi người bệnh nguy kịch.",
           "lessons": ["hau-thanh-quan", "khi-quan", "phoi", "long-nguc", "tim", "dong-mach-chu", "dong-mach-dau-co", "dai-nao", "lach"] }
       ]
@@ -44,8 +44,12 @@
       "departments": [
         { "id": "san-phu", "title": "Sản phụ khoa", "about": "Cơ quan sinh dục nữ, tuyến vú, khung chậu và sàn chậu.",
           "lessons": ["sinh-duc-nu", "tuyen-vu", "co-san-chau", "xuong-chi-duoi"] },
-        { "id": "dau-mat-co", "title": "Tai mũi họng, răng hàm mặt", "about": "Sọ mặt, cơ nhai, miệng, họng và vùng cổ.",
-          "lessons": ["xuong-so", "co-nhai-co-mat", "mieng-thuc-quan", "hau-thanh-quan", "co-co-thang"] },
+        { "id": "dau-mat-co", "title": "Tai mũi họng, răng hàm mặt", "about": "Tai, mũi, xoang, sọ mặt, miệng, họng và vùng cổ.",
+          "lessons": ["tai", "mui-xoang", "xuong-so", "co-nhai-co-mat", "mieng-thuc-quan", "hau-thanh-quan", "co-co-thang"] },
+        { "id": "mat", "title": "Mắt", "about": "Nhãn cầu, bộ phận phụ của mắt và các dây thần kinh sọ liên quan.",
+          "lessons": ["mat", "than-kinh-so-mat", "giac-quan"] },
+        { "id": "da-lieu", "title": "Da liễu", "about": "Các lớp da, lông, móng và các tuyến của da.",
+          "lessons": ["da", "phan-phu-da"] },
         { "id": "phuc-hoi", "title": "Phục hồi chức năng", "about": "Các nhóm cơ giữ tư thế và vận động, cùng những khớp hay cần tập lại.",
           "lessons": ["he-co", "co-co-thang", "co-lung", "co-vai", "co-canh-tay", "co-cang-tay", "co-mong", "co-dui", "co-cang-chan", "khop-vai", "khop-hang", "khop-goi"] }
       ]

@@ -803,7 +803,7 @@ function renderDetail() {
   const status = statusOf(lesson.id);
   box.innerHTML = `
     <div class="study-detail-head">
-      <div class="study-detail-tags"><span class="chip">${escapeHtml(lesson.stage.short)}</span><span class="chip">${escapeHtml(roadmap.levels[lesson.level])}</span></div>
+      <div class="study-detail-tags"><span class="chip">${escapeHtml(lesson.stage.short)}</span><span class="chip">${escapeHtml(roadmap.levels[lesson.level])}</span>${lesson.review ? '<span class="chip">Chờ giảng viên duyệt</span>' : ''}</div>
       <button type="button" class="preset-pill study-hard" data-hard-toggle aria-pressed="${Boolean(notes[lesson.id]?.hard)}">Bài khó</button>
       <button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button>
     </div>
@@ -848,7 +848,10 @@ const tabPanel = (name, html) => `<div class="study-tab-panel" role="tabpanel" i
 const summaryHtml = (lesson) => `<h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
   <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
   <h3>Chức năng</h3><p>${escapeHtml(lesson.function)}</p>
-  <h3>Mốc cần nhớ</h3><ul>${lesson.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`;
+  <h3>Mốc cần nhớ</h3><ul>${lesson.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>${lesson.source ? `
+  <p class="hint">${escapeHtml(sourceText(lesson.source, 'Soạn theo'))}</p>` : ''}`;
+
+const sourceText = ({ book, page }, lead) => `${lead}: ${roadmap.books[book]}, trang ${page}.`;
 
 const lessonQuiz = (quiz, i, title) => `<div class="study-quiz" data-quiz="${i}">
   <h3 id="study-quiz-title-${i}">${title}</h3>
@@ -1197,7 +1200,7 @@ function quizHtml(quiz, order, titleId, choice = null) {
 }
 
 const verdict = (quiz, choice) =>
-  `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}`;
+  `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}${quiz.source ? ` ${sourceText(quiz.source, 'Nguồn')}` : ''}`;
 
 // ---------- Từng bộ phận trong bài ----------
 
