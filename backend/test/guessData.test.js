@@ -11,12 +11,26 @@ const source = await read('js/anatomyVi.js');
 const { PART_VI, MUSCLE_VI, DETAIL_VI, SYSTEM_ORDER, isMuscleKey, isUnitKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
-// Tên các bộ phận nằm trong phần JSON ở đầu tệp GLB.
-async function modelKeys(name) {
+// Tên và vị trí các bộ phận nằm trong phần JSON ở đầu tệp GLB.
+async function modelJson(name) {
   const glb = await readFile(file(`models/${name}.glb`));
   assert.equal(glb.toString('latin1', 0, 4), 'glTF');
-  const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
-  return new Set(json.nodes.map((node) => node.name).filter(Boolean));
+  return JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+}
+async function modelKeys(name) {
+  return new Set((await modelJson(name)).nodes.map((node) => node.name).filter(Boolean));
+}
+// Hộp bao của từng bộ phận, tính bằng mm: x sang trái bệnh nhân, y lên trên, z ra trước.
+async function modelBoxes(name) {
+  const json = await modelJson(name);
+  const boxes = {};
+  for (const node of json.nodes) {
+    if (node.mesh === undefined) continue;
+    const { min, max } = json.accessors[json.meshes[node.mesh].primitives[0].attributes.POSITION];
+    const place = (v, i) => ((v / 32767) * node.scale[i] + node.translation[i]) * 1000;
+    boxes[node.name] = { min: min.map(place), max: max.map(place), mid: min.map((v, i) => place((v + max[i]) / 2, i)) };
+  }
+  return boxes;
 }
 const named = (key) => Boolean(PART_VI[key]) || isUnitKey(key);
 // Cơ thể gồm hai tệp: body-* và more-* (các cơ bổ sung từ Z-Anatomy).
@@ -100,9 +114,10 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
     assert.deepEqual(units(female), units(male));
   });
 
-  test('mọi tên bộ phận chi tiết đều có trong mô hình nam, không trùng khóa với nhóm', () => {
+  test('mọi tên bộ phận chi tiết đều có trong mô hình, không trùng khóa với nhóm', () => {
     for (const base of Object.keys(DETAIL_VI)) {
-      assert.ok(['', '_l', '_r'].some((side) => male.has(base + side)), base);
+      const model = base.startsWith('ovarian_') ? female : male;
+      assert.ok(['', '_l', '_r'].some((side) => model.has(base + side)), base);
       assert.ok(!PART_VI[base] && !MUSCLE_VI[base], `trùng khóa ${base}`);
     }
     assert.ok([...male].filter(isUnitKey).length > 850);
@@ -121,5 +136,20 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
 
 test('mô hình nữ có đủ cơ quan sinh dục nữ và không có cơ quan của nam', () => {
   for (const key of ['uterus', 'ovary_l', 'ovary_r', 'vagina', 'skin', 'heart']) assert.ok(female.has(key), key);
-  assert.ok(!female.has('prostate'));
+  for (const key of ['prostate', 'testicular_artery_l', 'testicular_vein_r', 'arteries_leg_other_l', 'veins_leg_other_r']) assert.ok(!female.has(key), key);
+});
+
+test('vùng chậu nữ đúng vị trí giải phẫu, tuyến vú nằm hai bên', async () => {
+  for (const name of ['body-female', 'body-female-lite']) {
+    const at = await modelBoxes(name);
+    assert.ok(at.uterus.min[1] > at.bladder_body.mid[1], `${name}: tử cung nằm trên bàng quang`);
+    assert.ok(at.uterus.mid[2] < at.bladder_body.mid[2], `${name}: tử cung lệch ra sau so với bàng quang`);
+    assert.ok(at.vagina.mid[2] < at.urethra.mid[2] && at.vagina.mid[2] > at.rectum.mid[2], `${name}: âm đạo giữa niệu đạo và trực tràng`);
+    assert.ok(at.urethra.max[1] - at.urethra.min[1] < 45, `${name}: niệu đạo nữ dài khoảng 4 cm`);
+    assert.ok(at.ovary_l.min[0] > at.uterus.max[0] && at.ovary_r.max[0] < at.uterus.min[0], `${name}: buồng trứng ở hai bên tử cung`);
+    for (const side of ['l', 'r']) {
+      assert.ok(at[`ureter_${side}`].min[1] > at.bladder_body.min[1], `${name}: niệu quản vào thành bàng quang`);
+      assert.ok(Math.abs(at[`breast_${side}`].mid[0]) > 50, `${name}: tuyến vú ${side}`);
+    }
+  }
 });

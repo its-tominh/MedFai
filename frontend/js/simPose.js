@@ -1,5 +1,5 @@
 // Tạo dáng cho mô hình cơ thể: gắn một bộ khung xương ẩn vào các lưới sẵn có của bodyViewer3d.js để diễn động tác.
-// Mỗi đỉnh theo tối đa 4 khúc xương (skinning có sẵn của three.js), nên bóng, viền và ảnh đứng yên tự chạy đúng.
+// Mỗi đỉnh theo tối đa 4 khúc xương (skinning có sẵn của three.js) ngay trong phần vẽ gộp (partBatch.js), nên bóng tự chạy đúng.
 // Đây là hình minh hoạ động tác, không phải mô hình cơ sinh học đo trên người thật.
 import * as THREE from 'three';
 import { SOLID_LAYER } from './stillRender.js';
@@ -24,6 +24,7 @@ for (const s of SIDES) {
     'hipHalf', 'thigh', 'kneeHalf', 'shank', 'ankleHalf', 'foot', 'toeHalf', 'toes']) BONES.push(`${name}_${s}`);
 }
 const BONE = Object.fromEntries(BONES.map((name, i) => [name, i]));
+const weightsOf = new WeakMap();   // lưới của bộ phận -> trọng số đã tính, để mở lại tab không phải tính lại
 
 export function createPose(rig) {
   const { model, parts } = rig;
@@ -247,10 +248,12 @@ export function createPose(rig) {
     return bone;
   });
   const skeleton = new THREE.Skeleton(bones, BONES.map(() => new THREE.Matrix4()));
-  const bound = [];
 
-  function bind(mesh, info) {
+  // Trọng số của từng đỉnh: { index, weight }, mỗi đỉnh bốn xương.
+  function weigh(mesh) {
     const { geometry } = mesh;
+    if (weightsOf.has(geometry)) return weightsOf.get(geometry);
+    const { info } = parts.get(mesh.userData.key);
     const { count } = geometry.attributes.position;
     const index = new Uint8Array(count * 4);
     const weight = new Uint8Array(count * 4);
@@ -280,52 +283,13 @@ export function createPose(rig) {
         weight[i * 4 + k] = value;
       });
     }
-    geometry.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
-    geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4, true));
+    weightsOf.set(geometry, { index, weight });
+    return weightsOf.get(geometry);
   }
 
   function middleOf(mesh, target) {
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     return mesh.geometry.boundingBox.getCenter(target).applyMatrix4(mesh.matrixWorld);
-  }
-
-  // Lưới thường biến thành lưới có xương ngay tại chỗ: three.js chỉ xem các thuộc tính này lúc vẽ.
-  function wear(mesh) {
-    for (const node of [mesh, mesh.userData.outline].filter(Boolean)) {
-      if (node.isSkinnedMesh) continue;
-      node.isSkinnedMesh = true;
-      node.skeleton = skeleton;
-      node.bindMatrix = mesh.matrixWorld.clone();
-      node.bindMatrixInverse = mesh.matrixWorld.clone().invert();
-      node.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-      node.userData.wasCulled = node.frustumCulled;
-      node.frustumCulled = false;
-      bound.push(node);
-    }
-  }
-
-  // Lưới hiện ra tới đâu thì gắn tới đó, để không phải tính cả nghìn bộ phận một lúc.
-  function bindShown() {
-    for (const part of parts.values()) {
-      if (!(part.opacity > 0) || part.info.systemKey === 'joints') continue;
-      for (const mesh of part.meshes) {
-        if (!mesh.geometry.attributes.skinIndex) bind(mesh, part.info);
-        wear(mesh);
-      }
-    }
-  }
-
-  function release() {
-    for (const node of bound) {
-      delete node.isSkinnedMesh;
-      delete node.skeleton;
-      delete node.bindMatrix;
-      delete node.bindMatrixInverse;
-      delete node.boundingSphere;
-      node.frustumCulled = node.userData.wasCulled;
-    }
-    bound.length = 0;
-    skeleton.dispose();
   }
 
   // ---------- Đặt tư thế ----------
@@ -428,7 +392,6 @@ export function createPose(rig) {
       bones[i].matrixWorld.compose(move, turn[name], one);
     });
     placeProps();
-    bindShown();
     rig.changed();
   }
 
@@ -508,14 +471,16 @@ export function createPose(rig) {
     return posed[spec] || J[spec];
   }
 
+  rig.setBones({ skeleton, weigh });
+
   return {
     set,
-    bindShown,
     hold,
     point,
     dispose() {
       hold(null);
-      release();
+      rig.setBones(null);
+      skeleton.dispose();
     },
   };
 }

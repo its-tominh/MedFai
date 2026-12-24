@@ -7,6 +7,7 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
+import { staticFiles } from './staticFiles.js';
 import * as db from './db.js';
 import {
   MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_MS,
@@ -1359,7 +1360,7 @@ app.use('/api', (_req, _res, next) => next(new AppError(404, 'Không tìm thấy
 
 // ---------- Frontend tĩnh ----------
 
-app.use(express.static(FRONTEND_DIR, { extensions: ['html'] }));
+app.use(staticFiles(FRONTEND_DIR));
 app.get('/{*splat}', (_req, res) => res.sendFile(path.join(FRONTEND_DIR, 'index.html')));
 
 // ---------- Xử lý lỗi ----------

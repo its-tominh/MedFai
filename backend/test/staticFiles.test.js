@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { staticFiles } from '../staticFiles.js';
+
+const MODELS = fileURLToPath(new URL('../../frontend/models/', import.meta.url));
+const MODEL_FILES = fileURLToPath(new URL('../../frontend/js/modelFiles.js', import.meta.url));
+
+test('MODEL_VERSION đổi theo nội dung các tệp mô hình 3D', () => {
+  const hash = createHash('sha1');
+  for (const name of readdirSync(MODELS).filter((n) => n.endsWith('.glb')).sort()) {
+    hash.update(name).update(createHash('sha1').update(readFileSync(path.join(MODELS, name))).digest());
+  }
+  const version = readFileSync(MODEL_FILES, 'utf8').match(/MODEL_VERSION = '([^']*)'/)?.[1];
+  const wanted = hash.digest('hex').slice(0, 10);
+  assert.ok(version === wanted, `Tệp .glb đã đổi: sửa MODEL_VERSION trong frontend/js/modelFiles.js thành '${wanted}'`);
+});
+
+test('Tệp có phiên bản được giữ lâu, tệp khác luôn được hỏi lại theo nội dung', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'medfai-static-'));
+  const script = path.join(dir, 'a.js');
+  writeFileSync(script, 'let a = 1;');
+  writeFileSync(path.join(dir, 'body.glb'), 'glTF');
+  const server = express().use(staticFiles(dir)).listen(0);
+  t.after(() => { server.close(); rmSync(dir, { recursive: true, force: true }); });
+  const get = (url, headers) => fetch(`http://127.0.0.1:${server.address().port}/${url}`, { headers });
+
+  assert.match((await get('body.glb?v=1')).headers.get('cache-control'), /max-age=31536000.*immutable/);
+  assert.match((await get('body.glb')).headers.get('cache-control'), /max-age=0/);
+
+  const first = await get('a.js');
+  assert.match(first.headers.get('cache-control'), /max-age=0.*must-revalidate/);
+  // fetch() của Node tự thêm "no-cache" khi có If-None-Match; trình duyệt mở lại trang thì không.
+  const again = { 'If-None-Match': first.headers.get('etag'), 'Cache-Control': 'max-age=0' };
+  assert.equal((await get('a.js', again)).status, 304);
+
+  // Cùng kích thước, khác nội dung.
+  const { atime, mtimeMs } = statSync(script);
+  writeFileSync(script, 'let a = 2;');
+  utimesSync(script, atime, new Date(mtimeMs + 2000));
+  const next = await get('a.js', again);
+  assert.equal(next.status, 200);
+  assert.equal(await next.text(), 'let a = 2;');
+});

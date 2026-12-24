@@ -4,7 +4,7 @@
 import { $, debounce, escapeHtml, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
-import { isLiteModel, setModelQuality } from './modelQuality.js';
+import { isLiteModel, isPlainModel, setModelQuality } from './modelQuality.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
 import * as simTab from './simTab.js';
@@ -277,7 +277,7 @@ async function loadModel(seq) {
     setLoading(true, 'Đang tải mô hình 3D...', 0.1);
   }
   try {
-    if (!await current.load(wanted, { lite })) return;
+    if (!await current.load(wanted, { lite, plain: isPlainModel() })) return;
   } catch {
     if (seq === sessionSeq && viewer === current) showError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;
