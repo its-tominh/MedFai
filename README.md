@@ -75,7 +75,8 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
    - Lúc nạp: chữ được làm sạch theo từng trang (bỏ tên sách, số trang lặp lại), cắt đoạn khoảng 900 ký tự, không vắt qua hai chương hoặc mục lớn, và nhớ số trang PDF cùng tên mục.
    - Với sách đã quét (`backend/vietnameseText.js`): nối lại chữ bị tách ("g iải p h ẫ u" → "giải phẫu"); bỏ mục lục, mục tiêu bài học, nhãn rời trong hình và phần câu hỏi trắc nghiệm (để AI không lấy phương án sai làm kiến thức); từ chối sách bị mất dấu tiếng Việt và hướng dẫn nhận dạng lại.
    - Sách quét hay bị máy đọc nhầm dấu ("thân kinh", "tỉnh mạch", "chỉ phối"): `backend/medicalSpelling.js` sửa theo bảng cụm từ y khoa, chỉ khi tài liệu có từ 5 cụm sai khác nhau trở lên.
-   - Tìm theo từ khoá không cần Gemini hay Pinecone, nên tài liệu vừa lưu đã dùng được ngay, và vẫn dùng được khi hết hạn mức embedding. Đoạn phải chứa ít nhất 70% số từ của chủ đề mới được chọn.
+   - Tìm theo từ khoá không cần Gemini hay Pinecone, nên tài liệu vừa lưu đã dùng được ngay, và vẫn dùng được khi hết hạn mức embedding. Đoạn phải chứa ít nhất 70% số từ của chủ đề mới được chọn; danh mục tài liệu tham khảo bị loại và bảng mục tiêu bài học bị hạ điểm.
+   - `backend/clinicalTerms.js` thêm cách gọi trong sách ("khớp háng" thành "khớp hông", "dây số VII" thành "thần kinh mặt") và cấu trúc giải phẫu đứng sau một dấu hiệu lâm sàng ("bàn tay rủ" tìm "thần kinh quay"). Phần này chỉ giúp tìm đoạn sách, không đổi chủ đề gửi cho AI.
    - Giáo trình dài được nạp nối tiếp, mỗi lượt 100 đoạn; bị ngắt giữa chừng thì bấm "Nạp tiếp". File trên 3 MB được trình duyệt tải lên theo từng phần 3 MB.
    - Daily Quiz: khi kho chung có sách, 2 trong 3 ngày lấy chủ đề mà sách có nội dung, vì quiz này được công khai mà không qua người duyệt.
    - Câu hỏi từ hình trong sách (`backend/figureQuiz.js`) **không gọi AI**: máy chủ tìm hình theo chủ đề, che một tên thành dấu "?", xoá luôn tên của các đáp án nhiễu trên hình rồi tạo bản nháp. Tên do máy đọc từ sách quét, đã lọc theo chữ trong sách nhưng vẫn cần người tạo đối chiếu.
@@ -312,6 +313,7 @@ VIBE-CODING-2026/
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF (theo trang)/DOCX/TXT/MD và link web (chống SSRF), làm sạch văn bản
 │   ├── vietnameseText.js     # Sửa lớp chữ của sách tiếng Việt đã quét, bỏ trắc nghiệm và mục lục (hàm thuần, có kiểm thử)
 │   ├── medicalSpelling.js    # Sửa cụm chữ y khoa bị máy đọc sai trong sách quét (hàm thuần, có kiểm thử)
+│   ├── clinicalTerms.js      # Từ đồng nghĩa y khoa và dấu hiệu lâm sàng -> cấu trúc giải phẫu, cho tìm theo từ khoá (hàm thuần)
 │   ├── keywordSearch.js      # Tìm theo từ khoá: tách cụm từ, chấm điểm đoạn, trộn thứ hạng với tìm theo nghĩa (hàm thuần)
 │   ├── figureQuiz.js         # Câu hỏi che tên từ hình trong sách: tìm hình theo chủ đề, che tên trên PNG, chọn đáp án nhiễu (hàm thuần, không gọi AI)
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
@@ -320,7 +322,7 @@ VIBE-CODING-2026/
 │   ├── staticFiles.js        # Gửi tệp frontend kèm chỉ dẫn lưu đệm (mô hình 3D giữ một năm, tệp khác hỏi lại theo nội dung)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, studyCards.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, studyExam.test.js, studyMock.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, staticFiles.test.js, figureQuiz.test.js (chạy bằng npm test)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, studyCards.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, studyExam.test.js, studyMock.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, staticFiles.test.js, figureQuiz.test.js, clinicalTerms.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
