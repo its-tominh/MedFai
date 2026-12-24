@@ -10,6 +10,7 @@ import { ANATOMY_BY_KEY, jointAnchor, structuresFor } from 'open-anatomy-3d';
 import { EXTRA_GROUPS, SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
 import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
+import { canBatch, createPartBatches } from './partBatch.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
@@ -75,9 +76,6 @@ const UNIT_SHADES = [1, 0.8, 1.14, 0.9, 1.06];
 const GRAIN_GLSL = `
 #define GRAIN_TINT 0.34
 #define GRAIN_BUMP 0.0005
-uniform vec4 grainFiber;
-uniform vec3 grainFlat;
-uniform vec4 grainLook;
 uniform float opened;
 varying vec3 vGrain;
 vec3 grainBase;   // màu gốc của bề mặt tại điểm đang vẽ
@@ -100,6 +98,7 @@ float grainLayer(vec3 p, float freq) {
   float fade = 1.0 - smoothstep(0.25, 0.7, length(fwidth(p)) * freq);
   return fade > 0.0 ? grainNoise(p * freq) * fade : 0.0;
 }
+#if GRAIN_KIND == 1
 float grainMuscle(float meat) {
   vec3 p = vGrain;
   // Co tọa độ dọc theo thớ cơ: nhiễu bị kéo dài thành từng thớ. w = 1: thớ thẳng theo trục,
@@ -118,15 +117,16 @@ float grainMuscle(float meat) {
     p = vec3(cos(turn) * q.x - sin(turn) * q.y, p.y * 0.035, sin(turn) * q.x + cos(turn) * q.y);
   } else if (grainFiber.w > 1.5) {
     vec3 ray = p - grainFiber.xyz;
-    ray -= grainFlat * dot(ray, grainFlat) * 0.92;
+    ray -= grainFlat.xyz * dot(ray, grainFlat.xyz) * 0.92;
     p = normalize(ray) * 0.14 + ray * 0.035;
   } else if (grainFiber.w > 0.5) {
-    p -= grainFlat * dot(p, grainFlat) * 0.92;
+    p -= grainFlat.xyz * dot(p, grainFlat.xyz) * 0.92;
     p -= grainFiber.xyz * dot(p, grainFiber.xyz) * 0.965;
   }
   float bundle = grainLayer(p, 420.0) + 0.7 * grainLayer(p + 7.1, 1100.0);
   return bundle * mix(0.35, 1.0, meat) * (grainFiber.w > 0.5 ? 1.0 : 0.45);
 }
+#endif
 float grainBone(float meat) {
   return 0.3 * grainLayer(vGrain, 260.0) + 0.34 * grainLayer(vGrain, 1500.0);
 }
@@ -227,9 +227,12 @@ const KIND_OF = { muscles: 1, skeleton: 2, organs: 3, skin: 4 };
 // Màu trí nhớ (Study) thay màu thật của bộ phận nhưng giữ bóng khe và vân; mức trộn 0 là màu thật.
 const TINT_MS = 320;
 const TINT_FLASH = 0.9;
-const TINT_GLSL = 'uniform vec4 memTint;\n';
 const tintMix = (shade) => `diffuseColor.rgb = mix(diffuseColor.rgb, memTint.rgb * ${shade}, memTint.a);`;
 const GRAIN_OF = { muscles: 'Muscle', skeleton: 'Bone', organs: 'Organ', skin: 'Skin' };
+// Thứ tự vẽ từ ngoài vào trong; lớp mờ thì ngược lại, để lớp ngoài phủ lên lớp trong.
+const DEPTH_ORDER = ['skin', 'muscles', 'joints', 'organs', 'vessels', 'nerves', 'skeleton'];
+const orderOf = (system, ghost) => (ghost ? 1.1 - DEPTH_ORDER.indexOf(system) / 100 : DEPTH_ORDER.indexOf(system) / 100);
+const OUTLINED_ORDER = 0.4;     // bộ phận có viền vẽ sau các bộ phận đặc khác, để viền chỉ ôm phần nhìn thấy
 const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò bộ phận đang nhìn thấy
 
 // callbacks: onPick(key, x, y, pointerType), onHover(info | null, x, y), onProgress(loaded, total), onFrame(), onLost()
@@ -272,7 +275,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
   camera.position.set(0, 0, 3.6);
   scene.add(camera);
-  const still = lowPower ? null : createStillRender(renderer, scene, camera);
+  const still = lowPower ? null : createStillRender(renderer, scene, camera, {
+    drawSolids: (draw) => drawFlat('depth', (mesh) => (mesh.layers.isEnabled(SOLID_LAYER) ? depthOnly : null), draw),
+  });
   // Đèn gắn theo camera: xoay phía nào thì bề mặt đang nhìn cũng nổi khối như nhau.
   for (const [color, power, x, y, z] of [[0xfff4e6, KEY_POWER, -1.4, 1.8, 1.2], [0xe4eeff, 0.7, 2.2, 0.2, 0.6], [0xffffff, 1.1, 0.6, 1.6, -4]]) {
     const light = new THREE.DirectionalLight(color, power);
@@ -290,11 +295,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   controls.zoomToCursor = true;
 
   let model = null;
+  let batches = null;             // phần vẽ gộp của mô hình đang có (partBatch.js)
   let floor = null;
   let bodyBox = new THREE.Box3();
   let sex = null;
   let loadedUrl = '';
   let liteLoaded = false;
+  let rich = false;               // có vân bề mặt và lớp ướt trên nội tạng
   let parts = new Map();          // key -> { info, meshes, center, offset, glow... }
   let groups = new Map();         // khóa nhóm cơ -> { info, keys, center }
   let look = { solid: new Set(), ghost: new Map(), extra: new Set(), faint: new Map(), hidden: new Set(), pickGhost: false, prefer: new Set() };
@@ -362,6 +369,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     // Môi trường xoay theo góc nhìn như ba đèn, nếu không lưng và hai bên sẽ tối hơn mặt trước.
     scene.environmentRotation.y = azimuth();
     if (trace && !glide && !dragging && !spreading) drawTrace();
+    batches?.flush();
     renderer.render(scene, camera);
     callbacks.onFrame?.();
     const moving = glide || glowing || tinting || spreading || dragging || coarse || frame || live;
@@ -375,6 +383,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function setCoarse(on) {
     if (coarse === on) return;
     coarse = on;
+    batches?.setCoarse(on);
     for (const part of parts.values()) for (const { geometry } of part.meshes) {
       const { far } = geometry.userData;
       if (far) geometry.setDrawRange(on ? far : 0, on ? Infinity : far);
@@ -493,43 +502,40 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // ---------- Lớp, độ mờ và đánh dấu ----------
 
+  // Giá trị riêng của từng bộ phận đi vào shader theo tên, dạng vec4: partTone (sắc độ; a: độ ướt), memTint (màu trí nhớ),
+  // partGlow (màu tự sáng; a: độ mờ của lớp mờ), grainFiber, grainFlat, grainLook (vân bề mặt).
+  // Vẽ gộp thì partBatch.js cấp các giá trị này, vẽ riêng thì ownMaterial() cấp.
+
   // Lớp mờ kiểu X-quang: viền đậm, giữa trong, nên vẫn thấy hình khối mà không che bộ phận bên trong.
-  function ghostShader(shader, tint) {
-    shader.uniforms.memTint = tint;
-    shader.fragmentShader = (TINT_GLSL + shader.fragmentShader).replace(
+  function ghostShader(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>\n${tintMix('1.0')}`
     ).replace(
       '#include <opaque_fragment>',
       'float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\n'
-      + 'diffuseColor.a = opacity * (0.28 + 1.9 * rim * rim);\n#include <opaque_fragment>'
+      + 'diffuseColor.a = partGlow.a * (0.28 + 1.9 * rim * rim);\n#include <opaque_fragment>'
     );
   }
 
   // Tối nhẹ ở rìa mỗi khối, nên từng bó cơ và mạch máu tách khỏi bó nằm sau nó.
-  // tone chỉ nhuộm phần đỏ của cơ, gân và cân mạc giữ nguyên màu ngà.
+  // partTone chỉ nhuộm phần đỏ của cơ, gân và cân mạc giữ nguyên màu ngà.
   // grain: vân bề mặt tính ngay trong shader (thớ cơ dọc theo trục, lỗ xốp của xương, hạt mịn của nội tạng),
   // tự mờ đi khi nhìn xa nên không bị nhiễu; không cần tải thêm ảnh nào.
-  function solidShader(shader, tone, { system, grain, fiber, flat, size, tint, look: organ }) {
-    shader.uniforms.memTint = tint;
-    shader.uniforms.muscleTone = { value: new THREE.Vector3(...tone) };
+  function solidShader(shader, system, grain) {
     if (grain) {
-      shader.uniforms.grainFiber = { value: new THREE.Vector4(...(fiber || [0, 1, 0]).slice(0, 3), fiber ? fiber[3] || 1 : 0) };
-      shader.uniforms.grainFlat = { value: new THREE.Vector3(...(flat || [0, 0, 0])) };
-      shader.uniforms.grainSize = { value: size };
-      shader.uniforms.grainLook = { value: new THREE.Vector4(...organ) };
       shader.uniforms.opened = opened;
-      shader.vertexShader = `uniform float grainSize;\nvarying vec3 vGrain;\n${shader.vertexShader}`.replace(
+      shader.vertexShader = `varying vec3 vGrain;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position * grainSize;'
       );
     }
     shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <common>', `#include <common>\nuniform vec3 muscleTone;\n${TINT_GLSL}${grain ? `#define GRAIN_KIND ${KIND_OF[system]}\n${GRAIN_GLSL}` : ''}`
+      '#include <common>', `#include <common>${grain ? `\n#define GRAIN_KIND ${KIND_OF[system]}\n${GRAIN_GLSL}` : ''}`
     ).replace(
       '#include <color_fragment>',
       '#include <color_fragment>\n'
       + 'float red = 1.0 - diffuseColor.g / max(diffuseColor.r, 0.001);\n'
       + 'float meat = smoothstep(0.55, 0.85, red);\n'
-      + `diffuseColor.rgb *= mix(vec3(1.0), muscleTone, meat);\n${tintMix(LIT_OF[system] ? `clamp(diffuseColor.r / ${LIT_OF[system]}, 0.4, 1.2)` : '1.0')}${grain ? `\ngrainBase = diffuseColor.rgb;\nfloat grain = grain${grain}(meat);${LIT_OF[system] ? `\ndiffuseColor.rgb *= mix(1.0, clamp(${LIT_OF[system]} / max(diffuseColor.r, 0.01), 1.0, 4.0), opened * 0.8);` : ''}\ndiffuseColor.rgb = mix(grainColor(diffuseColor.rgb, meat, grain), diffuseColor.rgb, memTint.a * 0.7) * (1.0 + grain * GRAIN_TINT);` : ''}`
+      + `diffuseColor.rgb *= mix(vec3(1.0), partTone.rgb, meat);\n${tintMix(LIT_OF[system] ? `clamp(diffuseColor.r / ${LIT_OF[system]}, 0.4, 1.2)` : '1.0')}${grain ? `\ngrainBase = diffuseColor.rgb;\nfloat grain = grain${grain}(meat);${LIT_OF[system] ? `\ndiffuseColor.rgb *= mix(1.0, clamp(${LIT_OF[system]} / max(diffuseColor.r, 0.01), 1.0, 4.0), opened * 0.8);` : ''}\ndiffuseColor.rgb = mix(grainColor(diffuseColor.rgb, meat, grain), diffuseColor.rgb, memTint.a * 0.7) * (1.0 + grain * GRAIN_TINT);` : ''}`
     ).replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>${grain ? '\nnormal = grainNormal(normal, grain * GRAIN_BUMP);' : ''}`
@@ -538,6 +544,57 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       'float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\n'
       + 'outgoingLight *= 1.0 - 0.5 * edge * edge * edge;\n#include <opaque_fragment>'
     );
+  }
+
+  // Vật liệu của một lớp, dùng cho cả phần gộp lẫn bộ phận vẽ riêng. names: các giá trị riêng mà shader đọc.
+  function surface(system, ghost, base = {}) {
+    const wet = system === 'organs' || system === 'vessels';
+    const coated = rich && wet;
+    const material = new (coated ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
+      vertexColors: true, metalness: 0, roughness: wet ? 0.42 : system === 'skeleton' ? 0.66 : 0.55,
+      transparent: ghost, depthWrite: !ghost, ...base,
+    });
+    // Lớp ướt mỏng trên nội tạng và mạch máu: đốm sáng gọn nằm trên bề mặt có vân.
+    if (coated) Object.assign(material, { clearcoat: 1, clearcoatRoughness: 0.24 });
+    const grain = rich && !ghost ? GRAIN_OF[system] || '' : '';
+    material.onBeforeCompile = (shader) => {
+      if (ghost) ghostShader(shader);
+      else solidShader(shader, system, grain);
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += partGlow.rgb;'
+      );
+      if (coated) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = partTone.a;'
+        );
+      }
+    };
+    material.customProgramCacheKey = () => (ghost ? 'medfai-ghost' : `medfai-solid-${grain}-${LIT_OF[system] || ''}`);
+    const names = ['partTone', 'memTint', 'partGlow'];
+    if (grain === 'Muscle') names.push('grainFiber', 'grainFlat');
+    if (grain === 'Organ') names.push('grainLook');
+    return { material, names };
+  }
+
+  // Bộ phận vẽ riêng: da, khớp, bộ phận có viền hoặc đang mang tổn thương. Cần tới mới tạo vật liệu.
+  function ownMaterial(mesh, ghost) {
+    const slot = ghost ? 'ghostMaterial' : 'solidMaterial';
+    if (mesh.userData[slot]) return mesh.userData[slot];
+    const { system, size, values, base } = mesh.userData.look;
+    // Da mờ chỉ để thấy dáng người: một màu da, không hiện tóc và áo quần đè lên cơ quan bên trong.
+    const { material, names } = surface(system, ghost, ghost && system === 'skin' ? { vertexColors: false, color: new THREE.Color(...SKIN_GHOST) } : base);
+    const paint = material.onBeforeCompile;
+    material.onBeforeCompile = (shader) => {
+      paint(shader);
+      shader.uniforms.grainSize = { value: size };
+      for (const name of names) shader.uniforms[name] = { value: values[name] };
+      shader.vertexShader = `uniform float grainSize;\n${shader.vertexShader}`;
+      shader.fragmentShader = `${names.map((name) => `uniform vec4 ${name};\n`).join('')}${shader.fragmentShader}`;
+    };
+    material.stencilRef = 1;
+    material.stencilZPass = THREE.ReplaceStencilOp;
+    mesh.userData[slot] = material;
+    return material;
   }
 
   // Viền dày đều theo pixel: vẽ mặt sau của chính bộ phận, nới ra theo pháp tuyến. Stencil chặn viền ở phần
@@ -575,47 +632,67 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     return line;
   }
 
-  function setOutline(mesh, color) {
-    mesh.userData.solidMaterial.stencilWrite = Boolean(color);
-    if (color) outlineOf(mesh, color);
+  // opacity: 1 = đặc, dưới 1 = lớp mờ, 0 = ẩn; line: màu viền. Bộ phận nằm trong phần gộp, chỉ tách ra vẽ riêng khi có
+  // viền, khi đang mang hình khác (tổn thương) hoặc khi không gộp được.
+  function dressMesh(mesh, opacity, line = 0) {
+    const alone = opacity > 0 && Boolean(line || !batches.holds(mesh));
+    batches.show(mesh, alone ? 0 : opacity);
+    mesh.visible = alone;
+    if (!alone) return;
+    const ghost = opacity < 1;
+    mesh.material = ownMaterial(mesh, ghost);
+    mesh.material.stencilWrite = Boolean(line);
+    mesh.renderOrder = line ? OUTLINED_ORDER : orderOf(mesh.userData.look.system, ghost);
+    mesh.castShadow = !ghost;
+    if (ghost) mesh.layers.disable(SOLID_LAYER);
+    else mesh.layers.enable(SOLID_LAYER);
+    if (line) outlineOf(mesh, line);
     else if (mesh.userData.outline) mesh.userData.outline.visible = false;
+  }
+
+  const lineOf = (key, part) => (marks.has(key) && part.opacity === 1 ? MARKS[marks.get(key)]?.line : 0);
+  const dressPart = (key, part) => { for (const mesh of part.meshes) dressMesh(mesh, part.opacity, lineOf(key, part)); };
+
+  // Vẽ các bộ phận đặc bằng vật liệu phụ trong lúc chạy draw(): pass cho phần gộp ('depth' hoặc 'ids'),
+  // materialOf(mesh) cho từng lưới vẽ riêng (null = không vẽ).
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
+  function drawFlat(pass, materialOf, draw) {
+    const before = [];
+    model.traverseVisible((mesh) => { if (mesh.isMesh && !mesh.userData.bulk) before.push([mesh, mesh.material]); });
+    for (const [mesh] of before) {
+      const material = materialOf(mesh);
+      if (material) mesh.material = material;
+      else mesh.visible = false;
+    }
+    batches.drawAs(pass, draw);
+    for (const [mesh, material] of before) {
+      mesh.material = material;
+      mesh.visible = true;
+    }
   }
 
   // Vẽ riêng đường bao của các bộ phận keys (phần bị che thì không có) rồi chép sang canvas 2D của người gọi.
   // Nhờ vậy viền nhấp nháy bằng CSS mà mô hình không phải vẽ lại liên tục.
-  const traceBlock = new THREE.MeshBasicMaterial({ colorWrite: false });
   const traceMask = new THREE.MeshBasicMaterial({ colorWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
 
   function drawTrace() {
     const { target, keys, color, done } = trace;
     trace = null;
-    const before = [];
-    const floorShown = floor?.visible;
-    if (floor) floor.visible = false;
-    for (const [key, part] of parts) {
-      const solid = opacityOf(key, part.info.systemKey) === 1;
-      for (const mesh of part.meshes) {
-        const line = mesh.userData.outline;
-        before.push([mesh, mesh.material, mesh.visible, line?.visible, line?.material.color.getHex()]);
-        mesh.visible = solid;
-        mesh.material = keys.has(key) ? traceMask : traceBlock;
-        if (keys.has(key)) outlineOf(mesh, color);
-        else if (line) line.visible = false;
-      }
+    const traced = [...keys].filter((key) => parts.get(key)?.opacity === 1);
+    const kept = new Map();   // lưới hoặc viền của nó -> vật liệu dùng khi dò viền
+    for (const mesh of traced.flatMap((key) => parts.get(key).meshes)) {
+      batches.show(mesh, 0);
+      mesh.visible = true;
+      mesh.renderOrder = OUTLINED_ORDER;
+      kept.set(mesh, traceMask);
+      const line = outlineOf(mesh, color);
+      kept.set(line, line.material);
     }
-    renderer.render(scene, camera);
+    drawFlat('depth', (mesh) => kept.get(mesh) || (mesh.layers.isEnabled(SOLID_LAYER) ? depthOnly : null), () => renderer.render(scene, camera));
     target.width = canvas.width;
     target.height = canvas.height;
     target.getContext('2d').drawImage(canvas, 0, 0);
-    if (floor) floor.visible = floorShown;
-    for (const [mesh, material, visible, lineShown, lineColor] of before) {
-      mesh.material = material;
-      mesh.visible = visible;
-      const line = mesh.userData.outline;
-      if (!line) continue;
-      line.visible = Boolean(lineShown);
-      if (lineColor !== undefined) line.material.color.setHex(lineColor);
-    }
+    for (const key of traced) dressPart(key, parts.get(key));
     done?.();
   }
 
@@ -635,12 +712,14 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     return glowParts.size > 0;
   }
 
-  function applyGlow(part) {
-    for (const mesh of part.meshes) {
-      mesh.material.emissive.setHex(part.glowColor);
-      mesh.material.emissiveIntensity = part.glow;
-    }
+  // Màu tự sáng của bộ phận; w giữ độ mờ của lớp mờ.
+  function lightUp(part, { r, g, b }, power) {
+    part.light.set(r * power, g * power, b * power, part.opacity);
+    for (const mesh of part.meshes) batches.set(mesh, 'partGlow', part.light);
   }
+
+  const glowColor = new THREE.Color();
+  const applyGlow = (part) => lightUp(part, glowColor.setHex(part.glowColor), part.glow);
 
   function setGlow(part, mark) {
     const power = mark ? mark.power : 0;
@@ -667,7 +746,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         to.set(r, g, b, 1);
       }
       if (to.equals(part.tintTo)) continue;
-      const now = part.tint.value;
+      const now = part.tint;
       if (!to.w) to.set(now.x, now.y, now.z, 0);
       else if (!now.w) now.set(to.x, to.y, to.z, 0);
       part.tintTo = to;
@@ -684,16 +763,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function stepTint(now) {
     for (const part of tintParts) {
       const t = part.tintMs ? THREE.MathUtils.clamp((now - part.tintAt) / part.tintMs, 0, 1) : 1;
-      part.tint.value.lerpVectors(part.tintFrom, part.tintTo, t * t * (3 - 2 * t));
-      if (part.tintFlash && t < 1) {
-        const { x, y, z } = part.tintTo;
-        for (const mesh of part.meshes) {
-          mesh.material.emissive.setRGB(x, y, z);
-          mesh.material.emissiveIntensity = Math.sin(Math.PI * t) * TINT_FLASH;
-        }
-      } else if (part.tintFlash) {
-        applyGlow(part);
-      }
+      part.tint.lerpVectors(part.tintFrom, part.tintTo, t * t * (3 - 2 * t));
+      for (const mesh of part.meshes) batches.set(mesh, 'memTint', part.tint);
+      if (part.tintFlash && t < 1) lightUp(part, { r: part.tintTo.x, g: part.tintTo.y, b: part.tintTo.z }, Math.sin(Math.PI * t) * TINT_FLASH);
+      else if (part.tintFlash) applyGlow(part);
       if (t === 1) tintParts.delete(part);
     }
     return tintParts.size > 0;
@@ -720,20 +793,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       const opacity = opacityOf(key, part.info.systemKey);
       if (part.opacity !== opacity) changed = true;
       part.opacity = opacity;
-      const mark = MARKS[marks.get(key)] || (key === hoverKey && !still ? MARKS.hover : null);
-      for (const mesh of part.meshes) {
-        mesh.visible = opacity > 0;
-        if (!mesh.visible) continue;
-        const ghost = opacity < 1;
-        mesh.material = ghost ? mesh.userData.ghostMaterial : mesh.userData.solidMaterial;
-        mesh.renderOrder = ghost ? 1 : 0;
-        mesh.castShadow = !ghost;
-        if (ghost) mesh.layers.disable(SOLID_LAYER);
-        else mesh.layers.enable(SOLID_LAYER);
-        if (ghost) mesh.material.opacity = opacity;
-        setOutline(mesh, marks.has(key) && !ghost ? mark?.line : 0);
-      }
-      setGlow(part, mark);
+      dressPart(key, part);
+      setGlow(part, MARKS[marks.get(key)] || (key === hoverKey && !still ? MARKS.hover : null));
     }
     if (changed) shownStamp += 1;
     invalidate();
@@ -853,6 +914,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         const { home, homeScale, fromCenter } = mesh.userData;
         mesh.position.copy(home).add(placed).sub(part.center).addScaledVector(fromCenter, zoom - 1);
         mesh.scale.setScalar(homeScale * zoom);
+        mesh.updateMatrix();
+        mesh.matrixWorldNeedsUpdate = true;
+        batches.place(mesh);
       }
     }
   }
@@ -945,8 +1009,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     });
   }
 
-  // groupKey khác key khi mesh là một bộ phận riêng nằm trong nhóm.
-  function register(mesh, key, groupKey, material) {
+  // groupKey khác key khi mesh là một bộ phận riêng nằm trong nhóm. base: thuộc tính vật liệu của lưới không có màu đỉnh.
+  function register(mesh, key, groupKey, base) {
     const baseInfo = groups.get(groupKey)?.info || formatAnatomyInfo(groupKey, entryOf(groupKey));
     let shade = 1;
     if (key !== groupKey) {
@@ -955,40 +1019,42 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       shade = UNIT_SHADES[keys.length % UNIT_SHADES.length];
       keys.push(key);
     }
-    mesh.userData.key = key;
-    mesh.userData.solidMaterial = material;
-    const tone = (MUSCLE_TONES[MUSCLE_TONE_OF[groupKey.replace(/_[lr]$/, '')]] || [1, 1, 1]).map((v) => v * shade);
+    if (!parts.has(key)) {
+      parts.set(key, {
+        info: key === groupKey ? baseInfo : formatUnitInfo(key, baseInfo), meshes: [], center: null, offset: null, opacity: 0,
+        glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0, light: new THREE.Vector4(0, 0, 0, 0), tint: new THREE.Vector4(0, 0, 0, 0), tintTo: new THREE.Vector4(0, 0, 0, 0),
+      });
+    }
+    const part = parts.get(key);
+    part.meshes.push(mesh);
+    const name = groupKey.replace(/_[lr]$/, '');
     const system = baseInfo.systemKey;
-    const grain = !lowPower && !liteLoaded && mesh.geometry.index && mesh.geometry.attributes.color ? GRAIN_OF[system] : '';
-    const memTint = parts.get(key)?.tint || { value: new THREE.Vector4(0, 0, 0, 0) };
-    const organ = ORGAN_LOOK[groupKey.replace(/_[lr]$/, '')] || ORGAN_PLAIN;
-    const surface = { system, grain, fiber: mesh.userData.fiber, flat: mesh.userData.flat, size: mesh.scale.x, look: organ.slice(0, 4), tint: memTint };
-    if (material.isMeshPhysicalMaterial) {
-      material.clearcoat = system === 'organs' ? organ[4] : VESSEL_WET;
-      material.clearcoatRoughness = 0.24;
-    }
-    material.onBeforeCompile = (shader) => solidShader(shader, tone, surface);
-    material.customProgramCacheKey = () => `medfai-solid-${grain}-${LIT_OF[system] || ''}`;
-    material.stencilRef = 1;
-    material.stencilZPass = THREE.ReplaceStencilOp;
-    mesh.raycast = clusterRaycast;
-    const ghost = material.clone();
-    ghost.transparent = true;
-    ghost.depthWrite = false;
-    if (system === 'skin') {
-      // Da mờ chỉ để thấy dáng người: một màu da, không hiện tóc và áo quần đè lên cơ quan bên trong.
-      ghost.vertexColors = false;
-      ghost.color.setRGB(...SKIN_GHOST);
-    }
-    ghost.onBeforeCompile = (shader) => ghostShader(shader, memTint);
-    ghost.customProgramCacheKey = () => 'medfai-ghost';
-    mesh.userData.ghostMaterial = ghost;
-    mesh.material = material;
+    const [r, g, b] = MUSCLE_TONES[MUSCLE_TONE_OF[name]] || [1, 1, 1];
+    const organ = ORGAN_LOOK[name] || ORGAN_PLAIN;
+    const { fiber, flat } = mesh.userData;
+    mesh.userData.key = key;
+    mesh.userData.look = {
+      system, base, size: mesh.scale.x,
+      values: {
+        partTone: new THREE.Vector4(r * shade, g * shade, b * shade, system === 'organs' ? organ[4] : VESSEL_WET),
+        memTint: part.tint,
+        partGlow: part.light,
+        grainFiber: new THREE.Vector4(...(fiber || [0, 1, 0]).slice(0, 3), fiber ? fiber[3] || 1 : 0),
+        grainFlat: new THREE.Vector4(...(flat || [0, 0, 0]), 0),
+        grainLook: new THREE.Vector4(...organ.slice(0, 4)),
+      },
+    };
     mesh.userData.home = mesh.position.clone();
     mesh.userData.homeScale = mesh.scale.x;
+    mesh.raycast = clusterRaycast;
     mesh.receiveShadow = true;
-    if (!parts.has(key)) parts.set(key, { info: key === groupKey ? baseInfo : formatUnitInfo(key, baseInfo), meshes: [], center: null, offset: null, glow: 0, glowTo: 0, glowSpan: 0, glowColor: 0, tint: memTint, tintTo: new THREE.Vector4(0, 0, 0, 0) });
-    parts.get(key).meshes.push(mesh);
+    mesh.matrixAutoUpdate = false;   // chỗ đứng chỉ đổi trong applySpread()
+  }
+
+  // Mọi bộ phận dùng cùng kiểu số được dồn vào phần vẽ gộp; da và khớp luôn vẽ riêng.
+  function batchParts() {
+    const units = [...parts.values()].flatMap((part, i) => part.meshes.map((mesh) => ({ mesh, id: i + 1, ...mesh.userData.look })));
+    return createPartBatches(units.filter(({ mesh, system }) => system !== 'skin' && canBatch(mesh.geometry)), { surface, orderOf });
   }
 
   function addFloor() {
@@ -1045,6 +1111,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }
 
     if (model) {
+      batches.dispose();
       scene.remove(model);
       disposeTree(model);
     }
@@ -1059,6 +1126,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     sex = nextSex;
     loadedUrl = url;
     liteLoaded = lite;
+    rich = !lite && !lowPower;
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
@@ -1066,18 +1134,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     model = new THREE.Group();
     model.add(root);
 
-    // Lớp ướt mỏng trên nội tạng và mạch máu: đốm sáng gọn nằm trên bề mặt có vân.
-    const coated = !lite && !lowPower;
     const found = [];
     root.traverse((obj) => { if (obj.isMesh) found.push(obj); });
     for (const mesh of found) {
       const groupKey = entryOf(mesh.name) ? mesh.name : mesh.parent?.name;
-      if (!entryOf(groupKey)) continue;
-      const system = entryOf(groupKey).system;
-      const wet = system === 'organs' || system === 'vessels';
-      register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey, new (coated && wet ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
-        vertexColors: true, metalness: 0, roughness: wet ? 0.42 : system === 'skeleton' ? 0.66 : 0.55,
-      }));
+      if (entryOf(groupKey)) register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey);
     }
 
     // Khớp chỉ là tọa độ trong catalog, nên dựng một quả cầu nhỏ để thấy và bấm được.
@@ -1088,7 +1149,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       const ball = new THREE.Mesh(ballShape, null);
       ball.position.set(...anchor).sub(middle);
       model.add(ball);
-      register(ball, entry.key, entry.key, new THREE.MeshStandardMaterial({ color: 0xe0532c, roughness: 0.4 }));
+      register(ball, entry.key, entry.key, { vertexColors: false, color: 0xe0532c, roughness: 0.4 });
     }
     scene.add(model);
     model.updateMatrixWorld(true);
@@ -1118,6 +1179,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       worldShift.y += part.center.y * EXPLODE_TALL;
       part.offset = worldShift;
     }
+    batches = batchParts();
+    root.add(batches.group);
     addFloor();
     spreadTo = target;
     if (target.table) layTable();
@@ -1203,6 +1266,18 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // ---------- Dò bộ phận đang nhìn thấy (cho nhãn tên) ----------
 
+  // Màu ghi số thứ tự của bộ phận vẽ riêng, cùng cách ghi với lượt 'ids' của partBatch.js.
+  function idMaterial(mesh) {
+    const { key } = mesh.userData;
+    if (!key || parts.get(key).opacity !== 1) return null;
+    if (!mesh.userData.idMaterial) {
+      const id = [...parts.keys()].indexOf(key) + 1;
+      mesh.userData.idMaterial = new THREE.MeshBasicMaterial({ toneMapped: false });
+      mesh.userData.idMaterial.color.setRGB(...[id % 16, Math.floor(id / 16) % 16, Math.floor(id / 256)].map((digit) => (digit * 16 + 8) / 255));
+    }
+    return mesh.userData.idMaterial;
+  }
+
   // Vẽ một ảnh nhỏ, mỗi bộ phận một màu số thứ tự, rồi đếm điểm ảnh: biết bộ phận nào không bị che, chiếm
   // bao nhiêu diện tích và đặt đầu đường chỉ ở đâu. Một lần vẽ rẻ hơn hàng trăm lần dò tia.
   function visibleSpots() {
@@ -1212,34 +1287,15 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const width = Math.max(1, Math.round(clientWidth * scale));
     const height = Math.max(1, Math.round(clientHeight * scale));
     const list = [...parts.entries()];
-    const before = [];
-    const floorShown = floor?.visible;
-    if (floor) floor.visible = false;
-    list.forEach(([key, part], i) => {
-      const shown = opacityOf(key, part.info.systemKey) === 1;
-      for (const mesh of part.meshes) {
-        const line = mesh.userData.outline;
-        before.push([mesh, mesh.material, mesh.visible, line, line?.visible]);
-        mesh.visible = shown;
-        if (line) line.visible = false;
-        mesh.userData.idMaterial ??= new THREE.MeshBasicMaterial({ toneMapped: false });
-        mesh.userData.idMaterial.color.setRGB((((i + 1) % 16) * 16 + 8) / 255, ((Math.floor((i + 1) / 16) % 16) * 16 + 8) / 255, (Math.floor((i + 1) / 256) * 16 + 8) / 255);
-        mesh.material = mesh.userData.idMaterial;
-      }
-    });
     const target = new THREE.WebGLRenderTarget(width, height);
     const pixels = new Uint8Array(width * height * 4);
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-    renderer.setRenderTarget(null);
+    drawFlat('ids', idMaterial, () => {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+      renderer.setRenderTarget(null);
+    });
     target.dispose();
-    if (floor) floor.visible = floorShown;
-    for (const [mesh, material, visible, line, lineShown] of before) {
-      mesh.material = material;
-      mesh.visible = visible;
-      if (line) line.visible = lineShown;
-    }
 
     const idAt = (x, y) => {
       const p = (y * width + x) * 4;
@@ -1524,7 +1580,20 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         posed = on;
         if (on) setHover(null);
       },
-      changed() {
+      // skeleton + weigh(mesh) -> { index, weight }: cơ thể theo bộ xương ẩn của simPose.js; null = trở lại tư thế gốc.
+      setBones(next) {
+        batches.setBones(next);
+      },
+      // Màu nhuộm đặt thẳng, không chuyển dần (tint() ở trên thì có). color: { r, g, b } tuyến tính.
+      stain(key, { r, g, b }, amount) {
+        const part = parts.get(key);
+        if (!part) return;
+        part.tint.set(r, g, b, amount);
+        for (const mesh of part.meshes) batches.set(mesh, 'memTint', part.tint);
+      },
+      // swapped: các lưới vừa thay hình (lesionView.js).
+      changed(swapped = []) {
+        for (const mesh of swapped) dressPart(mesh.userData.key, parts.get(mesh.userData.key));
         shownStamp += 1;
         invalidate();
       },
@@ -1541,8 +1610,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       abort.abort();
       resizeObserver.disconnect();
       controls.dispose();
+      batches?.dispose();
       disposeTree(model);
-      traceBlock.dispose();
+      depthOnly.dispose();
       traceMask.dispose();
       parts = new Map();
       envTarget.dispose();

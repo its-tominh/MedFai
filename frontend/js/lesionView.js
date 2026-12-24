@@ -57,7 +57,7 @@ export function createLesion(viewer) {
   function show(on) {
     for (const { mesh, healthy, sick } of swaps) wear(mesh, on ? sick : healthy);
     for (const mass of masses) mass.visible = on;
-    rig.changed();
+    rig.changed(swaps.map(({ mesh }) => mesh));
   }
 
   function clear() {
