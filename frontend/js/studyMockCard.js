@@ -26,7 +26,15 @@ const answered = () => run.items.filter((item) => item.choice !== null).length;
 export function initMockCard(callbacks) {
   host = callbacks;
   moveOldResults();
-  $('#study-mock-open').addEventListener('click', () => (view ? close() : openForm()));
+  $('#study-mock-open').addEventListener('click', () => {
+    // Vào Study để mở một bài cụ thể thì bài thi dở chưa hiện: bấm nút là làm tiếp, không ra đề mới đè lên.
+    if (view) {
+      close();
+      return;
+    }
+    if (load().run) resumeMock();
+    if (!view) openForm();
+  });
   card().addEventListener('click', onClick);
   card().addEventListener('change', renderEstimate);
   card().addEventListener('submit', (e) => { e.preventDefault(); begin(); });
