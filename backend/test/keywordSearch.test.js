@@ -44,6 +44,9 @@ test('findPassages: một cách tìm hỏng thì vẫn dùng cách còn lại', 
   try {
     const one = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#1')], loadText });
     assert.deepEqual([one.contexts.length, one.contexts[0].pageFrom, one.contexts[0].text, one.failed], [1, 3, 'Nội dung đã sửa', true]);
+    const quizText = async () => [{ id: 'd#1', text: 'Cơ nào sau đây khép tay: a) Cơ delta. b) Cơ ngực lớn.' }];
+    const filtered = await findPassages(documents, ['tim'], budget, { byMeaning: async () => [match('d#1'), match('d#2')], byKeyword: fail, loadText: quizText });
+    assert.deepEqual(filtered.contexts.map((c) => c.id), ['d#2']);   // đoạn trắc nghiệm tìm được theo nghĩa cũng bị bỏ
     const none = await findPassages(documents, ['tim'], budget, { byMeaning: fail, byKeyword: fail });
     assert.deepEqual(none, { contexts: [], failed: true });
     const pending = await findPassages([{ ...documents[0], embedded: false }], ['tim'], budget, { byMeaning: fail, byKeyword: async () => [match('d#2')], loadText: fail });

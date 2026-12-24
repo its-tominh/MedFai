@@ -49,7 +49,7 @@ export function keywordPhrases(text) {
 const REFERENCES_RE = /^\s*(?:\d+\.? *)?tài liệu tham khảo/iu;
 const CITATION_RE = /\bet al\b|\bdoi\b|https?:|\b10\.\d{4,}\//giu;
 // Câu trắc nghiệm có cả ý sai: đưa vào prompt thì AI có thể chép ý sai làm kiến thức.
-const QUIZ_RE = /mệnh đề \([ab]\)|chọn câu (?:sai|đúng|trả lời)|(?<!\p{L})nào (?:dưới|sau) đây[^.?]{0,120}[:?]|đúng hay sai \?/iu;
+const QUIZ_RE = /^\s*phần câu hỏi ôn tập của sách đã được bỏ|mệnh đề \([ab]\)|chọn câu (?:sai|đúng|trả lời)|(?<!\p{L})nào (?:dưới|sau) đây[^.?]{0,120}[:?]|đúng hay sai \?/iu;
 const GOAL_RE = /(?<!\p{L})(?:(?:thực hiện|ý thức) được|(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|nhận định|biết|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên| vị trí))(?!\p{L})/giu;
 const CLOSING_RE = /^\s*(?:\d+\.? *)?(?:kết luận|ghi hồ sơ)(?!\p{L})/iu;
 const MIN_GOALS = 3;

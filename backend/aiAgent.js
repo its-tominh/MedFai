@@ -3,7 +3,7 @@ import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
-import { fuseRankings, keywordPhrases, rankKeywordHits, takeTurns } from './keywordSearch.js';
+import { fuseRankings, keywordPhrases, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
@@ -23,6 +23,7 @@ const FALLBACK_MODEL = GENERATION_PROVIDER === 'motapis'
   : (process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite');
 const MAX_ATTEMPTS = 2;
 const KEYWORD_LIMIT = 30;
+const SPARE_CONTEXTS = 2;   // tìm theo nghĩa có thể trả về đoạn trắc nghiệm hoặc danh mục tham khảo, bỏ đi vẫn còn đủ đoạn
 const SEARCH_FAILED_WARNING = 'Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.';
 const RETRY_DELAYS_MS = [1500, 4000];
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
@@ -532,9 +533,10 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
     if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
-  const contexts = pickContexts(fuseRankings(lists), budget.maxContexts);
+  const picked = pickContexts(fuseRankings(lists), budget.maxContexts + SPARE_CONTEXTS);
+  const contexts = picked.length ? await withStoredText(picked, loadText) : [];
   return {
-    contexts: contexts.length ? await withStoredText(contexts, loadText) : [],
+    contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts),
     failed: [meaning, keyword].some((r) => r.status === 'rejected'),
   };
 }
