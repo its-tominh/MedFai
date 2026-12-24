@@ -8,6 +8,8 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
 import * as db from './db.js';
+import { readAiPolicy, withAiUsage } from './aiUsage.js';
+import { normalizeProgress } from './progressRules.js';
 import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
 import { ingestDocument, deleteDocumentVectors, checkPinecone } from './vectorDb.js';
 import { extractFromFile, extractFromUrl, prepareText } from './knowledgeSources.js';
@@ -43,6 +45,7 @@ const limiter = (windowMs, limit, message) =>
 const aiLimiter = limiter(60_000, 6, 'Bạn gọi AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.');
 const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
 const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
+const syncLimiter = limiter(60_000, 60, 'Đồng bộ tiến độ quá nhanh. Vui lòng thử lại sau.');
 const loginLimiter = limiter(60_000, 5, 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const registerLimiter = limiter(60_000, 3, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -106,7 +109,7 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
       try {
         const recentTopics = await db.getRecentDailyTopics(14);
         const picked = pickDailyTopic(recentTopics);
-        const generated = await generateDailyQuiz(picked, win.dailyNumber);
+        const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,
           dailyNumber: win.dailyNumber,
@@ -300,6 +303,14 @@ app.post('/api/admin/logout', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
+// Trình duyệt gửi toàn bộ tiến độ đang có, máy chủ gộp với bản đã lưu rồi trả về bản đã gộp.
+app.post('/api/progress/sync', requireAdmin, syncLimiter, async (req, res) => {
+  // Tab cũ còn giữ dữ liệu của tài khoản khác thì không được gộp vào tài khoản đang đăng nhập.
+  if (req.body?.accountId !== req.admin.id) throw new AppError(409, 'Tài khoản đã đổi. Vui lòng tải lại trang.');
+  const incoming = normalizeProgress(req.body?.progress);
+  res.json({ progress: await db.syncProgress(req.admin.id, incoming, { firstTime: req.body?.firstTime === true }) });
+});
+
 app.get('/api/unsplash/search', requireAdmin, playLimiter, async (req, res) => {
   const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
   if (q.length < 2) {
@@ -373,7 +384,8 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   // 3–10 câu, mặc định 5 khi không truyền hoặc không hợp lệ.
   const questionCount = normalizeQuestionCount(req.body?.questionCount);
   const documentCount = await db.countKnowledgeDocuments(req.admin.id);
-  const generated = await generateQuiz(topic, { ownerId: req.admin.id, documentCount, questionCount, autoImages });
+  const generated = await withAiUsage({ accountId: req.admin.id, kind: 'generate_quiz' },
+    () => generateQuiz(topic, { ownerId: req.admin.id, documentCount, questionCount, autoImages }));
   const title = req.body?.title ? validateTitle(req.body.title) : generated.title;
   const category = normalizeQuizCategory(req.body?.category, { topic, title });
   const quiz = await db.createQuiz({
@@ -797,6 +809,14 @@ const server = app.listen(PORT, () => {
     console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
   }
   if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
+  try {
+    const policy = readAiPolicy();
+    if (policy.dailyBudgetVnd !== null && (policy.inputPrice === null || policy.outputPrice === null)) {
+      console.warn('  ⚠ Đã đặt AI_DAILY_BUDGET_VND nhưng thiếu AI_PRICE_INPUT_VND / AI_PRICE_OUTPUT_VND — chưa tính được chi phí nên trần chi tiêu không có tác dụng.');
+    }
+  } catch (err) {
+    console.warn(`  ⚠ ${err.message}`);
+  }
   if (DAILY_QUIZ_ENABLED && db.isDbConfigured() && aiStatus.ok) {
     dailyBootTimer = setTimeout(() => { ensureTodayDailyQuiz().catch(() => {}); }, 3_000);
     dailyBootTimer.unref?.();

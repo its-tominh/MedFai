@@ -109,6 +109,13 @@ DATABASE_POOL_MAX=10
 BACKUP_DIR=              # thư mục chứa bản sao lưu; để trống = MedFai-backups trong thư mục người dùng
 BACKUP_KEEP=30           # số bản sao lưu gần nhất được giữ lại
 UNSPLASH_ACCESS_KEY=     # Access Key của Unsplash để tự động tìm/chọn ảnh minh họa cho câu hỏi
+AI_BLOCK_PARALLEL=true   # mỗi tài khoản chỉ soạn một quiz AI một lúc; false để tắt
+AI_LIMITS_ENABLED=false  # true để bật hạn mức tạo quiz AI theo tài khoản
+AI_DAILY_LIMIT=          # lượt/ngày cho tài khoản chưa có gói; để trống = không giới hạn
+AI_MONTHLY_LIMIT=        # lượt/tháng cho tài khoản chưa có gói; để trống = không giới hạn
+AI_DAILY_BUDGET_VND=     # trần chi phí AI ước tính mỗi ngày của cả app; để trống = tắt
+AI_PRICE_INPUT_VND=      # giá 1 triệu token gửi đi, để ước tính chi phí
+AI_PRICE_OUTPUT_VND=     # giá 1 triệu token trả lời
 DAILY_QUIZ_ENABLED=true  # tự động sinh Daily Quiz mỗi ngày lúc 06:00 GMT+7
 DAILY_QUIZ_EPOCH=2024-10-24   # ngày bắt đầu tính số thứ tự Daily Quiz 1, 2, ...
 DAILY_QUIZ_HOUR_VN=6     # giờ chuyển ngày tạo Daily Quiz theo giờ Việt Nam (GMT+7)
@@ -242,6 +249,7 @@ VIBE-CODING-2026/
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, nổ chuỗi điểm, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo đất nặn áo blouse, đường điện tim, kim tuyến, âm thanh tổng hợp bằng Web Audio, xem đáp án
+│       ├── progressSync.js   # Đồng bộ tiến độ Study, Guessing, Ca trực theo tài khoản khi đã đăng nhập
 │       ├── spotlight.js      # Lớp tối của hướng dẫn từng bước, khoét lỗ sáng đúng phần đang được chỉ
 │       ├── clayCat.js        # Mèo đất nặn tách lớp SVG cho màn tổng kết
 │       ├── resultLead.js     # Màn Kết quả: /preview-score, form lead, lưu localStorage, chia sẻ
@@ -253,10 +261,12 @@ VIBE-CODING-2026/
 │   ├── aiAgent.js            # Sinh quiz (Gemini hoặc Motapis): tách truy vấn, prompt, JSON, thử lại + model dự phòng
 │   ├── vectorDb.js           # Pinecone + embedding: cắt đoạn, nạp, xoá, tìm ngữ cảnh theo namespace tài khoản
 │   ├── knowledgeSources.js   # Lấy chữ từ PDF/DOCX/TXT/MD và link web (chống SSRF)
+│   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
+│   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, backupDb.test.js (chạy bằng npm test)
+│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
@@ -276,13 +286,14 @@ VIBE-CODING-2026/
 
 ## 8. Giới hạn hiện tại
 
-- Tiến độ học, hạn mức AI, dùng thử và thanh toán: đã có bảng (`study_progress`, `activity_progress`, `plans`, `subscriptions`, `ai_usage`, `payments`) nhưng ứng dụng chưa đọc hay ghi các bảng này; giá và hạn mức chưa chốt nên bảng `plans` còn trống.
+- Đồng bộ tiến độ: chỉ chạy khi đã đăng nhập; mỗi lần gộp hai máy, bài trả lời sau quyết định lịch ôn. Ca trực đang làm dở và cài đặt hiển thị vẫn chỉ nằm trên từng trình duyệt.
+- Hạn mức và trần chi tiêu AI: đã có nhưng mặc định tắt, chi phí chỉ là ước tính theo giá điền trong `.env` và chưa gồm tiền embedding. Dùng thử và thanh toán mới có bảng (`plans`, `subscriptions`, `payments`), chưa có màn hình hay cổng thanh toán.
 - Sao lưu tự động chỉ chạy trên máy đã đặt lịch, khi máy bật và đã đăng nhập Windows. Vector trong Pinecone không nằm trong bản sao.
 - Daily Quiz: chỉ tự sinh khi máy chủ đang chạy, đã nối cơ sở dữ liệu và có khoá AI; câu hỏi do AI soạn và lên danh sách ngay, chưa được giảng viên hay bác sĩ duyệt.
-- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh chỉ lưu trên trình duyệt đang dùng, không lên bảng xếp hạng. Mô hình nặng 11 đến 12,5 MB mỗi cơ thể ở lần mở đầu (bản nhẹ khoảng 3 MB). Tên và cách chia các bộ phận nhỏ dựa trên tên trong BodyParts3D, bản dịch tiếng Việt do AI soạn, cần giảng viên soát lại; vân cơ, vân xương, mạch nhỏ trên bề mặt nội tạng và vùng sụn khớp chỉ để dễ nhìn, không phải dữ liệu quét. Dữ liệu gốc không có cơ lưng rộng, cơ thẳng bụng, cơ chéo bụng trong, cơ ngang bụng, cơ vuông thắt lưng, cơ nhiều chân và các cơ nhai, nên mô hình và câu hỏi chưa có các cơ này. Lớp da là hình người mặc áo ba lỗ và quần thể thao trơn như mô hình giáo khoa; tóc, mi mắt, móng, nếp tay, tĩnh mạch và gân dưới da là phần khắc thêm cho dễ nhìn. Phổi và ranh giới 5 thùy phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
+- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh lưu trên trình duyệt (và theo tài khoản nếu đã đăng nhập), không lên bảng xếp hạng. Mô hình nặng 11 đến 12,5 MB mỗi cơ thể ở lần mở đầu (bản nhẹ khoảng 3 MB). Tên và cách chia các bộ phận nhỏ dựa trên tên trong BodyParts3D, bản dịch tiếng Việt do AI soạn, cần giảng viên soát lại; vân cơ, vân xương, mạch nhỏ trên bề mặt nội tạng và vùng sụn khớp chỉ để dễ nhìn, không phải dữ liệu quét. Dữ liệu gốc không có cơ lưng rộng, cơ thẳng bụng, cơ chéo bụng trong, cơ ngang bụng, cơ vuông thắt lưng, cơ nhiều chân và các cơ nhai, nên mô hình và câu hỏi chưa có các cơ này. Lớp da là hình người mặc áo ba lỗ và quần thể thao trơn như mô hình giáo khoa; tóc, mi mắt, móng, nếp tay, tĩnh mạch và gân dưới da là phần khắc thêm cho dễ nhìn. Phổi và ranh giới 5 thùy phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
 - Mô phỏng: lực được tính bằng cân bằng đòn bẩy ở tư thế đứng yên (bỏ qua gia tốc, dây chằng, áp lực ổ bụng, cơ đối kháng cùng co), dùng để so sánh tư thế chứ không để chẩn đoán hay kê bài tập; động tác, mức đậm nhạt của cơ, tốc độ và số chấm hồng cầu là minh hoạ. Mô hình thiếu đoạn trên tĩnh mạch cảnh trong và một đoạn động mạch cảnh, hai đoạn này vẽ nét đứt. Nội dung chữ và số liệu do AI biên soạn từ các nguồn ghi trong tab, chưa được giảng viên hay bác sĩ duyệt.
-- Ca trực hôm nay: 20 ca và 60 câu hỏi do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; hết 20 ca thì lặp lại từ đầu. Chuỗi ngày chỉ lưu trên trình duyệt đang dùng (`localStorage`) và tính theo giờ của máy, nên đổi máy hoặc xóa dữ liệu trình duyệt thì mất chuỗi.
-- Study: nội dung 66 bài, phần liên hệ lâm sàng, 330 câu tự kiểm tra và bảng nguyên ủy, bám tận, thần kinh, động tác của từng cơ do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; tiến độ và lịch ôn chỉ lưu trên trình duyệt đang dùng. Mô hình 3D dùng chung với Guessing (thư viện Three.js tải từ jsDelivr CDN), khớp chỉ hiện dạng điểm cầu; bài học về cơ vẫn chia theo nhóm cơ. Bản đồ trí nhớ chỉ tính từ câu trả lời trong Study và Ca trực, chưa tính điểm Guessing; vùng cần ôn nằm sâu có thể bị một vùng cần ôn khác ở lớp ngoài che, khi đó tắt lớp ngoài trong "Các lớp". Khung hẹp chỉ gắn nhãn cho những bộ phận nhìn thấy rõ nhất.
+- Ca trực hôm nay: 20 ca và 60 câu hỏi do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; hết 20 ca thì lặp lại từ đầu. Chuỗi ngày tính theo giờ của máy; chưa đăng nhập thì chỉ lưu trên trình duyệt (`localStorage`), nên đổi máy hoặc xóa dữ liệu trình duyệt sẽ mất chuỗi.
+- Study: nội dung 66 bài, phần liên hệ lâm sàng, 330 câu tự kiểm tra và bảng nguyên ủy, bám tận, thần kinh, động tác của từng cơ do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; chưa đăng nhập thì tiến độ và lịch ôn chỉ lưu trên trình duyệt đang dùng. Mô hình 3D dùng chung với Guessing (thư viện Three.js tải từ jsDelivr CDN), khớp chỉ hiện dạng điểm cầu; bài học về cơ vẫn chia theo nhóm cơ. Bản đồ trí nhớ chỉ tính từ câu trả lời trong Study và Ca trực, chưa tính điểm Guessing; vùng cần ôn nằm sâu có thể bị một vùng cần ôn khác ở lớp ngoài che, khi đó tắt lớp ngoài trong "Các lớp". Khung hẹp chỉ gắn nhãn cho những bộ phận nhìn thấy rõ nhất.
 - Hạn mức dịch vụ bên ngoài: AI soạn quiz có thể chạy quá 60 giây, nhất là quiz 10 câu (trình duyệt báo quá giờ nhưng máy chủ vẫn có thể tạo xong bản nháp). Gemini miễn phí bị giới hạn số lần gọi mỗi phút, còn Unsplash bản thử nghiệm chỉ có 50 lượt tìm ảnh mỗi giờ. Khi hết lượt, quiz vẫn tạo được nhưng thiếu ảnh hoặc phải tự soạn.
 - Điểm số và quiz được khoá để giữ công bằng: điểm chỉ do máy chủ tính từ lượt chơi do chính máy chủ cấp, không nhận dữ liệu trình duyệt tự gửi. Quiz đã công khai thì không sửa được câu hỏi, chỉ chỉnh được thời hạn mở/đóng hoặc nhân bản sang quiz mới. Xoá quiz là xoá vĩnh viễn.
 - Giới hạn về dữ liệu và nội dung: lịch sử chơi, “Tiếp tục lượt chơi” sau khi tải lại trang và “Xem đáp án” chỉ dùng được trên cùng trình duyệt, cùng phiên. Kho tri thức không đọc được PDF dạng ảnh scan hay bài đăng Facebook/Instagram/TikTok, mỗi tài liệu tối đa 100.000 ký tự. Mỗi quiz có 3–10 câu, mỗi câu tối đa 4 đáp án.

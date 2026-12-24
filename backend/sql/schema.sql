@@ -148,7 +148,8 @@ ALTER TABLE quiz_attempts DROP CONSTRAINT IF EXISTS quiz_attempts_current_index_
 ALTER TABLE quiz_attempts ADD CONSTRAINT quiz_attempts_current_index_check CHECK (current_index BETWEEN 0 AND 10);
 
 -- ===== Tiến độ học, hạn mức AI, dùng thử và thanh toán =====
--- Các bảng dưới đây đã sẵn sàng nhưng app CHƯA đọc/ghi: tiến độ học hiện vẫn nằm trong localStorage của trình duyệt.
+-- App dùng study_progress, activity_progress (đồng bộ khi đã đăng nhập) và ai_usage; subscriptions + plans chỉ được đọc khi bật
+-- AI_LIMITS_ENABLED. payments chưa được dùng.
 
 -- Tiến độ từng bài của trang Study, tương ứng qlv_study_progress / qlv_study_review / qlv_study_seen.
 CREATE TABLE IF NOT EXISTS study_progress (
@@ -230,3 +231,23 @@ CREATE TABLE IF NOT EXISTS payments (
 );
 
 CREATE INDEX IF NOT EXISTS idx_payments_account ON payments (account_id, created_at DESC);
+
+-- Thời điểm người học đổi trạng thái bài: đồng bộ hai máy thì lần đổi sau thắng. 'none' = người học đã tự đặt lại thành chưa học.
+ALTER TABLE study_progress ADD COLUMN IF NOT EXISTS status_at TIMESTAMPTZ;
+ALTER TABLE study_progress DROP CONSTRAINT IF EXISTS study_progress_status_check;
+ALTER TABLE study_progress ADD CONSTRAINT study_progress_status_check CHECK (status IN ('none', 'learning', 'known'));
+
+-- Mỗi lần gọi AI ghi một dòng 'running' trước khi gọi, xong mới ghi kết quả, token và chi phí ước tính (NULL = không biết).
+-- account_id NULL = Daily Quiz do máy chủ tự tạo.
+ALTER TABLE ai_usage ALTER COLUMN account_id DROP NOT NULL;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'ok';
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS model VARCHAR(100);
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS input_tokens INTEGER;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS output_tokens INTEGER;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS cost_vnd NUMERIC(12,2);
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
+ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_status_check;
+ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_status_check CHECK (status IN ('running', 'ok', 'failed'));
+ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_kind_check;
+ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'daily_quiz'));
+CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage (created_at DESC);

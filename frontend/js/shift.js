@@ -58,6 +58,9 @@ export function init() {
     if (e.detail.name === 'study') renderCard();
     else if (e.detail.name !== 'shift') remindTimer = setTimeout(remind, REMIND_DELAY_MS);
   });
+  document.addEventListener('qlv:progress-synced', () => {
+    if (state.current === 'study') renderCard();
+  });
   document.addEventListener('visibilitychange', () => {
     // Tab mở qua đêm: quay lại thì thẻ phải là của ngày mới.
     if (!document.hidden && state.current === 'study') renderCard();

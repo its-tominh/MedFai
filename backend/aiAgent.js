@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
+import { recordTokens } from './aiUsage.js';
 import { isPineconeConfigured, searchContext } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
@@ -471,6 +472,12 @@ function extractJsonPayload(rawText) {
   return null;
 }
 
+function recordGeminiTokens(model, response) {
+  const usage = response.usageMetadata;
+  // Token suy nghĩ của Gemini tính tiền như token trả lời nhưng nằm ở trường riêng.
+  if (usage) recordTokens(model, usage.promptTokenCount, (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0));
+}
+
 async function expandQueries(topic) {
   // Với Motapis hoặc khi không có Gemini client, tránh gọi thừa 1 lượt LLM; truy vấn trực tiếp theo chủ đề.
   if (GENERATION_PROVIDER === 'motapis' || !isGeminiConfigured()) {
@@ -482,6 +489,7 @@ async function expandQueries(topic) {
       contents: `Chủ đề: "${topic}". Tạo tối đa 2 truy vấn tìm kiếm ngắn (<12 từ, tiếng Việt) khai thác khía cạnh khác nhau.`,
       config: { responseMimeType: 'application/json', responseSchema: SUBQUERY_SCHEMA, temperature: 0.3 },
     });
+    recordGeminiTokens(MODEL, response);
     const list = extractJsonPayload(response.text) || [];
     return Array.isArray(list) ? list.filter((q) => typeof q === 'string').map((q) => q.slice(0, 160)).slice(0, 2) : [];
   } catch (err) {
@@ -657,6 +665,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
           err.status = res.status;
           throw err;
         }
+        recordTokens(model, data?.usage?.prompt_tokens, data?.usage?.completion_tokens);
         const text = normalizeAiContent(data?.choices?.[0]?.message?.content || data?.content || data?.message?.content || raw);
         if (!text) throw new Error('Motapis không trả về nội dung JSON hợp lệ.');
         return { text };
@@ -688,7 +697,9 @@ async function generateWithFallback(request) {
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
       try {
-        return await getClient().models.generateContent({ ...geminiRequest, model });
+        const response = await getClient().models.generateContent({ ...geminiRequest, model });
+        recordGeminiTokens(model, response);
+        return response;
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Gemini ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);

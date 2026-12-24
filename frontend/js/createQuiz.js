@@ -7,6 +7,7 @@ import * as playQuiz from './playQuiz.js';
 import * as leaderboard from './leaderboard.js';
 import { normalizeQuestionType, encodeMultiChoice, decodeMultiChoice } from './playQuiz.js';
 import { formatShareHashtags } from './resultLead.js';
+import { startProgressSync, stopProgressSync } from './progressSync.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const MIN_QUESTIONS = 3;
@@ -464,6 +465,7 @@ async function refreshAdminSession() {
 
 function showAdminSession(account) {
   adminSession = account;
+  startProgressSync(account.id);
   $('#admin-form').hidden = true;
   $('#admin-logout').hidden = false;
   $('#show-account-form').hidden = true;
@@ -518,6 +520,7 @@ async function onLoginAdmin(e) {
 async function onLogoutAdmin() {
   try { await api('/api/admin/logout', { method: 'POST', admin: true }); }
   finally {
+    stopProgressSync();
     showAdminLogin();
     toggleAccountMenu(false);
     $('#my-quizzes').innerHTML = '<p class="hint">Đăng nhập để xem danh sách quiz.</p>';
