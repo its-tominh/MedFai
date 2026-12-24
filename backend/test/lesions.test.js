@@ -2,10 +2,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { blob, buildLesion, linear, reshape } from '../../frontend/js/lesionShape.js';
 
 const file = (path) => new URL(`../../frontend/${path}`, import.meta.url);
 const readJson = async (path) => JSON.parse(await readFile(file(path), 'utf8'));
+const { blob, buildLesion, linear, reshape } = await import(`data:text/javascript,${encodeURIComponent(await readFile(file('js/lesionShape.js'), 'utf8'))}`);
 const lesions = await readJson('data/case-lesions.json');
 const { cases: shiftCases } = await readJson('data/shift-cases.json');
 const { cases: guessCases } = await readJson('data/guess-cases.json');
@@ -135,6 +135,14 @@ describe('Phép dựng tổn thương', () => {
     const heights = used(moved).map(([, y]) => y / MM);
     assert.ok(Math.min(...heights) < -29 && Math.min(...heights) > -31, 'mảnh phía dưới phải đứng yên');
     assert.ok(Math.max(...heights) > 49 && Math.max(...heights) < 51, 'mảnh phía normal phải dời 20 mm');
+  });
+
+  test('cơ quan teo thì mọi phần co về điểm at theo cùng tỉ lệ', () => {
+    const at = [0, -30 * MM, 0];
+    const shape = reshape(ball(), [{ do: 'move', at, scale: 0.9 }]);
+    const heights = pointsOf(shape).map(([, y]) => y / MM);
+    assert.ok(Math.abs(Math.min(...heights) + 30) < 0.2 && Math.abs(Math.max(...heights) - 24) < 0.2);
+    assert.ok(hole(shape) < 1);
   });
 
   test('ô mở trên thành: nhìn được vào trong, thành có bề dày, chỗ khác còn nguyên', () => {

@@ -1,7 +1,10 @@
 // Kiểm tra phép cắt mô hình (bodySlice.js) trên các khối hộp biết trước kích thước: diện tích, chiều trái phải, thứ tự đè, phần rỗng.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSlicer, LOOKS, PLANES } from '../../frontend/js/bodySlice.js';
+import { readFile } from 'node:fs/promises';
+
+const source = await readFile(new URL('../../frontend/js/bodySlice.js', import.meta.url), 'utf8');
+const { createSlicer, LOOKS, PLANES } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 
 const MM = 0.001;
 const CLUSTER = 64 * 3;
@@ -132,4 +135,19 @@ test('đánh dấu và hộp bao nhận cả khóa bộ phận lẫn khóa nhóm
   const { min, max } = slicer.boundsOf('spine_lumbar');
   assert.deepEqual([...min, ...max].map((n) => Math.round(n / MM)), [-25, -15, -90, 25, 15, -40]);
   assert.equal(slicer.boundsOf(/^khong_co$/), null);
+});
+
+test('chọn bộ phận gồm nhiều mảnh rời thì lát cắt vẫn đi trúng một mảnh', () => {
+  const pieces = createSlicer([
+    solid('skin', 'skin', [{ from: [-200, -400, -100], to: [200, 400, 100] }]),
+    solid('interspinales_l', 'muscles', [{ from: [5, -100, -60], to: [15, -40, -40] }, { from: [5, 60, -60], to: [15, 100, -40] }], 'back_muscles_l'),
+    solid('femur_l', 'skeleton', [{ from: [40, -300, -20], to: [80, -100, 20] }]),
+  ]);
+  const crosses = (key, plane) => {
+    const at = pieces.levelThrough(key, PLANES[plane].axis);
+    return pieces.regions(pieces.cut(plane, at, view, SIZE, SIZE)).some(({ unit }) => unit.key === key);
+  };
+  for (const plane of ['axial', 'coronal', 'sagittal']) assert.ok(crosses('interspinales_l', plane), plane);
+  assert.equal(Math.round(pieces.levelThrough('femur_l', 1) / MM), -200);      // khối liền thì vẫn là chính giữa
+  assert.equal(pieces.levelThrough('khong_co', 1), null);
 });
