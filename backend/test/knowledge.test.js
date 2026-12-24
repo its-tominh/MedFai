@@ -167,9 +167,30 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
       { ...q, question: 'Ngoài thần kinh trụ, dây nào chi phối bàn tay?' },
       { ...q, options: ['Nhánh sâu của thần kinh trụ và thần kinh giữa', ...q.options.slice(1)] },
       { ...q, sourceQuote: undefined },
-      { ...q, questionType: 'multiple', correctIndex: 101 },
+      { ...q, questionType: 'multiple', correctIndex: 102, correctIndices: [1] },
     ];
     assert.deepEqual(suspectAnswers(skipped), []);
+  });
+
+  test('nghi ngờ câu nhiều đáp án bỏ sót lựa chọn mà câu trích nhắc tới', () => {
+    const q = {
+      questionType: 'multiple', question: 'Thần kinh nách chi phối những cơ nào?', options: ['Cơ delta', 'Cơ tròn bé', 'Cơ nhị đầu', 'Cơ quạ cánh tay'],
+      correctIndex: 101, correctIndices: [0], sourceQuote: 'Thần kinh nách vận động cơ delta và cơ tròn bé',
+    };
+    assert.deepEqual(suspectAnswers([q]), [{ number: 1, answer: 'Cơ delta', quoted: 'Cơ tròn bé' }]);
+    assert.deepEqual(suspectAnswers([{ ...q, correctIndices: [0, 1] }]), []);
+    assert.deepEqual(suspectAnswers([{ ...q, sourceQuote: 'Thần kinh nách vận động cơ delta, không vận động cơ nhị đầu' }]), []);
+  });
+
+  test('nghi ngờ câu Đúng/Sai trái với câu trích', () => {
+    const q = (question, sourceQuote, correctIndex) => ({ questionType: 'boolean', question, options: ['Đúng', 'Sai'], correctIndex, sourceQuote });
+    const quote = 'Động mạch vành phải tách từ xoang động mạch chủ trước';
+    assert.equal(suspectAnswers([q('Động mạch vành trái tách từ xoang động mạch chủ trước.', quote, 0)]).length, 1);
+    assert.equal(suspectAnswers([q('Động mạch vành trái tách từ xoang động mạch chủ trước.', quote, 1)]).length, 0);
+    assert.equal(suspectAnswers([q(`${quote}.`, quote, 1)]).length, 1);
+    assert.equal(suspectAnswers([q(`${quote}.`, quote, 0)]).length, 0);
+    assert.equal(suspectAnswers([q('Cột sống người có 32 đốt sống ngực và cùng.', 'Cột sống người có 33 đốt sống ngực và cùng', 0)]).length, 1);
+    assert.equal(suspectAnswers([q('Tim nằm trong lồng ngực, phía sau xương ức.', 'Tim nằm ở trung thất giữa, trước thực quản', 0)]).length, 0);
   });
 
   test('normalizeQuizShape giữ câu trích của AI', () => {

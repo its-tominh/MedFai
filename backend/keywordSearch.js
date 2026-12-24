@@ -50,12 +50,13 @@ const REFERENCES_RE = /^\s*(?:\d+\.? *)?tài liệu tham khảo/iu;
 const CITATION_RE = /\bet al\b|\bdoi\b|https?:|\b10\.\d{4,}\//giu;
 const QUIZ_RE = /mệnh đề \([ab]\)/iu;
 const GOAL_RE = /(?<!\p{L})(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên)(?!\p{L})/giu;
+const CLOSING_RE = /^\s*(?:\d+\.? *)?(?:kết luận|ghi hồ sơ)(?!\p{L})/iu;
 const MIN_GOALS = 3;
 const GOALS_FACTOR = 0.4;
 export function passageQuality(text) {
   const value = String(text ?? '').normalize('NFC');
   if (REFERENCES_RE.test(value) || QUIZ_RE.test(value) || (value.match(CITATION_RE) || []).length >= 3) return 0;
-  return (value.match(GOAL_RE) || []).length >= MIN_GOALS ? GOALS_FACTOR : 1;
+  return CLOSING_RE.test(value) || (value.match(GOAL_RE) || []).length >= MIN_GOALS ? GOALS_FACTOR : 1;
 }
 
 // `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
