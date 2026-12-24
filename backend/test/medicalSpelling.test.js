@@ -8,6 +8,7 @@ test('repairMedicalText sửa cụm sai trong sách y scan, giữ chữ hoa và 
   assert.equal(repairMedicalText('Thận\nkinh chỉ phối các xương chỉ trên uà chỉ dưới'), 'Thần\nkinh chi phối các xương chi trên và chi dưới');
   assert.equal(repairMedicalText('Tỉnh hoàn, tỉnh mạch tỉnh hoàn'), 'Tinh hoàn, tĩnh mạch tinh hoàn');
   assert.equal(repairMedicalText('tổn thương thận kinh, tuyến thượng thân'), 'tổn thương thần kinh, tuyến thượng thận');
+  assert.equal(repairMedicalText('Mặt ngoời uỏ não, ứnh mạch tỉm, cơ khép lón. Báứm tận: ụ ngồi'), 'Mặt ngoài vỏ não, tĩnh mạch tim, cơ khép lớn. Bám tận: ụ ngồi');
 });
 
 test('repairMedicalText giữ nguyên câu đúng', () => {
@@ -15,6 +16,7 @@ test('repairMedicalText giữ nguyên câu đúng', () => {
     'Động mạch cánh tay, thần kinh giữa và tĩnh mạch nền', 'Chỉ trên xác, mô hình các chi tiết sau', 'Tiêm chỉ dưới da',
     'Thân đốt sống, thận phải, tỉnh Nam Định', 'Xuất phát từ cung động mạch chủ', 'vết thương thận trái', 'cạnh trong xương hộp',
     'Để trả lời câu hỏi 12', 'Tuyến này chỉ tiết ra chất kiềm', 'là mốc để tìm mạch máu',
+    'Dải thị giác', 'cung này tương tự cung động mạch', 'dịch não tủy gọi là não thất', 'cứu nạn nhân đuối nước', 'cơ hầu màn hầu', 'hệ thống nối cửa chủ',
   ]) assert.equal(repairMedicalText(text), text);
 });
 

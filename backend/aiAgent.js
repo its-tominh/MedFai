@@ -2,8 +2,8 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
-import { relatedQueries } from './clinicalTerms.js';
-import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
+import { relatedQueries, topicParts } from './clinicalTerms.js';
+import { fuseRankings, keywordPhrases, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
@@ -551,21 +551,25 @@ async function withStoredText(contexts, loadText) {
 }
 
 // Thêm cách gọi trong sách ("khớp háng" -> "khớp hông"); tìm theo nghĩa không cần vì mỗi truy vấn tốn một lượt Gemini.
-// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
+// Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính. Chủ đề nhiều vế thì các vế
+// lần lượt góp đoạn đứng đầu của mình, để vế nào cũng có đoạn sách trong số đoạn ít ỏi gửi cho AI.
 async function searchKeywords(documents, queries) {
-  const wide = [...new Set(queries.flatMap((query) => [...relatedQueries(query), query]))];
-  const perQuery = wide.map(keywordPhrases).filter((phrases) => phrases.length);
-  if (!perQuery.length || !documents.length) return [];
+  const groups = queries.flatMap((query) => [...topicParts(query), query])
+    .map((query) => [...relatedQueries(query), query].map(keywordPhrases).filter((phrases) => phrases.length))
+    .filter((group) => group.length);
+  if (!groups.length || !documents.length) return [];
   const ids = documents.map((d) => d.id);
   const [hits, total] = await Promise.all([
-    searchKnowledgeText(ids, [...new Set(perQuery.flat().map((p) => p.phrase))]),
+    searchKnowledgeText(ids, [...new Set(groups.flat(2).map((p) => p.phrase))]),
     countKnowledgeChunks(ids),
   ]);
-  const lists = perQuery.map((phrases) => {
+  const rank = (phrases) => {
     const wanted = new Set(phrases.map((p) => p.phrase));
     return rankKeywordHits(hits.filter((h) => wanted.has(h.phrase)), phrases, total).slice(0, KEYWORD_LIMIT);
-  });
-  return fuseRankings(lists).slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
+  };
+  const lists = groups.map((group) => fuseRankings(group.map(rank)));
+  const ranked = groups.length > queries.length ? fuseRankings([takeTurns(lists)]) : fuseRankings(lists);
+  return ranked.slice(0, KEYWORD_LIMIT).map(({ id, score, documentId, title, text, pageFrom, pageTo, section }) => ({
     id, score, metadata: { docId: documentId, title, text, pageFrom, pageTo, section },
   }));
 }
@@ -633,24 +637,62 @@ export function attachSources(questions, contexts) {
 
 const NEGATIVE_QUESTION_RE = /(?<!\p{L})(không|ngoại trừ|trừ|sai|chưa)(?!\p{L})/iu;
 
-// Câu một đáp án mà câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
+// Câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
 // Chỉ là dấu hiệu nghi ngờ nên bỏ qua câu hỏi phủ định và lựa chọn đã có sẵn trong câu hỏi hoặc trong đáp án đúng.
 export function suspectAnswers(questions) {
   const suspects = [];
   for (const [index, q] of questions.entries()) {
-    if (q.questionType !== 'single' || !q.sourceQuote || NEGATIVE_QUESTION_RE.test(q.question)) continue;
-    const quote = ` ${plainWords(q.sourceQuote)} `;
-    const has = (text, words) => ` ${text} `.includes(` ${words} `);
-    const options = q.options.map(plainWords);
-    const answer = options[q.correctIndex];
-    const asked = plainWords(q.question);
-    const answerWords = answer.split(' ').filter((word) => !options.every((option) => has(option, word)));
-    if (answerWords.every((word) => quote.includes(` ${word} `))) continue;
-    const wrong = options.findIndex((option, i) => i !== q.correctIndex && option
-      && has(quote.trim(), option) && !has(asked, option) && !has(answer, option));
-    if (wrong >= 0) suspects.push({ number: index + 1, answer: q.options[q.correctIndex], quoted: q.options[wrong] });
+    if (!q.sourceQuote) continue;
+    const found = q.questionType === 'boolean' ? suspectBoolean(q) : suspectChoice(q);
+    if (found) suspects.push({ number: index + 1, ...found });
   }
   return suspects;
+}
+
+function suspectChoice(q) {
+  if (NEGATIVE_QUESTION_RE.test(q.question)) return null;
+  const isMultiple = q.questionType === 'multiple';
+  // Câu nhiều đáp án: câu trích thường chỉ nêu một ý, nhưng đã nhắc đích danh lựa chọn bị coi là sai thì đáng ngờ, trừ khi câu trích là câu phủ định.
+  if (isMultiple && NEGATIVE_QUESTION_RE.test(q.sourceQuote)) return null;
+  const right = isMultiple ? q.correctIndices || [] : [q.correctIndex];
+  const quote = plainWords(q.sourceQuote);
+  const has = (text, words) => ` ${text} `.includes(` ${words} `);
+  const options = q.options.map(plainWords);
+  const asked = plainWords(q.question);
+  if (!isMultiple) {
+    const answerWords = options[q.correctIndex].split(' ').filter((word) => !options.every((option) => has(option, word)));
+    if (answerWords.every((word) => has(quote, word))) return null;
+  }
+  const wrong = options.findIndex((option, i) => option && !right.includes(i)
+    && has(quote, option) && !has(asked, option) && !right.some((r) => has(options[r], option)));
+  return wrong < 0 ? null : { answer: right.map((i) => q.options[i]).join('; '), quoted: q.options[wrong] };
+}
+
+const OPPOSITES = [['trong', 'ngoài'], ['trước', 'sau'], ['trên', 'dưới'], ['trái', 'phải'], ['nông', 'sâu'], ['gần', 'xa'],
+  ['gấp', 'duỗi'], ['dạng', 'khép'], ['sấp', 'ngửa'], ['động mạch', 'tĩnh mạch'], ['tăng', 'giảm'], ['nhĩ', 'thất']];
+const MIN_SAME_WORDS = 0.8;
+
+// Câu Đúng/Sai: nhận định gần như chép lại câu trích thì chỗ khác nhau quyết định đáp án. Khác một từ trái nghĩa hoặc một con số
+// mà vẫn ghi "Đúng", hay trùng từng chữ mà ghi "Sai", là đáng ngờ.
+function suspectBoolean(q) {
+  if (NEGATIVE_QUESTION_RE.test(q.question) || NEGATIVE_QUESTION_RE.test(q.sourceQuote)) return null;
+  const wordsOf = (text) => String(text).normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const said = ` ${wordsOf(q.question).join(' ')} `;
+  const quote = ` ${wordsOf(q.sourceQuote).join(' ')} `;
+  const answer = q.options[q.correctIndex];
+  const saysTrue = plainWords(answer) === 'dung';
+  if (!saysTrue && said.includes(quote)) return { answer, quoted: q.sourceQuote };
+  if (!saysTrue) return null;
+  const words = quote.trim().split(' ');
+  if (words.filter((word) => said.includes(` ${word} `)).length < words.length * MIN_SAME_WORDS) return null;
+  const only = (text, other, word) => text.includes(` ${word} `) && !other.includes(` ${word} `);
+  for (const pair of OPPOSITES) {
+    for (const [a, b] of [pair, [...pair].reverse()]) {
+      if (only(said, quote, a) && only(quote, said, b)) return { answer, quoted: b };
+    }
+  }
+  const number = words.find((word) => /^\d+$/.test(word) && !said.includes(` ${word} `));
+  return number && wordsOf(q.question).some((word) => /^\d+$/.test(word) && !quote.includes(` ${word} `)) ? { answer, quoted: number } : null;
 }
 
 // Loại bỏ câu dẫn rườm rà thường gặp của AI ở đầu giải thích để câu súc tích và tự nhiên hơn.
