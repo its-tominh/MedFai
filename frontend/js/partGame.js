@@ -1,21 +1,34 @@
 // Trò "Đoán bộ phận": mỗi lượt lấy ngẫu nhiên 10 câu trong một bộ, trả lời bằng cách bấm vào mô hình 3D.
 // Đúng ngay lần bấm đầu +100, lần thứ hai +50; xem gợi ý trừ 30. Điểm chỉ lưu trên máy (qlv_guess_best).
+// Câu về mốc xương có thêm spot: phải bấm gần điểm mốc trên xương đó. Chế độ "Thi chạy trạm" nằm ở stationGame.js.
 import { $, api, escapeHtml, storage, toast } from './app.js';
 import { openCelebration } from './celebrate.js';
 import * as fx from './fx.js';
+import * as station from './stationGame.js';
+import { answerName, hitsSpot, nearSpot, shuffled } from './stationRules.js';
 
 const DATA_URL = '/data/guess-parts.json';
 const BEST_KEY = 'qlv_guess_best';
 const MIX_ID = 'tron-hop';
 const MAX_TRIES = 2;
+const SPOT_SLOP_PX = 16;
+const NUDGES = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]];
 const POINTS = [100, 50];
 const HINT_COST = 30;
 const FINISH_DELAY_MS = 500;
 const FRAME_MARGIN = 1.3;
+const SPOT_FRAME_MM = 110;
+
+const MODES = {
+  drill: { label: 'Luyện tập', unit: 'câu', hint: (size) => `Mỗi lượt có ${size} câu lấy ngẫu nhiên. Mỗi câu được bấm ${MAX_TRIES} lần.` },
+  station: { label: 'Thi chạy trạm', unit: 'trạm', hint: (size) => `${size} trạm, mỗi trạm ${station.STATION_SECONDS} giây: nhìn chỗ được đánh dấu trên mô hình và chọn đúng tên. Kết quả chỉ hiện khi xong.` },
+};
 
 let stage = null;
 let data = null;
 let round = null;      // { setId, items: [{ q, set, tries, wrong, hinted, status, points }], index, streak, startedAt, done }
+let mode = 'drill';     // 'drill' = Luyện tập, 'station' = Thi chạy trạm
+let pinned = null;      // điểm mốc xương đang hiện trên mô hình
 let hideMode = false;
 let finishTimer = 0;
 let requestedSet = null;
@@ -28,15 +41,23 @@ export function init(sharedStage) {
   stage = sharedStage;
   $('#part-side').addEventListener('click', (e) => {
     if (e.detail > 0 && isStray()) return undefined;
+    if (station.onClick(e)) return undefined;
     const start = e.target.closest('button[data-set]');
-    if (start) return startRound(start.dataset.set);
+    if (start) return mode === 'station' ? startStations(start.dataset.set) : startRound(start.dataset.set);
     const row = e.target.closest('button[data-question]');
     if (row) return openQuestion(Number(row.dataset.question));
     if (e.target.closest('button[data-exit]')) backToSets();
     return undefined;
   });
+  $('#part-side').addEventListener('change', (e) => {
+    if (e.target.name !== 'part-mode') return;
+    mode = e.target.value;
+    render();
+    $(`#part-side [value="${mode}"]`).focus({ preventScroll: true });
+  });
   $('#part-prompt').addEventListener('click', (e) => {
     if (e.detail > 0 && isStray()) return;
+    if (station.onClick(e)) return;
     const act = e.target.closest('button[data-act]')?.dataset.act;
     if (act === 'next') nextQuestion();
     else if (act === 'hint') showHint();
@@ -61,6 +82,11 @@ function startRequested() {
   const id = requestedSet;
   requestedSet = null;
   if (!id || !setOf(id)) return;
+  if (station.isOpen() && !station.isDone()) {
+    toast(`Bạn đang thi chạy trạm. Bấm "Đổi bộ" để chuyển sang bộ "${titleOf(id)}".`);
+    return;
+  }
+  station.stop();
   if (round && !round.done && round.setId !== id && round.items.some((it) => it.status !== 'open')) {
     toast(`Bạn đang chơi dở bộ "${titleOf(round.setId)}". Bấm "Đổi bộ" để chuyển sang bộ "${titleOf(id)}".`);
   } else if (!round || round.done || round.setId !== id) startRound(id);
@@ -73,6 +99,7 @@ export async function enter() {
     round.pausedAt = 0;
   }
   render();
+  station.resume();
   if (data) {
     startRequested();
     return;
@@ -93,6 +120,7 @@ export async function enter() {
 
 export function leave() {
   clearTimeout(finishTimer);
+  station.pause();
   if (round && !round.pausedAt) round.pausedAt = performance.now();
   setHideMode(false);
   fx.clearFx();
@@ -100,8 +128,26 @@ export function leave() {
 
 export function onModelReady() {
   $('#part-explode').value = '0';
-  showLayers();
+  if (station.isOpen()) {
+    station.showStation();
+    station.resume();
+  } else showLayers();
   renderTools();
+}
+
+// Chấm mốc xương nằm trên canvas nên phải dời theo mỗi lần vẽ lại.
+export function placePin() {
+  const dot = $('#part-pin');
+  const at = pinned && stage.viewer?.toScreen(pinned.point);
+  dot.hidden = !at?.inside;
+  if (!at) return;
+  dot.classList.toggle('is-found', pinned.state === 'good');
+  dot.style.transform = `translate(${at.x - 22}px, ${at.y - 22}px)`;
+}
+
+function pin(point, state = 'good') {
+  pinned = point ? { point, state } : null;
+  placePin();
 }
 
 // ---------- Lượt chơi ----------
@@ -109,18 +155,34 @@ export function onModelReady() {
 const setOf = (id) => data.sets.find((set) => set.id === id);
 const titleOf = (id) => (id === MIX_ID ? 'Trộn tất cả' : setOf(id).title);
 
-function shuffled(list) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+function startRound(setId) {
+  beginRound(setId, draw(setId));
 }
 
-function startRound(setId) {
+function draw(setId) {
   const pool = (setId === MIX_ID ? data.sets : [setOf(setId)]).flatMap((set) => set.questions.map((q) => ({ q, set })));
-  beginRound(setId, shuffled(pool).slice(0, data.roundSize));
+  return shuffled(pool).slice(0, data.roundSize);
+}
+
+function startStations(setId) {
+  // Tên để chọn lấy từ mô hình, nên phải đợi mô hình tải xong.
+  if (!stage.viewer) {
+    toast('Mô hình 3D chưa tải xong, bạn thử lại sau vài giây nhé.');
+    return;
+  }
+  shownAt = performance.now();
+  resetExplode();
+  station.start({
+    stage, pin, exit: backToSets, replay: () => startStations(setId),
+    showLayers: ({ q, set }) => {
+      shownAt = performance.now();
+      setHideMode(false);
+      paintSet(set, q);
+      stage.viewer.mark({});
+    },
+  }, { setId, title: titleOf(setId), picked: draw(setId) });
+  renderTools();
+  $(window.matchMedia('(max-width: 640px)').matches ? '#part-prompt' : '#guess-tabs').scrollIntoView({ block: 'start' });
 }
 
 // Chỉ hỏi lại các câu chưa đúng; không ghi vào điểm cao nhất vì lượt này ngắn hơn và đã biết đáp án.
@@ -141,6 +203,8 @@ function beginRound(setId, picked, redo = false) {
 function backToSets() {
   clearTimeout(finishTimer);
   round = null;
+  station.stop();
+  pin(null);
   stage.viewer?.look('front');
   showLayers();
   render();
@@ -152,9 +216,11 @@ function openQuestion(index) {
   setHideMode(false);
   showLayers();
   const item = round.items[index];
+  if (item.q.spot) resetExplode();
   if (item.status === 'open') aim(item.set, 'reset');
-  else stage.viewer?.focus(item.q.keys, { view: item.q.view });
+  else showAnswer(item.q);
   render();
+  renderTools();
 }
 
 function nextQuestion() {
@@ -174,6 +240,10 @@ export function onPick(key, x, y) {
   }
   const item = round?.items[round.index];
   if (!item || item.status !== 'open') return;
+  if (item.q.spot) {
+    pickSpot(item, key, x, y);
+    return;
+  }
   if (item.q.keys.includes(key) || item.q.keys.includes(stage.viewer.info(key)?.groupKey)) {
     settle(true, x, y);
     return;
@@ -188,6 +258,37 @@ export function onPick(key, x, y) {
   }
 }
 
+// Câu mốc xương: bấm đúng xương mà xa điểm mốc vẫn là chưa đúng.
+function pickSpot(item, key, x, y) {
+  const box = $('#anatomy-canvas-host').getBoundingClientRect();
+  // Ngay ở mép xương, tia từ con trỏ có thể trượt ra ngoài nên dò thêm vài điểm ảnh xung quanh.
+  const points = NUDGES.map(([dx, dy]) => stage.viewer.spotOf(stage.viewer.pin(key, x - box.left + dx, y - box.top + dy)));
+  const onBone = item.q.keys.includes(key);
+  const offset = Math.min(...item.q.spot.at.map((at) => {
+    const spot = stage.viewer.toScreen(stage.viewer.spotAt(at));
+    return Math.hypot(spot.x - (x - box.left), spot.y - (y - box.top));
+  }));
+  if (points.some((point) => (onBone && hitsSpot(item.q.spot, point)) || nearSpot(item.q.spot, point, offset, SPOT_SLOP_PX))) {
+    settle(true, x, y);
+    return;
+  }
+  item.wrong.push(key);
+  item.tries += 1;
+  if (item.tries >= MAX_TRIES) settle(false);
+  else render();
+}
+
+function showAnswer(q) {
+  if (q.spot) stage.viewer?.focusSpot(stage.viewer.spotAt(q.spot.at[0]), { view: q.view, radius: SPOT_FRAME_MM });
+  else stage.viewer?.focus(q.keys, { view: q.view });
+}
+
+// Điểm mốc nằm trên cơ thể ở tư thế ghép kín nên câu mốc xương không dùng "Tách rời".
+function resetExplode() {
+  $('#part-explode').value = '0';
+  stage.viewer?.setExplode(0);
+}
+
 function settle(correct, x, y) {
   shownAt = performance.now();
   const item = round.items[round.index];
@@ -197,7 +298,7 @@ function settle(correct, x, y) {
   round.streak = correct && item.tries === 0 ? round.streak + 1 : 0;
   stage.viewer?.unhideAll();
   showLayers();
-  stage.viewer?.focus(item.q.keys, { view: item.q.view });
+  showAnswer(item.q);
   render();
   $('#part-prompt [data-act="next"]')?.focus({ preventScroll: true });
   if (correct) {
@@ -244,12 +345,22 @@ function aim(set, view) {
 
 function showLayers() {
   const item = round?.items[round.index];
-  const set = item?.set || data?.sets.find((s) => s.id === 'co');
+  paintSet(item?.set || data?.sets.find((s) => s.id === 'co'), item?.q);
+  const open = !item || item.status === 'open';
+  const bad = (item?.wrong || []).filter((key) => !item.q.spot || !item.q.keys.includes(key)).map((key) => [key, 'bad']);
+  if (item?.q.spot) {
+    stage.viewer?.mark(open ? Object.fromEntries(bad) : {});
+    pin(open ? null : stage.viewer?.spotAt(item.q.spot.at[0]));
+    return;
+  }
+  pin(null);
+  stage.viewer?.mark(Object.fromEntries([...bad, ...(open ? [] : item.q.keys.map((key) => [key, 'good']))]));
+}
+
+function paintSet(set, q) {
   stage.viewer?.show(set ? { solid: set.solid, ghost: set.ghost } : { solid: ['muscles', 'skeleton'] });
   // Lớp nông che mất đáp án được bỏ ra sẵn.
-  for (const key of item?.q.lift || []) stage.viewer?.hide(key);
-  if (!item || item.status === 'open') stage.viewer?.mark(Object.fromEntries((item?.wrong || []).map((k) => [k, 'bad'])));
-  else stage.viewer?.mark(Object.fromEntries([...item.wrong.map((k) => [k, 'bad']), ...item.q.keys.map((k) => [k, 'good'])]));
+  for (const key of q?.lift || []) stage.viewer?.hide(key);
 }
 
 function setHideMode(on) {
@@ -262,13 +373,11 @@ function renderTools() {
   $('#part-hide').setAttribute('aria-pressed', String(hideMode));
   $('#part-hide').textContent = hideMode ? 'Bấm bộ phận để ẩn' : 'Ẩn bớt';
   $('#part-unhide').hidden = !stage.viewer?.hiddenCount;
+  $('#part-explode').disabled = Boolean((station.current() || round?.items[round.index])?.q.spot);
 }
 
 const nameOf = (key) => stage.viewer?.info(key)?.viName || 'bộ phận khác';
-// Đáp án có cả hai bên thì đọc tên chung, bỏ phần "(trái)".
-// Câu hỏi về cả nhóm cơ ghi sẵn tên chung trong "answer".
 const liftedNames = (keys) => [...new Set(keys.map((key) => nameOf(key).replace(/ \((trái|phải)\)$/, '').toLowerCase()))].join(', ');
-const answerName = ({ keys, answer }) => answer || nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
 
 function render() {
   if (!data) {
@@ -276,27 +385,31 @@ function render() {
     $('#part-side').innerHTML = '';
     return;
   }
+  if (station.isOpen()) return;
   if (round) {
     renderQuestion();
     renderList();
   } else {
-    $('#part-prompt').innerHTML = '<p class="guess-question">Chọn một bộ câu hỏi để bắt đầu.</p>';
+    $('#part-prompt').innerHTML = `<p class="guess-question">Chọn một bộ câu hỏi để ${mode === 'station' ? 'thi chạy trạm' : 'bắt đầu'}.</p>`;
     renderSets();
   }
 }
 
 function renderSets() {
   const best = storage.get(BEST_KEY, {}) || {};
+  const bestOf = (set) => best[(mode === 'station' ? station.STATION_PREFIX : '') + set.id];
   const rows = [...data.sets, { id: MIX_ID, title: titleOf(MIX_ID), questions: data.sets.flatMap((s) => s.questions) }];
   $('#part-side').innerHTML = `
     <h2 class="panel-title">Bộ câu hỏi</h2>
-    <p class="hint">Mỗi lượt có ${data.roundSize} câu lấy ngẫu nhiên. Mỗi câu được bấm ${MAX_TRIES} lần.</p>
+    <div class="kb-modes part-modes" role="radiogroup" aria-label="Cách chơi">${Object.entries(MODES).map(([id, { label }]) => `
+      <label class="kb-mode"><input type="radio" name="part-mode" value="${id}"${mode === id ? ' checked' : ''}> ${label}</label>`).join('')}</div>
+    <p class="hint">${MODES[mode].hint(data.roundSize)}</p>
     <div class="guess-sets">${rows.map((set) => `
       <button type="button" class="guess-row" data-set="${escapeHtml(set.id)}">
-        <span><b>${escapeHtml(set.title)}</b><small>${best[set.id]
-    ? `Cao nhất ${best[set.id].score} điểm, đúng ${best[set.id].correctCount}/${best[set.id].total}`
-    : `${Math.min(data.roundSize, set.questions.length)} câu mỗi lượt`}</small></span>
-        <span class="guess-row-end">Chơi</span>
+        <span><b>${escapeHtml(set.title)}</b><small>${bestOf(set)
+    ? `Cao nhất ${bestOf(set).score} điểm, đúng ${bestOf(set).correctCount}/${bestOf(set).total}`
+    : `${Math.min(data.roundSize, set.questions.length)} ${MODES[mode].unit} mỗi lượt`}</small></span>
+        <span class="guess-row-end">${mode === 'station' ? 'Thi' : 'Chơi'}</span>
       </button>`).join('')}</div>`;
 }
 
@@ -309,12 +422,16 @@ function renderQuestion() {
   let actions = '';
   if (item.status === 'open') {
     if (item.q.lift && stage.viewer) note += `<p class="hint">Đã bỏ ra: ${escapeHtml(liftedNames(item.q.lift))}.</p>`;
-    if (item.wrong.length) note += `<p class="feedback bad">Đó là ${escapeHtml(nameOf(item.wrong.at(-1)))}. Bạn còn ${left} lần bấm.</p>`;
+    if (item.wrong.length) {
+      const last = item.wrong.at(-1);
+      const miss = item.q.spot && item.q.keys.includes(last) ? 'Đúng xương rồi, nhưng mốc này ở chỗ khác trên xương.' : `Đó là ${nameOf(last)}.`;
+      note += `<p class="feedback bad">${escapeHtml(miss)} Bạn còn ${left} lần bấm.</p>`;
+    }
     if (item.hinted) note += `<p class="guess-hint">Gợi ý: ${escapeHtml(item.q.hint)}</p>`;
     actions = `${item.hinted ? '' : `<button type="button" class="btn btn-ghost btn-small" data-act="hint">Gợi ý (−${HINT_COST} điểm)</button>`}
       <button type="button" class="btn btn-ghost btn-small" data-act="skip">Xem đáp án</button>`;
   } else {
-    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q)}.` : `Đáp án: ${answerName(item.q)}.`;
+    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q, nameOf)}.` : `Đáp án: ${answerName(item.q, nameOf)}.`;
     note = `<p class="feedback ${item.status} feedback-reveal">${escapeHtml(head)}<small>${escapeHtml(item.q.explain)}</small></p>`;
     const open = items.some((it) => it.status === 'open');
     actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>${round.done && missedItems().length

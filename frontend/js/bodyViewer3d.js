@@ -16,7 +16,7 @@ import { bodyUrl, moreUrl } from './modelFiles.js';
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
 
-export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, dây chằng và sụn khớp: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
+export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, dây chằng, sụn khớp, tủy sống và thần kinh ngoại biên: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
 const entryOf = (key) => ANATOMY_BY_KEY[key] || EXTRA_GROUPS[key];
 // Tấm mỏng che kín các cơ cần học: chỉ hiện khi được chọn hoặc được gọi đích danh, gọi cả nhóm thì không kéo theo.
@@ -1552,6 +1552,14 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     },
     focus(keys, { view = null, margin = 2.2, immediate = false } = {}) {
       frameBox(boxOf(keys), view, immediate, margin);
+    },
+    // Điểm cố định trên cơ thể ghép kín, tọa độ của tệp mô hình tính bằng mm (mốc xương của partGame.js).
+    spotAt: (mm) => new THREE.Vector3(...mm).divideScalar(1000).add(model.children[0].position),
+    spotOf: (point) => point.clone().sub(model.children[0].position).multiplyScalar(1000).toArray(),
+    centerOf: (key) => (parts.get(key) || groups.get(key)).center,
+    focusSpot(point, { view = null, radius = 100, immediate = false } = {}) {
+      const size = (radius * 2) / 1000;
+      frameBox(new THREE.Box3().setFromCenterAndSize(point, new THREE.Vector3(size, size, size)), view, immediate, 1);
     },
     // Vị trí trên khung hình (px) của tâm bộ phận, để đặt nút dấu hiệu lên trên canvas.
     locate(key) {

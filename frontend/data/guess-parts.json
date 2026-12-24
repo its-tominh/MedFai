@@ -1345,11 +1345,1304 @@
      "id": "tuy-song",
      "question": "Cấu trúc nào dẫn truyền thần kinh giữa não và cơ thể trong ống sống?",
      "keys": [
-      "spinal_cord"
+      "spinal_cord",
+      "spinal_cord_lower"
      ],
      "view": "back",
      "hint": "Sợi màu vàng nằm giữa cột sống, hãy nhìn từ phía sau.",
-     "explain": "Ở người lớn, tủy sống thường kết thúc ngang mức L1–L2."
+     "explain": "Ở người lớn, tủy sống thường kết thúc ngang mức L1–L2.",
+     "answer": "Tủy sống"
+    }
+   ]
+  },
+  {
+   "id": "dong-mach",
+   "title": "Từng động mạch",
+   "solid": [
+    "vessels"
+   ],
+   "ghost": {
+    "skeleton": 0.22,
+    "skin": 0.2
+   },
+   "questions": [
+    {
+     "id": "dma-cung-chu",
+     "question": "Đoạn động mạch chủ nào cho thân cánh tay đầu, động mạch cảnh chung trái và dưới đòn trái?",
+     "keys": [
+      "aortic_arch"
+     ],
+     "view": "front",
+     "hint": "Đoạn uốn cong ngay phía trên tim.",
+     "explain": "Cung động mạch chủ nối đoạn lên với đoạn xuống, ba nhánh lớn tách ra từ mặt trên."
+    },
+    {
+     "id": "dma-chu-bung",
+     "question": "Phình mạch ở đoạn động mạch chủ nào hay sờ thấy khối đập theo nhịp quanh rốn?",
+     "keys": [
+      "abdominal_aorta"
+     ],
+     "view": "front",
+     "hint": "Đoạn nằm dưới cơ hoành, trước cột sống.",
+     "explain": "Động mạch chủ bụng tận cùng ngang mức đốt sống L4, chia thành hai động mạch chậu chung."
+    },
+    {
+     "id": "dma-canh-trong",
+     "question": "Nhánh nào của động mạch cảnh chung không cho nhánh ở cổ mà đi thẳng vào sọ?",
+     "keys": [
+      "internal_carotid_l",
+      "internal_carotid_r"
+     ],
+     "view": "front",
+     "hint": "Trong hai nhánh tận ở cổ, đây là nhánh lên nuôi não và mắt.",
+     "explain": "Động mạch cảnh trong vào sọ qua ống động mạch cảnh của xương thái dương."
+    },
+    {
+     "id": "dma-dot-song",
+     "question": "Động mạch nào chui qua lỗ mỏm ngang các đốt sống cổ để lên não?",
+     "keys": [
+      "vertebral_artery_l",
+      "vertebral_artery_r"
+     ],
+     "view": "front",
+     "hint": "Tách từ động mạch dưới đòn, chạy lên sát cột sống cổ.",
+     "explain": "Hai động mạch đốt sống hợp lại thành động mạch nền ở bờ dưới cầu não."
+    },
+    {
+     "id": "dma-duoi-don",
+     "question": "Động mạch nào đi giữa cơ bậc thang trước và cơ bậc thang giữa để ra tay?",
+     "keys": [
+      "subclavian_artery_l",
+      "subclavian_artery_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay dưới xương đòn.",
+     "explain": "Qua bờ ngoài xương sườn 1, động mạch dưới đòn đổi tên thành động mạch nách."
+    },
+    {
+     "id": "dma-canh-tay",
+     "question": "Đặt ống nghe ở hố khuỷu khi đo huyết áp là để nghe động mạch nào?",
+     "keys": [
+      "brachial_artery_l",
+      "brachial_artery_r"
+     ],
+     "view": "front",
+     "hint": "Mạch chính ở mặt trong cánh tay.",
+     "explain": "Động mạch cánh tay nằm phía trong gân cơ nhị đầu ở hố khuỷu, rồi chia thành động mạch quay và động mạch trụ."
+    },
+    {
+     "id": "dma-quay",
+     "question": "Bắt mạch ở cổ tay, phía ngón cái, là bắt động mạch nào?",
+     "keys": [
+      "radial_artery_l",
+      "radial_artery_r"
+     ],
+     "view": "front",
+     "hint": "Trong hai mạch ở cẳng tay, chọn mạch phía ngón cái.",
+     "explain": "Động mạch quay nằm ngoài gân cơ gấp cổ tay quay, ngay trước đầu dưới xương quay."
+    },
+    {
+     "id": "dma-tru",
+     "question": "Động mạch nào của cẳng tay đi cùng thần kinh trụ ở phía ngón út?",
+     "keys": [
+      "ulnar_artery_l",
+      "ulnar_artery_r"
+     ],
+     "view": "front",
+     "hint": "Mạch ở cẳng tay phía ngón út.",
+     "explain": "Động mạch trụ là nguồn chính của cung gan tay nông."
+    },
+    {
+     "id": "dma-than-tang",
+     "question": "Nhánh đầu tiên không cặp đôi của động mạch chủ bụng, nuôi gan, dạ dày và lách, là nhánh nào?",
+     "keys": [
+      "celiac_trunk"
+     ],
+     "view": "front",
+     "hint": "Thân rất ngắn, tách ra ngay dưới cơ hoành.",
+     "explain": "Thân tạng chia ba nhánh: động mạch vị trái, gan chung và lách."
+    },
+    {
+     "id": "dma-mtt-tren",
+     "question": "Tắc động mạch nào gây thiếu máu hầu hết ruột non và nửa phải đại tràng?",
+     "keys": [
+      "superior_mesenteric_artery"
+     ],
+     "view": "front",
+     "hint": "Tách từ động mạch chủ bụng ngay dưới thân tạng.",
+     "explain": "Động mạch mạc treo tràng trên nuôi từ đoạn dưới tá tràng đến khoảng hai phần ba đại tràng ngang."
+    },
+    {
+     "id": "dma-than",
+     "question": "Hẹp động mạch nào có thể gây tăng huyết áp thứ phát?",
+     "keys": [
+      "renal_artery_l",
+      "renal_artery_r"
+     ],
+     "view": "front",
+     "hint": "Mạch ngang đi vào hai thận.",
+     "explain": "Hẹp động mạch thận làm thận tiết nhiều renin, hoạt hóa hệ renin angiotensin aldosterone."
+    },
+    {
+     "id": "dma-dui",
+     "question": "Động mạch nào bắt được ở giữa nếp bẹn và hay dùng làm đường vào khi can thiệp mạch?",
+     "keys": [
+      "femoral_artery_l",
+      "femoral_artery_r"
+     ],
+     "view": "front",
+     "hint": "Mạch lớn chạy dọc mặt trước trong của đùi.",
+     "explain": "Ở tam giác đùi, từ ngoài vào trong lần lượt là thần kinh, động mạch, tĩnh mạch."
+    },
+    {
+     "id": "dma-khoeo",
+     "question": "Trật khớp gối dễ làm tổn thương động mạch nào?",
+     "keys": [
+      "popliteal_artery_l",
+      "popliteal_artery_r"
+     ],
+     "view": "back",
+     "hint": "Nằm sâu sau khớp gối.",
+     "explain": "Động mạch khoeo nối tiếp động mạch đùi, nằm sát bao khớp nên dễ bị kéo rách khi trật gối."
+    },
+    {
+     "id": "dma-chay-truoc",
+     "question": "Mạch mu chân là phần nối tiếp của động mạch nào ở cẳng chân?",
+     "keys": [
+      "anterior_tibial_artery_l",
+      "anterior_tibial_artery_r"
+     ],
+     "view": "front",
+     "hint": "Mạch ở mặt trước cẳng chân.",
+     "explain": "Động mạch chày trước qua khớp cổ chân thì đổi tên thành động mạch mu chân."
+    }
+   ]
+  },
+  {
+   "id": "tinh-mach",
+   "title": "Từng tĩnh mạch",
+   "solid": [
+    "vessels"
+   ],
+   "ghost": {
+    "skeleton": 0.22,
+    "skin": 0.2
+   },
+   "questions": [
+    {
+     "id": "tma-canh-trong",
+     "question": "Ước lượng áp lực tĩnh mạch trung tâm ở cổ dựa vào tĩnh mạch nào nằm sâu dưới cơ ức đòn chũm?",
+     "keys": [
+      "internal_jugular_vein_l",
+      "internal_jugular_vein_r"
+     ],
+     "view": "front",
+     "hint": "Tĩnh mạch to nhất ở cổ, đi cạnh động mạch cảnh.",
+     "explain": "Tĩnh mạch cảnh trong nhận máu từ các xoang tĩnh mạch não, nối gần như thẳng với tĩnh mạch chủ trên."
+    },
+    {
+     "id": "tma-canh-ngoai",
+     "question": "Tĩnh mạch nông nào ở cổ hay nổi rõ khi gắng sức, chạy chéo trên cơ ức đòn chũm?",
+     "keys": [
+      "external_jugular_vein_l",
+      "external_jugular_vein_r"
+     ],
+     "view": "front",
+     "hint": "Nằm nông hơn và phía ngoài so với tĩnh mạch cảnh trong.",
+     "explain": "Tĩnh mạch cảnh ngoài đổ vào tĩnh mạch dưới đòn."
+    },
+    {
+     "id": "tma-doc-tren",
+     "question": "Xoang tĩnh mạch nào chạy dọc đường giữa vòm sọ, là nơi dịch não tủy được hấp thu về máu?",
+     "keys": [
+      "superior_sagittal_sinus"
+     ],
+     "view": "left",
+     "hint": "Chạy từ trước ra sau ở đỉnh đầu.",
+     "explain": "Xoang dọc trên nằm trong bờ trên của liềm đại não, có các hạt màng nhện nhô vào."
+    },
+    {
+     "id": "tma-dau",
+     "question": "Tĩnh mạch nông nào chạy ở phía ngoài cánh tay, trong rãnh delta ngực?",
+     "keys": [
+      "cephalic_vein_l",
+      "cephalic_vein_r"
+     ],
+     "view": "front",
+     "hint": "Tĩnh mạch nông phía ngón cái.",
+     "explain": "Tĩnh mạch đầu đổ vào tĩnh mạch nách sau khi qua rãnh delta ngực."
+    },
+    {
+     "id": "tma-nen",
+     "question": "Tĩnh mạch nông nào chạy ở phía trong cẳng tay và cánh tay?",
+     "keys": [
+      "basilic_vein_l",
+      "basilic_vein_r"
+     ],
+     "view": "front",
+     "hint": "Tĩnh mạch nông phía ngón út.",
+     "explain": "Tĩnh mạch nền hợp với tĩnh mạch cánh tay thành tĩnh mạch nách."
+    },
+    {
+     "id": "tma-giua-khuyu",
+     "question": "Lấy máu ở hố khuỷu thường chọn tĩnh mạch nào?",
+     "keys": [
+      "median_cubital_vein_l",
+      "median_cubital_vein_r"
+     ],
+     "view": "front",
+     "hint": "Đoạn ngắn nối chéo trước khớp khuỷu.",
+     "explain": "Tĩnh mạch giữa khuỷu nối tĩnh mạch đầu với tĩnh mạch nền, nằm nông và ít di động."
+    },
+    {
+     "id": "tma-cua",
+     "question": "Tĩnh mạch nào mang máu giàu chất dinh dưỡng từ ống tiêu hóa vào gan?",
+     "keys": [
+      "portal_vein"
+     ],
+     "view": "front",
+     "hint": "Thân ngắn đi vào mặt dưới của gan.",
+     "explain": "Tĩnh mạch cửa do tĩnh mạch mạc treo tràng trên hợp với tĩnh mạch lách tạo thành, phía sau cổ tụy."
+    },
+    {
+     "id": "tma-lach",
+     "question": "Tĩnh mạch nào chạy sau thân tụy, dễ bị huyết khối khi viêm tụy?",
+     "keys": [
+      "splenic_vein"
+     ],
+     "view": "front",
+     "hint": "Chạy ngang từ lách về phía gan.",
+     "explain": "Huyết khối tĩnh mạch lách có thể gây giãn tĩnh mạch phình vị đơn độc."
+    },
+    {
+     "id": "tma-than",
+     "question": "Tĩnh mạch nào đưa máu từ thận về tĩnh mạch chủ dưới?",
+     "keys": [
+      "renal_vein_l",
+      "renal_vein_r"
+     ],
+     "view": "front",
+     "hint": "Mạch xanh ngang mức hai thận.",
+     "explain": "Tĩnh mạch thận trái dài hơn vì phải bắt chéo trước động mạch chủ."
+    },
+    {
+     "id": "tma-dui",
+     "question": "Huyết khối tĩnh mạch sâu ở đùi nằm trong tĩnh mạch nào?",
+     "keys": [
+      "femoral_vein_l",
+      "femoral_vein_r"
+     ],
+     "view": "front",
+     "hint": "Tĩnh mạch sâu đi cạnh động mạch đùi.",
+     "explain": "Cục máu đông ở tĩnh mạch đùi có thể trôi về tim phải rồi gây thuyên tắc phổi."
+    },
+    {
+     "id": "tma-hien-lon",
+     "question": "Tĩnh mạch nông nào đi trước mắt cá trong rồi chạy dọc mặt trong chân, hay được lấy làm cầu nối mạch vành?",
+     "keys": [
+      "great_saphenous_vein_l",
+      "great_saphenous_vein_r"
+     ],
+     "view": "front",
+     "hint": "Tĩnh mạch nông dài nhất cơ thể.",
+     "explain": "Tĩnh mạch hiển lớn đổ vào tĩnh mạch đùi ở bẹn."
+    },
+    {
+     "id": "tma-hien-be",
+     "question": "Tĩnh mạch nông nào đi sau mắt cá ngoài rồi chạy lên giữa bắp chân?",
+     "keys": [
+      "small_saphenous_vein_l",
+      "small_saphenous_vein_r"
+     ],
+     "view": "back",
+     "hint": "Nhìn mặt sau cẳng chân.",
+     "explain": "Tĩnh mạch hiển bé thường đổ vào tĩnh mạch khoeo."
+    }
+   ]
+  },
+  {
+   "id": "than-kinh-ngoai-bien",
+   "title": "Thần kinh tay, chân và thân mình",
+   "solid": [
+    "nerves",
+    "skeleton"
+   ],
+   "ghost": {
+    "skin": 0.18
+   },
+   "questions": [
+    {
+     "id": "tk-giua",
+     "question": "Hội chứng ống cổ tay là do chèn ép thần kinh nào?",
+     "keys": [
+      "median_nerve_l",
+      "median_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Chạy giữa mặt trước cẳng tay, vào gan tay qua ống cổ tay.",
+     "explain": "Tê ngón cái, trỏ, giữa và nửa ngoài ngón nhẫn, nặng thì teo mô cái."
+    },
+    {
+     "id": "tk-tru",
+     "question": "Va khuỷu vào cạnh bàn gây tê buốt xuống ngón út là chạm vào thần kinh nào?",
+     "keys": [
+      "ulnar_nerve_l",
+      "ulnar_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Đi sau mỏm trên lồi cầu trong.",
+     "explain": "Thần kinh trụ nằm ngay dưới da ở rãnh sau mỏm trên lồi cầu trong."
+    },
+    {
+     "id": "tk-quay",
+     "question": "Gãy thân xương cánh tay gây bàn tay rủ là do tổn thương thần kinh nào?",
+     "keys": [
+      "radial_nerve_l",
+      "radial_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Vòng ra sau thân xương cánh tay.",
+     "explain": "Thần kinh quay chi phối các cơ duỗi cổ tay và ngón tay."
+    },
+    {
+     "id": "tk-nach",
+     "question": "Trật khớp vai hoặc gãy cổ phẫu thuật xương cánh tay dễ làm tổn thương thần kinh nào?",
+     "keys": [
+      "axillary_nerve_l",
+      "axillary_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Thần kinh ngắn vòng quanh cổ phẫu thuật xương cánh tay.",
+     "explain": "Thần kinh nách chi phối cơ delta và cơ tròn bé, cảm giác vùng da trên cơ delta."
+    },
+    {
+     "id": "tk-co-bi",
+     "question": "Thần kinh nào chi phối cơ nhị đầu cánh tay và cơ cánh tay?",
+     "keys": [
+      "musculocutaneous_nerve_l",
+      "musculocutaneous_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Xuyên qua cơ quạ cánh tay ở mặt trước cánh tay.",
+     "explain": "Phần tận cùng của thần kinh cơ bì là thần kinh bì cẳng tay ngoài."
+    },
+    {
+     "id": "tk-nguc-dai",
+     "question": "Xương bả vai cánh sau khi nạo hạch nách là do tổn thương thần kinh nào?",
+     "keys": [
+      "long_thoracic_nerve_l",
+      "long_thoracic_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Chạy dọc thành ngực bên.",
+     "explain": "Thần kinh ngực dài (C5 đến C7) chi phối cơ răng trước."
+    },
+    {
+     "id": "tk-ngoi",
+     "question": "Thần kinh lớn nhất cơ thể, chạy ở mặt sau đùi, là thần kinh nào?",
+     "keys": [
+      "sciatic_nerve_l",
+      "sciatic_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Từ mông xuống khoeo.",
+     "explain": "Tiêm mông ở một phần tư trên ngoài là để tránh thần kinh ngồi."
+    },
+    {
+     "id": "tk-dui",
+     "question": "Tổn thương thần kinh nào làm yếu động tác duỗi gối và mất phản xạ gân bánh chè?",
+     "keys": [
+      "femoral_nerve_l",
+      "femoral_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Đi qua bẹn, phía ngoài động mạch đùi.",
+     "explain": "Thần kinh đùi (L2 đến L4) chi phối cơ tứ đầu đùi."
+    },
+    {
+     "id": "tk-bit",
+     "question": "Thần kinh nào đi qua lỗ bịt để chi phối các cơ khép đùi?",
+     "keys": [
+      "obturator_nerve_l",
+      "obturator_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Từ chậu bé ra mặt trong đùi.",
+     "explain": "Thần kinh bịt (L2 đến L4) cũng cho cảm giác một vùng da mặt trong đùi."
+    },
+    {
+     "id": "tk-mac-chung",
+     "question": "Gãy cổ xương mác gây bàn chân rủ là do tổn thương thần kinh nào?",
+     "keys": [
+      "common_fibular_nerve_l",
+      "common_fibular_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Tách ở khoeo rồi vòng ra ngoài về phía cổ xương mác.",
+     "explain": "Thần kinh mác chung nằm rất nông ở cổ xương mác nên dễ bị chèn ép khi bó bột."
+    },
+    {
+     "id": "tk-chay",
+     "question": "Thần kinh nào đi giữa khoeo và bắp chân, chui sau mắt cá trong xuống gan chân?",
+     "keys": [
+      "tibial_nerve_l",
+      "tibial_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Nhánh nằm giữa khoeo của thần kinh ngồi.",
+     "explain": "Thần kinh chày chi phối các cơ gấp gan bàn chân; bị chèn sau mắt cá trong gọi là hội chứng ống cổ chân."
+    },
+    {
+     "id": "tk-hien",
+     "question": "Nhánh cảm giác nào của thần kinh đùi chạy dọc mặt trong cẳng chân?",
+     "keys": [
+      "saphenous_nerve_l",
+      "saphenous_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Đi cùng tĩnh mạch hiển lớn ở cẳng chân.",
+     "explain": "Thần kinh hiển chỉ nhận cảm giác, có thể bị chạm khi lấy tĩnh mạch hiển lớn."
+    },
+    {
+     "id": "tk-lien-suon",
+     "question": "Đau do zona vùng ngực thường lan theo các dây thần kinh nào?",
+     "keys": [
+      "intercostal_nerves_l",
+      "intercostal_nerves_r"
+     ],
+     "view": "front",
+     "hint": "Chạy vòng theo các khoang liên sườn.",
+     "explain": "Thần kinh liên sườn nằm trong rãnh ở bờ dưới xương sườn, nên chọc dò màng phổi phải đi sát bờ trên xương sườn dưới."
+    },
+    {
+     "id": "tk-duoi-ngua",
+     "question": "Bó rễ thần kinh nào nằm dưới mức tận cùng của tủy sống, bị chèn ép thì phải mổ cấp cứu?",
+     "keys": [
+      "cauda_equina"
+     ],
+     "view": "back",
+     "hint": "Nằm trong ống sống thắt lưng và cùng.",
+     "explain": "Hội chứng đuôi ngựa: bí tiểu, tê vùng yên ngựa, yếu hai chân."
+    }
+   ]
+  },
+  {
+   "id": "than-kinh-so",
+   "title": "Mười hai đôi dây thần kinh sọ",
+   "solid": [
+    "nerves"
+   ],
+   "ghost": {
+    "skeleton": 0.16
+   },
+   "frame": [
+    "skull",
+    "mandible"
+   ],
+   "questions": [
+    {
+     "id": "ts-khuu",
+     "question": "Chấn thương nền sọ trước làm mất mùi là do tổn thương thần kinh nào?",
+     "keys": [
+      "olfactory_nerve_l",
+      "olfactory_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số I, nằm trên trần ổ mũi.",
+     "explain": "Các sợi khứu giác chui qua mảnh sàng của xương sàng."
+    },
+    {
+     "id": "ts-thi",
+     "question": "Thần kinh nào dẫn truyền hình ảnh từ võng mạc?",
+     "keys": [
+      "optic_nerve_l",
+      "optic_nerve_r"
+     ],
+     "view": "front",
+     "hint": "Đôi số II, thân to đi từ sau nhãn cầu.",
+     "explain": "Hai thần kinh thị giác bắt chéo một phần ở giao thoa thị giác."
+    },
+    {
+     "id": "ts-van-nhan",
+     "question": "Liệt thần kinh nào gây sụp mi, giãn đồng tử, mắt lệch xuống dưới và ra ngoài?",
+     "keys": [
+      "oculomotor_nerve_l",
+      "oculomotor_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số III, vào ổ mắt qua khe ổ mắt trên.",
+     "explain": "Thần kinh vận nhãn chi phối bốn cơ vận nhãn, cơ nâng mi trên và cơ co đồng tử."
+    },
+    {
+     "id": "ts-van-nhan-ngoai",
+     "question": "Thần kinh nào chi phối cơ thẳng ngoài, liệt thì mắt không đưa ra ngoài được?",
+     "keys": [
+      "abducens_nerve_l",
+      "abducens_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số VI.",
+     "explain": "Thần kinh vận nhãn ngoài có thể liệt khi tăng áp lực nội sọ, dù tổn thương không nằm ngay tại đó."
+    },
+    {
+     "id": "ts-ham-duoi",
+     "question": "Nhánh nào của thần kinh sinh ba vừa nhận cảm giác hàm dưới vừa vận động cơ nhai?",
+     "keys": [
+      "mandibular_nerve_l",
+      "mandibular_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Nhánh dưới cùng, đi vào xương hàm dưới.",
+     "explain": "Thần kinh hàm dưới (V3) ra khỏi sọ qua lỗ bầu dục."
+    },
+    {
+     "id": "ts-ham-tren",
+     "question": "Nhánh nào của thần kinh sinh ba nhận cảm giác răng hàm trên và má?",
+     "keys": [
+      "maxillary_nerve_l",
+      "maxillary_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Nhánh giữa của thần kinh sinh ba.",
+     "explain": "Thần kinh hàm trên (V2) ra khỏi sọ qua lỗ tròn."
+    },
+    {
+     "id": "ts-mat",
+     "question": "Méo miệng, mắt nhắm không kín cùng bên (liệt Bell) là do liệt thần kinh nào?",
+     "keys": [
+      "facial_nerve_l",
+      "facial_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số VII, tỏa nhánh ra mặt từ trước tai.",
+     "explain": "Thần kinh mặt ra khỏi sọ qua lỗ trâm chũm rồi đi qua tuyến mang tai."
+    },
+    {
+     "id": "ts-lang-thang",
+     "question": "Thần kinh sọ nào đi xuống tận ngực và bụng, chi phối phó giao cảm cho tim, phổi và ruột?",
+     "keys": [
+      "vagus_nerve_l",
+      "vagus_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số X, chạy trong bao cảnh ở cổ.",
+     "explain": "Mô hình chỉ có đoạn của thần kinh lang thang từ sọ đến phần trên lồng ngực."
+    },
+    {
+     "id": "ts-phu",
+     "question": "Tổn thương thần kinh nào làm yếu động tác nhún vai và xoay đầu?",
+     "keys": [
+      "accessory_nerve_l",
+      "accessory_nerve_r"
+     ],
+     "view": "back",
+     "hint": "Đôi số XI, đi xuống cơ thang.",
+     "explain": "Thần kinh phụ chi phối cơ thang và cơ ức đòn chũm."
+    },
+    {
+     "id": "ts-ha-thiet",
+     "question": "Thè lưỡi bị lệch về một bên là dấu hiệu tổn thương thần kinh nào?",
+     "keys": [
+      "hypoglossal_nerve_l",
+      "hypoglossal_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số XII, vòng dưới hàm rồi vào lưỡi.",
+     "explain": "Liệt ngoại biên thần kinh hạ thiệt làm lưỡi lệch về bên tổn thương."
+    }
+   ]
+  },
+  {
+   "id": "khop-day-chang",
+   "title": "Khớp và dây chằng",
+   "solid": [
+    "skeleton",
+    "joints"
+   ],
+   "ghost": {
+    "skin": 0.18
+   },
+   "questions": [
+    {
+     "id": "kh-acl",
+     "question": "Dấu hiệu ngăn kéo trước ở gối dương tính gợi ý đứt dây chằng nào?",
+     "keys": [
+      "anterior_cruciate_ligament_l",
+      "anterior_cruciate_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Nằm trong khớp gối, bám vào phía trước mâm chày.",
+     "explain": "Dây chằng chéo trước giữ xương chày không trượt ra trước.",
+     "lift": [
+      "patella_l",
+      "patella_r"
+     ]
+    },
+    {
+     "id": "kh-pcl",
+     "question": "Dây chằng nào ở gối giữ xương chày không trượt ra sau?",
+     "keys": [
+      "posterior_cruciate_ligament_l",
+      "posterior_cruciate_ligament_r"
+     ],
+     "view": "back",
+     "hint": "Nằm trong khớp gối, nhìn rõ từ phía sau.",
+     "explain": "Dây chằng chéo sau hay đứt khi cẳng chân đập vào bảng táp lô xe."
+    },
+    {
+     "id": "kh-ben-chay",
+     "question": "Đứt dây chằng nào làm gối há ra phía trong khi ép vẹo ngoài?",
+     "keys": [
+      "tibial_collateral_ligament_l",
+      "tibial_collateral_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Bám dọc mặt trong khớp gối.",
+     "explain": "Dây chằng bên chày dính vào sụn chêm trong nên hai phần này hay tổn thương cùng nhau."
+    },
+    {
+     "id": "kh-ben-mac",
+     "question": "Dây chằng nào chạy từ lồi cầu ngoài xương đùi xuống chỏm xương mác?",
+     "keys": [
+      "fibular_collateral_ligament_l",
+      "fibular_collateral_ligament_r"
+     ],
+     "view": "left",
+     "hint": "Bám ở mặt ngoài khớp gối.",
+     "explain": "Dây chằng bên mác tách rời bao khớp và sụn chêm ngoài."
+    },
+    {
+     "id": "kh-sun-chem",
+     "question": "Sụn chêm nào dính vào dây chằng bên chày, ít di động nên hay rách hơn?",
+     "keys": [
+      "medial_meniscus_l",
+      "medial_meniscus_r"
+     ],
+     "view": "front",
+     "hint": "Miếng sụn hình chữ C ở phía trong mâm chày.",
+     "explain": "Rách sụn chêm trong hay gây đau khe khớp phía trong và kẹt gối.",
+     "lift": [
+      "patella_l",
+      "patella_r"
+     ]
+    },
+    {
+     "id": "kh-sen-mac",
+     "question": "Bong gân cổ chân do lật sơ mi thường tổn thương dây chằng nào trước tiên?",
+     "keys": [
+      "anterior_talofibular_ligament_l",
+      "anterior_talofibular_ligament_r"
+     ],
+     "view": "left",
+     "hint": "Nằm ở mặt ngoài cổ chân, phía trước mắt cá ngoài.",
+     "explain": "Dây chằng sên mác trước là phần yếu nhất của phức hợp dây chằng bên ngoài cổ chân."
+    },
+    {
+     "id": "kh-delta",
+     "question": "Dây chằng nào giữ mặt trong khớp cổ chân?",
+     "keys": [
+      "deltoid_ligament_l",
+      "deltoid_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Hình tam giác, bám từ mắt cá trong.",
+     "explain": "Dây chằng delta rất khỏe, có khi mắt cá trong gãy mà dây chằng không đứt."
+    },
+    {
+     "id": "kh-chau-dui",
+     "question": "Dây chằng nào ở trước khớp háng, hình chữ Y ngược, giúp đứng thẳng ít tốn sức?",
+     "keys": [
+      "iliofemoral_ligament_l",
+      "iliofemoral_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Phủ mặt trước khớp háng.",
+     "explain": "Dây chằng chậu đùi thường được coi là dây chằng khỏe nhất cơ thể, hạn chế duỗi háng quá mức."
+    },
+    {
+     "id": "kh-ben",
+     "question": "Thoát vị bẹn và thoát vị đùi được phân biệt nhờ dây chằng nào?",
+     "keys": [
+      "inguinal_ligament_l",
+      "inguinal_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Căng từ gai chậu trước trên đến củ mu.",
+     "explain": "Thoát vị bẹn nằm trên dây chằng bẹn, thoát vị đùi nằm dưới."
+    },
+    {
+     "id": "kh-cung-gai",
+     "question": "Dây chằng nào nối xương cùng với gai ngồi, ngăn cách lỗ ngồi lớn với lỗ ngồi bé?",
+     "keys": [
+      "sacrospinous_ligament_l",
+      "sacrospinous_ligament_r"
+     ],
+     "view": "back",
+     "hint": "Nằm sau chậu hông, ngắn và ở sâu hơn dây chằng cùng ụ ngồi.",
+     "explain": "Dây chằng cùng gai và cùng ụ ngồi giữ xương cùng không ngửa ra sau."
+    },
+    {
+     "id": "kh-vong-quay",
+     "question": "Trật chỏm quay ở trẻ khi bị kéo tay là do chỏm quay trượt khỏi dây chằng nào?",
+     "keys": [
+      "annular_ligament_of_radius_l",
+      "annular_ligament_of_radius_r"
+     ],
+     "view": "front",
+     "hint": "Vòng quanh chỏm xương quay ở khuỷu.",
+     "explain": "Dây chằng vòng giữ chỏm quay áp vào khuyết quay của xương trụ."
+    },
+    {
+     "id": "kh-qua-don",
+     "question": "Trật khớp cùng đòn nặng làm xương đòn nhô cao là do đứt dây chằng nào?",
+     "keys": [
+      "conoid_ligament_l",
+      "conoid_ligament_r",
+      "trapezoid_ligament_l",
+      "trapezoid_ligament_r"
+     ],
+     "view": "front",
+     "hint": "Nối mỏm quạ với xương đòn.",
+     "explain": "Dây chằng quạ đòn gồm phần nón và phần thang, giữ xương đòn không bật lên.",
+     "answer": "Dây chằng quạ đòn"
+    },
+    {
+     "id": "kh-doc-truoc",
+     "question": "Dây chằng nào chạy dọc mặt trước các thân đốt sống, hạn chế ngửa quá mức?",
+     "keys": [
+      "anterior_longitudinal_ligament"
+     ],
+     "view": "front",
+     "hint": "Dải dài ở trước cột sống.",
+     "explain": "Dây chằng dọc trước dễ rách khi cổ bị giật ngửa trong tai nạn xe."
+    },
+    {
+     "id": "kh-dia-tdh",
+     "question": "Tiếng kêu ở khớp trước tai khi há miệng thường do đĩa khớp nào trượt lệch?",
+     "keys": [
+      "temporomandibular_disc_l",
+      "temporomandibular_disc_r"
+     ],
+     "view": "left",
+     "hint": "Nằm giữa lồi cầu xương hàm dưới và xương thái dương.",
+     "explain": "Đĩa khớp thái dương hàm chia ổ khớp thành hai ngăn: ngăn trên trượt, ngăn dưới xoay."
+    }
+   ]
+  },
+  {
+   "id": "moc-xuong",
+   "title": "Mốc xương",
+   "solid": [
+    "skeleton"
+   ],
+   "ghost": {},
+   "questions": [
+    {
+     "id": "mx-gcst",
+     "question": "Bấm vào mốc xương mà dây chằng bẹn và cơ may bám vào, sờ được ở đầu trước mào chậu.",
+     "keys": [
+      "hip_bone_l",
+      "hip_bone_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        128,
+        961,
+        35
+       ],
+       [
+        -129,
+        961,
+        34
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "front",
+     "hint": "Điểm nhô ra trước nhất ở phía trên xương chậu.",
+     "explain": "Gai chậu trước trên là mốc đo chiều dài chi dưới và tìm điểm McBurney.",
+     "answer": "Gai chậu trước trên"
+    },
+    {
+     "id": "mx-mctl",
+     "question": "Bấm vào mốc xương sờ được ở mặt ngoài háng, nơi cơ mông nhỡ bám vào.",
+     "keys": [
+      "femur_l",
+      "femur_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        141,
+        874,
+        -42
+       ],
+       [
+        -141,
+        872,
+        -44
+       ]
+      ],
+      "radius": 20
+     },
+     "view": "back",
+     "hint": "Khối nhô ra ngoài ở đầu trên xương đùi.",
+     "explain": "Mấu chuyển lớn sờ được ngay dưới da, đau tại đây gặp trong viêm bao hoạt dịch mấu chuyển.",
+     "answer": "Mấu chuyển lớn xương đùi"
+    },
+    {
+     "id": "mx-mcbe",
+     "question": "Bấm vào chỗ bám tận của cơ thắt lưng chậu trên xương đùi.",
+     "keys": [
+      "femur_l",
+      "femur_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        94,
+        816,
+        -35
+       ],
+       [
+        -94,
+        816,
+        -35
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "back",
+     "hint": "Núm nhỏ ở phía trong sau, dưới cổ xương đùi.",
+     "explain": "Mấu chuyển bé có thể bị bong ra khi cơ thắt lưng chậu co quá mạnh.",
+     "answer": "Mấu chuyển bé xương đùi"
+    },
+    {
+     "id": "mx-ungoi",
+     "question": "Bấm vào phần xương chịu lực khi ngồi, cũng là chỗ bám của nhóm cơ sau đùi.",
+     "keys": [
+      "hip_bone_l",
+      "hip_bone_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        59,
+        839,
+        -64
+       ],
+       [
+        -59,
+        839,
+        -64
+       ]
+      ],
+      "radius": 18
+     },
+     "view": "back",
+     "hint": "Khối xương dưới cùng, phía sau của xương chậu.",
+     "explain": "Ụ ngồi là chỗ bám của cơ bán gân, bán màng và đầu dài cơ nhị đầu đùi.",
+     "answer": "Ụ ngồi"
+    },
+    {
+     "id": "mx-lcchay",
+     "question": "Bấm vào chỗ bám của dây chằng bánh chè trên xương chày.",
+     "keys": [
+      "tibia_l",
+      "tibia_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        82,
+        413,
+        13
+       ],
+       [
+        -83,
+        412,
+        14
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "front",
+     "hint": "Chỗ gồ ở mặt trước, đầu trên xương chày.",
+     "explain": "Lồi củ chày đau và sưng ở thiếu niên chơi thể thao gặp trong bệnh Osgood Schlatter.",
+     "answer": "Lồi củ chày"
+    },
+    {
+     "id": "mx-cmac",
+     "question": "Bấm vào mốc xương ở mặt ngoài dưới gối, ngay trên chỗ thần kinh mác chung vòng qua.",
+     "keys": [
+      "fibula_l",
+      "fibula_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        114,
+        431,
+        -40
+       ],
+       [
+        -115,
+        428,
+        -43
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "back",
+     "hint": "Đầu trên của xương mảnh phía ngoài cẳng chân.",
+     "explain": "Chỏm xương mác là chỗ bám của cơ nhị đầu đùi và dây chằng bên mác.",
+     "answer": "Chỏm xương mác"
+    },
+    {
+     "id": "mx-mctrong",
+     "question": "Bấm vào mốc xương ở mặt trong cổ chân, tĩnh mạch hiển lớn đi ngay phía trước nó.",
+     "keys": [
+      "tibia_l",
+      "tibia_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        55,
+        72,
+        -14
+       ],
+       [
+        -53,
+        72,
+        -15
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "front",
+     "hint": "Đầu dưới xương chày, phía trong.",
+     "explain": "Động mạch chày sau bắt được ở phía sau mắt cá trong.",
+     "answer": "Mắt cá trong"
+    },
+    {
+     "id": "mx-mcngoai",
+     "question": "Bấm vào mốc xương ở mặt ngoài cổ chân, thấp hơn mắt cá bên kia.",
+     "keys": [
+      "fibula_l",
+      "fibula_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        97,
+        53,
+        -45
+       ],
+       [
+        -97,
+        53,
+        -46
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "left",
+     "hint": "Đầu dưới của xương mác.",
+     "explain": "Mắt cá ngoài xuống thấp hơn mắt cá trong khoảng 1 cm.",
+     "answer": "Mắt cá ngoài"
+    },
+    {
+     "id": "mx-cugot",
+     "question": "Bấm vào chỗ gân gót (gân Achilles) bám vào.",
+     "keys": [
+      "calcaneus_l",
+      "calcaneus_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        55,
+        39,
+        -70
+       ],
+       [
+        -56,
+        42,
+        -71
+       ]
+      ],
+      "radius": 18
+     },
+     "view": "back",
+     "hint": "Phía sau xương gót.",
+     "explain": "Gân gót là gân chung của cơ bụng chân và cơ dép.",
+     "answer": "Củ gót"
+    },
+    {
+     "id": "mx-ban5",
+     "question": "Bấm vào nền xương mà cơ mác ngắn bám vào, hay gãy bong khi lật cổ chân.",
+     "keys": [
+      "metatarsal_5_l",
+      "metatarsal_5_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        115,
+        25,
+        -11
+       ],
+       [
+        -114,
+        26,
+        -10
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "left",
+     "hint": "Đầu sau của xương đốt bàn ngoài cùng.",
+     "explain": "Gãy bong nền xương đốt bàn chân thứ năm dễ bị nhầm với bong gân cổ chân.",
+     "answer": "Nền xương đốt bàn chân V"
+    },
+    {
+     "id": "mx-cungvai",
+     "question": "Bấm vào điểm xương cao nhất ở mặt ngoài vai, thuộc xương bả vai.",
+     "keys": [
+      "scapula_l",
+      "scapula_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        165,
+        1423,
+        -38
+       ],
+       [
+        -165,
+        1423,
+        -37
+       ]
+      ],
+      "radius": 18
+     },
+     "view": "back",
+     "hint": "Phần cuối phía ngoài của gai vai.",
+     "explain": "Mỏm cùng vai khớp với xương đòn; gân cơ trên gai có thể bị kẹt bên dưới nó.",
+     "answer": "Mỏm cùng vai"
+    },
+    {
+     "id": "mx-qua",
+     "question": "Bấm vào mỏm xương bả vai nhô ra trước, nằm dưới phần ngoài xương đòn.",
+     "keys": [
+      "scapula_l",
+      "scapula_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        132,
+        1401,
+        3
+       ],
+       [
+        -133,
+        1401,
+        3
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "front",
+     "hint": "Nhìn từ phía trước, mỏm hình móc bên trong chỏm xương cánh tay.",
+     "explain": "Mỏm quạ là chỗ bám của cơ quạ cánh tay, đầu ngắn cơ nhị đầu và cơ ngực bé.",
+     "answer": "Mỏm quạ"
+    },
+    {
+     "id": "mx-culon",
+     "question": "Bấm vào chỗ bám của cơ trên gai trên xương cánh tay.",
+     "keys": [
+      "humerus_l",
+      "humerus_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        184,
+        1409,
+        -18
+       ],
+       [
+        -184,
+        1410,
+        -18
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "front",
+     "hint": "Khối nhô ở phía trên ngoài đầu xương cánh tay.",
+     "explain": "Củ lớn là chỗ bám của cơ trên gai, dưới gai và tròn bé.",
+     "answer": "Củ lớn xương cánh tay"
+    },
+    {
+     "id": "mx-tlctrong",
+     "question": "Bấm vào mốc xương mà thần kinh trụ đi ngay phía sau.",
+     "keys": [
+      "humerus_l",
+      "humerus_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        184,
+        1126,
+        -26
+       ],
+       [
+        -184,
+        1127,
+        -26
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "front",
+     "hint": "Chỗ nhô ở phía trong đầu dưới xương cánh tay.",
+     "explain": "Mỏm trên lồi cầu trong là chỗ bám của gân chung các cơ gấp cẳng tay.",
+     "answer": "Mỏm trên lồi cầu trong"
+    },
+    {
+     "id": "mx-tlcngoai",
+     "question": "Bấm vào chỗ đau trong bệnh khuỷu tay quần vợt.",
+     "keys": [
+      "humerus_l",
+      "humerus_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        241,
+        1132,
+        -39
+       ],
+       [
+        -241,
+        1132,
+        -40
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "back",
+     "hint": "Chỗ nhô ở phía ngoài đầu dưới xương cánh tay.",
+     "explain": "Mỏm trên lồi cầu ngoài là chỗ bám của gân chung các cơ duỗi cẳng tay.",
+     "answer": "Mỏm trên lồi cầu ngoài"
+    },
+    {
+     "id": "mx-khuyu",
+     "question": "Bấm vào mỏm xương nhô ra sau khi gấp khuỷu, nơi cơ tam đầu bám vào.",
+     "keys": [
+      "ulna_l",
+      "ulna_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        204,
+        1123,
+        -51
+       ],
+       [
+        -206,
+        1123,
+        -52
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "back",
+     "hint": "Đầu trên của xương trụ.",
+     "explain": "Mỏm khuỷu nằm lọt vào hố khuỷu của xương cánh tay khi duỗi thẳng tay.",
+     "answer": "Mỏm khuỷu"
+    },
+    {
+     "id": "mx-tramquay",
+     "question": "Bấm vào mỏm xương ở cổ tay phía ngón cái.",
+     "keys": [
+      "radius_l",
+      "radius_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        277,
+        894,
+        20
+       ],
+       [
+        -278,
+        894,
+        19
+       ]
+      ],
+      "radius": 14
+     },
+     "view": "front",
+     "hint": "Đầu dưới của xương quay, phía ngoài.",
+     "explain": "Mỏm trâm quay bình thường thấp hơn mỏm trâm trụ khoảng 1 cm, mất chênh lệch này gợi ý gãy đầu dưới xương quay.",
+     "answer": "Mỏm trâm quay"
+    },
+    {
+     "id": "mx-chum",
+     "question": "Bấm vào mỏm xương sờ được ngay sau tai, nơi cơ ức đòn chũm bám.",
+     "keys": [
+      "temporal_bone_l",
+      "temporal_bone_r"
+     ],
+     "spot": {
+      "at": [
+       [
+        56,
+        1575,
+        -43
+       ],
+       [
+        -59,
+        1574,
+        -41
+       ]
+      ],
+      "radius": 16
+     },
+     "view": "left",
+     "hint": "Khối xương chúc xuống sau lỗ tai.",
+     "explain": "Mỏm chũm có các xoang chứa khí thông với tai giữa, nên viêm tai giữa có thể lan vào đây.",
+     "answer": "Mỏm chũm"
+    },
+    {
+     "id": "mx-c7",
+     "question": "Bấm vào mỏm gai đốt sống nhô rõ nhất ở gáy khi cúi đầu, dùng để đếm đốt sống.",
+     "keys": [
+      "vertebra_c7"
+     ],
+     "spot": {
+      "at": [
+       [
+        -3,
+        1446,
+        -79
+       ]
+      ],
+      "radius": 12
+     },
+     "view": "back",
+     "hint": "Đốt sống cổ cuối cùng.",
+     "explain": "Mỏm gai C7 không chẻ đôi và dài hơn các đốt cổ khác.",
+     "answer": "Mỏm gai đốt sống C7"
     }
    ]
   }

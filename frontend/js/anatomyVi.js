@@ -98,9 +98,16 @@ export const PART_VI = {
   upper_arm_muscles_l: 'Nhóm cơ cánh tay (trái)',
   upper_arm_muscles_r: 'Nhóm cơ cánh tay (phải)',
 
-  // Hệ thần kinh (2)
+  // Hệ thần kinh (9)
   cranial_nerves: 'Dây thần kinh sọ & thị giác',
-  spinal_cord: 'Tủy sống',
+  spinal_cord: 'Tủy sống (đoạn trên cùng)',
+  brachial_plexus_l: 'Đám rối cánh tay (trái)',
+  brachial_plexus_r: 'Đám rối cánh tay (phải)',
+  nerves_arm_l: 'Thần kinh chi trên (trái)',
+  nerves_arm_r: 'Thần kinh chi trên (phải)',
+  nerves_leg_l: 'Thần kinh chi dưới (trái)',
+  nerves_leg_r: 'Thần kinh chi dưới (phải)',
+  nerves_trunk: 'Tủy sống và thần kinh thân mình',
 
   // Nội tạng (41)
   adrenal_l: 'Tuyến thượng thận (trái)',
@@ -217,6 +224,10 @@ const EXTRA = [
   ['jaw_joint', 'Temporomandibular Joint', 'joints', 'Musculoskeletal', true],
   ['pelvic_joints', 'Pelvic Ligaments', 'joints', 'Musculoskeletal'],
   ['spine_ligaments', 'Spinal Ligaments', 'joints', 'Musculoskeletal'],
+  ['brachial_plexus', 'Brachial Plexus', 'nerves', 'Nervous', true],
+  ['nerves_arm', 'Upper Limb Nerves', 'nerves', 'Nervous', true],
+  ['nerves_leg', 'Lower Limb Nerves', 'nerves', 'Nervous', true],
+  ['nerves_trunk', 'Spinal and Trunk Nerves', 'nerves', 'Nervous'],
 ];
 export const EXTRA_GROUPS = Object.fromEntries(EXTRA.flatMap(([base, name, system, category, paired]) => (
   paired ? [[`${base}_l`, `${name} (Left)`], [`${base}_r`, `${name} (Right)`]] : [[base, name]]
@@ -627,6 +638,57 @@ frontal_nerve|Thần kinh trán và các nhánh|Frontal nerve and branches
 nasociliary_nerve|Thần kinh mũi mi và các nhánh|Nasociliary nerve and branches
 lacrimal_nerve|Thần kinh lệ|Lacrimal nerve
 ciliary_ganglion|Hạch mi và thần kinh mi ngắn|Ciliary ganglion and short ciliary nerves
+brachial_plexus_roots|Các rễ đám rối cánh tay|Roots of brachial plexus
+brachial_plexus_superior_trunk|Thân trên đám rối cánh tay|Superior trunk of brachial plexus
+brachial_plexus_middle_trunk|Thân giữa đám rối cánh tay|Middle trunk of brachial plexus
+brachial_plexus_inferior_trunk|Thân dưới đám rối cánh tay|Inferior trunk of brachial plexus
+brachial_plexus_posterior_cord|Bó sau đám rối cánh tay|Posterior cord of brachial plexus
+suprascapular_nerve|Thần kinh trên vai|Suprascapular nerve
+dorsal_scapular_nerve|Thần kinh lưng vai|Dorsal scapular nerve
+long_thoracic_nerve|Thần kinh ngực dài|Long thoracic nerve
+thoracodorsal_nerve|Thần kinh ngực lưng|Thoracodorsal nerve
+pectoral_nerves|Các thần kinh ngực trong và ngoài|Medial and lateral pectoral nerves
+subscapular_nerves|Các thần kinh dưới vai|Subscapular nerves
+axillary_nerve|Thần kinh nách|Axillary nerve
+musculocutaneous_nerve|Thần kinh cơ bì|Musculocutaneous nerve
+median_nerve|Thần kinh giữa|Median nerve
+ulnar_nerve|Thần kinh trụ|Ulnar nerve
+radial_nerve|Thần kinh quay|Radial nerve
+medial_cutaneous_nerves_of_arm|Các thần kinh bì trong cánh tay và cẳng tay|Medial cutaneous nerves of arm and forearm
+femoral_nerve|Thần kinh đùi|Femoral nerve
+saphenous_nerve|Thần kinh hiển|Saphenous nerve
+obturator_nerve|Thần kinh bịt|Obturator nerve
+lateral_femoral_cutaneous_nerve|Thần kinh bì đùi ngoài|Lateral femoral cutaneous nerve
+posterior_femoral_cutaneous_nerve|Thần kinh bì đùi sau|Posterior femoral cutaneous nerve
+superior_gluteal_nerve|Thần kinh mông trên|Superior gluteal nerve
+pudendal_nerve|Thần kinh thẹn|Pudendal nerve
+sciatic_nerve|Thần kinh ngồi|Sciatic nerve
+tibial_nerve|Thần kinh chày|Tibial nerve
+common_fibular_nerve|Thần kinh mác chung|Common fibular nerve
+deep_fibular_nerve|Thần kinh mác sâu|Deep fibular nerve
+superficial_fibular_nerve|Thần kinh mác nông|Superficial fibular nerve
+sural_nerve|Thần kinh bắp chân|Sural nerve
+medial_plantar_nerve|Thần kinh gan chân trong|Medial plantar nerve
+lateral_plantar_nerve|Thần kinh gan chân ngoài|Lateral plantar nerve
+intercostal_nerves|Các thần kinh liên sườn|Intercostal nerves
+spinal_nerve_roots|Các rễ và hạch thần kinh sống|Spinal nerve roots and ganglia
+sympathetic_trunk|Thân giao cảm|Sympathetic trunk
+iliohypogastric_nerve|Thần kinh chậu hạ vị|Iliohypogastric nerve
+ilioinguinal_nerve|Thần kinh chậu bẹn|Ilio-inguinal nerve
+genitofemoral_nerve|Thần kinh sinh dục đùi|Genitofemoral nerve
+spinal_cord_lower|Tủy sống (đoạn cổ, ngực, thắt lưng)|Spinal cord (cervical to lumbar)
+cauda_equina|Đuôi ngựa|Cauda equina
+olfactory_nerve|Thần kinh khứu giác (I)|Olfactory nerve
+trigeminal_nerve|Thần kinh sinh ba (V)|Trigeminal nerve
+maxillary_nerve|Thần kinh hàm trên (V2)|Maxillary nerve
+mandibular_nerve|Thần kinh hàm dưới (V3)|Mandibular nerve
+abducens_nerve|Thần kinh vận nhãn ngoài (VI)|Abducens nerve
+facial_nerve|Thần kinh mặt (VII)|Facial nerve
+vestibulocochlear_nerve|Thần kinh tiền đình ốc tai (VIII)|Vestibulocochlear nerve
+glossopharyngeal_nerve|Thần kinh lưỡi hầu (IX)|Glossopharyngeal nerve
+vagus_nerve|Thần kinh lang thang (X)|Vagus nerve
+accessory_nerve|Thần kinh phụ (XI)|Accessory nerve
+hypoglossal_nerve|Thần kinh hạ thiệt (XII)|Hypoglossal nerve
 `);
 
 add(`

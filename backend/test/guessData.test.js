@@ -9,6 +9,7 @@ const parts = JSON.parse(await read('data/guess-parts.json'));
 const cases = JSON.parse(await read('data/guess-cases.json'));
 const source = await read('js/anatomyVi.js');
 const { PART_VI, MUSCLE_VI, DETAIL_VI, SYSTEM_ORDER, isMuscleKey, isUnitKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const rules = await import(`data:text/javascript,${encodeURIComponent(await read('js/stationRules.js'))}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
 // Tên và vị trí các bộ phận nằm trong phần JSON ở đầu tệp GLB.
@@ -69,6 +70,47 @@ describe('Dữ liệu trò Đoán bộ phận', () => {
       // Lớp nông được bỏ ra sẵn không được chứa chính đáp án.
       for (const key of q.lift || []) assert.ok(male.has(key) && named(key) && !q.keys.includes(key), `${q.id}: lift "${key}"`);
     }
+  });
+});
+
+describe('Mốc xương và thi chạy trạm', () => {
+  const nameOf = (key) => PART_VI[key] || (MUSCLE_VI[key.replace(/_[lr]$/, '')] || DETAIL_VI[key] || DETAIL_VI[key.replace(/_[lr]$/, '')])?.[0] || '';
+
+  test('điểm mốc nằm trên đúng xương của mô hình nam', async () => {
+    const boxes = await modelBoxes('body-male');
+    const spots = parts.sets.flatMap((set) => set.questions).filter((q) => q.spot);
+    assert.ok(spots.length >= 15);
+    for (const q of spots) {
+      assert.ok(q.answer && q.spot.radius >= 10 && q.spot.radius <= 25, q.id);
+      assert.equal(q.spot.at.length, q.keys.length, `${q.id}: mỗi bên một điểm`);
+      q.spot.at.forEach((at, i) => {
+        const { min, max } = boxes[q.keys[i]];
+        at.forEach((v, axis) => assert.ok(v >= min[axis] - 2 && v <= max[axis] + 2, `${q.id}: điểm ${at} ngoài ${q.keys[i]}`));
+        assert.ok(rules.hitsSpot(q.spot, at) && !rules.hitsSpot(q.spot, [at[0], at[1] + 40, at[2]]), q.id);
+        const beside = [at[0], at[1], at[2] + q.spot.radius * 1.2];
+        assert.ok(rules.nearSpot(q.spot, beside, 5, 16) && !rules.nearSpot(q.spot, beside, 30, 16), q.id);
+      });
+    }
+  });
+
+  test('mỗi trạm có 4 tên khác nhau và đúng một tên là đáp án', () => {
+    for (const set of parts.sets) {
+      for (const q of set.questions) {
+        const right = rules.answerName(q, nameOf);
+        const choices = rules.stationChoices(q, set, nameOf);
+        assert.equal(new Set(choices).size, 4, `${q.id}: ${choices}`);
+        assert.ok(right && choices.includes(right), q.id);
+      }
+    }
+  });
+
+  test('tên sai lấy trong các cấu trúc gần đáp án nhất', () => {
+    const at = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 90 };
+    const set = { questions: Object.keys(at).map((key) => ({ keys: [key], answer: key })) };
+    const distance = (x, y) => Math.abs(at[x.keys[0]] - at[y.keys[0]]);
+    for (let i = 0; i < 40; i += 1) assert.ok(!rules.stationChoices(set.questions[0], set, String, distance).includes('h'));
+    assert.deepEqual(rules.stationSide(['x_l', 'x_r']), ['x_l']);
+    assert.deepEqual(rules.stationSide(['x']), ['x']);
   });
 });
 
@@ -134,6 +176,26 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
 test('mô hình nữ có đủ cơ quan sinh dục nữ và không có cơ quan của nam', () => {
   for (const key of ['uterus', 'ovary_l', 'ovary_r', 'vagina', 'skin', 'heart']) assert.ok(female.has(key), key);
   for (const key of ['prostate', 'testicular_artery_l', 'testicular_vein_r', 'arteries_leg_other_l', 'veins_leg_other_r']) assert.ok(!female.has(key), key);
+});
+
+test('thần kinh ngoại biên có ở cả hai cơ thể và nằm đúng vùng', async () => {
+  for (const name of ['male', 'female']) {
+    const at = await modelBoxes(`more-${name}`);
+    const bone = await modelBoxes(`body-${name}`);
+    for (const side of ['l', 'r']) {
+      const near = (nerve, target, axis, mm) => assert.ok(Math.abs(at[`${nerve}_${side}`].mid[axis] - bone[`${target}_${side}`].mid[axis]) < mm, `${name}: ${nerve}_${side}`);
+      // Hộp bao tính cả các rễ ở gần đường giữa nên tâm lệch vào trong so với xương đùi.
+      near('sciatic_nerve', 'femur', 0, 60);
+      near('tibial_nerve', 'tibia', 0, 40);
+      assert.ok(at[`sciatic_nerve_${side}`].mid[2] < bone[`femur_${side}`].mid[2], `${name}: thần kinh ngồi ở sau xương đùi`);
+      assert.ok(at[`median_nerve_${side}`].min[1] < bone[`radius_${side}`].min[1], `${name}: thần kinh giữa xuống tới bàn tay`);
+      assert.ok(at[`femoral_nerve_${side}`].max[1] > bone[`femur_${side}`].max[1], `${name}: thần kinh đùi đi từ bụng xuống`);
+    }
+    // Hộp bao gồm cả dây tận cùng mảnh dưới nón tủy (nón tủy đo khi dựng: ngang đĩa đệm L1/L2 ở cả hai cơ thể).
+    const cordEnd = at.spinal_cord_lower.min[1];
+    assert.ok(cordEnd < bone.vertebra_l1.max[1] && cordEnd > bone.vertebra_l4.min[1], `${name}: tủy sống và dây tận cùng (${cordEnd})`);
+    assert.ok(at.cauda_equina.min[1] < bone.vertebra_l5.min[1], `${name}: đuôi ngựa xuống tới xương cùng`);
+  }
 });
 
 test('vùng chậu nữ đúng vị trí giải phẫu, tuyến vú nằm hai bên', async () => {
