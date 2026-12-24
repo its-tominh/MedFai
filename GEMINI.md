@@ -141,7 +141,7 @@ backend/aiAgent.js         Gemini/Motapis generation, retries, fallback, error m
 backend/vectorDb.js        embeddings, chunking, Pinecone ingest/delete/search
 backend/knowledgeSources.js PDF (per page)/DOCX/TXT/MD/URL text extraction, page cleaning (`preparePages()`), SSRF guard
 backend/vietnameseText.js  pure text repair for scanned Vietnamese books: syllable check, broken spacing, lost diacritics (rejected), quiz blocks, outlines, figure labels (checked by knowledge.test.js)
-backend/medicalSpelling.js table of medical phrases that scanning misreads ("thân kinh" -> "thần kinh"), applied by preparePages() only when 5 different wrong phrases are found; every entry must be impossible in correct text (pure, checked by medicalSpelling.test.js)
+backend/medicalSpelling.js table of medical phrases that scanning misreads ("thân kinh" -> "thần kinh"), applied by preparePages() only when 5 different wrong phrases are found; every entry must be impossible in correct text; it also repairs units ("dài 15 em" -> "15 cm", "gấp 909" -> "gấp 90°") only right after a word of size or movement (pure, checked by medicalSpelling.test.js)
 backend/clinicalTerms.js   modern/clinical wording -> terms used in the anatomy books (pure, checked by clinicalTerms.test.js)
 backend/keywordSearch.js   keyword search: phrases, passage scoring, rank fusion (pure, checked by keywordSearch.test.js)
 backend/figureQuiz.js      picture quizzes without AI: topic -> figures, masks one name (and the names of the wrong options) on a 2-bit PNG, picks options (pure, checked by figureQuiz.test.js)
