@@ -9,6 +9,8 @@ import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } fro
 import { setNameMask } from './studyLabels.js';
 import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamReview } from './studyExamCard.js';
 import { QUESTIONS_PER_REVIEW } from './studyExam.js';
+import { initMockCard, leaveMock, resumeMock } from './studyMockCard.js';
+import { MOCK_SIZES } from './studyMock.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
@@ -103,6 +105,22 @@ export function init() {
     openLesson: (id) => openLesson(id, { scrollToNode: true }),
     startReview: (ids) => openReview({ items: roundOf(ids, ids.length * QUESTIONS_PER_REVIEW), at: 0, repeat: true, exam: true }),
     onChange: renderProgress,
+  });
+  initMockCard({
+    ward: () => lists.ward, lessons: () => lessons,
+    scope: () => { const exam = storage.get('qlv_study_exam'); return exam?.date >= today() ? exam.groups : []; },
+    pick: (id) => pickQuestions(id, Math.max(...MOCK_SIZES)), quizOf: (id, qid) => quizById(lessons.get(id), muscles, qid),
+    source: (quiz) => sourceText(quiz.source, 'Nguồn'),
+    record: (items) => {
+      items.forEach((it) => recordAnswer(it.id, it.choice === it.quiz.answer, it.qid));
+      countToday(items.length);
+    },
+    review: (items) => {
+      openReview({ items: items.map((it) => ({ id: it.id, qid: it.qid, quiz: it.quiz, order: shuffledOrder(it.quiz), choice: null })), at: 0, repeat: true });
+      $('#study-side').scrollIntoView({ block: 'start' });
+    },
+    openLesson: (id) => openLesson(id, { scrollToNode: true }),
+    onClose: () => showOnBody(),
   });
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
@@ -222,6 +240,7 @@ export function leave() {
   closeModelFocus({ instant: true });
   fx.clearFx();
   closeExamForm();
+  leaveMock();
   dropCards();
   guide = null;
   compare = null;
@@ -265,6 +284,7 @@ async function start() {
   renderProgress();
   renderDetail();
   if (pendingLesson) openLesson(pendingLesson, { scrollToNode: true });
+  else resumeMock();
   pendingLesson = null;
   startViewer();
 }
@@ -348,11 +368,13 @@ const today = () => new Date().toLocaleDateString('sv');
 const doneToday = () => { const t = storage.get(TODAY_KEY); return t?.day === today() ? t.count : 0; };
 
 // Mỗi câu trả lời hoặc thẻ đã tự chấm tính một lần, đúng hay sai đều tính: mục tiêu là đều đặn, không phải điểm.
-function countToday() {
-  const count = doneToday() + 1;
+function countToday(added = 1) {
+  if (!added) return;
+  const before = doneToday();
+  const count = before + added;
   storage.set(TODAY_KEY, { day: today(), count });
   renderToday(count);
-  if (count !== DAILY_GOAL) return;
+  if (before >= DAILY_GOAL || count < DAILY_GOAL) return;
   toast(`Xong mục tiêu hôm nay: ${DAILY_GOAL} câu.`);
   fx.confettiRain({ durationMs: 1600 });
 }

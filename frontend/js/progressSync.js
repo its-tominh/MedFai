@@ -11,7 +11,7 @@ const KEYS = {
   guessBest: 'qlv_guess_best', guessCases: 'qlv_guess_cases', shift: 'qlv_shift',
   notes: 'qlv_study_notes', cards: 'qlv_study_cards', today: 'qlv_study_today', exam: 'qlv_study_exam',
 };
-const DEVICE_KEYS = ['qlv_study_last', 'qlv_shift_run'];   // việc đang làm dở của người trước, không đưa cho người sau
+const DEVICE_KEYS = ['qlv_study_last', 'qlv_shift_run', 'qlv_study_mock'];   // việc đang làm dở của người trước, không đưa cho người sau
 const SYNCED = new Set(Object.values(KEYS));
 const PUSH_DELAY_MS = 2_000;
 const PULL_EVERY_MS = 60_000;

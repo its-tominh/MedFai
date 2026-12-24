@@ -38,6 +38,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 - **Thẻ ghi nhớ cơ**: mặt trước là tên cơ và vị trí trên mô hình, mặt sau là nguyên ủy, bám tận, thần kinh, động tác.
 - **Dễ nhầm** (tab Bộ phận): 21 cặp như cơ tròn bé và cơ tròn lớn, van hai lá và van ba lá được đặt cạnh nhau trên mô hình và trong bảng, sau đó tự phân biệt từng đặc điểm.
 - **Lịch ôn thi**: chọn ngày thi và các khoa cần ôn, app chia đều bài mới cho từng ngày, xen lượt ôn lại theo lịch giãn cách và dành 1 đến 3 ngày cuối để ôn tổng. Bỏ lỡ một ngày thì phần còn thiếu tự chia cho các ngày sau; nút "Học tiếp" và "Bài tiếp" đi theo phạm vi thi.
+- **Thi thử**: chọn khoa và số câu (10, 20, 40, 60), làm bài có đồng hồ (60 giây mỗi câu, tính chung cả bài), đổi đáp án, đánh dấu câu cần xem lại, tải lại trang vẫn làm tiếp được. Đáp án chỉ hiện sau khi nộp hoặc hết giờ, kèm kết quả từng khoa, giải thích và trang sách; câu sai vào lịch ôn và ôn lại được ngay.
 - Đầu trang có kế hoạch hôm nay: ôn bài đến hạn, học bài tiếp theo, trực một ca; việc xong tự đánh dấu.
 - Mục tiêu 10 câu mỗi ngày, lời khen khi đúng liên tiếp 3, 5, 10 câu, âm thanh ngắn (tổng hợp bằng Web Audio, có nút tắt) và chuyển động khi trả lời, lật thẻ, nắm xong bài. Máy bật "giảm chuyển động" thì bỏ các hiệu ứng này.
 
@@ -288,6 +289,8 @@ VIBE-CODING-2026/
 │       ├── studyMemory.js    # Bản đồ trí nhớ: lịch ôn 1, 3, 7, 14, 30 ngày, trạng thái nhớ, bài nào tô màu cho bộ phận nào (hàm thuần, có kiểm thử)
 │       ├── studyExam.js      # Lịch ôn thi: chia bài mới và lượt ôn cho từng ngày tới hôm thi (hàm thuần, có kiểm thử)
 │       ├── studyExamCard.js  # Thẻ "Lịch ôn thi" trên trang Study: đặt lịch, việc hôm nay, lịch từng ngày
+│       ├── studyMock.js      # Thi thử: chia câu cho các khoa, chấm điểm (hàm thuần, có kiểm thử)
+│       ├── studyMockCard.js  # Màn "Thi thử" trên trang Study: chọn đề, làm bài có đồng hồ, kết quả
 │       ├── studyLabels.js    # Nhãn tên có đường chỉ quanh mô hình 3D của Study: chọn bộ phận nhìn thấy, xếp cột trái phải, kéo dây
 │       ├── shift.js          # Ca trực hôm nay (#ca-truc): thẻ đầu trang Study, màn toàn khung, lời nhắc của mèo
 │       ├── shiftLog.js       # Sổ trực: chuỗi ngày, 7 ngày gần đây, chọn ca cho hôm nay (hàm thuần, có kiểm thử)
@@ -324,7 +327,7 @@ VIBE-CODING-2026/
 │   ├── staticFiles.js        # Gửi tệp frontend kèm chỉ dẫn lưu đệm (mô hình 3D giữ một năm, tệp khác hỏi lại theo nội dung)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, studyCards.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, studyExam.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, staticFiles.test.js, figureQuiz.test.js, clinicalTerms.test.js (chạy bằng npm test)
+│   ├── test/                 # Kiểm thử tự động (npm test), mỗi tệp *.test.js theo tên module nó kiểm; các tệp *Data.test.js kiểm dữ liệu trong frontend/data
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
@@ -359,6 +362,7 @@ VIBE-CODING-2026/
 - Mô phỏng nhịp tim: chuyển động của tim được dựng từ mô hình tĩnh theo số liệu chu chuyển tim của người khoẻ lúc nghỉ, không phải ảnh quay tim thật; đường cong vẽ theo giá trị điển hình; cơ nhú không được dựng riêng; chữ do AI biên soạn, chưa được giảng viên duyệt.
 - Mô phỏng: lực được tính bằng cân bằng đòn bẩy ở tư thế đứng yên (bỏ qua gia tốc, dây chằng, áp lực ổ bụng, cơ đối kháng cùng co), dùng để so sánh tư thế chứ không để chẩn đoán hay kê bài tập; động tác, mức đậm nhạt của cơ, tốc độ và số chấm hồng cầu là minh hoạ. Mô hình thiếu đoạn trên tĩnh mạch cảnh trong và một đoạn động mạch cảnh, hai đoạn này vẽ nét đứt. Nội dung chữ và số liệu do AI biên soạn từ các nguồn ghi trong tab, chưa được giảng viên hay bác sĩ duyệt.
 - Ca trực hôm nay: 20 ca và 60 câu hỏi do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; hết 20 ca thì lặp lại từ đầu. Chuỗi ngày tính theo giờ của máy; chưa đăng nhập thì chỉ lưu trên trình duyệt (`localStorage`), nên đổi máy hoặc xóa dữ liệu trình duyệt sẽ mất chuỗi.
+- Study: bài thi thử đang làm và 10 kết quả gần nhất chỉ lưu trên trình duyệt đang dùng, không đồng bộ qua tài khoản (lịch ôn từ các câu đã trả lời thì có).
 - Study: cách xếp bài vào 15 khoa, nội dung 72 bài, phần liên hệ lâm sàng, 460 câu tự kiểm tra (125 câu đã đối chiếu với trang sách) và bảng nguyên ủy, bám tận, thần kinh, động tác của từng cơ do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt; chưa đăng nhập thì tiến độ và lịch ôn chỉ lưu trên trình duyệt đang dùng. Ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày được đồng bộ theo tài khoản sau khi chạy lại `npm run db:init`; chưa chạy thì riêng các mục này chỉ nằm trên trình duyệt. Khi hai máy cùng học một ngày, mục tiêu ngày lấy số lớn hơn chứ không cộng lại. Năm bài Các giác quan, Mắt, Tai, Mũi và xoang cạnh mũi, Lông móng và tuyến da soạn theo sách giải phẫu, có nhãn "Chờ giảng viên duyệt"; chưa có khoa Nhi vì tài liệu hiện có không đủ nội dung. Mô hình 3D không có các chi tiết bên trong tai, lông và móng. Bảng so sánh 21 cặp dễ nhầm do AI biên soạn, chưa được giảng viên duyệt. Mô hình 3D dùng chung với Guessing (thư viện Three.js tải từ jsDelivr CDN), khớp chỉ hiện dạng điểm cầu; bài học về cơ vẫn chia theo nhóm cơ. Bản đồ trí nhớ chỉ tính từ câu trả lời trong Study và Ca trực, chưa tính điểm Guessing; vùng cần ôn nằm sâu có thể bị một vùng cần ôn khác ở lớp ngoài che, khi đó tắt lớp ngoài trong "Các lớp". Khung hẹp chỉ gắn nhãn cho những bộ phận nhìn thấy rõ nhất; bảng mẫu vật của bài có quá nhiều bộ phận thì không ghi tên khi khung nhỏ, bấm Phóng to hoặc bấm từng mẫu để xem tên.
 - Hạn mức dịch vụ bên ngoài: AI soạn quiz có thể chạy quá 60 giây, nhất là quiz 10 câu (trình duyệt báo quá giờ nhưng máy chủ vẫn có thể tạo xong bản nháp). Gemini miễn phí bị giới hạn số lần gọi mỗi phút, còn Unsplash bản thử nghiệm chỉ có 50 lượt tìm ảnh mỗi giờ. Khi hết lượt, quiz vẫn tạo được nhưng thiếu ảnh hoặc phải tự soạn.
 - Điểm số và quiz được khoá để giữ công bằng: điểm chỉ do máy chủ tính từ lượt chơi do chính máy chủ cấp, không nhận dữ liệu trình duyệt tự gửi. Quiz đã công khai thì không sửa được câu hỏi, chỉ chỉnh được thời hạn mở/đóng hoặc nhân bản sang quiz mới. Xoá quiz là xoá vĩnh viễn.

@@ -55,6 +55,8 @@
   <link rel="modulepreload" href="js/studyQuestions.js">
   <link rel="modulepreload" href="js/studyExam.js">
   <link rel="modulepreload" href="js/studyExamCard.js">
+  <link rel="modulepreload" href="js/studyMock.js">
+  <link rel="modulepreload" href="js/studyMockCard.js">
   <link rel="modulepreload" href="js/shift.js">
   <link rel="modulepreload" href="js/shiftLog.js">
   <link rel="modulepreload" href="js/questionBank.js">
@@ -551,11 +553,13 @@
             <span class="study-today-dots" id="study-today-dots" aria-hidden="true"></span>
             <button type="button" class="preset-pill" id="study-sound" aria-pressed="true">Âm thanh: bật</button>
             <button type="button" class="preset-pill" id="study-exam-open" aria-expanded="false" aria-controls="study-exam">Lập lịch ôn thi</button>
+            <button type="button" class="preset-pill" id="study-mock-open" aria-expanded="false" aria-controls="study-mock">Thi thử</button>
           </div>
         </div>
       </div>
 
       <section class="panel study-exam" id="study-exam" aria-labelledby="study-exam-title" hidden></section>
+      <section class="panel study-exam study-mock" id="study-mock" aria-labelledby="study-mock-title" hidden></section>
 
       <div class="study-layout">
         <div class="panel study-roadmap">
