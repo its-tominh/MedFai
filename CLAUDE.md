@@ -41,6 +41,7 @@ cd backend && npm start
 cd backend && npm run dev
 cd backend && npm test
 cd backend && npm run db:init
+cd backend && npm run db:backup
 cd backend && npm run pinecone:init
 cd backend && npm run admin:create
 ```

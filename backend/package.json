@@ -11,6 +11,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:init": "node scripts/initDb.js",
+    "db:backup": "node scripts/backupDb.js",
+    "db:restore": "node scripts/restoreDb.js",
+    "db:schedule": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/scheduleBackup.ps1",
     "admin:create": "node scripts/createAdmin.js",
     "pinecone:init": "node scripts/initPinecone.js",
     "test": "node --test"
