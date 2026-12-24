@@ -39,6 +39,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 - **Dễ nhầm** (tab Bộ phận): 21 cặp như cơ tròn bé và cơ tròn lớn, van hai lá và van ba lá được đặt cạnh nhau trên mô hình và trong bảng, sau đó tự phân biệt từng đặc điểm.
 - **Lịch ôn thi**: chọn ngày thi và các khoa cần ôn, app chia đều bài mới cho từng ngày, xen lượt ôn lại theo lịch giãn cách và dành 1 đến 3 ngày cuối để ôn tổng. Bỏ lỡ một ngày thì phần còn thiếu tự chia cho các ngày sau; nút "Học tiếp" và "Bài tiếp" đi theo phạm vi thi.
 - **Thi thử**: chọn khoa và số câu (10, 20, 40, 60), làm bài có đồng hồ (60 giây mỗi câu, tính chung cả bài), đổi đáp án, đánh dấu câu cần xem lại, tải lại trang vẫn làm tiếp được. Đáp án chỉ hiện sau khi nộp hoặc hết giờ, kèm kết quả từng khoa, giải thích và trang sách; câu sai vào lịch ôn và ôn lại được ngay.
+- **Kết quả học**: chuỗi ngày học, số câu mỗi ngày trong 14 ngày, tỉ lệ đúng 7 ngày, khoa nên ôn thêm và **sổ câu sai** (câu sai nằm trong sổ tới khi làm đúng ở lượt sau, có nút ôn riêng). Sổ câu sai và nhật ký ngày đồng bộ theo tài khoản.
 - Đầu trang có kế hoạch hôm nay: ôn bài đến hạn, học bài tiếp theo, trực một ca; việc xong tự đánh dấu.
 - Mục tiêu 10 câu mỗi ngày, lời khen khi đúng liên tiếp 3, 5, 10 câu, âm thanh ngắn (tổng hợp bằng Web Audio, có nút tắt) và chuyển động khi trả lời, lật thẻ, nắm xong bài. Máy bật "giảm chuyển động" thì bỏ các hiệu ứng này.
 
@@ -292,6 +293,8 @@ VIBE-CODING-2026/
 │       ├── studyExamCard.js  # Thẻ "Lịch ôn thi" trên trang Study: đặt lịch, việc hôm nay, lịch từng ngày
 │       ├── studyMock.js      # Thi thử: chia câu cho các khoa, chấm điểm (hàm thuần, có kiểm thử)
 │       ├── studyMockCard.js  # Màn "Thi thử" trên trang Study: chọn đề, làm bài có đồng hồ, kết quả
+│       ├── studyStats.js     # Nhật ký học theo ngày, sổ câu sai, khoa cần ôn thêm (hàm thuần, có kiểm thử)
+│       ├── studyStatsCard.js # Thẻ "Kết quả học" trên trang Study
 │       ├── studyLabels.js    # Nhãn tên có đường chỉ quanh mô hình 3D của Study: chọn bộ phận nhìn thấy, xếp cột trái phải, kéo dây
 │       ├── shift.js          # Ca trực hôm nay (#ca-truc): thẻ đầu trang Study, màn toàn khung, lời nhắc của mèo
 │       ├── shiftLog.js       # Sổ trực: chuỗi ngày, 7 ngày gần đây, chọn ca cho hôm nay (hàm thuần, có kiểm thử)

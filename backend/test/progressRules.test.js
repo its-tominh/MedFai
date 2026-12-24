@@ -77,7 +77,21 @@ test('ghi chú và thẻ nhớ lạ bị loại, bản cũ không có phần nà
   assert.deepEqual([out.notes.tim.hard, out.notes.tim.text.length, out.notes.tim.at], [false, 500, NOW]);
   assert.deepEqual(out.cards, { 'names:a': NOW });
   assert.equal(out.today, null);
-  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null });
+  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null, wrong: {}, log: {} });
+});
+
+test('sổ câu sai theo lần trả lời sau cùng, nhật ký ngày không bị cộng dồn khi gửi lại', () => {
+  const a = study({ wrong: { 'tim:0': -20, 'co-canh-tay:brachialis:nerve': -5, '<b>': -1 }, log: { '2026-12-24': { n: 4, right: 9 }, x: { n: 1 } } });
+  const b = study({ wrong: { 'tim:0': 30, 'phoi:2': -7 }, log: { '2026-12-24': { n: 6, right: 2 }, '2026-12-23': { n: 1, right: 1 } } });
+  assert.deepEqual(a.study.log, { '2026-12-24': { n: 4, right: 4 } });
+  const out = mergeProgress(a, b);
+  assert.deepEqual(out.study.wrong, { 'tim:0': 30, 'co-canh-tay:brachialis:nerve': -5, 'phoi:2': -7 });
+  assert.deepEqual(out.study.log, { '2026-12-23': { n: 1, right: 1 }, '2026-12-24': { n: 6, right: 2 } });
+  assert.deepEqual(mergeProgress(a, out).study, out.study);
+  const many = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { n: 1, right: 0 }]));
+  assert.equal(Object.keys(study({ log: many }).study.log).length, 60);
+  assert.ok(study({ log: many }).study.log['2026-03-31']);
+});
 
 test('lịch thi: lần sửa sau thắng, bỏ lịch ở một máy thì máy kia không đưa lịch cũ trở lại', () => {
   const set = study({ exam: { date: '2027-01-10', from: '2026-12-24', groups: ['tim-mach', 'tim-mach', '<b>', 3], at: 10 } });
@@ -86,7 +100,6 @@ test('lịch thi: lần sửa sau thắng, bỏ lịch ở một máy thì máy 
   for (const out of [mergeProgress(set, dropped), mergeProgress(dropped, set)]) assert.equal(out.study.exam.date, '');
   assert.equal(mergeProgress(study({}), set).study.exam.date, '2027-01-10');
   assert.equal(study({ exam: { date: '2027-01-10' } }).study.exam, null);
-});
 });
 
 test('gộp lại nhiều lần không làm số liệu tăng thêm', () => {
