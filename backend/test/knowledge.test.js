@@ -6,7 +6,7 @@ import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
   dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
 } from '../vietnameseText.js';
-import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
+import { attachSources, buildPrompt, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
 const paragraph = (from, count) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ');
@@ -260,6 +260,12 @@ describe('sách tiếng Việt đã quét', () => {
     const named = buildChunks([{ page: 1, text: `CHƯƠNG VIII\nHỆ TIM MẠCH\n${body}` }]);
     assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
+});
+
+test('buildPrompt nhắc AI không hỏi lại câu của các bộ trước cùng chủ đề', () => {
+  const prompt = buildPrompt('Cơ hoành', [], 5, { asked: ['Thần kinh nào vận động cơ hoành?', 'x'.repeat(300)] });
+  assert.match(prompt, /ĐÃ HỎI[^\n]*\n- Thần kinh nào vận động cơ hoành\?\n- x{110}\n/u);
+  assert.doesNotMatch(buildPrompt('Cơ hoành', [], 5), /ĐÃ HỎI/u);
 });
 
 test('dropMisreadAsides bỏ tên Latin đọc sai và số hình, giữ phần trong ngoặc có nghĩa', () => {

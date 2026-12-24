@@ -1,6 +1,6 @@
 // Địa chỉ các tệp mô hình 3D. Máy chủ cho trình duyệt giữ tệp có ?v= trong một năm (backend/staticFiles.js),
 // nên thay một tệp .glb thì phải đổi MODEL_VERSION; npm test báo sai và cho biết giá trị mới.
-export const MODEL_VERSION = '65d2ce3b2f';
+export const MODEL_VERSION = 'd13b1b53bf';
 
 const fileUrl = (name, sex, lite) => `models/${name}-${sex}${lite ? '-lite' : ''}.glb?v=${MODEL_VERSION}`;
 

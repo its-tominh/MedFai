@@ -38,7 +38,7 @@
     "dong-mach-chu": {"layers": ["vessels", "skeleton"], "meshes": ["aorta", "arteries_thorax", "arteries_abdomen", "arteries_pelvis"], "view": "front"},
     "dong-mach-dau-co": {"layers": ["vessels", "skeleton"], "meshes": ["carotid_l", "carotid_r", "arteries_head"], "view": "front"},
     "mach-phoi": {"layers": ["vessels", "organs"], "meshes": ["pulmonary_vessels"], "view": "front"},
-    "tinh-mach-chu": {"layers": ["vessels", "skeleton"], "meshes": ["vena_cava_superior", "vena_cava_inferior", "veins_thorax", "veins_abdomen", "veins_pelvis"], "view": "front"},
+    "tinh-mach-chu": {"layers": ["vessels", "skeleton"], "meshes": ["vena_cava_superior", "vena_cava_inferior", "veins_thorax", "veins_abdomen", "veins_pelvis", "neck_veins_l", "neck_veins_r", "dural_sinuses"], "view": "front"},
     "mach-chi": {"layers": ["vessels", "skeleton"], "meshes": ["arteries_arm_l", "arteries_arm_r", "veins_arm_l", "veins_arm_r", "arteries_leg_l", "arteries_leg_r", "veins_leg_l", "veins_leg_r"], "view": "front"},
     "he-ho-hap": {"layers": ["organs", "skeleton"], "meshes": ["pharynx", "larynx", "trachea", "bronchi", "lung_l", "lung_r"], "view": "front"},
     "mui-xoang": {"layers": ["skeleton"], "meshes": ["nasal_cartilages", "nasal_bone_l", "nasal_bone_r", "ethmoid", "vomer", "inferior_nasal_concha_l", "inferior_nasal_concha_r"], "view": "front"},
