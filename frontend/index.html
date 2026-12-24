@@ -591,7 +591,7 @@
           <p class="anatomy-attribution" id="study-attribution"></p>
         </div>
 
-        <aside class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
+        <section class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
           <div class="panel study-stage-panel">
             <div class="kb-modes study-modes" id="study-modes" role="radiogroup" aria-label="Chế độ xem mô hình">
               <label class="kb-mode"><input type="radio" name="study-mode" value="body" checked> Giải phẫu</label>
@@ -651,7 +651,7 @@
             <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS (CC BY 4.0), Z-Anatomy (CC BY-SA 4.0). Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
-        </aside>
+        </section>
       </div>
     </section>
 
@@ -1826,6 +1826,11 @@
 
       function greetCompanion() {
         if (companionSeen || companionState.hidden) return;
+        // Điện thoại: lúc vừa mở trang, bong bóng che đúng nút "Bắt đầu học", nên đợi người dùng cuộn rồi mới chào.
+        if (window.innerWidth <= 640 && !window.scrollY) {
+          window.addEventListener('scroll', greetCompanion, { once: true, passive: true });
+          return;
+        }
         openBubble('Bấm vào mèo để xem mẹo nhỏ, kéo để đổi chỗ, bấm × để ẩn.');
       }
 
