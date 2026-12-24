@@ -1,10 +1,11 @@
-// Tab "Mô phỏng" của Guessing: dòng máu đi quanh cơ thể và phân tích lực khi vận động.
-// File này giữ giao diện, đồng hồ chạy và canvas đè lên mô hình; phần tính nằm ở simFlow.js, simForce.js, simPhysics.js.
+// Tab "Mô phỏng" của Guessing: dòng máu đi quanh cơ thể, nhịp tim và phân tích lực khi vận động.
+// File này giữ giao diện, đồng hồ chạy và canvas đè lên mô hình; phần tính nằm ở simFlow.js, simForce.js, simPhysics.js; Nhịp tim ở simHeartTab.js.
 import { $, escapeHtml, toast } from './app.js';
 import { isLiteModel } from './modelQuality.js';
 
-const FILES = { blood: '/data/sim-blood.json', paths: '/data/sim-paths.json', forces: '/data/sim-forces.json' };
+const FILES = { blood: '/data/sim-blood.json', paths: '/data/sim-paths.json', forces: '/data/sim-forces.json', heart: '/data/sim-heart.json' };
 const SPEEDS = [1, 0.5, 0.25];
+const HEART_SPEEDS = [0.25, 0.1, 1, 0.5];   // nhịp thật quá nhanh để kịp nhìn van, nên mở ra ở tốc độ chậm
 const MASS = { min: 40, max: 110, value: 65 };
 const CROWD = { full: 620, light: 300 };
 const MAX_STEP_S = 0.05;
@@ -18,8 +19,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = window.matchMedia('(max-width: 920px)');
 
 let stage = null;
-let data = null;            // { blood, paths, forces }
-let libs = null;            // { flow, force } nạp cùng lúc với mô hình
+let data = null;            // { blood, paths, forces, heart }
+let libs = null;            // { flow, force, heart } nạp cùng lúc với mô hình
 let loading = null;
 let mode = 'blood';
 let routeId = 'all';
@@ -30,9 +31,11 @@ let mass = MASS.value;
 const loads = {};           // khối lượng vật đang chọn của từng động tác
 let playing = true;
 let speed = 1;
+let heartSpeed = HEART_SPEEDS[0];
 let time = 0;               // 0..1 trong một chu kỳ động tác
 let flow = null;
 let force = null;
+let heart = null;           // simHeartTab.js khi quả tim đang trên màn hình
 let rafId = 0;
 let lastTick = 0;
 let shownStation = -1;
@@ -52,7 +55,7 @@ const variantOf = (m) => m.variants.find((v) => v.id === variantId) || m.variant
 const number = (v, digits = 0) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 const newton = (v) => `${number(v >= 100 ? Math.round(v / 10) * 10 : Math.round(v))} N`;
 const loadOf = (m) => (m.load ? loads[m.id] ?? m.load.value : undefined);
-const running = () => Boolean(stage?.viewer && (flow || force) && stage.isActive('sim'));
+const running = () => Boolean(stage?.viewer && (flow || force || heart) && stage.isActive('sim'));
 
 export function init(shared) {
   stage = shared;
@@ -61,14 +64,21 @@ export function init(shared) {
     if (e.target.name === 'sim-sex') stage.setSex(e.target.value, teardown);
   });
   $('#sim-bar').addEventListener('click', (e) => {
+    if (e.target.closest('#sim-sound')) {
+      libs.heart.toggleSound();
+      renderBar();
+      return;
+    }
     const btn = e.target.closest('button[data-choice]');
     if (!btn) return;
-    if (mode === 'blood') setRoute(btn.dataset.choice);
+    if (mode === 'heart') setHeartView(btn.dataset.choice);
+    else if (mode === 'blood') setRoute(btn.dataset.choice);
     else setMotion(btn.dataset.choice);
   });
   $('#sim-play').addEventListener('click', () => setPlaying(!playing));
   $('#sim-speed').addEventListener('click', () => {
-    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    if (mode === 'heart') heartSpeed = HEART_SPEEDS[(HEART_SPEEDS.indexOf(heartSpeed) + 1) % HEART_SPEEDS.length];
+    else speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
     renderPlayer();
   });
   $('#sim-time').addEventListener('input', (e) => seek(Number(e.target.value) / 1000));
@@ -103,9 +113,11 @@ function teardown() {
   cancelAnimationFrame(rafId);
   rafId = 0;
   force?.dispose();
+  heart?.stopHeart();
   if (flow) stage.viewer?.tint(null);
   force = null;
   flow = null;
+  heart = null;
   area = null;
   const canvas = $('#sim-canvas');
   canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
@@ -114,10 +126,11 @@ function teardown() {
 function loadAll() {
   if (data && libs) return Promise.resolve();
   const json = (url) => fetch(url).then((res) => { if (!res.ok) throw new Error(url); return res.json(); });
-  loading ??= Promise.all([json(FILES.blood), json(FILES.paths), json(FILES.forces), import('./simFlow.js'), import('./simForce.js')])
-    .then(([blood, paths, forces, flowLib, forceLib]) => {
-      data = { blood, paths, forces };
-      libs = { flow: flowLib, force: forceLib };
+  loading ??= Promise.all([json(FILES.blood), json(FILES.paths), json(FILES.forces), json(FILES.heart), import('./simFlow.js'), import('./simForce.js'), import('./simHeartTab.js')])
+    .then(([blood, paths, forces, beat, flowLib, forceLib, heartLib]) => {
+      data = { blood, paths, forces, heart: beat };
+      libs = { flow: flowLib, force: forceLib, heart: heartLib };
+      heartLib.useContent(beat);
       if (!stage.isActive('sim')) return;
       renderBar();
       render();
@@ -141,6 +154,7 @@ function readPalette() {
     oxy: read('--sim-oxy'), oxyCore: read('--sim-oxy-core'), deoxy: read('--sim-deoxy'), deoxyCore: read('--sim-deoxy-core'),
     portal: read('--sim-portal'), portalCore: read('--sim-portal-core'), clot: read('--sim-clot'), oxyVessel: read('--sim-oxy-vessel'), deoxyVessel: read('--sim-deoxy-vessel'), portalVessel: read('--sim-portal-vessel'), guess: read('--muted'),
     muscle: read('--sim-muscle'), load: read('--sim-load'), joint: read('--sim-joint'),
+    heartCut: read('--sim-heart-cut'), good: read('--good'),
     heatLow: read('--sim-heat-low'), heatHigh: read('--sim-heat-high'),
     risk: read('--bad'), riskSoft: read('--butter-bg'), paper: read('--surface-solid'), ink: read('--text'), font: read('--font-body'),
   };
@@ -152,6 +166,7 @@ function start() {
   teardown();
   readPalette();
   if (mode === 'blood') startBlood();
+  else if (mode === 'heart') startHeart();
   else startForce();
   setPlaying(playing);
 }
@@ -162,7 +177,7 @@ function setPlaying(on) {
   playing = on;
   if (on && flow?.ended) restartClot();
   renderPlayer();
-  if (force) stage.viewer.rig.setLive(on);
+  if (force || heart) stage.viewer.rig.setLive(on);
   cancelAnimationFrame(rafId);
   rafId = 0;
   lastTick = 0;
@@ -173,7 +188,7 @@ function setPlaying(on) {
 function tick(now) {
   rafId = 0;
   if (!running() || !playing) return;
-  const dt = lastTick ? Math.min(MAX_STEP_S, (now - lastTick) / 1000) * speed : 0;
+  const dt = lastTick ? Math.min(MAX_STEP_S, (now - lastTick) / 1000) * (heart ? heartSpeed : speed) : 0;
   lastTick = now;
   if (flow) {
     const going = flow.step(dt);
@@ -184,6 +199,9 @@ function tick(now) {
       setPlaying(false);
       return;
     }
+  } else if (heart) {
+    heart.step(dt);
+    followHeart();
   } else {
     time = (time + dt / motion().seconds) % 1;
     pose();
@@ -198,6 +216,9 @@ function seek(value) {
     clearHurt();
     followStation();
     draw();
+  } else if (heart) {
+    heart.seekTo(value);
+    followHeart();
   } else if (force) {
     time = Math.min(0.9999, value);
     pose();
@@ -206,7 +227,7 @@ function seek(value) {
 
 // Vẽ lại lớp canvas khi mô hình vừa được vẽ (xoay, phóng to, đổi cỡ khung).
 export function onFrame() {
-  if (running() && (force || !playing)) draw();
+  if (running() && (force || heart || !playing)) draw();
 }
 
 const redraw = () => { if (running()) draw(); };
@@ -229,6 +250,9 @@ function draw() {
       const text = flow.ended ? route().end.name : stationInfo(flow.stations.find((s) => s.index === flow.stationIndex)?.key).name;
       placeLabels(ctx, w, h, [{ text, spot, away: 1, color: palette.ink }], [{ ...spot, r: 12 }]);
     }
+  } else if (heart) {
+    labelSides = {};             // nhãn tim gần như đứng yên, chọn lại chỗ mỗi lần thì tốt hơn giữ chỗ cũ
+    heart.drawHeart(ctx, w, h, stage.viewer.rig.camera, placeLabels);
   } else if (force) {
     force.draw(ctx, w, h, {
       pulse: playing ? (performance.now() / 1400) % 1 : 0,
@@ -239,11 +263,18 @@ function draw() {
   }
 }
 
+const canvasBox = () => $('#sim-canvas').getBoundingClientRect();
+function barBox(canvas) {
+  const bar = $('#anatomy-stage .anatomy-camera-bar').getBoundingClientRect();
+  return { x: bar.left - canvas.left - 6, y: bar.top - canvas.top - 6, w: bar.width + 12, h: bar.height + 12 };
+}
+
 // Nhãn chữ cạnh mũi tên: thử bốn phía, giữ phía của lần trước để nhãn không nhảy qua lại.
 function placeLabels(ctx, w, h, labels, blocks) {
   const size = w < 480 ? 12 : 13;
   const high = size + 11;
   const taken = blocks.map((b) => ({ x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 }));
+  if (heart) taken.push(barBox(canvasBox()));
   // Chỗ của chú thích ở góc trên bên trái và nút phóng to ở góc trên bên phải.
   const caption = $('#sim-caption');
   taken.push({ x: 0, y: 0, w: caption.offsetWidth + 14, h: caption.offsetHeight + 14 }, { x: w - 120, y: 0, w: 120, h: 58 });
@@ -285,7 +316,12 @@ function placeLabels(ctx, w, h, labels, blocks) {
 
 // Trả về true khi đã tự xử lý nút góc nhìn.
 export function look(view) {
-  if (!running() || !area) return false;
+  if (!running()) return false;
+  if (heart) {
+    heart.frameHeart(stage.viewer, view);
+    return true;
+  }
+  if (!area) return false;
   const m = motion();
   if (flow) stage.viewer.rig.frame(area, view === 'reset' ? 'front' : view, false, FLOW_MARGIN);
   else stage.viewer.rig.frame(area, view === 'reset' ? m.view : view, false, m.margin);
@@ -301,6 +337,7 @@ export function onPick(key, clientX, clientY) {
     if (found) goStation(found.index);
     return;
   }
+  if (!force) return;
   const rect = $('#sim-canvas').getBoundingClientRect();
   const hit = force.riskAt(clientX - rect.left, clientY - rect.top);
   if (hit >= 0) showRisk(hit);
@@ -415,6 +452,30 @@ function goStation(index) {
   draw();
 }
 
+// ---------- Nhịp tim ----------
+
+function startHeart() {
+  const { viewer } = stage;
+  const light = document.documentElement.classList.contains('is-low-power') || narrow.matches;
+  heart = libs.heart;
+  heart.startHeart({ viewer, paths: data.paths[viewer.sex], palette, light });
+  labelSides = {};
+  heart.frameHeart(viewer, 'reset', true);
+  followHeart();
+}
+
+function setHeartView(id) {
+  libs.heart.setView(id);
+  labelSides = {};
+  renderBar();
+  if (heart) heart.frameHeart(stage.viewer);
+}
+
+function followHeart() {
+  $('#sim-time').value = String(Math.round(heart.progress() * 1000));
+  renderCaption();
+}
+
 // ---------- Phân tích lực ----------
 
 function startForce() {
@@ -495,6 +556,12 @@ function onSideClick(e) {
     revealStage();
     return;
   }
+  const phase = e.target.closest('button[data-phase]');
+  if (phase && heart) {
+    seek(heart.goPhase(Number(phase.dataset.phase)));
+    revealStage();
+    return;
+  }
   const jump = e.target.closest('button[data-choice]');
   if (jump) {
     setRoute(jump.dataset.choice);
@@ -544,8 +611,12 @@ function revealStage() {
 
 function onChartPointer(e) {
   const chart = e.target.closest?.('#sim-chart svg');
-  if (!chart || !force) return;
+  if (!chart || !(force || heart)) return;
   const rect = chart.getBoundingClientRect();
+  if (heart) {
+    if (e.type === 'pointerdown' || e.buttons) seek(heart.chartProgress((e.clientX - rect.left) / rect.width));
+    return;
+  }
   const x = ((e.clientX - rect.left) / rect.width) * CHART.w;
   const t = Math.min(1, Math.max(0, (x - CHART.left) / (CHART.w - CHART.left - CHART.right)));
   if (e.type === 'pointerdown' || e.buttons) seek(t);
@@ -571,14 +642,18 @@ function renderBar() {
     const clots = data.blood.routes.filter((r) => r.clot);
     choices = `<div class="sim-choices" role="group" aria-label="Chọn tuyến máu đi"><span class="sim-choices-label">Tuyến</span>${plain.map((r) => choice(r, routeId)).join('')}</div>
       <div class="sim-choices" role="group" aria-label="Kịch bản cục máu đông"><span class="sim-choices-label">Cục máu đông</span>${clots.map((r) => choice(r, routeId)).join('')}</div>`;
+  } else if (data && mode === 'heart') {
+    const on = libs.heart.hasSound();
+    choices = `<div class="sim-choices is-wrap" role="group" aria-label="Cách xem quả tim"><span class="sim-choices-label">Cách xem</span>${data.heart.views.map((v) => choice(v, libs.heart.currentView())).join('')}
+      <button type="button" class="preset-pill" id="sim-sound" aria-pressed="${on}">Tiếng tim</button></div>`;
   } else if (data) {
     choices = `<div class="sim-choices" role="group" aria-label="Chọn động tác">${data.forces.motions.map((m) => choice(m, motionId)).join('')}</div>`;
   }
   const focused = document.activeElement?.closest?.('#sim-bar') ? document.activeElement : null;
-  const back = focused?.dataset.choice ? `[data-choice="${focused.dataset.choice}"]` : focused?.name ? `[name="${focused.name}"]:checked` : '';
+  const back = focused?.id === 'sim-sound' ? '#sim-sound' : focused?.dataset.choice ? `[data-choice="${focused.dataset.choice}"]` : focused?.name ? `[name="${focused.name}"]:checked` : '';
   $('#sim-bar').innerHTML = `
     <div class="sim-bar-top">
-      <div class="kb-modes" role="radiogroup" aria-label="Loại mô phỏng">${radio('sim-mode', 'blood', 'Dòng máu', mode === 'blood')}${radio('sim-mode', 'force', 'Phân tích lực', mode === 'force')}</div>
+      <div class="kb-modes" role="radiogroup" aria-label="Loại mô phỏng">${radio('sim-mode', 'blood', 'Dòng máu', mode === 'blood')}${radio('sim-mode', 'heart', 'Nhịp tim', mode === 'heart')}${radio('sim-mode', 'force', 'Phân tích lực', mode === 'force')}</div>
       <div class="kb-modes" role="radiogroup" aria-label="Mô hình">${radio('sim-sex', 'male', 'Nam', stage.sex === 'male')}${radio('sim-sex', 'female', 'Nữ', stage.sex === 'female')}</div>
     </div>${choices}`;
   if (back) $('#sim-bar').querySelector(back)?.focus();
@@ -592,30 +667,33 @@ function render() {
     return;
   }
   if (mode === 'blood') renderBloodSide();
+  else if (mode === 'heart') libs.heart.renderHeartSide(sourcesOf);
   else renderForceSide();
 }
 
 function renderPlayer() {
   $('#sim-play').textContent = playing ? 'Dừng' : flow?.ended ? 'Xem lại' : 'Chạy';
-  $('#sim-speed').textContent = `${number(speed, 2)}x`;
-  $('#sim-speed').setAttribute('aria-label', `Tốc độ ${number(speed, 2)} lần, bấm để đổi`);
+  const rate = number(mode === 'heart' ? heartSpeed : speed, 2);
+  $('#sim-speed').textContent = `${rate}x`;
+  $('#sim-speed').setAttribute('aria-label', `Tốc độ ${rate} lần, bấm để đổi`);
   const whole = mode === 'blood' && routeId === 'all';
   $('#sim-time').hidden = whole;
   $('#sim-note').hidden = !whole;
   $('#sim-note').textContent = data && whole ? `${bloodState().rate} nhịp/phút` : '';
-  $('#sim-time').setAttribute('aria-label', mode === 'blood' ? 'Vị trí giọt máu trên tuyến' : 'Thời điểm trong động tác');
+  $('#sim-time').setAttribute('aria-label', { blood: 'Vị trí giọt máu trên tuyến', heart: 'Thời điểm trong nhịp tim', force: 'Thời điểm trong động tác' }[mode]);
 }
 
 function renderCaption() {
   const box = $('#sim-caption');
   let html = '';
   if (data && mode === 'force') html = escapeHtml(shownCap);
+  else if (heart) html = `<b>${escapeHtml(heart.phaseName())}</b>`;
   else if (data && flow) {
     const list = flow.stations;
     const at = list.findIndex((s) => s.index === flow.stationIndex);
     if (at >= 0) html = `Chặng ${at + 1}/${list.length}: <b>${escapeHtml(stationInfo(list[at].key).name)}</b>`;
   }
-  box.innerHTML = html;
+  if (box.innerHTML !== html) box.innerHTML = html;
   box.hidden = !html;
 }
 
