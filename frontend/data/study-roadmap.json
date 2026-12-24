@@ -8272,6 +8272,290 @@
               }
             }
           ]
+        },
+        {
+          "id": "than-kinh-tay",
+          "title": "Thần kinh tay",
+          "latin": "Plexus brachialis",
+          "keywords": [
+            "đám rối cánh tay",
+            "brachial plexus",
+            "thần kinh giữa",
+            "median nerve",
+            "thần kinh trụ",
+            "ulnar nerve",
+            "thần kinh quay",
+            "radial nerve",
+            "hội chứng ống cổ tay",
+            "carpal tunnel",
+            "bàn tay rơi",
+            "tê tay"
+          ],
+          "level": "nang-cao",
+          "overview": "Thần kinh của tay đi ra từ đám rối cánh tay. Năm dây quan trọng nhất là thần kinh cơ bì, giữa, trụ, quay và nách.",
+          "location": "Đám rối tạo bởi nhánh trước của các dây gai sống từ C5 đến T1, đi vào hố nách rồi chia thành các dây chạy xuống cánh tay, cẳng tay và bàn tay.",
+          "function": "Vận động các cơ của tay và dẫn cảm giác từ da vùng vai đến các ngón tay.",
+          "landmarks": [
+            "Thần kinh quay chạy sát mặt sau thân xương cánh tay.",
+            "Thần kinh trụ đi sau mỏm trên lồi cầu trong, giữa mỏm này và mỏm khuỷu.",
+            "Thần kinh giữa đi giữa cẳng tay rồi qua ống cổ tay, sau mạc giữ gân gấp.",
+            "Thần kinh nách vòng quanh cổ phẫu thuật xương cánh tay."
+          ],
+          "quiz": {
+            "question": "Dây thần kinh nào đi qua ống cổ tay?",
+            "options": [
+              "Thần kinh trụ",
+              "Thần kinh quay",
+              "Thần kinh giữa",
+              "Thần kinh cơ bì"
+            ],
+            "answer": 2,
+            "explain": "Thần kinh giữa đi sau mạc giữ gân gấp. Thần kinh trụ đi trước mạc này, trong một ngăn riêng.",
+            "source": {
+              "book": "gy",
+              "page": 223
+            }
+          },
+          "clinical": "Gãy 1/3 giữa thân xương cánh tay dễ làm tổn thương thần kinh quay vì dây này nằm sát xương. Khi liệt thần kinh quay, các cơ duỗi cổ tay không hoạt động nên bàn tay rũ xuống, gọi là dấu bàn tay rơi.",
+          "clinicalQuiz": {
+            "question": "Dấu bàn tay rơi gặp khi liệt dây thần kinh nào?",
+            "options": [
+              "Thần kinh giữa",
+              "Thần kinh quay",
+              "Thần kinh trụ",
+              "Thần kinh nách"
+            ],
+            "answer": 1,
+            "explain": "Thần kinh quay vận động các cơ ở mặt sau cánh tay và cẳng tay, trong đó có các cơ duỗi cổ tay.",
+            "source": {
+              "book": "gy",
+              "page": 223
+            }
+          },
+          "moreQuiz": [
+            {
+              "question": "Chạm mạnh mặt sau trong khuỷu vào vật cứng thấy tê xuống ngón út. Dây nào bị chạm?",
+              "options": [
+                "Thần kinh cơ bì",
+                "Thần kinh giữa",
+                "Thần kinh nách",
+                "Thần kinh trụ"
+              ],
+              "answer": 3,
+              "explain": "Ở khuỷu, thần kinh trụ nằm nông trong rãnh giữa mỏm trên lồi cầu trong và mỏm khuỷu.",
+              "source": {
+                "book": "gy",
+                "page": 223
+              }
+            },
+            {
+              "question": "Thần kinh nào vận động cơ delta?",
+              "options": [
+                "Thần kinh nách",
+                "Thần kinh cơ bì",
+                "Thần kinh trụ",
+                "Thần kinh quay"
+              ],
+              "answer": 0,
+              "explain": "Thần kinh nách vòng quanh cổ phẫu thuật xương cánh tay, còn cho cảm giác vùng vai.",
+              "source": {
+                "book": "gy",
+                "page": 223
+              }
+            },
+            {
+              "question": "Thần kinh nào vận động các cơ vùng cánh tay trước, như cơ nhị đầu cánh tay?",
+              "options": [
+                "Thần kinh quay",
+                "Thần kinh cơ bì",
+                "Thần kinh giữa",
+                "Thần kinh trụ"
+              ],
+              "answer": 1,
+              "explain": "Dây này xuyên qua cơ quạ cánh tay rồi đi giữa cơ cánh tay và cơ nhị đầu.",
+              "source": {
+                "book": "t1",
+                "page": 75
+              }
+            },
+            {
+              "question": "Phần lớn các cơ vùng cẳng tay trước do dây nào vận động?",
+              "options": [
+                "Thần kinh trụ",
+                "Thần kinh quay",
+                "Thần kinh giữa",
+                "Thần kinh cơ bì"
+              ],
+              "answer": 2,
+              "explain": "Chỉ cơ gấp cổ tay trụ và nửa trong cơ gấp các ngón sâu do thần kinh trụ vận động.",
+              "source": {
+                "book": "t1",
+                "page": 99
+              }
+            },
+            {
+              "question": "Thần kinh quay tách ra từ bó nào của đám rối cánh tay?",
+              "options": [
+                "Bó sau",
+                "Bó ngoài",
+                "Bó trong",
+                "Cả bó ngoài và bó trong"
+              ],
+              "answer": 0,
+              "explain": "Bó sau do ngành sau của cả ba thân hợp lại.",
+              "source": {
+                "book": "t1",
+                "page": 79
+              }
+            }
+          ],
+          "source": {
+            "book": "gy",
+            "page": "222–223"
+          },
+          "review": true
+        },
+        {
+          "id": "than-kinh-chan",
+          "title": "Thần kinh chân",
+          "latin": "Plexus lumbosacralis",
+          "keywords": [
+            "đám rối thắt lưng cùng",
+            "thần kinh ngồi",
+            "thần kinh tọa",
+            "đau thần kinh tọa",
+            "sciatic nerve",
+            "sciatica",
+            "thần kinh đùi",
+            "femoral nerve",
+            "thần kinh chày",
+            "thần kinh mác",
+            "bàn chân rủ",
+            "tiêm mông"
+          ],
+          "level": "nang-cao",
+          "overview": "Thần kinh của chân đi ra từ đám rối thắt lưng cùng. Ba dây quan trọng nhất là thần kinh đùi, thần kinh bịt và thần kinh ngồi. Thần kinh ngồi là dây lớn nhất cơ thể.",
+          "location": "Thần kinh đùi đi xuống mặt trước đùi, thần kinh bịt vào mặt trong đùi. Thần kinh ngồi qua vùng mông, xuống mặt sau đùi rồi chia thành thần kinh chày và thần kinh mác chung.",
+          "function": "Vận động các cơ của chân và dẫn cảm giác từ da vùng đùi đến các ngón chân.",
+          "landmarks": [
+            "Thần kinh đùi đi dưới dây chằng bẹn, ở phía ngoài động mạch đùi.",
+            "Thần kinh ngồi thường ra vùng mông ở bờ dưới cơ hình lê, rồi đi giữa ụ ngồi và mấu chuyển lớn.",
+            "Thần kinh mác chung vòng quanh cổ xương mác, nằm ngay trên xương.",
+            "Thần kinh chày đi sau mắt cá trong để xuống gan chân."
+          ],
+          "quiz": {
+            "question": "Dây thần kinh nào lớn nhất cơ thể?",
+            "options": [
+              "Thần kinh đùi",
+              "Thần kinh bịt",
+              "Thần kinh chày",
+              "Thần kinh ngồi"
+            ],
+            "answer": 3,
+            "explain": "Thần kinh ngồi chi phối phần lớn chân. Tên gọi cũ là thần kinh tọa.",
+            "source": {
+              "book": "t1",
+              "page": 166
+            }
+          },
+          "clinical": "Thần kinh mác chung nằm sát xương ở chỏm xương mác, nên bó bột cẳng chân quá chặt ở chỗ này có thể chèn ép dây. Khi dây bị liệt, các cơ kéo bàn chân lên yếu đi và bàn chân rủ xuống.",
+          "clinicalQuiz": {
+            "question": "Bó bột cẳng chân quá chặt ở chỏm xương mác dễ chèn ép dây nào?",
+            "options": [
+              "Thần kinh mác chung",
+              "Thần kinh chày",
+              "Thần kinh hiển",
+              "Thần kinh bịt"
+            ],
+            "answer": 0,
+            "explain": "Ở chỏm xương mác, thần kinh mác chung nằm ngay trên xương.",
+            "source": {
+              "book": "t1",
+              "page": 211
+            }
+          },
+          "moreQuiz": [
+            {
+              "question": "Tiêm mông nên chọn khu nào để tránh thần kinh ngồi?",
+              "options": [
+                "Khu dưới trong",
+                "Khu dưới ngoài",
+                "Khu trên ngoài",
+                "Khu trên trong"
+              ],
+              "answer": 2,
+              "explain": "Khu trên ngoài tránh được mạch máu và thần kinh lớn.",
+              "source": {
+                "book": "t1",
+                "page": 167
+              }
+            },
+            {
+              "question": "Thần kinh nào vận động cơ tứ đầu đùi?",
+              "options": [
+                "Thần kinh bịt",
+                "Thần kinh đùi",
+                "Thần kinh ngồi",
+                "Thần kinh chày"
+              ],
+              "answer": 1,
+              "explain": "Thần kinh đùi cho các nhánh đến cơ thẳng đùi và ba cơ rộng.",
+              "source": {
+                "book": "t1",
+                "page": 184
+              }
+            },
+            {
+              "question": "Các cơ khép đùi chủ yếu do dây nào vận động?",
+              "options": [
+                "Thần kinh đùi",
+                "Thần kinh mác chung",
+                "Thần kinh bịt",
+                "Thần kinh hiển"
+              ],
+              "answer": 2,
+              "explain": "Thần kinh bịt chia hai nhánh kẹp lấy bờ trên cơ khép ngắn, còn cho cảm giác mặt trong đùi.",
+              "source": {
+                "book": "t1",
+                "page": 184
+              }
+            },
+            {
+              "question": "Các cơ vùng cẳng chân sau do dây nào vận động?",
+              "options": [
+                "Thần kinh chày",
+                "Thần kinh mác sâu",
+                "Thần kinh mác nông",
+                "Thần kinh đùi"
+              ],
+              "answer": 0,
+              "explain": "Thần kinh chày đi giữa hai lớp cơ vùng cẳng chân sau rồi chia thành hai thần kinh gan chân.",
+              "source": {
+                "book": "t1",
+                "page": 219
+              }
+            },
+            {
+              "question": "Thần kinh mác sâu vận động nhóm cơ nào?",
+              "options": [
+                "Nhóm cơ ở gan chân",
+                "Khu cơ ngoài cẳng chân",
+                "Khu cơ sau cẳng chân",
+                "Khu cơ trước cẳng chân"
+              ],
+              "answer": 3,
+              "explain": "Đây là các cơ kéo bàn chân lên và duỗi ngón chân. Khu ngoài do thần kinh mác nông vận động.",
+              "source": {
+                "book": "t1",
+                "page": 219
+              }
+            }
+          ],
+          "source": {
+            "book": "gy",
+            "page": 226
+          },
+          "review": true
         }
       ],
       "moreQuiz": [
