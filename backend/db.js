@@ -792,7 +792,20 @@ async function readProgress(run, accountId) {
     guessBest: activity('guess_best') || {},
     guessCases: activity('guess_cases') || {},
     shift: activity('shift') || null,
+    study: { notes: {}, cards: {}, today: null, exam: null, ...activity('study_extra') },
   };
+}
+
+// CSDL chưa chạy lại db:init thì CHECK cũ còn chặn 'study_extra': bỏ qua phần này để các tiến độ khác vẫn lưu được.
+let studyExtraReady = false;
+async function canSaveStudyExtra(run) {
+  if (studyExtraReady) return true;
+  const { rows } = await run(
+    `SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'activity_progress'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%study_extra%'`);
+  studyExtraReady = rows.length > 0;
+  if (!studyExtraReady) console.warn('[db] Chưa đồng bộ được ghi chú và thẻ nhớ của Study: hãy chạy "npm run db:init".');
+  return studyExtraReady;
 }
 
 // Gộp dữ liệu trình duyệt gửi lên với bản đã lưu, trong một giao dịch có khoá theo tài khoản: hai máy gửi cùng lúc không ghi đè nhau.
@@ -819,6 +832,7 @@ export async function syncProgress(accountId, incoming, { firstTime = false } = 
                EXCLUDED.last_answered_at, EXCLUDED.seen_questions)`,
       [accountId, JSON.stringify(lessons)]);
     const activities = { guess_best: merged.guessBest, guess_cases: merged.guessCases, shift: merged.shift };
+    if (await canSaveStudyExtra(run)) activities.study_extra = merged.study;
     for (const [name, data] of Object.entries(activities)) {
       if (!data || !Object.keys(data).length) continue;
       await run(

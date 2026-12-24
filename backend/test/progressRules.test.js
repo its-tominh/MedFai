@@ -52,6 +52,43 @@ test('chuỗi trực nối liền khi trực hai máy ở hai ngày liên tiếp
   assert.equal(mergeProgress(shift('2026-12-24', 1), shift('2026-12-22', 3)).shift.streak, 1);
 });
 
+const study = (over) => clean({ study: over });
+
+test('ghi chú và thẻ nhớ theo lần sửa sau, xoá trắng cũng được giữ', () => {
+  const a = study({ notes: { tim: { hard: false, text: '', at: 20 } }, cards: { 'names:aorta': -30 }, today: { day: '2026-12-24', count: 4 } });
+  const b = study({ notes: { tim: { hard: true, text: 'cũ', at: 10 } }, cards: { 'names:aorta': 20, 'facts:soleus': 5 }, today: { day: '2026-12-24', count: 7 } });
+  const out = mergeProgress(a, b).study;
+  assert.deepEqual(out.notes.tim, { hard: false, text: '', at: 20 });
+  assert.deepEqual(out.cards, { 'names:aorta': -30, 'facts:soleus': 5 });
+  assert.equal(out.today.count, 7);
+  assert.deepEqual(mergeProgress(b, mergeProgress(a, b)).study, out);
+});
+
+test('đăng nhập lần đầu nối ghi chú hai bên, gửi lại không nối thêm', () => {
+  const a = study({ notes: { tim: { hard: true, text: 'trên máy', at: 5 } } });
+  const b = study({ notes: { tim: { hard: false, text: 'tài khoản', at: 9 } } });
+  const once = mergeProgress(a, b, { firstTime: true });
+  assert.deepEqual(once.study.notes.tim, { hard: true, text: 'tài khoản\ntrên máy', at: 9 });
+  assert.deepEqual(mergeProgress(a, once, { firstTime: true }).study, once.study);
+});
+
+test('ghi chú và thẻ nhớ lạ bị loại, bản cũ không có phần này vẫn đọc được', () => {
+  const out = study({ notes: { tim: { hard: 'x', text: 'a'.repeat(900), at: NOW * 2 } }, cards: { '<b>': 1, ok: 'x', 'names:a': NOW * 2 }, today: { day: 'x' } }).study;
+  assert.deepEqual([out.notes.tim.hard, out.notes.tim.text.length, out.notes.tim.at], [false, 500, NOW]);
+  assert.deepEqual(out.cards, { 'names:a': NOW });
+  assert.equal(out.today, null);
+  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null });
+
+test('lịch thi: lần sửa sau thắng, bỏ lịch ở một máy thì máy kia không đưa lịch cũ trở lại', () => {
+  const set = study({ exam: { date: '2027-01-10', from: '2026-12-24', groups: ['tim-mach', 'tim-mach', '<b>', 3], at: 10 } });
+  assert.deepEqual(set.study.exam, { date: '2027-01-10', from: '2026-12-24', groups: ['tim-mach'], at: 10 });
+  const dropped = study({ exam: { date: '', from: '', groups: [], at: 20 } });
+  for (const out of [mergeProgress(set, dropped), mergeProgress(dropped, set)]) assert.equal(out.study.exam.date, '');
+  assert.equal(mergeProgress(study({}), set).study.exam.date, '2027-01-10');
+  assert.equal(study({ exam: { date: '2027-01-10' } }).study.exam, null);
+});
+});
+
 test('gộp lại nhiều lần không làm số liệu tăng thêm', () => {
   const a = { ...lesson({ last: 200 }), shift: shift('2026-12-24', 2).shift };
   const b = { ...lesson({ statusAt: 30 }), shift: shift('2026-12-22', 5).shift };
