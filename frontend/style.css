@@ -4063,6 +4063,8 @@ body[data-flow="study"] { overflow-x: clip; }
     border-color: var(--line-strong);
     animation: rise 0.35s var(--ease) both;
   }
+  /* Mèo gợi ý che chữ và nút của bài đang mở. */
+  body:has(#study-detail:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
 }
 /* Điện thoại xoay ngang: thanh đầu trang cuộn theo trang để không che nội dung và ngăn kéo bài học */
 @media (max-width: 920px) and (max-height: 480px) {

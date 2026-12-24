@@ -900,7 +900,7 @@ function nextGuideStep() {
     return;
   } else {
     const kept = guide;
-    openReview({ items: pickQuestions(id, GUIDE_QUESTIONS), at: 0, lesson: id, guide: kept });
+    openReview({ items: pickQuestions(id, GUIDE_QUESTIONS), at: 0, lesson: id, guide: kept, repeat: true });
     return;
   }
   $('#study-detail-title').focus({ preventScroll: true });
@@ -1529,7 +1529,8 @@ function renderReview() {
       ${review.guide ? guideBar({ ...review.guide, at: review.guide.steps.length }) : ''}
       <div class="study-result">${onMap ? '' : CAT}<h2 class="panel-title" id="study-detail-title" tabindex="-1">Đúng ${right}/${asked.length} câu${review.repeat && wrong.length ? ' ngay lần đầu' : ''}</h2></div>
       ${onMap ? `<p>${escapeHtml(roundText([...new Set(items.map((it) => it.id))]))}</p>` : ''}
-      ${wrong.length ? `<h3>Bài nên xem lại</h3><div class="study-review-list">${wrong.map((id) =>
+      ${review.guide ? `<p>${statusOf(review.lesson) === 'known' ? 'Bài đã được đánh dấu "Đã nắm" và sẽ quay lại để ôn sau vài ngày.' : 'Câu sai đã được hỏi lại. Bài ở mức "Đang học", bạn nên xem lại một lần nữa.'}</p>`
+    : wrong.length ? `<h3>Bài nên xem lại</h3><div class="study-review-list">${wrong.map((id) =>
     `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${escapeHtml(lessons.get(id).title)}</button>`).join('')}</div>`
     : onMap ? '' : '<p>Bạn đã trả lời đúng tất cả. Các bài này sẽ quay lại sau vài ngày để bạn nhớ lâu hơn.</p>'}
       <div class="study-detail-links">${onMap ? mapButtons() : review.guide ? guideEndButtons(review.lesson) : '<button type="button" class="btn btn-primary btn-small" data-review-again>Ôn lượt nữa</button>'}</div>`;
@@ -1541,7 +1542,7 @@ function renderReview() {
     box.innerHTML = `
       <div class="study-detail-head"><span class="chip">Câu ${at + 1}/${items.length}${item.again ? ' · hỏi lại' : ''}</span>${close}</div>
       ${review.guide ? guideBar(review.guide) : roundBar(at + (done ? 1 : 0), items.length)}
-      <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(item.quiz.muscle ? muscleName(item.quiz.muscle) : lesson.title) : 'Ôn tập'}</h2>
+      <h2 class="panel-title" id="study-detail-title" tabindex="-1">${done ? escapeHtml(item.quiz.muscle ? muscleName(item.quiz.muscle) : lesson.title) : review.guide ? escapeHtml(lesson.title) : 'Ôn tập'}</h2>
       <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
       ${done ? `<div class="study-detail-links">
         <button type="button" class="btn btn-primary btn-small" data-review-next>${at + 1 < items.length ? 'Câu tiếp theo' : 'Xem kết quả'}</button>

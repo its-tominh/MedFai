@@ -33,7 +33,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 
 **Cách học trong Study** (dùng chung cho cả 3 chế độ Theo khoa, Theo hệ, Sơ đồ):
 - Bài học chia 4 tab Tóm tắt, Bộ phận, Lâm sàng, Kiểm tra; có ghi chú riêng và nút "Bài khó" để lọc lại sau.
-- **Học từng bước**: xem bài, tách rời mô hình, tự nhớ tên, trả lời 3 câu. Đúng quá nửa số câu thì bài được đánh dấu "Đã nắm".
+- **Học từng bước**: xem bài, tách rời mô hình, tự nhớ tên, trả lời 3 câu (câu sai được hỏi lại ở cuối). Đúng quá nửa số câu ngay lần đầu thì bài được đánh dấu "Đã nắm".
 - **Tự nhớ tên**: tên trên mô hình 3D đổi thành dấu hỏi, người học tự gọi tên, lật thẻ rồi tự chấm; tên hiện dần khi đã nhớ, thẻ quên được hỏi lại ở cuối lượt.
 - **Thẻ ghi nhớ cơ**: mặt trước là tên cơ và vị trí trên mô hình, mặt sau là nguyên ủy, bám tận, thần kinh, động tác.
 - **Dễ nhầm** (tab Bộ phận): 21 cặp như cơ tròn bé và cơ tròn lớn, van hai lá và van ba lá được đặt cạnh nhau trên mô hình và trong bảng, sau đó tự phân biệt từng đặc điểm.
@@ -225,7 +225,7 @@ Chạy như một Web Service Node:
 ```text
 VIBE-CODING-2026/
 ├── frontend/                 # Máy chủ phục vụ tĩnh thư mục này
-│   ├── index.html            # Khung SPA: 8 <section id="screen-..."> (guessing, study, shift, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn từng bước riêng cho mỗi trang và mỗi tab Guessing, mèo gợi ý kéo thả được, dải thẻ vuốt lặp vô hạn
+│   ├── index.html            # Khung SPA: 8 <section id="screen-..."> (guessing, study, shift, bank, create, play, result, leaderboard); script nội tuyến cho màn chào, popup + hướng dẫn từng bước riêng cho mỗi trang và mỗi tab Guessing, mèo gợi ý kéo thả được, dải thẻ vuốt lặp vô hạn; danh sách modulepreload và nạp trước dữ liệu Study để trang mở nhanh hơn
 │   ├── style.css             # Giao diện sáng tông hồng đào, biến màu trong :root
 │   ├── mascot-doctor.svg     # Linh vật mèo tam thể mặc áo blouse trắng (màn chào, góc màn hình)
 │   ├── mascot-logo.svg       # Đầu mèo áo blouse: logo thanh trên và biểu tượng tab
