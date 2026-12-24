@@ -3762,3 +3762,207 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-detail { animation: none; }
   .study-node { transition: none; }
 }
+
+/* ==========================================================================
+   14. MÀN DANH SÁCH QUIZ CÔNG KHAI (#screen-bank — bố cục kiểu VNOI + Daily Quiz)
+   Chỉ dùng biến màu :root của MedFai, không thêm raw hex hay glass/shadow mới.
+   ========================================================================== */
+.bank-hero { align-items: stretch; }
+.bank-daily-slot {
+  flex: 1 1 320px;
+  max-width: 440px;
+  min-width: 0;
+  display: flex;
+}
+.bank-daily-slot:empty { display: none; }
+.bank-daily-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--surface-solid);
+  border: 1.5px solid var(--accent-light);
+}
+.bank-daily-box.is-muted { border-color: var(--line); }
+.bank-daily-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bank-daily-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-ink);
+  font: 800 12px var(--font-body);
+  letter-spacing: 0.02em;
+}
+.bank-daily-title {
+  margin: 0;
+  font: 700 19px/1.25 var(--font-display);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.bank-daily-actions { margin-top: 4px; }
+
+.bank-panel { padding: clamp(16px, 2.8vw, 26px); }
+.bank-panel:hover { transform: none; }
+.bank-toolbar {
+  margin: 0 0 18px;
+  padding: 16px;
+  background: var(--surface-2);
+  border-radius: 22px;
+}
+.bank-controls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.bank-sort-modes { background: var(--surface-solid); }
+.bank-sort-modes .kb-mode { padding: 0 14px; font-size: 13.5px; }
+.bank-sort-modes .kb-mode:has(input:checked) { background: var(--accent); color: var(--on-ink); }
+
+.bank-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface-solid);
+}
+.bank-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 120px 84px 96px 176px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 160ms var(--ease);
+}
+.bank-row:last-child { border-bottom: 0; }
+.bank-row.bank-head {
+  background: var(--bg-warm);
+  font: 800 12.5px var(--font-body);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.bank-row.is-daily { background: var(--bg); }
+@media (hover: hover) {
+  .bank-row:not(.bank-head):hover { background: var(--bg-warm); }
+}
+
+.bank-col-num {
+  font: 700 14px var(--font-body);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bank-row.is-daily .bank-col-num { color: var(--accent-ink); font-weight: 800; }
+.bank-col-title { min-width: 0; }
+.bank-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bank-quiz-title {
+  font: 700 16px/1.3 var(--font-body);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.bank-quiz-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bank-daily-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: 800 11.5px var(--font-body);
+}
+.bank-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--lilac);
+  color: var(--lilac-ink);
+  font: 700 12.5px var(--font-body);
+  white-space: nowrap;
+}
+.bank-col-count,
+.bank-col-plays {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bank-metric { font: 700 15px var(--font-body); color: var(--text); }
+.bank-metric-unit { font-size: 12.5px; color: var(--muted); }
+.bank-col-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bank-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 16px;
+  text-align: center;
+}
+.bank-skeleton-list { display: flex; flex-direction: column; gap: 10px; }
+.bank-skeleton-row {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.bank-cta-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--surface-solid) 0%, var(--hero-end) 100%);
+}
+.bank-cta-card .panel-title { margin-bottom: 6px; }
+.bank-cta-card:hover { transform: none; }
+
+@media (max-width: 920px) {
+  .bank-daily-slot { max-width: none; }
+  .bank-controls-row { grid-template-columns: minmax(0, 1fr); }
+  .bank-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+    row-gap: 8px;
+  }
+  .bank-row.bank-head { display: none; }
+  .bank-col-num { grid-column: 1; grid-row: 1; }
+  .bank-col-title { grid-column: 2 / -1; grid-row: 1; }
+  .bank-col-cat { grid-column: 1 / 3; grid-row: 2; }
+  .bank-col-count { grid-column: 3; grid-row: 2; }
+  .bank-col-plays { grid-column: 4; grid-row: 2; }
+  .bank-col-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  .bank-panel { padding: 14px; }
+  .bank-toolbar { padding: 12px; }
+  .bank-col-actions .btn { flex: 1 1 0; }
+  .bank-cta-card .btn { width: 100%; }
+}

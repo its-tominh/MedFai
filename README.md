@@ -27,7 +27,7 @@
 | 4 | Bảng xếp hạng Top 10 người chơi điểm cao nhất | Top 10 sắp xếp theo điểm giảm dần (cùng điểm thì ai hoàn thành nhanh hơn xếp trên); SĐT được che dạng `091****678`; đánh dấu `(bạn)` cho dòng của người chơi hiện tại; tự làm mới mỗi 10 giây. |
 | 5 | Nút chia sẻ kết quả (copy nội dung để đăng Facebook) | Nút sao chép sẵn nội dung kết quả (kèm điểm số, hashtag `#MedFai` và link quiz) vào clipboard, đồng thời mở cửa sổ chia sẻ Facebook (`sharer.php`). |
 
-Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng thì vào thẳng Study; nút "Hướng dẫn" chạy hướng dẫn từng bước riêng của trang hoặc tab Guessing đang mở; mèo gợi ý có ở mọi trang, kéo thả để đổi chỗ, ẩn và hiện lại được, vị trí lưu trên trình duyệt): **Guessing**, gồm 3 tab trên cùng một mô hình cơ thể người 3D: **Đoán bộ phận** (4 bộ, 49 câu hỏi và chế độ trộn; mỗi lượt tối đa 10 câu ngẫu nhiên, trả lời bằng cách bấm vào mô hình, 2 lần bấm mỗi câu, có gợi ý), **Đoán bệnh** (12 ca bệnh giả định; lăn vòng chọn để đổi 6 lớp cơ thể, bấm điểm sáng để thu dấu hiệu rồi chọn chẩn đoán, đoán trúng nhận điểm và thẻ bệnh với màn chúc mừng như phần Quiz) và **Khám phá** (bật/tắt lớp Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, tách rời, tìm kiếm, cơ thể nam/nữ), **Study** (lộ trình học giải phẫu 10 chặng, 66 bài tiếng Việt kèm thuật ngữ Latin/Anh; tìm kiếm, lọc theo mức độ và chủ đề, trạng thái Chưa học / Đang học / Đã nắm lưu trên trình duyệt, câu tự kiểm tra; chọn bài thì mô hình 3D phóng tới bộ phận, bấm bộ phận thì mở bài tương ứng) và **Quiz**, gồm **Tạo quiz** (toàn bộ tính năng ở bảng trên) và **Quiz mặc định** (hiện là trang trống).
+Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng thì vào thẳng Study; nút "Hướng dẫn" chạy hướng dẫn từng bước riêng của trang hoặc tab Guessing đang mở; mèo gợi ý có ở mọi trang, kéo thả để đổi chỗ, ẩn và hiện lại được, vị trí lưu trên trình duyệt): **Guessing**, gồm 3 tab trên cùng một mô hình cơ thể người 3D: **Đoán bộ phận** (4 bộ, 49 câu hỏi và chế độ trộn; mỗi lượt tối đa 10 câu ngẫu nhiên, trả lời bằng cách bấm vào mô hình, 2 lần bấm mỗi câu, có gợi ý), **Đoán bệnh** (12 ca bệnh giả định; lăn vòng chọn để đổi 6 lớp cơ thể, bấm điểm sáng để thu dấu hiệu rồi chọn chẩn đoán, đoán trúng nhận điểm và thẻ bệnh với màn chúc mừng như phần Quiz) và **Khám phá** (bật/tắt lớp Da, Cơ, Xương, Nội tạng, Mạch máu, Thần kinh, Khớp; rê chuột/chạm hiện tên tiếng Việt, tách rời, tìm kiếm, cơ thể nam/nữ), **Study** (lộ trình học giải phẫu 10 chặng, 66 bài tiếng Việt kèm thuật ngữ Latin/Anh; tìm kiếm, lọc theo mức độ và chủ đề, trạng thái Chưa học / Đang học / Đã nắm lưu trên trình duyệt, câu tự kiểm tra; chọn bài thì mô hình 3D phóng tới bộ phận, bấm bộ phận thì mở bài tương ứng) và **Quiz**, gồm **Danh sách quiz** (đứng trước và mở mặc định khi vào Quiz; bố cục kiểu VNOI với số câu, phân loại y khoa, lượt làm, tìm kiếm, lọc, nút Tự tạo ở cuối trang và **Daily Quiz** do AI tự sinh nền mỗi ngày lúc 06:00 GMT+7, đánh số từ ngày 24/10/2024) và **Tạo quiz** (toàn bộ tính năng ở bảng trên, kèm nút công khai lên Danh sách quiz mặc định bật và phân loại chuyên khoa).
 
 Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho AI dùng tên **MedFai** và ngữ cảnh ôn tập của sinh viên y.
 
@@ -101,6 +101,10 @@ TRUST_PROXY=0            # đặt 1 khi chạy sau reverse proxy (Render, Nginx,
 NODE_ENV=                # đặt production khi triển khai để cookie admin có cờ Secure
 DATABASE_POOL_MAX=10
 UNSPLASH_ACCESS_KEY=     # Access Key của Unsplash để tự động tìm/chọn ảnh minh họa cho câu hỏi
+DAILY_QUIZ_ENABLED=true  # tự động sinh Daily Quiz mỗi ngày lúc 06:00 GMT+7
+DAILY_QUIZ_EPOCH=2024-10-24   # ngày bắt đầu tính số thứ tự Daily Quiz 1, 2, ...
+DAILY_QUIZ_HOUR_VN=6     # giờ chuyển ngày tạo Daily Quiz theo giờ Việt Nam (GMT+7)
+CRON_SECRET=             # tuỳ chọn bảo vệ endpoint /api/cron/daily-quiz
 ```
 
 ## 5. Cài đặt và chạy local
@@ -195,8 +199,8 @@ VIBE-CODING-2026/
 │       ├── anatomyVi.js      # Từ điển giải phẫu tiếng Việt cho 147 bộ phận và bộ lọc tìm kiếm không dấu (dùng chung cho Guessing và Study)
 │       ├── study.js          # Luồng Study (#study): sơ đồ lộ trình, bộ lọc, tiến độ, panel bài học, liên kết hai chiều với mô hình 3D
 │       ├── studyBody3d.js    # Lớp nối của Study với bodyViewer3d.js: đổi ánh xạ bài học thành lớp hiện, lớp mờ và góc nhìn
-│       ├── questionBank.js   # Quiz mặc định (#bo-cau-hoi) trong luồng Quiz: trang trống, chờ bổ sung câu hỏi
-│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), đính kèm ảnh câu hỏi, bật/tắt streak, xuất CSV
+│       ├── questionBank.js   # Danh sách quiz công khai (#bo-cau-hoi, mặc định khi mở Quiz): bảng kiểu VNOI, lọc phân loại, Daily Quiz và nút Tự tạo ở cuối trang
+│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), tùy chọn công khai mặc định bật, phân loại, đính kèm ảnh, streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, nổ chuỗi điểm, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo đất nặn áo blouse, đường điện tim, kim tuyến, âm thanh tổng hợp bằng Web Audio, xem đáp án

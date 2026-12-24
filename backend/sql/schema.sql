@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS quizzes (
     streak_bonus  BOOLEAN      NOT NULL DEFAULT TRUE,
     boosts_enabled BOOLEAN     NOT NULL DEFAULT TRUE,
     hashtags      VARCHAR(200),
+    category      VARCHAR(50),
+    is_public     BOOLEAN      NOT NULL DEFAULT TRUE,
+    daily_date    DATE,
+    daily_number  INTEGER,
     status        VARCHAR(10)  NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
     starts_at   TIMESTAMPTZ,
     ends_at     TIMESTAMPTZ,
@@ -53,6 +57,14 @@ ALTER TABLE quizzes
 ALTER TABLE quizzes
   ADD COLUMN IF NOT EXISTS hashtags VARCHAR(200);
 ALTER TABLE quizzes
+  ADD COLUMN IF NOT EXISTS category VARCHAR(50);
+ALTER TABLE quizzes
+  ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE quizzes
+  ADD COLUMN IF NOT EXISTS daily_date DATE;
+ALTER TABLE quizzes
+  ADD COLUMN IF NOT EXISTS daily_number INTEGER;
+ALTER TABLE quizzes
   ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published'));
 ALTER TABLE quizzes
   ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ;
@@ -62,6 +74,8 @@ ALTER TABLE quizzes
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE INDEX IF NOT EXISTS idx_quizzes_created_at ON quizzes (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_quizzes_public_list ON quizzes (status, is_public, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_quizzes_daily_date ON quizzes (daily_date) WHERE daily_date IS NOT NULL;
 
 -- Danh mục tài liệu trong kho tri thức: vector nằm ở Pinecone (namespace riêng mỗi tài khoản),
 -- bảng này giữ thông tin để liệt kê và xoá đúng các vector "<id>#0" … "<id>#<chunk_count - 1>".

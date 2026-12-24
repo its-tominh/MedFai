@@ -16,7 +16,7 @@ export const state = {
 const SCREENS = { guessing, study, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
 const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
-const SCREEN_ORDER = ['guessing', 'study', 'create', 'bank', 'play', 'result', 'leaderboard'];
+const SCREEN_ORDER = ['guessing', 'study', 'bank', 'create', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -216,7 +216,7 @@ export function isPlayerMode() {
 
 // Ba luồng độc lập của MedFai: "guessing", "study" và "quiz" (mọi màn còn lại).
 const flowOf = (name) => (name === 'guessing' || name === 'study' ? name : 'quiz');
-let lastQuizScreen = 'create';   // bấm "Quiz" thì về lại mục con vừa mở
+let lastQuizScreen = 'bank';     // bấm "Quiz" mặc định mở Danh sách quiz (hoặc mục con vừa mở)
 
 let swapping = false;
 
