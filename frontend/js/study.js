@@ -1,11 +1,11 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json.
+// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Các cặp dễ nhầm: /data/study-compare.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, isRestKey, normalizeSearchText } from './anatomyVi.js';
-import { buildDeck, deckPassed, firstTry, isDeckDone, rateCard } from './studyCards.js';
+import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } from './studyCards.js';
 import { setNameMask } from './studyLabels.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
@@ -62,6 +62,8 @@ let review = null;
 let paused = null;             // lượt ôn đang dở khi mở một bài từ lượt đó, để quay lại làm tiếp
 let tab = 'summary';           // tab đang mở trong bài học
 let cards = null;              // lượt thẻ ghi nhớ đang làm (studyCards.js), của bài selectedId
+let pairs = [];                // các cặp dễ nhầm (/data/study-compare.json)
+let compare = null;            // đang so sánh: { pair, side: 'a' | 'b' | null, quiz: { items, at, choice } | null }
 let guide = null;              // học có dẫn dắt: { steps, at }, của bài selectedId
 let run = 0;                   // số câu đúng liên tiếp
 let notes = {};
@@ -164,7 +166,7 @@ export function init() {
   registerModelFocus('study', {
     frame: '#study-side', main: '.study-stage-panel', stage: '#study-stage', sides: '#study-detail',
     title: () => lessons.get(selectedId)?.title || (review ? 'Lượt ôn tập' : mode === 'memory' ? 'Bản đồ trí nhớ' : 'Cơ thể người'),
-    sideLabel: () => (review ? 'Câu hỏi' : cards ? 'Thẻ' : 'Bài học'),
+    sideLabel: () => (review ? 'Câu hỏi' : cards ? 'Thẻ' : compare ? 'So sánh' : 'Bài học'),
     sideFirst: () => true,
     viewer: () => viewer,
   });
@@ -212,6 +214,7 @@ export function leave() {
   fx.clearFx();
   dropCards();
   guide = null;
+  compare = null;
   active = false;
   session += 1;
   onSearch.cancel();
@@ -228,9 +231,10 @@ async function start() {
   if (!roadmap) {
     $('#study-map').innerHTML = '<div class="study-map-note"><span class="spinner"></span><p class="hint">Đang tải lộ trình...</p></div>';
     try {
-      const [content, mapping, muscleFacts, hospital] = await Promise.all(
-        ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments'].map((name) => api(`/data/${name}.json`)));
+      const [content, mapping, muscleFacts, hospital, compares] = await Promise.all(
+        ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare'].map((name) => api(`/data/${name}.json`)));
       muscles = muscleFacts;
+      pairs = compares;
       lists = {
         ward: groupList('khoa', hospital.blocks),
         system: groupList('hệ', [{ id: 'he-co-quan', title: 'Các hệ cơ quan', departments: content.stages.map((stage) => ({
@@ -348,6 +352,20 @@ function renderToday(fresh = 0) {
     `<i class="${i < count ? 'is-on' : ''}${i + 1 === fresh ? ' is-new' : ''}"></i>`).join('');
 }
 
+// Kế hoạch hôm nay suy ra từ dữ liệu đang có, nên không bao giờ lệch với tiến độ thật.
+function renderPlan(due) {
+  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  const learned = Object.entries(storage.get(STATUS_AT_KEY) || {}).filter(([id, at]) => at >= startOfDay && lessons.has(id) && statusOf(id) === 'known').length;
+  const minutes = Math.max(1, Math.round(Math.max(due, REVIEW_SIZE) / 3));
+  const plan = [
+    [!due, due ? `Ôn ${due} bài đến hạn, khoảng ${minutes} phút` : 'Đã ôn hết bài đến hạn', Object.keys(reviews).length > 0],
+    [learned > 0, learned ? `Đã nắm ${learned} bài hôm nay` : `Học bài ${lessons.get(nextLesson()).title}, khoảng ${LESSON_MINUTES} phút`, true],
+    [storage.get('qlv_shift')?.last === today(), 'Trực một ca, khoảng 5 phút', true],
+  ].filter(([, , wanted]) => wanted);
+  $('#study-review-hint').innerHTML = plan.map(([done, text]) =>
+    `<li class="${done ? 'is-done' : ''}">${escapeHtml(text)}${done ? '<span class="visually-hidden"> (xong)</span>' : ''}</li>`).join('');
+}
+
 // Phản hồi tức thì cho mọi câu trả lời ở Study.
 function cheerAnswer(correct, originEl) {
   run = correct ? run + 1 : 0;
@@ -409,10 +427,8 @@ function renderProgress() {
   button.classList.toggle('btn-ghost', !due);
   $('#study-continue').classList.toggle('btn-primary', !due);
   $('#study-continue').classList.toggle('btn-ghost', due > 0);
-  const next = `${lessons.get(nextLesson()).title} (khoảng ${LESSON_MINUTES} phút)`;
-  $('#study-review-hint').textContent = due
-    ? `Nên ôn ${due} bài đến hạn trước (khoảng ${Math.max(1, Math.round(Math.max(due, REVIEW_SIZE) / 3))} phút), rồi học ${next}.`
-    : `Bài tiếp theo: ${next}.`;
+  $('.study-hero').classList.toggle('is-started', known + learning > 0);
+  renderPlan(due);
   renderToday();
   renderMemoryBar();
 }
@@ -685,14 +701,19 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
 function leaveReview() {
   dropCards();
   dropGuide();
+  compare = null;
   if (review && !review.lesson && review.at < review.items.length) paused = review;
   review = null;
   held = null;
 }
 
 function closeLesson() {
-  if (cards || guide) {
+  if (cards || guide || compare) {
+    // Về đúng tab có nút vừa bấm.
+    const back = guide ? 'summary' : compare ? 'parts' : 'test';
     openLesson(selectedId);
+    pickTab(back);
+    $(`#study-tab-${back}`).focus({ preventScroll: true });
     return;
   }
   // Đang làm thêm câu hỏi của một bài thì quay về bài đó.
@@ -740,6 +761,10 @@ function renderDetail() {
     renderCards();
     return;
   }
+  if (compare) {
+    renderCompare();
+    return;
+  }
   if (lesson && mode === 'memory') {
     renderZone(lesson);
     return;
@@ -778,7 +803,7 @@ function renderDetail() {
       ${summaryHtml(lesson)}
       <label class="study-note"><span>Ghi chú của bạn</span>
         <textarea id="study-note" rows="3" maxlength="${NOTE_MAX}" placeholder="Mẹo nhớ, chỗ hay nhầm...">${escapeHtml(notes[lesson.id]?.text || '')}</textarea></label>`)}
-    ${tabPanel('parts', '<div id="study-parts"></div>')}
+    ${tabPanel('parts', `<div id="study-parts"></div>${pairsHtml(lesson.id)}`)}
     ${tabPanel('clinical', `<h3>Liên hệ lâm sàng</h3><p class="study-clinical">${escapeHtml(lesson.clinical)}</p>
       ${lessonQuiz(lesson.clinicalQuiz, 1, 'Câu hỏi lâm sàng')}`)}
     ${tabPanel('test', `${lessonQuiz(lesson.quiz, 0, 'Tự kiểm tra nhanh')}
@@ -1024,6 +1049,109 @@ function renderCardsDone(box) {
   box.scrollTop = 0;
 }
 
+// ---------- So sánh hai cấu trúc dễ nhầm ----------
+
+const pairsHtml = (id) => {
+  const found = pairs.filter((pair) => pair.lessons.includes(id));
+  return found.length ? `<h3>Dễ nhầm</h3><div class="study-drills">${found.map((pair) =>
+    `<button type="button" data-compare="${escapeHtml(pair.id)}"><b>${escapeHtml(pair.a.name)} và ${escapeHtml(lowerFirst(pair.b.name))}</b><span>Đặt cạnh nhau rồi tự phân biệt</span></button>`).join('')}</div>` : '';
+};
+
+const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
+// Dữ liệu ghi tên không kèm bên trái, phải; riêng cặp hai bên (phổi, thận) ghi rõ _l, _r.
+const isInPair = (info, side) => side.meshes.some((name) => [info.key, info.groupKey, baseOf(info.key), info.groupKey && baseOf(info.groupKey)].includes(name));
+const keysOfSide = (side) => (viewerReady ? viewer.infos().filter((info) => isInPair(info, side)).map((info) => info.key) : []);
+
+function startCompare(id) {
+  if (apartOpen) openApart(false);
+  compare = { pair: pairs.find((pair) => pair.id === id), side: null, quiz: null };
+  part = null;
+  playSound('open');
+  showBesideModel();
+  showCompare();
+}
+
+function showCompare(options) {
+  renderDetail();
+  $('#study-detail-title').focus({ preventScroll: true });
+  showOnBody(options);
+}
+
+// Bấm một bên: bên đó sáng lên trên mô hình; bấm lại thì hiện cả hai như nhau.
+function showSide(side) {
+  compare = { ...compare, side: side === compare.side ? null : side };
+  part = compare.side ? { base: compare.side, keys: keysOfSide(compare.pair[side]), isolate: false } : null;
+  const at = $('#study-detail').scrollTop;
+  renderDetail();
+  $('#study-detail').scrollTop = at;
+  $(`#study-detail [data-side="${side}"]`).focus({ preventScroll: true });
+  showOnBody({ keepCamera: true });
+}
+
+function startCompareQuiz() {
+  const items = shuffle(compare.pair.rows).map((row) => ({ row, side: Math.random() < 0.5 ? 'a' : 'b', choice: null }));
+  // Tránh lượt mà mọi đáp án đều cùng một bên.
+  if (items.every((it) => it.side === items[0].side)) items[1].side = items[0].side === 'a' ? 'b' : 'a';
+  compare = { ...compare, side: null, quiz: { items, at: 0 } };
+  part = null;
+  run = 0;
+  showCompare({ keepCamera: true });
+}
+
+function answerCompare(side) {
+  const { quiz, pair } = compare;
+  const item = quiz.items[quiz.at];
+  if (item.choice) return;
+  item.choice = side;
+  part = { base: item.side, keys: keysOfSide(pair[item.side]), isolate: false };
+  showCompare({ keepCamera: true });
+  cheerAnswer(side === item.side, $('#study-detail .is-right'));
+}
+
+function nextCompare() {
+  const { quiz } = compare;
+  compare = { ...compare, quiz: { ...quiz, at: quiz.at + 1 } };
+  part = null;
+  if (quiz.at + 1 === quiz.items.length) {
+    const right = quiz.items.filter((it) => it.choice === it.side).length;
+    recordAnswer(selectedId, right / quiz.items.length >= PASS_SHARE);
+    playSound('done');
+    if (right === quiz.items.length) fx.confettiRain({ durationMs: 1400 });
+  }
+  showCompare({ keepCamera: true });
+}
+
+function renderCompare() {
+  const { pair, side, quiz } = compare;
+  const box = $('#study-detail');
+  const head = (chip) => `<div class="study-detail-head"><span class="chip">${chip}</span><button type="button" class="btn btn-ghost btn-small study-close" data-close>Đóng</button></div>`;
+  const title = (text) => `<h2 class="panel-title" id="study-detail-title" tabindex="-1">${escapeHtml(text)}</h2>`;
+  const item = quiz?.items[quiz.at];
+  if (item) {
+    reviewShownAt = performance.now();
+    const done = Boolean(item.choice);
+    const state = (name) => (!done ? '' : name === item.side ? ' class="is-right"' : name === item.choice ? ' class="is-wrong"' : '');
+    box.innerHTML = `${head(`Phân biệt ${quiz.at + 1}/${quiz.items.length}`)}${roundBar(quiz.at + (done ? 1 : 0), quiz.items.length)}
+      <p class="hint">${escapeHtml(item.row.label)}</p>${title(item.row[item.side])}
+      <div class="study-quiz-options study-which">${['a', 'b'].map((name) =>
+    `<button type="button" data-which="${name}"${state(name)}${done ? ' disabled' : ''}>${escapeHtml(pair[name].name)}</button>`).join('')}</div>
+      <p role="status">${done ? `${item.choice === item.side ? 'Đúng.' : 'Chưa đúng.'} ${escapeHtml(pair[item.side === 'a' ? 'b' : 'a'].name)}: ${escapeHtml(lowerFirst(item.row[item.side === 'a' ? 'b' : 'a']))}.` : 'Đặc điểm này của cấu trúc nào?'}</p>
+      ${done ? `<div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-compare-next>${quiz.at + 1 < quiz.items.length ? 'Câu tiếp' : 'Xem kết quả'}</button></div>` : ''}`;
+  } else {
+    const right = quiz?.items.filter((it) => it.choice === it.side).length;
+    box.innerHTML = `${head('Dễ nhầm')}
+      ${quiz ? `<div class="study-result">${CAT}${title(`Phân biệt đúng ${right}/${quiz.items.length}`)}</div>` : title(`${pair.a.name} và ${lowerFirst(pair.b.name)}`)}
+      <table class="study-versus">
+        <thead><tr>${['a', 'b'].map((name) => `<th scope="col"><button type="button" data-side="${name}" aria-pressed="${side === name}">${escapeHtml(pair[name].name)}</button></th>`).join('')}</tr></thead>
+        ${pair.rows.map((row) => `<tbody><tr><th colspan="2" scope="rowgroup">${escapeHtml(row.label)}</th></tr>
+          <tr>${['a', 'b'].map((name) => `<td${side === name ? ' class="is-on"' : ''}>${escapeHtml(row[name])}</td>`).join('')}</tr></tbody>`).join('')}
+      </table>
+      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>
+      <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-compare-quiz>${quiz ? 'Làm lại' : 'Tự phân biệt'}</button></div>`;
+  }
+  box.scrollTop = 0;
+}
+
 // Câu vừa trả lời đã xem lời giải rồi, nên quay lại ở câu kế tiếp.
 const resumeAt = () => Math.min(paused.at + (paused.items[paused.at].choice === null ? 0 : 1), paused.items.length - 1);
 
@@ -1157,7 +1285,7 @@ function setApart(value) {
 
 // Câu hỏi ôn và bản đồ trí nhớ cần cơ thể nguyên vẹn, nên cất công cụ này đi.
 function renderApart() {
-  const off = mode === 'memory' || Boolean(review) || Boolean(cards);
+  const off = mode === 'memory' || Boolean(review) || Boolean(cards) || Boolean(compare);
   if (off && (apart || apartOpen)) {
     apartOpen = false;
     apart = 0;
@@ -1184,6 +1312,7 @@ function syncMode() {
 function pickMode(next) {
   dropCards();
   dropGuide();
+  compare = null;
   if (!roadmap) {
     syncMode();
     return;
@@ -1367,6 +1496,7 @@ function pickQuestions(id, count) {
 function openReview(next) {
   dropCards();
   dropGuide();
+  compare = null;
   run = 0;
   review = { ...next, memory: mode === 'memory' };
   held = structuredClone(reviews);
@@ -1447,7 +1577,7 @@ function mapButtons() {
 
 function onDetailClick(e) {
   const btn = e.target.closest('button');
-  if (!btn || ((review || cards) && e.detail > 0 && performance.now() - reviewShownAt < STRAY_CLICK_MS)) return;
+  if (!btn || ((review || cards || compare?.quiz) && e.detail > 0 && performance.now() - reviewShownAt < STRAY_CLICK_MS)) return;
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
   else if (btn.dataset.tab) pickTab(btn.dataset.tab);
@@ -1455,6 +1585,11 @@ function onDetailClick(e) {
   else if ('guide' in btn.dataset) startGuide();
   else if ('guideNext' in btn.dataset) nextGuideStep();
   else if (btn.dataset.cards) startCards(btn.dataset.cards);
+  else if (btn.dataset.compare) startCompare(btn.dataset.compare);
+  else if (btn.dataset.side) showSide(btn.dataset.side);
+  else if ('compareQuiz' in btn.dataset) startCompareQuiz();
+  else if (btn.dataset.which) answerCompare(btn.dataset.which);
+  else if ('compareNext' in btn.dataset) nextCompare();
   else if ('flip' in btn.dataset) flipCard();
   else if (btn.dataset.rate) rate(btn.dataset.rate === '1', btn);
   else if (btn.dataset.part) selectPart(btn.dataset.part);
@@ -1606,6 +1741,7 @@ async function startViewer() {
 
 // Đang ôn thì chỉ hiện bộ phận sau khi đã trả lời.
 function bodyTarget() {
+  if (compare) return { ...compare.pair, meshes: ['a', 'b'].flatMap((name) => keysOfSide(compare.pair[name])) };
   const item = review?.items[review.at];
   return meshMap[item && item.choice !== null ? item.id : selectedId] || OVERVIEW;
 }
@@ -1658,6 +1794,11 @@ function pickOnBody(key) {
   if (review || cards) return;
   // Bài học gắn với cả nhóm cơ, còn người dùng bấm vào một cơ trong nhóm.
   const info = viewer.info(key);
+  if (compare) {
+    const side = ['a', 'b'].find((name) => isInPair(info, compare.pair[name]));
+    if (side && !compare.quiz) showSide(side);
+    return;
+  }
   if (mode === 'memory') {
     openZone(memoryMap().lessonAt(info), { keepCamera: true, scrollToNode: true });
     return;

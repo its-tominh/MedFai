@@ -35,6 +35,23 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
+  test('mỗi cặp dễ nhầm trỏ tới bài có thật, bộ phận có trong mô hình, hai cột khác nhau', async () => {
+    const pairs = JSON.parse(await read('data/study-compare.json'));
+    const names = new Set();
+    for (const file of ['body-male', 'more-male']) {
+      const glb = await readFile(new URL(`../../frontend/models/${file}-lite.glb`, import.meta.url));
+      JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.forEach((node) => names.add(node.name));
+    }
+    assert.equal(new Set(pairs.map((pair) => pair.id)).size, pairs.length);
+    for (const pair of pairs) {
+      assert.ok(pair.lessons.length && pair.lessons.every((id) => lessons.some((l) => l.id === id)), `${pair.id}: bài`);
+      assert.ok(pair.layers.every((name) => SYSTEM_ORDER.includes(name)), `${pair.id}: lớp`);
+      assert.ok(pair.tip?.trim() && pair.rows.length >= 3, `${pair.id}: thiếu mẹo hoặc hàng`);
+      for (const key of [...pair.a.meshes, ...pair.b.meshes]) assert.ok(names.has(key) || names.has(`${key}_l`), `${pair.id}: "${key}"`);
+      for (const row of pair.rows) assert.ok(row.label && row.a && row.b && row.a !== row.b, `${pair.id}: ${row.label}`);
+    }
+  });
+
   test('mỗi cơ có đủ nguyên ủy, bám tận, thần kinh và động tác', async () => {
     const facts = JSON.parse(await read('data/study-muscles.json'));
     for (const [key, fact] of Object.entries(facts)) {
