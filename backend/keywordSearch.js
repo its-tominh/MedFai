@@ -49,14 +49,26 @@ export function keywordPhrases(text) {
 const REFERENCES_RE = /^\s*(?:\d+\.? *)?tài liệu tham khảo/iu;
 const CITATION_RE = /\bet al\b|\bdoi\b|https?:|\b10\.\d{4,}\//giu;
 const QUIZ_RE = /mệnh đề \([ab]\)/iu;
-const GOAL_RE = /(?<!\p{L})(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên)(?!\p{L})/giu;
+const GOAL_RE = /(?<!\p{L})(?:(?:thực hiện|ý thức) được|(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|nhận định|biết|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên| vị trí))(?!\p{L})/giu;
 const CLOSING_RE = /^\s*(?:\d+\.? *)?(?:kết luận|ghi hồ sơ)(?!\p{L})/iu;
 const MIN_GOALS = 3;
-const GOALS_FACTOR = 0.4;
-export function passageQuality(text) {
+const NUMBERED_GOAL_RE = /\d\s*[).]\s*(?:trình bày|mô tả|nêu|kể|vẽ|liệt kê|xác định|phân biệt|nhận định|chỉ đúng)(?!\p{L})/giu;
+const GOALS_SECTION_RE = /mục ti[êểề]u/iu;
+const WEAK_FACTOR = 0.4;
+// Chữ rơi ra từ hình vẽ chỉ có tên bộ phận nối nhau, gần như không có hư từ; câu văn luôn có.
+const FUNCTION_WORDS = new Set(['của', 'và', 'là', 'ở', 'có', 'được', 'vào', 'từ', 'với', 'các', 'do', 'cho', 'đến', 'để', 'này', 'bởi', 'nằm', 'khi',
+  'theo', 'gồm', 'một', 'hai', 'ra', 'về', 'không', 'những', 'đi', 'bị', 'tới', 'phải', 'nhau', 'nên', 'như', 'thì', 'mà', 'cần', 'sau', 'trên', 'dưới', 'trong', 'ngoài', 'trước']);
+const MIN_FUNCTION_WORDS = 0.08;
+const MIN_WORDS_TO_JUDGE = 15;
+const CAPTION_FACTOR = 0.6;
+export function passageQuality(text, section) {
   const value = String(text ?? '').normalize('NFC');
   if (REFERENCES_RE.test(value) || QUIZ_RE.test(value) || (value.match(CITATION_RE) || []).length >= 3) return 0;
-  return CLOSING_RE.test(value) || (value.match(GOAL_RE) || []).length >= MIN_GOALS ? GOALS_FACTOR : 1;
+  const goals = Math.max((value.match(GOAL_RE) || []).length, (value.match(NUMBERED_GOAL_RE) || []).length);
+  if (CLOSING_RE.test(value) || goals >= MIN_GOALS || GOALS_SECTION_RE.test(section || '')) return WEAK_FACTOR;
+  const words = value.toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
+  const isCaption = words.length >= MIN_WORDS_TO_JUDGE && words.filter((w) => FUNCTION_WORDS.has(w)).length < words.length * MIN_FUNCTION_WORDS;
+  return isCaption ? CAPTION_FACTOR : 1;
 }
 
 // `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
@@ -82,7 +94,7 @@ export function rankKeywordHits(hits, phrases, totalChunks) {
   return [...chunks.values()]
     .filter(({ covered }) => covered >= total * MIN_COVERAGE)
     .filter(hasWords)
-    .map((chunk) => ({ ...chunk, score: chunk.score * passageQuality(chunk.text) }))
+    .map((chunk) => ({ ...chunk, score: chunk.score * passageQuality(chunk.text, chunk.section) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .map(({ covered, ...chunk }) => chunk);
@@ -99,4 +111,17 @@ export function fuseRankings(lists) {
     });
   }
   return [...best.values()].sort((a, b) => b.score - a.score);
+}
+
+// Lấy xen kẽ: mỗi danh sách lần lượt góp đoạn tốt nhất chưa có.
+export function takeTurns(lists) {
+  const queues = lists.map((list) => [...list]);
+  const taken = new Map();
+  while (queues.some((queue) => queue.length)) {
+    for (const queue of queues) {
+      while (queue.length && taken.has(queue[0].id)) queue.shift();
+      if (queue.length) taken.set(queue[0].id, queue.shift());
+    }
+  }
+  return [...taken.values()];
 }

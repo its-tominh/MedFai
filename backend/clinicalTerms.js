@@ -83,6 +83,19 @@ const CLINICAL = [
   ['cpr', ['hồi sinh tim phổi', 'ép tim']],
   ['hóc dị vật', ['dị vật đường thở']],
   ['heimlich', ['dị vật đường thở']],
+  // Tên gọi chung mà sách mô tả bằng tên từng phần
+  ['buồng tim', ['tâm thất', 'tâm nhĩ']],
+  ['van tim', ['van nhĩ thất', 'van động mạch chủ']],
+  ['cơ chi trên', ['các cơ vùng cánh tay trước', 'các cơ cẳng tay']],
+  ['cơ chi dưới', ['các cơ vùng đùi trước', 'các cơ cẳng chân']],
+  ['mạch máu chi trên', ['động mạch nách', 'động mạch cánh tay']],
+  ['mạch máu chi dưới', ['động mạch đùi', 'động mạch kheo']],
+  ['mạch máu ổ bụng', ['động mạch thân tạng', 'động mạch mạc treo tràng trên']],
+  ['đường mật', ['ống mật chủ', 'túi mật']],
+  ['thân não', ['hành não', 'cầu não', 'trung não']],
+  ['tai giữa', ['hòm nhĩ']],
+  ['tai trong', ['mê đạo xương', 'ốc tai']],
+  ['cơ vận nhãn', ['các cơ nhãn cầu', 'cơ thẳng cơ chéo']],
 ];
 
 const CRANIAL_NERVES = ['khứu giác', 'thị giác', 'vận nhãn', 'ròng rọc', 'sinh ba', 'vận nhãn ngoài', 'mặt', 'tiền đình ốc tai',
@@ -124,4 +137,25 @@ export function relatedQueries(topic) {
   if (structure !== named && structure.split(' ').length >= MIN_STRUCTURE_WORDS) found.push(structure);
   if (named !== original) found.push(named);
   return [...new Set(found)].filter((query) => query !== original);
+}
+
+const REGION_RE = /(?<!\p{L})(chi trên|chi dưới|ổ bụng|lồng ngực|đầu mặt cổ|chậu hông)$/u;
+// Từ chỉ dạng nội dung hoặc từ gom nhóm đứng đầu một vế, không giúp tìm đoạn.
+const PART_HEAD_RE = /^(?:(?:và|về|các|những|giải phẫu|sinh lý|cấu tạo|đặc điểm|chức năng|hình thể|đường đi|cơ quan|hệ|của|cơ bản)(?!\p{L})\s*)+/u;
+// Từ một tiếng đứng riêng thường quá mơ hồ ("cổ", "ngực"); chỉ giữ tên cơ quan.
+const ONE_WORD_ORGANS = new Set(['tim', 'phổi', 'gan', 'thận', 'tụy', 'lách', 'hầu', 'lưỡi', 'mắt', 'tai']);
+const MAX_PARTS = 5;
+
+// "Giải phẫu xương, khớp gối và các nhóm cơ chi dưới" -> ["xương chi dưới", "khớp gối", "nhóm cơ chi dưới"].
+// Tìm cả chủ đề một lần thì đoạn nhắc lướt mọi ý thắng đoạn nói kỹ từng ý, nên mỗi vế được tìm riêng.
+export function topicParts(topic) {
+  const text = oldToneMarks(String(topic ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim());
+  const raw = text.split(/[,;:+/&]|\s-\s|(?<!\p{L})và(?!\p{L})/u).map((part) => part.replace(/[^\p{L}\d ]+/gu, ' ').trim().replace(PART_HEAD_RE, '').trim()).filter(Boolean);
+  if (raw.length < 2) return [];
+  const region = raw.at(-1).match(REGION_RE)?.[1];
+  const parts = raw.map((part) => {
+    const isShort = part.split(' ').length === 1;
+    return region && isShort && !ONE_WORD_ORGANS.has(part) ? `${part} ${region}` : part;
+  }).filter((part) => part.includes(' ') || ONE_WORD_ORGANS.has(part));
+  return [...new Set(parts)].slice(0, MAX_PARTS);
 }
