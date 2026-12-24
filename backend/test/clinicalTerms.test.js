@@ -58,3 +58,14 @@ test('takeTurns lấy xen kẽ, bỏ đoạn đã lấy', () => {
   const list = (...ids) => ids.map((id) => ({ id }));
   assert.deepEqual(takeTurns([list('a', 'b', 'c'), list('a', 'd'), []]).map((x) => x.id), ['a', 'd', 'b', 'c']);
 });
+
+test('chủ đề chỉ có tên cơ quan được tìm thêm bằng tên các phần của nó', () => {
+  assert.ok(relatedQueries('Giải phẫu: Tim').includes('đáy tim'));
+  assert.ok(relatedQueries('Mạch máu phổi').includes('tĩnh mạch phổi'));
+  assert.ok(relatedQueries('Tư thế giải phẫu').includes('mặt phẳng nằm ngang'));
+  for (const topic of ['Hồi sinh tim phổi', 'Bệnh học: hẹp van tim', 'Tư thế nằm nghiêng an toàn']) {
+    assert.ok(!relatedQueries(topic).some((query) => ['đáy tim', 'rốn phổi', 'mặt phẳng nằm ngang'].includes(query)), topic);
+  }
+  assert.deepEqual(topicParts('Động mạch cảnh và đầu cổ'), ['động mạch cảnh']);
+  assert.deepEqual(topicParts('Da và các lớp bề mặt'), ['da', 'lớp bề mặt']);
+});
