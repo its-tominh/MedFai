@@ -340,7 +340,10 @@ function quizSchema(count, { hasContext = false, needImages = false } = {}) {
   };
 }
 
-function systemInstruction(count, { hasContext = false, needImages = false } = {}) {
+// Ít hơn chừng này đoạn thì sách chỉ nhắc thoáng qua chủ đề, ép đủ số câu sẽ thành hỏi lạc đề.
+const ENOUGH_CONTEXTS = 3;
+
+function systemInstruction(count, { contextCount = 0, needImages = false } = {}) {
   const mix = questionTypeMix(count);
   const rules = [
     'Bạn là giảng viên y khoa biên soạn câu hỏi ôn tập cho sinh viên y Việt Nam.',
@@ -352,8 +355,10 @@ function systemInstruction(count, { hasContext = false, needImages = false } = {
     '- Không dùng "Tất cả đáp án trên"/"Không đáp án nào", không bịa số liệu, liều thuốc hay khuyến cáo điều trị.',
     '- Dùng thuật ngữ y khoa tiếng Việt chuẩn (giải phẫu, sinh lý, bệnh học, dược lý, lâm sàng); chỉ hỏi kiến thức đã được thừa nhận rộng rãi, đáp án không gây tranh cãi, văn phong học thuật.',
   ];
-  if (hasContext) {
+  if (contextCount >= ENOUGH_CONTEXTS) {
     rules.push(`- Ưu tiên tối thiểu ${Math.min(count, Math.max(3, Math.ceil(count * 0.6)))} câu từ TÀI LIỆU THAM KHẢO và gắn "sourceRefs": [n].`);
+  } else if (contextCount) {
+    rules.push('- TÀI LIỆU THAM KHẢO chỉ dùng cho câu đúng chủ đề và gắn "sourceRefs": [n]; đoạn nào nói chuyện khác thì bỏ qua.');
   }
   if (needImages) {
     rules.push('- Mỗi câu có "imageQuery": 2-3 từ tiếng Anh cụ thể để tìm ảnh Unsplash.');
@@ -954,7 +959,7 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       response = await generateWithFallback({
         contents: `${buildPrompt(topic, contexts, count, { needImages })}${correction}`,
         config: {
-          systemInstruction: systemInstruction(count, { hasContext, needImages }),
+          systemInstruction: systemInstruction(count, { contextCount: contexts.length, needImages }),
           responseMimeType: 'application/json',
           responseSchema: quizSchema(count, { hasContext, needImages }),
           temperature: 0.7,
