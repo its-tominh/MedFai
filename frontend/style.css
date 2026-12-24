@@ -4194,9 +4194,23 @@ body[data-flow="study"] { overflow-x: clip; }
   .study-tabs button::after, .study-card-turn, .study-drills button { transition: none; }
 }
 
+/* Điện thoại: đầu trang và thẻ khoa thấp lại để đỡ phải cuộn. */
+@media (max-width: 640px) {
+  .study-hero { padding: 18px 16px; gap: 14px; }
+  .study-hero .screen-title { font-size: 28px; }
+  .study-ward { flex-flow: row wrap; align-items: baseline; column-gap: 12px; padding: 12px 14px; }
+  .study-ward b { flex: 1 1 auto; }
+  .study-ward .study-ward-progress { display: contents; }
+  .study-ward .hint { order: 1; }
+  .study-ward-about { order: 2; flex: 1 0 100%; }
+  .study-ward .anatomy-progress-track { order: 3; }
+  .study-ward-block { margin-bottom: 18px; }
+}
+
 /* Lịch ôn thi */
 .study-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .study-tools .preset-pill { padding: 0 14px; font-size: 13px; }
+@media (max-width: 640px) { .study-tools .preset-pill { padding: 0 12px; } }
 .study-exam { display: grid; gap: 14px; padding: 20px; margin: 0 0 20px; animation: rise 0.35s var(--ease) both; }
 .study-exam[hidden] { display: none; }
 .study-exam:hover { transform: none; }
