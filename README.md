@@ -175,7 +175,11 @@ Mở `backend/.env` bằng VS Code hoặc Notepad. Dán giá trị ngay sau dấ
    npm run pinecone:init
    ```
 
-4. **Tài khoản admin đầu tiên** (lệnh sẽ hỏi tên đăng nhập, tên hiển thị, mật khẩu):
+4. **Đăng nhập Google OAuth & gửi mã OTP qua Resend** (không bắt buộc khi chạy thử local):
+   - **Google OAuth 2.0**: tạo OAuth Client ID tại Google Cloud Console, khai báo Authorized redirect URI là `http://localhost:3000/api/auth/google/callback` (và `https://<tên miền>/api/auth/google/callback` khi deploy), điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và `APP_BASE_URL` trong `backend/.env`.
+   - **Resend** (mã OTP 6 số cho đăng nhập email, xác minh email và quên mật khẩu): điền `RESEND_API_KEY` và `EMAIL_FROM` trong `backend/.env`.
+
+5. **Tài khoản admin đầu tiên** (lệnh sẽ hỏi tên đăng nhập, tên hiển thị, mật khẩu từ 8 ký tự):
 
    ```bash
    npm run admin:create
@@ -228,6 +232,7 @@ VIBE-CODING-2026/
 │   ├── models/               # body-male.glb, body-female.glb (mô hình 3D dùng chung cho Guessing và Study), bản nhẹ body-male-lite.glb, body-female-lite.glb; more-*.glb (cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, giấy phép CC BY-SA 4.0) và ATTRIBUTION.md (nguồn, giấy phép, phần đã chỉnh)
 │   └── js/
 │       ├── app.js            # state chung, api(), storage, toast, copyText, setBusy, showScreen + lịch sử Back/Forward
+│       ├── auth.js           # Tài khoản và đăng nhập toàn ứng dụng: Google OAuth 2.0, Email OTP 6 số, Mật khẩu, Quên mật khẩu, Liên kết email, tự nhận phiên lúc khởi động
 │       ├── guessing.js       # Luồng Guessing (#guessing): 4 tab Đoán bộ phận, Đoán bệnh, Khám phá, Mô phỏng; nạp khung 3D trong enter(), dọn trong leave()
 │       ├── partGame.js       # Trò Đoán bộ phận: lượt chơi, chấm điểm, gợi ý, danh sách câu
 │       ├── caseGame.js       # Trò Đoán bệnh: vòng lăn đổi lớp, dấu hiệu, chẩn đoán, bộ thẻ bệnh
@@ -255,7 +260,7 @@ VIBE-CODING-2026/
 │       ├── modelFocus.js     # Phóng to khung 3D ra giữa màn hình (Study, Guessing, Ca trực): mở, đóng, cột bên, nút Back
 │       ├── modelQuality.js   # Chọn mô hình 3D bản nét hoặc bản nhẹ theo máy và theo lựa chọn của người dùng
 │       ├── questionBank.js   # Danh sách quiz công khai (#bo-cau-hoi, mặc định khi mở Quiz): bảng kiểu VNOI, lọc phân loại, Daily Quiz và nút Tự tạo ở cuối trang
-│       ├── createQuiz.js     # Màn Tạo quiz: đăng nhập/đăng ký admin, 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), tùy chọn công khai mặc định bật, phân loại, đính kèm ảnh, streak, xuất CSV
+│       ├── createQuiz.js     # Màn Tạo quiz: 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), tùy chọn công khai mặc định bật, phân loại, đính kèm ảnh, streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
 │       ├── fx.js             # Hiệu ứng toàn màn hình khi chơi: lớp phủ, rung màn hình, băng/khiên/chém, nổ chuỗi điểm, kim tuyến rơi
 │       ├── celebrate.js      # Màn tổng kết (ngưỡng 60%): mèo đất nặn áo blouse, đường điện tim, kim tuyến, âm thanh tổng hợp bằng Web Audio, xem đáp án
@@ -265,7 +270,8 @@ VIBE-CODING-2026/
 │       ├── resultLead.js     # Màn Kết quả: /preview-score, form lead, lưu localStorage, chia sẻ
 │       └── leaderboard.js    # Màn Bảng xếp hạng (độc lập cho khách qua link /?quiz= và nhúng trong tab Bảng xếp hạng của Tạo quiz): Top 10, tự làm mới 10 giây
 ├── backend/
-│   ├── server.js             # Toàn bộ route Express, xác thực admin bằng cookie, giới hạn tần suất, xử lý lỗi
+│   ├── server.js             # Toàn bộ route Express, xác thực đa phương thức bằng cookie phiên, giới hạn tần suất, xử lý lỗi
+│   ├── authProvider.js       # Google OAuth 2.0 (PKCE), gửi mã OTP 6 số qua Resend, băm OTP và quy tắc liên kết tài khoản an toàn
 │   ├── db.js                 # Toàn bộ câu SQL (tham số $1, $2, ...)
 │   ├── quizRules.js          # Luật chung: kiểm tra câu hỏi/ảnh, tính điểm, thưởng chuỗi, Boost, chuẩn hoá SĐT/tên, ẩn đáp án
 │   ├── aiAgent.js            # Sinh quiz (Gemini hoặc Motapis): tách truy vấn, prompt, JSON, thử lại + model dự phòng
@@ -276,7 +282,7 @@ VIBE-CODING-2026/
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md
@@ -284,11 +290,14 @@ VIBE-CODING-2026/
 
 ## 7. Truy cập và phân quyền
 
-- **Người chơi**: không cần tài khoản hay đăng nhập.
-  - Khi mở bằng link `/?quiz=<id>`, giao diện tự động ẩn phần dành cho người tạo quiz (menu tạo quiz, đăng nhập, hướng dẫn).
-  - Bấm chọn trên thanh điều hướng để chuyển sang màn quản trị ngay trên cùng ứng dụng.
-- **Admin (người tạo quiz)**:
-  - Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu. Phiên lưu ở cookie `HttpOnly; SameSite=Strict`, hạn 7 ngày.
+- **Người dùng chưa có tài khoản (khách)**:
+  - Làm được quiz công khai, Daily Quiz và link chia sẻ `/?quiz=<id>`, học Study / Guessing / Ca trực nhưng tiến độ chỉ lưu cục bộ trên trình duyệt đang dùng (`localStorage`).
+  - Hạn chế: không tạo được quiz AI/tự soạn, không nạp tài liệu ôn tập RAG, không quản lý "Quiz của tôi" / xuất CSV và không đồng bộ tiến độ giữa nhiều thiết bị.
+  - Khi mở bằng link `/?quiz=<id>`, giao diện ẩn điều hướng ngoài quiz nhưng vẫn giữ nút tài khoản ở góc phải trên để người có tài khoản đăng nhập hoặc quay về trang học đầy đủ.
+- **Người dùng đã tạo tài khoản MedFai**:
+  - Tham gia toàn bộ tính năng: đồng bộ tiến độ Study / Bản đồ trí nhớ / Guessing / Ca trực qua nhiều thiết bị, tạo quiz AI & tự soạn, nạp tài liệu ôn tập, quản lý quiz và xuất CSV, tự điền tên hiển thị ở màn Kết quả.
+  - Hỗ trợ 3 phương thức đăng nhập: **Google / Gmail** (OAuth 2.0 + PKCE, `/api/auth/google`), **Mã Email OTP 6 số** gửi qua Resend (`/api/auth/email-otp/*`, dùng được cho mọi nhà cung cấp email và trình duyệt nhúng Facebook/Zalo) và **Email hoặc tên đăng nhập + Mật khẩu** (tối thiểu 8 ký tự, tự đăng nhập ngay khi đăng ký, có Quên mật khẩu qua OTP 6 số và Liên kết/Xác minh email).
+  - Phiên lưu ở cookie `qlv_admin_session` (`HttpOnly; SameSite=Lax`, `Secure` khi HTTPS/production), thời hạn 30 ngày và tự động gia hạn trượt khi còn dưới 15 ngày. CSDL lưu thêm bảng `account_identities` (liên kết Google) và `auth_challenges` (mã OTP đã băm SHA-256).
   - Mỗi tài khoản chỉ thấy quiz và tài liệu riêng của mình (Pinecone namespace `<PINECONE_NAMESPACE>--<id tài khoản>`), cùng danh sách kho y khoa chung (`<PINECONE_NAMESPACE>--shared`). Chỉ tài khoản có tên trong `SHARED_LIBRARY_ADMINS` được nạp hoặc xoá ở kho chung.
   - Ngăn lưu được ghi theo từng tài liệu, nên đổi `PINECONE_NAMESPACE` không làm mất tài liệu đã nạp.
 - **Tài khoản demo cho Ban Giám Khảo**:

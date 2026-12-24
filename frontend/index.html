@@ -117,49 +117,164 @@
         <button type="button" class="btn btn-primary btn-small account-btn" id="account-btn"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">Đăng nhập</button>
         <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" hidden>
-          <form id="admin-form" class="stack">
-            <input id="admin-username" autocomplete="username" placeholder="Tên đăng nhập hoặc email" aria-label="Tên đăng nhập hoặc email" required>
-            <input id="admin-password" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
-            <button class="btn btn-primary" type="submit">Đăng nhập</button>
-            <button class="btn btn-ghost" type="button" id="show-account-form">Tạo tài khoản</button>
-            <button class="btn btn-ghost" type="button" id="show-forgot-form">Quên mật khẩu?</button>
-          </form>
-          <p class="hint" id="admin-status"></p>
-          <button class="btn btn-ghost" type="button" id="admin-logout" hidden>Đăng xuất</button>
-          <form id="forgot-form" class="stack" hidden>
-            <label>Tên đăng nhập hoặc email
-              <input id="forgot-identifier" autocomplete="username" required>
-            </label>
-            <button class="btn btn-primary" type="submit">Gửi liên kết đặt lại</button>
-            <button class="btn btn-ghost" type="button" id="cancel-forgot-form">Huỷ</button>
-          </form>
-          <form id="account-settings-form" class="stack" hidden>
-            <label>Email liên kết
-              <input id="settings-email" type="email" autocomplete="email" maxlength="254" placeholder="admin@example.com">
-            </label>
-            <button class="btn btn-ghost" type="submit">Lưu email</button>
-          </form>
-          <form id="account-form" class="stack" hidden>
-            <label>Tên đăng nhập mới
-              <input id="account-username" autocomplete="username" minlength="3" maxlength="50" pattern="[a-z0-9_]+" required>
-            </label>
-            <label>Email liên kết (không bắt buộc)
-              <input id="account-email" type="email" autocomplete="email" maxlength="254" placeholder="admin@example.com">
-            </label>
-            <label>Tên hiển thị
-              <input id="account-display-name" autocomplete="name" maxlength="100" required>
-            </label>
-            <label>Mật khẩu mới
-              <input id="account-password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
-            </label>
-            <label>Nhập lại mật khẩu
-              <input id="account-password-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
-            </label>
-            <div class="row">
-              <button class="btn btn-primary" type="submit">Tạo tài khoản</button>
-              <button class="btn btn-ghost" type="button" id="cancel-account-form">Huỷ</button>
+          <!-- Khi chưa đăng nhập -->
+          <div id="auth-guest-view" class="stack">
+            <div id="auth-main-panel" class="stack">
+              <p class="hint auth-perk">Đăng nhập để đồng bộ tiến độ Study/Ca trực, tạo quiz AI và nạp tài liệu ôn tập.</p>
+              <button type="button" class="btn btn-ghost btn-google" id="auth-google-btn">
+                <svg class="google-mark" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/>
+                  <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33A9 9 0 0 0 9 18z"/>
+                  <path fill="#FBBC05" d="M3.97 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33z"/>
+                  <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.59A8.96 8.96 0 0 0 9 0 9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/>
+                </svg>
+                <span>Tiếp tục với Google</span>
+              </button>
+              <p class="hint auth-note" id="auth-webview-note" hidden>Trình duyệt trong Facebook/Zalo chặn đăng nhập Google. Hãy dùng tab Mã Email bên dưới hoặc mở bằng Chrome/Safari.</p>
+
+              <div class="auth-divider" aria-hidden="true"><span>hoặc</span></div>
+
+              <div class="auth-mode-tabs" role="tablist" aria-label="Cách đăng nhập">
+                <button type="button" class="auth-mode-tab" role="tab" data-auth-mode="otp" aria-selected="false">Mã Email</button>
+                <button type="button" class="auth-mode-tab active" role="tab" data-auth-mode="password" aria-selected="true">Mật khẩu</button>
+              </div>
+
+              <!-- Đăng nhập bằng Email OTP 6 số -->
+              <div id="auth-otp-panel" class="stack" hidden>
+                <form id="otp-request-form" class="stack">
+                  <input id="otp-email" type="email" autocomplete="email" maxlength="254" placeholder="Nhập email (Gmail, Outlook, .edu.vn...)" aria-label="Địa chỉ email" required>
+                  <button class="btn btn-primary" type="submit" id="otp-send-btn">Gửi mã 6 số</button>
+                  <p class="hint auth-note" id="otp-config-hint" hidden>Cần điền RESEND_API_KEY và EMAIL_FROM trong backend/.env để gửi mã email.</p>
+                </form>
+                <form id="otp-verify-form" class="stack" hidden>
+                  <p class="hint">Nhập mã 6 số đã gửi tới <strong id="otp-target-email"></strong>.</p>
+                  <input id="otp-code" class="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="Mã xác nhận 6 chữ số" required>
+                  <button class="btn btn-primary" type="submit">Xác nhận đăng nhập</button>
+                  <div class="auth-inline-actions">
+                    <button class="btn btn-ghost btn-small" type="button" id="otp-resend-btn">Gửi lại mã</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="otp-change-email">Đổi email</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Đăng nhập bằng Mật khẩu -->
+              <div id="auth-password-panel" class="stack">
+                <form id="admin-form" class="stack">
+                  <input id="admin-username" autocomplete="username" placeholder="Email hoặc tên đăng nhập" aria-label="Email hoặc tên đăng nhập" required>
+                  <div class="pw-field">
+                    <input id="admin-password" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+                    <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+                  </div>
+                  <button class="btn btn-primary" type="submit">Đăng nhập</button>
+                  <div class="auth-inline-actions">
+                    <button class="btn btn-ghost btn-small" type="button" id="show-account-form">Tạo tài khoản</button>
+                    <button class="btn btn-ghost btn-small" type="button" id="show-forgot-form">Quên mật khẩu?</button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </form>
+
+            <!-- Form tạo tài khoản mới (tự đăng nhập ngay sau khi tạo) -->
+            <form id="account-form" class="stack" hidden>
+              <label>Email
+                <input id="account-email" type="email" autocomplete="email" maxlength="254" placeholder="ban@gmail.com">
+              </label>
+              <label>Tên hiển thị
+                <input id="account-display-name" autocomplete="name" minlength="2" maxlength="100" placeholder="VD: Minh Anh Y3" required>
+              </label>
+              <label>Mật khẩu (từ 8 ký tự)
+                <div class="pw-field">
+                  <input id="account-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required>
+                  <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+                </div>
+              </label>
+              <label>Tên đăng nhập (không bắt buộc)
+                <input id="account-username" autocomplete="username" maxlength="50" pattern="[a-z0-9_]*" placeholder="Tự tạo từ email nếu để trống">
+              </label>
+              <div class="auth-inline-actions">
+                <button class="btn btn-primary" type="submit">Tạo &amp; đăng nhập</button>
+                <button class="btn btn-ghost" type="button" id="cancel-account-form">Quay lại</button>
+              </div>
+            </form>
+
+            <!-- Form quên mật khẩu (OTP 6 số qua email) -->
+            <form id="forgot-form" class="stack" hidden>
+              <label>Email hoặc tên đăng nhập
+                <input id="forgot-identifier" autocomplete="username" placeholder="Nhập email hoặc tên đăng nhập" required>
+              </label>
+              <div class="auth-inline-actions">
+                <button class="btn btn-primary" type="submit" id="forgot-send-btn">Gửi mã 6 số</button>
+                <button class="btn btn-ghost" type="button" id="cancel-forgot-form">Huỷ</button>
+              </div>
+              <div id="forgot-confirm-box" class="stack" hidden>
+                <label>Mã 6 số từ email
+                  <input id="forgot-code" class="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+                </label>
+                <label>Mật khẩu mới (từ 8 ký tự)
+                  <div class="pw-field">
+                    <input id="forgot-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="256">
+                    <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+                  </div>
+                </label>
+                <div class="auth-inline-actions">
+                  <button class="btn btn-primary" type="button" id="forgot-confirm-btn">Đặt lại mật khẩu</button>
+                  <button class="btn btn-ghost btn-small" type="button" id="forgot-resend-btn">Gửi lại mã</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Khi đã đăng nhập -->
+          <div id="auth-member-view" class="stack" hidden>
+            <div class="auth-member-head">
+              <span class="auth-avatar" id="auth-member-avatar" aria-hidden="true">M</span>
+              <div class="auth-member-meta">
+                <strong id="auth-member-name"></strong>
+                <span class="hint" id="auth-member-sub"></span>
+              </div>
+            </div>
+            <div class="auth-methods-list" id="auth-methods-list"></div>
+
+            <div class="auth-inline-actions">
+              <button class="btn btn-ghost btn-small" type="button" id="auth-link-google">Liên kết Google</button>
+              <button class="btn btn-ghost btn-small" type="button" id="auth-toggle-password-form">Đặt mật khẩu</button>
+            </div>
+
+            <form id="account-settings-form" class="stack">
+              <label>Email liên kết
+                <input id="settings-email" type="email" autocomplete="email" maxlength="254" placeholder="ban@gmail.com" required>
+              </label>
+              <button class="btn btn-ghost btn-small" type="submit">Gửi mã xác minh email</button>
+              <div id="settings-email-code-box" class="stack" hidden>
+                <input id="settings-email-code" class="otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="Nhập mã 6 số" aria-label="Mã xác minh email">
+                <button class="btn btn-primary btn-small" type="button" id="settings-email-confirm-btn">Xác nhận email</button>
+              </div>
+            </form>
+
+            <form id="account-password-form" class="stack" hidden>
+              <label id="settings-current-password-wrap">Mật khẩu hiện tại
+                <div class="pw-field">
+                  <input id="settings-current-password" type="password" autocomplete="current-password">
+                  <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+                </div>
+              </label>
+              <label>Mật khẩu mới (từ 8 ký tự)
+                <div class="pw-field">
+                  <input id="settings-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required>
+                  <button type="button" class="pw-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+                </div>
+              </label>
+              <div class="auth-inline-actions">
+                <button class="btn btn-primary btn-small" type="submit">Lưu mật khẩu</button>
+                <button class="btn btn-ghost btn-small" type="button" id="cancel-password-form">Huỷ</button>
+              </div>
+            </form>
+
+            <button class="btn btn-primary btn-small" type="button" id="auth-open-app" hidden>Mở trang học MedFai</button>
+            <button class="btn btn-ghost" type="button" id="admin-logout">Đăng xuất</button>
+          </div>
+
+          <p class="hint" id="admin-status"></p>
           <div id="health" class="health"></div>
         </div>
       </div>

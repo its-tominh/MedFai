@@ -8,6 +8,13 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
 import * as db from './db.js';
+import {
+  MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_MS,
+  EMAIL_RE, USERNAME_RE, normalizeEmail, deriveUsernameFromEmail, deriveDisplayNameFromEmail,
+  generateOtpCode, hashOtpCode, verifyOtpCode, canAutoLinkByEmail, sanitizeReturnTo, createPkcePair,
+  isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
+  sendAuthCodeEmail,
+} from './authProvider.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
@@ -27,7 +34,10 @@ const FRONTEND_DIR = path.resolve(__dirname, '../frontend');
 const PORT = Number(process.env.PORT || 3000);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_COOKIE = 'qlv_admin_session';
-const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const OAUTH_COOKIE = 'qlv_oauth_state';
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_RENEW_THRESHOLD_MS = 15 * 24 * 60 * 60 * 1000;
+const OAUTH_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
 const scryptAsync = promisify(scrypt);
 
 const app = express();
@@ -52,9 +62,9 @@ const ingestLimiter = limiter(60_000, 60, 'Đang nạp tài liệu quá nhanh. V
 const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
 const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
 const syncLimiter = limiter(60_000, 60, 'Đồng bộ tiến độ quá nhanh. Vui lòng thử lại sau.');
-const loginLimiter = limiter(60_000, 5, 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.');
-const registerLimiter = limiter(60_000, 3, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const loginLimiter = limiter(60_000, 10, 'Thao tác đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.');
+const registerLimiter = limiter(60_000, 5, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
+const otpLimiter = limiter(60 * 60_000, 10, 'Bạn yêu cầu mã xác nhận quá nhiều lần. Vui lòng thử lại sau.');
 const DAILY_QUIZ_ENABLED = String(process.env.DAILY_QUIZ_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
 const DAILY_QUIZ_EPOCH_CFG = process.env.DAILY_QUIZ_EPOCH || DAILY_QUIZ_EPOCH;
 const DAILY_QUIZ_HOUR_CFG = Number(process.env.DAILY_QUIZ_HOUR_VN ?? DAILY_QUIZ_ROLLOVER_HOUR_VN);
@@ -189,26 +199,160 @@ async function hashPassword(password) {
 
 function sessionCookie(req, token, maxAge) {
   const secure = req.secure || process.env.NODE_ENV === 'production' ? 'Secure; ' : '';
-  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${Math.floor(maxAge / 1000)}; HttpOnly; ${secure}SameSite=Strict`;
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${Math.floor(maxAge / 1000)}; HttpOnly; ${secure}SameSite=Lax`;
+}
+
+function oauthCookie(req, value, maxAge) {
+  const secure = req.secure || process.env.NODE_ENV === 'production' ? 'Secure; ' : '';
+  return `${OAUTH_COOKIE}=${encodeURIComponent(value)}; Path=/api/auth/google; Max-Age=${Math.floor(maxAge / 1000)}; HttpOnly; ${secure}SameSite=Lax`;
+}
+
+function appendSetCookie(res, cookie) {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) res.setHeader('Set-Cookie', cookie);
+  else res.setHeader('Set-Cookie', Array.isArray(existing) ? [...existing, cookie] : [existing, cookie]);
+}
+
+function readCookie(req, name) {
+  const pair = String(req.headers.cookie || '').split(';').map((item) => item.trim())
+    .find((item) => item.startsWith(`${name}=`));
+  return pair ? decodeURIComponent(pair.slice(pair.indexOf('=') + 1)) : '';
 }
 
 function readSessionToken(req) {
-  const pair = String(req.headers.cookie || '').split(';').map((item) => item.trim())
-    .find((item) => item.startsWith(`${SESSION_COOKIE}=`));
-  return pair ? decodeURIComponent(pair.slice(pair.indexOf('=') + 1)) : '';
+  return readCookie(req, SESSION_COOKIE);
 }
 
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+function formatAccount(account, identities = []) {
+  return {
+    id: account.id,
+    username: account.username,
+    email: account.email || null,
+    emailVerified: Boolean(account.email_verified_at),
+    displayName: account.display_name,
+    avatarUrl: account.avatar_url || null,
+    hasPassword: Boolean(account.has_password ?? account.password_hash),
+    providers: identities.map((item) => item.provider),
+  };
+}
+
+async function issueSession(req, res, accountId) {
+  await db.deleteExpiredAdminSessions();
+  const token = randomBytes(32).toString('base64url');
+  await db.createAdminSession({
+    accountId,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
+  });
+  appendSetCookie(res, sessionCookie(req, token, SESSION_MAX_AGE_MS));
+  return token;
+}
+
+async function createAccountWithUniqueUsername({
+  preferredUsername = '',
+  email = null,
+  emailVerifiedAt = null,
+  displayName,
+  avatarUrl = null,
+  passwordHash = null,
+}) {
+  const base = preferredUsername || deriveUsernameFromEmail(email || 'user');
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const candidate = attempt === 0 ? base : deriveUsernameFromEmail(base, randomBytes(2).toString('hex'));
+    try {
+      return await db.createAdminAccount({
+        username: candidate,
+        email,
+        emailVerifiedAt,
+        displayName,
+        avatarUrl,
+        passwordHash,
+      });
+    } catch (err) {
+      if (err?.code === '23505' && !preferredUsername && attempt < 5) continue;
+      if (err?.code === '23505') throw new AppError(409, 'Tên đăng nhập hoặc email này đã được sử dụng.');
+      throw err;
+    }
+  }
+  throw new AppError(500, 'Không tạo được tên tài khoản duy nhất. Vui lòng thử lại.');
+}
+
+async function issueOtpChallenge({ purpose, email, accountId = null }) {
+  await db.deleteExpiredAuthChallenges().catch(() => {});
+  const latest = await db.getLatestAuthChallenge(purpose, email);
+  if (latest && !latest.consumed_at) {
+    const elapsed = Date.now() - new Date(latest.created_at).getTime();
+    if (elapsed < OTP_RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000);
+      throw new AppError(429, `Vui lòng đợi ${waitSec} giây trước khi gửi lại mã.`);
+    }
+  }
+  const id = randomUUID();
+  const code = generateOtpCode();
+  const codeHash = hashOtpCode(id, code);
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+  await db.createAuthChallenge({ id, purpose, email, accountId, codeHash, expiresAt });
+  try {
+    await sendAuthCodeEmail({ to: email, code, purpose });
+  } catch (err) {
+    await db.consumeAuthChallenge(id).catch(() => {});
+    throw err;
+  }
+}
+
+async function verifyOtpChallenge({ purpose, email, code, expectedAccountId = null }) {
+  const challenge = await db.getLatestAuthChallenge(purpose, email);
+  if (!challenge || challenge.consumed_at || new Date(challenge.expires_at).getTime() <= Date.now()) {
+    throw new AppError(400, 'Mã xác nhận đã hết hạn hoặc không tồn tại. Hãy gửi lại mã mới.');
+  }
+  if (expectedAccountId && challenge.account_id !== expectedAccountId) {
+    throw new AppError(400, 'Mã xác nhận không khớp phiên hiện tại. Hãy gửi lại mã mới.');
+  }
+  if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+    throw new AppError(400, 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu mã mới.');
+  }
+  if (!verifyOtpCode(challenge.id, code, challenge.code_hash)) {
+    const attempts = await db.incrementAuthChallengeAttempts(challenge.id);
+    if (attempts >= OTP_MAX_ATTEMPTS) {
+      throw new AppError(400, 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu mã mới.');
+    }
+    throw new AppError(400, `Mã xác nhận không đúng (còn ${OTP_MAX_ATTEMPTS - attempts} lần thử).`);
+  }
+  await db.consumeAuthChallenge(challenge.id);
+  return challenge;
+}
+
+function buildAuthRedirect(returnTo, params = {}) {
+  const safe = sanitizeReturnTo(returnTo);
+  const hashIdx = safe.indexOf('#');
+  const pathPart = hashIdx >= 0 ? safe.slice(0, hashIdx) : safe;
+  const hashPart = hashIdx >= 0 ? safe.slice(hashIdx) : '';
+  const url = new URL(pathPart || '/', 'http://medfai.local');
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
+  });
+  return `${url.pathname}${url.search}${hashPart}`;
+}
+
 async function requireAdmin(req, res, next) {
   const token = readSessionToken(req);
-  if (!token) return next(new AppError(401, 'Bạn cần đăng nhập tài khoản admin.'));
-  const account = await db.getAdminSessionAccount(hashToken(token));
+  if (!token) return next(new AppError(401, 'Bạn cần đăng nhập tài khoản MedFai.'));
+  const tokenHash = hashToken(token);
+  const account = await db.getAdminSessionAccount(tokenHash);
   if (!account) {
-    res.setHeader('Set-Cookie', sessionCookie(req, '', 0));
+    appendSetCookie(res, sessionCookie(req, '', 0));
     return next(new AppError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
+  }
+  // Tự gia hạn phiên 30 ngày khi còn dưới 15 ngày để người học thường xuyên không bị đăng xuất giữa chừng.
+  const remainingMs = new Date(account.session_expires_at).getTime() - Date.now();
+  if (remainingMs < SESSION_RENEW_THRESHOLD_MS) {
+    const nextExpiry = new Date(Date.now() + SESSION_MAX_AGE_MS);
+    db.extendAdminSession(tokenHash, nextExpiry).catch(() => {});
+    appendSetCookie(res, sessionCookie(req, token, SESSION_MAX_AGE_MS));
   }
   req.admin = account;
   next();
@@ -245,23 +389,322 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-// ---------- Quản trị (tài khoản + phiên cookie) ----------
+// ---------- Tài khoản & xác thực (Mật khẩu, Google OAuth 2.0, Email OTP 6 số) ----------
+
+app.get('/api/auth/providers', (_req, res) => {
+  res.json({
+    providers: {
+      google: isGoogleAuthConfigured(),
+      emailOtp: isResendConfigured(),
+      password: true,
+    },
+  });
+});
+
+app.get('/api/auth/google', async (req, res) => {
+  const returnTo = sanitizeReturnTo(req.query?.returnTo);
+  const mode = req.query?.mode === 'link' ? 'link' : 'login';
+  if (!isGoogleAuthConfigured()) {
+    const msg = 'Máy chủ chưa cấu hình đăng nhập Google (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET trong file .env).';
+    if (String(req.headers.accept || '').includes('application/json')) throw new AppError(503, msg);
+    return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: msg }));
+  }
+
+  let linkAccountId = null;
+  if (mode === 'link') {
+    const token = readSessionToken(req);
+    const current = token ? await db.getAdminSessionAccount(hashToken(token)) : null;
+    if (!current) {
+      return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Bạn cần đăng nhập trước khi liên kết Google.' }));
+    }
+    linkAccountId = current.id;
+  }
+
+  const state = randomBytes(24).toString('base64url');
+  const nonce = randomBytes(24).toString('base64url');
+  const { codeVerifier, codeChallenge } = createPkcePair();
+  const redirectUri = `${resolveAppBaseUrl(req)}/api/auth/google/callback`;
+  const payload = JSON.stringify({ state, nonce, codeVerifier, returnTo, mode, linkAccountId });
+  appendSetCookie(res, oauthCookie(req, Buffer.from(payload, 'utf8').toString('base64url'), OAUTH_COOKIE_MAX_AGE_MS));
+  res.redirect(302, buildGoogleAuthUrl({ redirectUri, state, codeChallenge, nonce }));
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const rawCookie = readCookie(req, OAUTH_COOKIE);
+  appendSetCookie(res, oauthCookie(req, '', 0));
+  let saved = null;
+  try {
+    if (rawCookie) saved = JSON.parse(Buffer.from(rawCookie, 'base64url').toString('utf8'));
+  } catch {
+    saved = null;
+  }
+  const returnTo = sanitizeReturnTo(saved?.returnTo);
+
+  if (req.query?.error) {
+    const msg = req.query.error === 'access_denied'
+      ? 'Bạn đã huỷ đăng nhập bằng Google.'
+      : 'Đăng nhập Google chưa thành công. Vui lòng thử lại.';
+    return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: msg }));
+  }
+  const code = String(req.query?.code || '');
+  const state = String(req.query?.state || '');
+  if (!saved || !code || !state || state !== saved.state) {
+    return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Phiên đăng nhập Google đã hết hạn. Vui lòng bấm lại.' }));
+  }
+
+  try {
+    const redirectUri = `${resolveAppBaseUrl(req)}/api/auth/google/callback`;
+    const profile = await exchangeGoogleCode({
+      code,
+      codeVerifier: saved.codeVerifier,
+      redirectUri,
+      expectedNonce: saved.nonce,
+    });
+
+    if (saved.mode === 'link') {
+      const token = readSessionToken(req);
+      const current = token ? await db.getAdminSessionAccount(hashToken(token)) : null;
+      if (!current || current.id !== saved.linkAccountId) {
+        return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Phiên đăng nhập đã thay đổi. Vui lòng thử liên kết lại.' }));
+      }
+      const existingIdentity = await db.findAccountIdentity('google', profile.sub);
+      if (existingIdentity && existingIdentity.id !== current.id) {
+        return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Tài khoản Google này đã liên kết với một tài khoản MedFai khác.' }));
+      }
+      await db.linkAccountIdentity({
+        accountId: current.id,
+        provider: 'google',
+        providerUserId: profile.sub,
+        providerEmail: profile.email,
+      });
+      if (!current.email && profile.email && profile.emailVerified) {
+        const emailOwner = await db.getAdminAccountByEmail(profile.email);
+        if (!emailOwner) {
+          await db.updateAdminAccountEmail(current.id, profile.email, new Date());
+        }
+      }
+      if (!current.avatar_url && profile.picture) {
+        await db.updateAdminAccountProfile(current.id, { avatarUrl: profile.picture });
+      }
+      return res.redirect(302, buildAuthRedirect(returnTo, { auth: 'linked' }));
+    }
+
+    let account = await db.findAccountIdentity('google', profile.sub);
+    let flag = 'ok';
+    if (account) {
+      if (!account.is_active) {
+        return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Tài khoản này đang bị tạm khoá.' }));
+      }
+      if (!account.avatar_url && profile.picture) {
+        await db.updateAdminAccountProfile(account.id, { avatarUrl: profile.picture });
+      }
+    } else if (profile.email) {
+      const byEmail = await db.getAdminAccountByEmail(profile.email);
+      if (byEmail) {
+        if (!byEmail.is_active) {
+          return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: 'Tài khoản này đang bị tạm khoá.' }));
+        }
+        if (!canAutoLinkByEmail(byEmail, profile.emailVerified)) {
+          return res.redirect(302, buildAuthRedirect(returnTo, {
+            auth_error: 'Email này đã có tài khoản nhưng chưa xác minh. Hãy đăng nhập bằng mật khẩu hoặc mã Email rồi liên kết Google.',
+          }));
+        }
+        await db.linkAccountIdentity({
+          accountId: byEmail.id,
+          provider: 'google',
+          providerUserId: profile.sub,
+          providerEmail: profile.email,
+        });
+        if (!byEmail.avatar_url && profile.picture) {
+          await db.updateAdminAccountProfile(byEmail.id, { avatarUrl: profile.picture });
+        }
+        account = byEmail;
+      }
+    }
+
+    if (!account) {
+      const displayName = (profile.name && profile.name.length >= 2)
+        ? profile.name
+        : deriveDisplayNameFromEmail(profile.email || 'medfai');
+      account = await createAccountWithUniqueUsername({
+        email: profile.email,
+        emailVerifiedAt: profile.email && profile.emailVerified ? new Date() : null,
+        displayName,
+        avatarUrl: profile.picture,
+        passwordHash: null,
+      });
+      await db.linkAccountIdentity({
+        accountId: account.id,
+        provider: 'google',
+        providerUserId: profile.sub,
+        providerEmail: profile.email,
+      });
+      flag = 'welcome';
+    }
+
+    await issueSession(req, res, account.id);
+    return res.redirect(302, buildAuthRedirect(returnTo, { auth: flag }));
+  } catch (err) {
+    const msg = err instanceof AppError ? err.message : 'Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.';
+    return res.redirect(302, buildAuthRedirect(returnTo, { auth_error: msg }));
+  }
+});
+
+app.post('/api/auth/email-otp/request', otpLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!email) throw new AppError(400, 'Vui lòng nhập địa chỉ email hợp lệ.');
+  await issueOtpChallenge({ purpose: 'email_login', email });
+  res.json({ ok: true, cooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000) });
+});
+
+app.post('/api/auth/email-otp/verify', loginLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const code = String(req.body?.code || '').trim();
+  const requestedName = String(req.body?.displayName || '').trim();
+  if (!email) throw new AppError(400, 'Vui lòng nhập địa chỉ email hợp lệ.');
+  if (!/^\d{6}$/.test(code)) throw new AppError(400, 'Mã xác nhận phải gồm đúng 6 chữ số.');
+
+  await verifyOtpChallenge({ purpose: 'email_login', email, code });
+
+  let account = await db.getAdminAccountByEmail(email);
+  let isNew = false;
+  if (account) {
+    if (!account.is_active) throw new AppError(403, 'Tài khoản này đang bị tạm khoá.');
+    if (!account.email_verified_at) {
+      account = await db.updateAdminAccountEmail(account.id, email, new Date());
+    }
+  } else {
+    const displayName = requestedName.length >= 2 && requestedName.length <= 100
+      ? requestedName
+      : deriveDisplayNameFromEmail(email);
+    account = await createAccountWithUniqueUsername({
+      email,
+      emailVerifiedAt: new Date(),
+      displayName,
+      passwordHash: null,
+    });
+    isNew = true;
+  }
+
+  await issueSession(req, res, account.id);
+  const identities = await db.listAccountIdentities(account.id);
+  res.status(isNew ? 201 : 200).json({ account: formatAccount(account, identities), isNew });
+});
+
+app.post('/api/auth/password-reset/request', otpLimiter, async (req, res) => {
+  if (!isResendConfigured()) {
+    throw new AppError(503, 'Máy chủ chưa cấu hình gửi email (thiếu RESEND_API_KEY hoặc EMAIL_FROM trong file .env).');
+  }
+  const identifier = String(req.body?.identifier || req.body?.email || '').trim().toLowerCase();
+  if (!USERNAME_RE.test(identifier) && !EMAIL_RE.test(identifier)) {
+    throw new AppError(400, 'Vui lòng nhập tên đăng nhập hoặc email hợp lệ.');
+  }
+  const account = await db.getAdminAccountByIdentifier(identifier);
+  if (account?.is_active && account.email) {
+    await issueOtpChallenge({ purpose: 'password_reset', email: account.email, accountId: account.id });
+  }
+  res.json({
+    ok: true,
+    cooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+    message: 'Nếu tài khoản có email liên kết, mã 6 số đã được gửi tới hộp thư của bạn.',
+  });
+});
+
+app.post('/api/auth/password-reset/confirm', loginLimiter, async (req, res) => {
+  const identifier = String(req.body?.identifier || req.body?.email || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim();
+  const newPassword = String(req.body?.newPassword || '');
+  if (!USERNAME_RE.test(identifier) && !EMAIL_RE.test(identifier)) {
+    throw new AppError(400, 'Vui lòng nhập tên đăng nhập hoặc email hợp lệ.');
+  }
+  if (!/^\d{6}$/.test(code)) throw new AppError(400, 'Mã xác nhận phải gồm đúng 6 chữ số.');
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+    throw new AppError(400, `Mật khẩu mới phải dài từ ${MIN_PASSWORD_LENGTH} đến ${MAX_PASSWORD_LENGTH} ký tự.`);
+  }
+
+  const account = await db.getAdminAccountByIdentifier(identifier);
+  if (!account?.is_active || !account.email) {
+    throw new AppError(400, 'Mã xác nhận không đúng hoặc đã hết hạn.');
+  }
+  await verifyOtpChallenge({ purpose: 'password_reset', email: account.email, code, expectedAccountId: account.id });
+  await db.updateAdminAccountPassword(account.id, await hashPassword(newPassword));
+  if (!account.email_verified_at) {
+    await db.updateAdminAccountEmail(account.id, account.email, new Date());
+  }
+  // Thu hồi toàn bộ phiên cũ sau khi đổi mật khẩu rồi cấp phiên mới cho thiết bị hiện tại.
+  await db.deleteAllAdminSessions(account.id);
+  await issueSession(req, res, account.id);
+  const refreshed = await db.getAdminAccountById(account.id);
+  const identities = await db.listAccountIdentities(account.id);
+  res.json({ account: formatAccount(refreshed, identities) });
+});
+
+app.post('/api/auth/email/request-verify', requireAdmin, otpLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!email) throw new AppError(400, 'Vui lòng nhập địa chỉ email hợp lệ.');
+  const existing = await db.getAdminAccountByEmail(email);
+  if (existing && existing.id !== req.admin.id) {
+    throw new AppError(409, 'Email này đã được dùng bởi tài khoản khác.');
+  }
+  await issueOtpChallenge({ purpose: 'email_verify', email, accountId: req.admin.id });
+  res.json({ ok: true, cooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000) });
+});
+
+app.post('/api/auth/email/confirm', requireAdmin, loginLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const code = String(req.body?.code || '').trim();
+  if (!email) throw new AppError(400, 'Vui lòng nhập địa chỉ email hợp lệ.');
+  if (!/^\d{6}$/.test(code)) throw new AppError(400, 'Mã xác nhận phải gồm đúng 6 chữ số.');
+  await verifyOtpChallenge({ purpose: 'email_verify', email, code, expectedAccountId: req.admin.id });
+  const existing = await db.getAdminAccountByEmail(email);
+  if (existing && existing.id !== req.admin.id) {
+    throw new AppError(409, 'Email này đã được dùng bởi tài khoản khác.');
+  }
+  const updated = await db.updateAdminAccountEmail(req.admin.id, email, new Date());
+  const identities = await db.listAccountIdentities(req.admin.id);
+  res.json({ account: formatAccount(updated, identities) });
+});
+
+app.post('/api/auth/password/set', requireAdmin, loginLimiter, async (req, res) => {
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+    throw new AppError(400, `Mật khẩu mới phải dài từ ${MIN_PASSWORD_LENGTH} đến ${MAX_PASSWORD_LENGTH} ký tự.`);
+  }
+  const full = await db.getAdminAccountById(req.admin.id);
+  if (!full?.is_active) throw new AppError(401, 'Phiên đăng nhập không hợp lệ.');
+  if (full.password_hash) {
+    if (!(await verifyPassword(currentPassword, full.password_hash))) {
+      throw new AppError(401, 'Mật khẩu hiện tại không đúng.');
+    }
+  }
+  await db.updateAdminAccountPassword(full.id, await hashPassword(newPassword));
+  await db.deleteAllAdminSessions(full.id);
+  await issueSession(req, res, full.id);
+  const refreshed = await db.getAdminAccountById(full.id);
+  const identities = await db.listAccountIdentities(full.id);
+  res.json({ account: formatAccount(refreshed, identities) });
+});
 
 app.post('/api/admin/login', loginLimiter, async (req, res) => {
   const identifier = String(req.body?.identifier || req.body?.username || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if ((!/^[a-z0-9_]{3,50}$/.test(identifier) && !EMAIL_RE.test(identifier)) || password.length > 256) {
+  if ((!USERNAME_RE.test(identifier) && !EMAIL_RE.test(identifier)) || password.length > MAX_PASSWORD_LENGTH) {
     throw new AppError(401, 'Tên đăng nhập hoặc mật khẩu không đúng.');
   }
   const account = await db.getAdminAccountByIdentifier(identifier);
-  if (!account?.is_active || !(await verifyPassword(password, account.password_hash))) {
+  if (!account?.is_active) {
     throw new AppError(401, 'Tên đăng nhập hoặc mật khẩu không đúng.');
   }
-  await db.deleteExpiredAdminSessions();
-  const token = randomBytes(32).toString('base64url');
-  await db.createAdminSession({ accountId: account.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS) });
-  res.setHeader('Set-Cookie', sessionCookie(req, token, SESSION_MAX_AGE_MS));
-  res.json({ account: { id: account.id, username: account.username, email: account.email, displayName: account.display_name } });
+  if (!account.password_hash) {
+    throw new AppError(401, 'Tài khoản này đăng nhập bằng Google hoặc mã Email. Hãy dùng một trong hai cách đó hoặc chọn Quên mật khẩu để đặt mật khẩu.');
+  }
+  if (!(await verifyPassword(password, account.password_hash))) {
+    throw new AppError(401, 'Tên đăng nhập hoặc mật khẩu không đúng.');
+  }
+  await issueSession(req, res, account.id);
+  const identities = await db.listAccountIdentities(account.id);
+  res.json({ account: formatAccount(account, identities) });
 });
 
 app.post('/api/admin/register', registerLimiter, async (req, res) => {
@@ -270,44 +713,53 @@ app.post('/api/admin/register', registerLimiter, async (req, res) => {
     throw new AppError(403, 'Bạn đã đăng nhập. Hãy đăng xuất trước khi tạo tài khoản mới.');
   }
 
-  const username = String(req.body?.username || '').trim().toLowerCase();
-  const email = String(req.body?.email || '').trim().toLowerCase() || null;
+  const rawUsername = String(req.body?.username || '').trim().toLowerCase();
+  const rawEmail = String(req.body?.email || '').trim().toLowerCase();
+  const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const displayName = String(req.body?.displayName || '').trim();
   const password = String(req.body?.password || '');
 
-  if (!/^[a-z0-9_]{3,50}$/.test(username)) {
+  if (rawEmail && !email) {
+    throw new AppError(400, 'Email không hợp lệ.');
+  }
+  if (!rawUsername && !email) {
+    throw new AppError(400, 'Vui lòng nhập email hoặc tên đăng nhập.');
+  }
+  if (rawUsername && !USERNAME_RE.test(rawUsername)) {
     throw new AppError(400, 'Tên đăng nhập chỉ gồm chữ thường, số và dấu gạch dưới, dài 3-50 ký tự.');
   }
   if (displayName.length < 2 || displayName.length > 100) {
     throw new AppError(400, 'Tên hiển thị phải dài từ 2 đến 100 ký tự.');
   }
-  if (email && (email.length > 254 || !EMAIL_RE.test(email))) {
-    throw new AppError(400, 'Email không hợp lệ.');
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+    throw new AppError(400, `Mật khẩu phải dài từ ${MIN_PASSWORD_LENGTH} đến ${MAX_PASSWORD_LENGTH} ký tự.`);
   }
-  if (password.length < 12 || password.length > 256) {
-    throw new AppError(400, 'Mật khẩu phải dài từ 12 đến 256 ký tự.');
-  }
-  if (await db.getAdminAccountByIdentifier(username) || (email && await db.getAdminAccountByIdentifier(email))) {
+  if (rawUsername && await db.getAdminAccountByIdentifier(rawUsername)) {
     throw new AppError(409, 'Tên đăng nhập này đã được sử dụng.');
   }
+  if (email && await db.getAdminAccountByIdentifier(email)) {
+    throw new AppError(409, 'Email này đã được sử dụng.');
+  }
 
-  const account = await db.createAdminAccount({
-    username, email,
+  const account = await createAccountWithUniqueUsername({
+    preferredUsername: rawUsername,
+    email,
+    emailVerifiedAt: null,
     displayName,
     passwordHash: await hashPassword(password),
   });
-  res.status(201).json({
-    account: { id: account.id, username: account.username, email: account.email, displayName: account.display_name },
-  });
+  await issueSession(req, res, account.id);
+  res.status(201).json({ account: formatAccount(account, []) });
 });
 
-app.get('/api/admin/me', requireAdmin, (req, res) => {
-  res.json({ account: req.admin });
+app.get('/api/admin/me', requireAdmin, async (req, res) => {
+  const identities = await db.listAccountIdentities(req.admin.id);
+  res.json({ account: formatAccount(req.admin, identities) });
 });
 
 app.post('/api/admin/logout', requireAdmin, async (req, res) => {
   await db.deleteAdminSession(hashToken(readSessionToken(req)));
-  res.setHeader('Set-Cookie', sessionCookie(req, '', 0));
+  appendSetCookie(res, sessionCookie(req, '', 0));
   res.json({ ok: true });
 });
 
@@ -906,6 +1358,8 @@ const server = app.listen(PORT, () => {
     console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
   }
   if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
+  if (!isGoogleAuthConfigured()) console.warn('  ⚠ Thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET — đăng nhập Google chưa bật.');
+  if (!isResendConfigured()) console.warn('  ⚠ Thiếu RESEND_API_KEY / EMAIL_FROM — gửi mã OTP email và quên mật khẩu chưa bật.');
   try {
     const policy = readAiPolicy();
     if (policy.dailyBudgetVnd !== null && (policy.inputPrice === null || policy.outputPrice === null)) {

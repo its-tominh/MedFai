@@ -4,6 +4,7 @@ import {
   readLastPlay,
 } from './app.js';
 import { openCelebration, closeCelebration } from './celebrate.js';
+import { getAccount } from './auth.js';
 
 const PHONE_RE = /^0[35789]\d{8}$/;
 const LEAD_FIELDS = ['#lead-name', '#lead-phone', '#lead-consent'];
@@ -52,10 +53,9 @@ export async function enter() {
   // Mỗi quiz có thể thuộc người tạo khác nhau: người chơi tự đồng ý lại ở từng lượt.
   $('#lead-consent').checked = false;
   const saved = storage.get('qlv_lead');
-  if (saved) {
-    $('#lead-name').value = saved.fullName || '';
-    $('#lead-phone').value = saved.phone || '';
-  }
+  const account = getAccount();
+  $('#lead-name').value = saved?.fullName || account?.displayName || '';
+  $('#lead-phone').value = saved?.phone || '';
 
   setScore(state.lastPlay.localScore);
   $('#result-detail').textContent = 'Đang tính điểm...';

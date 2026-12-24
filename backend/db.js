@@ -396,7 +396,7 @@ export async function getLeads(quizId) {
 
 export async function getAdminAccountByIdentifier(identifier) {
   const { rows } = await query(
-    `SELECT id, username, email, display_name, password_hash, is_active
+    `SELECT id, username, email, email_verified_at, display_name, avatar_url, password_hash, is_active
        FROM admin_accounts
       WHERE lower(username) = $1 OR lower(email) = $1
       LIMIT 1`,
@@ -405,18 +405,121 @@ export async function getAdminAccountByIdentifier(identifier) {
   return rows[0] || null;
 }
 
+export async function getAdminAccountById(id) {
+  const { rows } = await query(
+    `SELECT id, username, email, email_verified_at, display_name, avatar_url, password_hash, is_active
+       FROM admin_accounts
+      WHERE id = $1
+      LIMIT 1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+export async function getAdminAccountByEmail(email) {
+  const { rows } = await query(
+    `SELECT id, username, email, email_verified_at, display_name, avatar_url, password_hash, is_active
+       FROM admin_accounts
+      WHERE lower(email) = $1
+      LIMIT 1`,
+    [email.toLowerCase()]
+  );
+  return rows[0] || null;
+}
+
 export async function getAdminAccountByUsername(username) {
   return getAdminAccountByIdentifier(username);
 }
 
-export async function createAdminAccount({ username, email = null, displayName, passwordHash }) {
+export async function createAdminAccount({
+  username,
+  email = null,
+  emailVerifiedAt = null,
+  displayName,
+  avatarUrl = null,
+  passwordHash = null,
+}) {
   const { rows } = await query(
-    `INSERT INTO admin_accounts (username, email, display_name, password_hash)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, username, email, display_name, is_active, created_at`,
-    [username, email, displayName, passwordHash]
+    `INSERT INTO admin_accounts (username, email, email_verified_at, display_name, avatar_url, password_hash)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, username, email, email_verified_at, display_name, avatar_url, (password_hash IS NOT NULL) AS has_password, is_active, created_at`,
+    [username, email, emailVerifiedAt, displayName, avatarUrl, passwordHash]
   );
   return rows[0];
+}
+
+export async function updateAdminAccountEmail(accountId, email, emailVerifiedAt) {
+  const { rows } = await query(
+    `UPDATE admin_accounts
+        SET email = $2,
+            email_verified_at = $3,
+            updated_at = NOW()
+      WHERE id = $1
+      RETURNING id, username, email, email_verified_at, display_name, avatar_url, (password_hash IS NOT NULL) AS has_password`,
+    [accountId, email, emailVerifiedAt]
+  );
+  return rows[0] || null;
+}
+
+export async function updateAdminAccountProfile(accountId, { displayName, avatarUrl }) {
+  const { rows } = await query(
+    `UPDATE admin_accounts
+        SET display_name = COALESCE($2, display_name),
+            avatar_url = COALESCE($3, avatar_url),
+            updated_at = NOW()
+      WHERE id = $1
+      RETURNING id, username, email, email_verified_at, display_name, avatar_url, (password_hash IS NOT NULL) AS has_password`,
+    [accountId, displayName || null, avatarUrl || null]
+  );
+  return rows[0] || null;
+}
+
+export async function updateAdminAccountPassword(accountId, passwordHash) {
+  const { rows } = await query(
+    `UPDATE admin_accounts
+        SET password_hash = $2,
+            updated_at = NOW()
+      WHERE id = $1
+      RETURNING id`,
+    [accountId, passwordHash]
+  );
+  return rows[0] || null;
+}
+
+export async function findAccountIdentity(provider, providerUserId) {
+  const { rows } = await query(
+    `SELECT i.id AS identity_id, i.provider, i.provider_user_id, i.provider_email,
+            a.id, a.username, a.email, a.email_verified_at, a.display_name, a.avatar_url, a.is_active,
+            (a.password_hash IS NOT NULL) AS has_password
+       FROM account_identities i
+       JOIN admin_accounts a ON a.id = i.account_id
+      WHERE i.provider = $1 AND i.provider_user_id = $2
+      LIMIT 1`,
+    [provider, providerUserId]
+  );
+  return rows[0] || null;
+}
+
+export async function listAccountIdentities(accountId) {
+  const { rows } = await query(
+    `SELECT provider, provider_email, created_at
+       FROM account_identities
+      WHERE account_id = $1
+      ORDER BY created_at ASC`,
+    [accountId]
+  );
+  return rows;
+}
+
+export async function linkAccountIdentity({ accountId, provider, providerUserId, providerEmail = null }) {
+  const { rows } = await query(
+    `INSERT INTO account_identities (account_id, provider, provider_user_id, provider_email)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (provider, provider_user_id) DO NOTHING
+     RETURNING id, account_id, provider, provider_email`,
+    [accountId, provider, providerUserId, providerEmail]
+  );
+  return rows[0] || null;
 }
 
 export async function createAdminSession({ accountId, tokenHash, expiresAt }) {
@@ -431,7 +534,9 @@ export async function createAdminSession({ accountId, tokenHash, expiresAt }) {
 
 export async function getAdminSessionAccount(tokenHash) {
   const { rows } = await query(
-    `SELECT a.id, a.username, a.email, a.display_name
+    `SELECT a.id, a.username, a.email, a.email_verified_at, a.display_name, a.avatar_url,
+            (a.password_hash IS NOT NULL) AS has_password,
+            s.expires_at AS session_expires_at
        FROM admin_sessions s
        JOIN admin_accounts a ON a.id = s.account_id
       WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.is_active = TRUE
@@ -441,12 +546,61 @@ export async function getAdminSessionAccount(tokenHash) {
   return rows[0] || null;
 }
 
+export async function extendAdminSession(tokenHash, expiresAt) {
+  await query('UPDATE admin_sessions SET expires_at = $2 WHERE token_hash = $1', [tokenHash, expiresAt]);
+}
+
 export async function deleteAdminSession(tokenHash) {
   await query('DELETE FROM admin_sessions WHERE token_hash = $1', [tokenHash]);
 }
 
+export async function deleteAllAdminSessions(accountId) {
+  await query('DELETE FROM admin_sessions WHERE account_id = $1', [accountId]);
+}
+
 export async function deleteExpiredAdminSessions() {
   await query('DELETE FROM admin_sessions WHERE expires_at <= NOW()');
+}
+
+export async function createAuthChallenge({ id, purpose, email, accountId = null, codeHash, expiresAt }) {
+  const { rows } = await query(
+    `INSERT INTO auth_challenges (id, purpose, email, account_id, code_hash, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, purpose, email, account_id, expires_at, created_at`,
+    [id, purpose, email.toLowerCase(), accountId, codeHash, expiresAt]
+  );
+  return rows[0];
+}
+
+export async function getLatestAuthChallenge(purpose, email) {
+  const { rows } = await query(
+    `SELECT id, purpose, email, account_id, code_hash, attempts, expires_at, consumed_at, created_at
+       FROM auth_challenges
+      WHERE purpose = $1 AND lower(email) = $2
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [purpose, email.toLowerCase()]
+  );
+  return rows[0] || null;
+}
+
+export async function incrementAuthChallengeAttempts(id) {
+  const { rows } = await query(
+    `UPDATE auth_challenges
+        SET attempts = attempts + 1
+      WHERE id = $1
+      RETURNING attempts`,
+    [id]
+  );
+  return rows[0]?.attempts ?? 0;
+}
+
+export async function consumeAuthChallenge(id) {
+  await query('UPDATE auth_challenges SET consumed_at = NOW() WHERE id = $1', [id]);
+}
+
+export async function deleteExpiredAuthChallenges() {
+  await query('DELETE FROM auth_challenges WHERE expires_at <= NOW() OR consumed_at IS NOT NULL AND created_at < NOW() - INTERVAL \'1 day\'');
 }
 
 // embedded_count để trống ở tài liệu nạp trước khi có cột này: khi đó mọi đoạn đều đã nằm trong Pinecone.

@@ -7,7 +7,7 @@ import * as playQuiz from './playQuiz.js';
 import * as leaderboard from './leaderboard.js';
 import { normalizeQuestionType, encodeMultiChoice, decodeMultiChoice } from './playQuiz.js';
 import { formatShareHashtags } from './resultLead.js';
-import { startProgressSync, stopProgressSync } from './progressSync.js';
+import { getAccount, refreshSession, requireAuth } from './auth.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const MIN_QUESTIONS = 3;
@@ -131,26 +131,9 @@ export function init() {
   );
   $('#tour-step-tabs').addEventListener('keydown', onTabKeydown);
 
-  $('#account-btn').addEventListener('click', () => toggleAccountMenu());
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('#account-menu').hidden) {
-      toggleAccountMenu(false);
-      $('#account-btn').focus();
-    }
+  document.addEventListener('qlv:auth-changed', (e) => {
+    onAuthChanged(e.detail?.account || null);
   });
-  document.addEventListener('pointerdown', (e) => {
-    if (!$('#account-menu').hidden && !e.target.closest('#account-area')) toggleAccountMenu(false);
-  });
-
-  $('#admin-form').addEventListener('submit', onLoginAdmin);
-  $('#admin-logout').addEventListener('click', onLogoutAdmin);
-  $('#show-account-form').addEventListener('click', () => {
-    $('#account-form').hidden = false;
-    $('#show-account-form').hidden = true;
-    $('#account-username').focus();
-  });
-  $('#cancel-account-form').addEventListener('click', hideAccountForm);
-  $('#account-form').addEventListener('submit', onCreateAdminAccount);
   $('#ai-form').addEventListener('submit', onGenerate);
   $('#ai-count').addEventListener('change', syncAiSubmitLabel);
   $('#ai-count').addEventListener('input', syncAiSubmitLabel);
@@ -229,7 +212,8 @@ export function init() {
 export function enter(opts = {}) {
   if (!opts.sameScreen) {
     refreshHealth();
-    refreshAdminSession();
+    if (getAccount()) onAuthChanged(getAccount());
+    else refreshSession();
   }
   const targetTab = opts.tab || activeTab;
   if (opts.tab || targetTab === 'play' || targetTab === 'leaderboard') {
@@ -447,123 +431,23 @@ function onTabKeydown(e) {
   tab.focus();
 }
 
-function toggleAccountMenu(open = $('#account-menu').hidden) {
-  $('#account-menu').hidden = !open;
-  $('#account-btn').setAttribute('aria-expanded', String(open));
-  if (open) ($('#admin-form').hidden ? $('#admin-logout') : $('#admin-username')).focus();
-}
-
 function requireToken() {
-  if (adminSession) return true;
-  toast('Vui lòng đăng nhập trước.', 'error');
-  toggleAccountMenu(true);
-  return false;
+  return requireAuth('Đăng nhập tài khoản MedFai để tạo quiz và quản lý tài liệu ôn tập.');
 }
 
-async function refreshAdminSession() {
-  try {
-    const { account } = await api('/api/admin/me', { admin: true });
-    showAdminSession(account);
-  } catch {
-    showAdminLogin();
-  }
-}
-
-function showAdminSession(account) {
+function onAuthChanged(account) {
   adminSession = account;
-  startProgressSync(account.id);
-  $('#admin-form').hidden = true;
-  $('#admin-logout').hidden = false;
-  $('#show-account-form').hidden = true;
-  $('#account-form').hidden = true;
-  $('#account-form').reset();
-  const name = account.displayName || account.username;
-  $('#admin-status').textContent = `Đã đăng nhập: ${name}`;
-  $('#account-btn').textContent = name;
-  $('#account-btn').classList.replace('btn-primary', 'btn-ghost');
-  loadMyQuizzes();
-  if (activeTab === 'knowledge') loadKnowledgeDocs();
-}
-
-function showAdminLogin() {
-  adminSession = null;
-  $('#kb-shared-row').hidden = true;
-  myQuizzes = [];
-  renderPlayQuickPicks();
-  renderLeaderboardQuickPicks();
-  $('#admin-form').hidden = false;
-  $('#admin-logout').hidden = true;
-  $('#admin-status').textContent = '';
-  $('#account-btn').textContent = 'Đăng nhập';
-  $('#account-btn').classList.replace('btn-ghost', 'btn-primary');
-  hideAccountForm();
-}
-
-function hideAccountForm() {
-  $('#account-form').hidden = true;
-  $('#show-account-form').hidden = false;
-  $('#account-form').reset();
-}
-
-async function onLoginAdmin(e) {
-  e.preventDefault();
-  const username = $('#admin-username').value.trim();
-  const password = $('#admin-password').value;
-  const btn = e.submitter;
-  setBusy(btn, true, 'Đang kiểm tra...');
-  try {
-    const { account } = await api('/api/admin/login', { method: 'POST', body: { identifier: username, password } });
-    $('#admin-password').value = '';
-    showAdminSession(account);
-    toggleAccountMenu(false);
-    toast('Đăng nhập thành công!', 'success');
-  } catch (err) {
-    $('#admin-status').textContent = err.message;
-    toastError(err, () => e.target.requestSubmit(btn));
-  } finally {
-    setBusy(btn, false);
-  }
-}
-
-async function onLogoutAdmin() {
-  try { await api('/api/admin/logout', { method: 'POST', admin: true }); }
-  finally {
-    stopProgressSync();
-    showAdminLogin();
-    toggleAccountMenu(false);
+  if (account) {
+    loadMyQuizzes();
+    if (activeTab === 'knowledge') loadKnowledgeDocs();
+  } else {
+    $('#kb-shared-row').hidden = true;
+    myQuizzes = [];
+    renderPlayQuickPicks();
+    renderLeaderboardQuickPicks();
     $('#my-quizzes').innerHTML = '<p class="hint">Đăng nhập để xem danh sách quiz.</p>';
     $('#mine-pagination').hidden = true;
     $('#kb-docs').innerHTML = '<p class="hint">Đăng nhập để xem tài liệu ôn tập đã nạp.</p>';
-    toast('Đã đăng xuất.', 'success');
-  }
-}
-
-async function onCreateAdminAccount(e) {
-  e.preventDefault();
-  const password = $('#account-password').value;
-  if (password !== $('#account-password-confirm').value) {
-    toast('Hai mật khẩu không khớp.', 'error');
-    return;
-  }
-  const btn = e.submitter;
-  setBusy(btn, true, 'Đang tạo tài khoản...');
-  try {
-    const { account } = await api('/api/admin/register', {
-      method: 'POST',
-      admin: true,
-      body: {
-        username: $('#account-username').value.trim(),
-        email: $('#account-email').value.trim() || undefined,
-        displayName: $('#account-display-name').value.trim(),
-        password,
-      },
-    });
-    hideAccountForm();
-    toast(`Đã tạo tài khoản ${account.username}.`, 'success');
-  } catch (err) {
-    toast(err.message, 'error', 6000);
-  } finally {
-    setBusy(btn, false);
   }
 }
 

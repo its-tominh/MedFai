@@ -9,8 +9,8 @@ import { gzip } from 'node:zlib';
 import pg from 'pg';
 
 const DEFAULT_KEEP = 30;
-// Phiên đăng nhập (khôi phục xong chỉ cần đăng nhập lại) và file tài liệu đang tải lên dở.
-const SKIPPED = ['admin_sessions', 'knowledge_uploads', 'knowledge_upload_parts'];
+// Phiên đăng nhập (khôi phục xong chỉ cần đăng nhập lại), mã OTP tạm và file tài liệu đang tải lên dở.
+const SKIPPED = ['admin_sessions', 'auth_challenges', 'knowledge_uploads', 'knowledge_upload_parts'];
 
 export const backupDir = () => process.env.BACKUP_DIR || path.join(os.homedir(), 'MedFai-backups');
 

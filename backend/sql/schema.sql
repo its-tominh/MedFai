@@ -2,18 +2,50 @@
 -- Chạy: npm run db:init   hoặc dán toàn bộ file này vào SQL Editor của Neon
 
 CREATE TABLE IF NOT EXISTS admin_accounts (
-    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-    username      VARCHAR(50) NOT NULL UNIQUE,
-    email         VARCHAR(254),
-    display_name  VARCHAR(100) NOT NULL,
-    password_hash TEXT        NOT NULL,
-    is_active     BOOLEAN     NOT NULL DEFAULT TRUE,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id                UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    username          VARCHAR(50)  NOT NULL UNIQUE,
+    email             VARCHAR(254),
+    email_verified_at TIMESTAMPTZ,
+    display_name      VARCHAR(100) NOT NULL,
+    avatar_url        VARCHAR(500),
+    password_hash     TEXT,
+    is_active         BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS email VARCHAR(254);
+ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);
+ALTER TABLE admin_accounts ALTER COLUMN password_hash DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_accounts_email ON admin_accounts (lower(email)) WHERE email IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS account_identities (
+    id                UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id        UUID         NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    provider          VARCHAR(30)  NOT NULL CHECK (provider IN ('google', 'microsoft', 'facebook')),
+    provider_user_id  VARCHAR(200) NOT NULL,
+    provider_email    VARCHAR(254),
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_account_identities_provider UNIQUE (provider, provider_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_account_identities_account ON account_identities (account_id);
+
+CREATE TABLE IF NOT EXISTS auth_challenges (
+    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    purpose     VARCHAR(20)  NOT NULL CHECK (purpose IN ('email_login', 'password_reset', 'email_verify')),
+    email       VARCHAR(254) NOT NULL,
+    account_id  UUID         REFERENCES admin_accounts(id) ON DELETE CASCADE,
+    code_hash   TEXT         NOT NULL,
+    attempts    SMALLINT     NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    expires_at  TIMESTAMPTZ  NOT NULL,
+    consumed_at TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_challenges_lookup ON auth_challenges (purpose, lower(email), created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_auth_challenges_expiry ON auth_challenges (expires_at);
 
 CREATE TABLE IF NOT EXISTS admin_sessions (
     id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),

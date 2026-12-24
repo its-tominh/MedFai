@@ -29,7 +29,7 @@ async function main() {
 
     if (!/^[a-z0-9_]{3,50}$/.test(username)) throw new Error('Tên đăng nhập chỉ gồm chữ thường, số và _, dài 3-50 ký tự.');
     if (displayName.length < 2 || displayName.length > 100) throw new Error('Tên hiển thị phải dài 2-100 ký tự.');
-    if (password.length < 12) throw new Error('Mật khẩu phải dài ít nhất 12 ký tự.');
+    if (password.length < 8) throw new Error('Mật khẩu phải dài ít nhất 8 ký tự.');
     if (password !== confirmed) throw new Error('Hai mật khẩu không khớp.');
 
     const account = await db.createAdminAccount({ username, displayName, passwordHash: await hashPassword(password) });
