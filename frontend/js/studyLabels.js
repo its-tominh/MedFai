@@ -7,6 +7,7 @@ const EDGE_PX = 8;
 const TOP_PX = 60;        // chừa nút "Các lớp" và "Nhãn" ở trên
 const BOTTOM_PX = 60;     // chừa hàng nút góc nhìn ở dưới
 const GAP_PX = 5;
+const REACH_PX = 130;     // khung rộng (phóng to): cột nhãn đứng cách đầu dây gần nhất chừng này thay vì dạt ra mép
 const MIN_SHARE = 0.00015;  // phần khung hình nhìn thấy tối thiểu để được gắn nhãn
 const MAX_PER_SIDE = 7;
 
@@ -16,6 +17,7 @@ const sideless = (text) => text.replace(/ \((trái|phải)\)$/, '');
 export function createLabels(box, body, wanted) {
   let on = true;
   let rows = [];           // { el, line, dot, point, side, x, y }
+  let edge = { left: EDGE_PX, right: EDGE_PX };   // khoảng cách từ mép khung tới cột nhãn
   let stamp = '';
   let timer = 0;
 
@@ -70,6 +72,12 @@ export function createLabels(box, body, wanted) {
     })).filter((row) => row.point);
     for (const side of ['left', 'right']) stack(fit(rows.filter((row) => row.side === side)));
     rows = rows.filter((row) => row.el.isConnected);
+    for (const side of ['left', 'right']) {
+      const column = rows.filter((row) => row.side === side);
+      const nearest = Math.min(...column.map((row) => { const { x } = body.toScreen(row.point); return side === 'left' ? x : box.clientWidth - x; }));
+      edge[side] = column.length ? Math.max(EDGE_PX, Math.round(nearest - REACH_PX - Math.max(...column.map((row) => row.w)))) : EDGE_PX;
+      for (const row of column) row.el.style[side] = `${edge[side]}px`;
+    }
     for (const row of rows) row.el.style.transform = `translate3d(0, ${Math.round(row.y - row.h / 2)}px, 0)`;
     drawLines();
   }
@@ -103,7 +111,7 @@ export function createLabels(box, body, wanted) {
     const width = box.clientWidth;
     for (const row of rows) {
       const { x, y } = body.toScreen(row.point);
-      const start = row.side === 'left' ? EDGE_PX + row.w : width - EDGE_PX - row.w;
+      const start = row.side === 'left' ? edge.left + row.w : width - edge.right - row.w;
       const bend = start + (row.side === 'left' ? 8 : -8);
       const d = `M${start} ${row.y.toFixed(1)}H${bend}L${x.toFixed(1)} ${y.toFixed(1)}`;
       row.halo.setAttribute('d', d);

@@ -3,6 +3,7 @@
 // Nội dung: /data/shift-cases.json. Chuỗi ngày: shiftLog.js, lưu ở qlv_shift. Câu sai đi vào lịch ôn của Study.
 import { $, api, escapeHtml, isPlayerMode, showScreen, state, storage, toastError } from './app.js';
 import { closeCelebration, openCelebration } from './celebrate.js';
+import { closeModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { closeShift, dayKey, emptyLog, isDone, lastWeek, pickCase, streakOf } from './shiftLog.js';
 import { recordOutsideAnswer } from './study.js';
@@ -41,6 +42,12 @@ export function init() {
     const btn = e.target.closest('[data-view]');
     if (btn && viewerReady) viewer.look(btn.dataset.view);
   });
+  registerModelFocus('shift', {
+    frame: '#shift-body', main: '.shift-model', stage: '#shift-stage', sides: '#shift-panel',
+    title: () => $('#shift-title')?.textContent || 'Ca trực hôm nay',
+    sideLabel: () => (run?.step === 'read' ? 'Bệnh án' : 'Câu hỏi'),
+    viewer: () => viewer,
+  });
   $('#shift-3d-retry').addEventListener('click', () => {
     // Trình duyệt có thể nhớ lần import() hỏng, nên lỗi thư viện chỉ tải lại trang mới chắc chắn hết.
     if (libFailed) location.reload();
@@ -71,6 +78,7 @@ export async function enter({ sameScreen } = {}) {
 }
 
 export function leave() {
+  closeModelFocus({ instant: true });
   active = false;
   session += 1;
   document.body.classList.remove('is-shift');
@@ -258,6 +266,7 @@ function onPick(key, x, y, pointerType) {
   if (run.wrong.length >= MAX_TRIES) settle('bad');
   else {
     render();
+    showModelFocusSide({ force: true });
     markParts();
   }
 }
@@ -268,6 +277,7 @@ function settle(result) {
   run.located = result;
   if (result === 'bad') recordOutsideAnswer(run.info.lesson, false);
   render();
+  showModelFocusSide({ force: true });
   paint();
 }
 
@@ -357,6 +367,7 @@ function render() {
   $('#shift-body').dataset.step = run.step;
   setProgress({ read: 0, locate: run.located ? 2 : 1, quiz: 2 + run.at + (run.answers?.[run.at].choice === null ? 0 : 1), done: 5 }[run.step]);
   $('#shift-panel').scrollTop = 0;
+  refreshModelFocus();
   focusTitle();
   saveRun();
 }
@@ -510,7 +521,7 @@ async function startViewer() {
   }
   viewer = current;
   try {
-    if (!await current.load('male', { lite: isLiteModel() })) return;
+    if (!await current.load(run.info.sex, { lite: isLiteModel() })) return;
   } catch {
     if (viewer === current) show3dError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;

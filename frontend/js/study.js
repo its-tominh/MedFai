@@ -1,6 +1,7 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
 // Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
+import { closeModelFocus, refreshModelFocus, registerModelFocus } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, normalizeSearchText } from './anatomyVi.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
@@ -103,6 +104,13 @@ export function init() {
     syncProgress();
     if (mode === 'memory' && !review) showOnBody({ keepCamera: true });
   });
+  registerModelFocus('study', {
+    frame: '#study-side', main: '.study-stage-panel', stage: '#study-stage', sides: '#study-detail',
+    title: () => lessons.get(selectedId)?.title || (review ? 'Lượt ôn tập' : mode === 'memory' ? 'Bản đồ trí nhớ' : 'Cơ thể người'),
+    sideLabel: () => (review ? 'Câu hỏi' : 'Bài học'),
+    sideFirst: () => true,
+    viewer: () => viewer,
+  });
   $('#study-3d-retry').addEventListener('click', () => {
     // Trình duyệt có thể nhớ lần import() hỏng, nên lỗi thư viện chỉ tải lại trang mới chắc chắn hết.
     if (libFailed) location.reload();
@@ -133,6 +141,7 @@ export function enter(opts = {}) {
 }
 
 export function leave() {
+  closeModelFocus({ instant: true });
   active = false;
   session += 1;
   onSearch.cancel();
@@ -473,6 +482,7 @@ function renderDetail() {
   box.hidden = !lesson && !review;
   box.classList.remove('is-short');
   renderMemoryBar();
+  refreshModelFocus();
   if (review) {
     renderReview();
     return;

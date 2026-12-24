@@ -23,7 +23,7 @@ const male = await modelKeys('body-male');
 const female = await modelKeys('body-female');
 // Khớp không nằm trong GLB: bodyViewer3d.js dựng quả cầu tại tọa độ khớp.
 const JOINT = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;
-const shown = (key) => male.has(key) || (JOINT.test(key) && Boolean(PART_VI[key]));
+const shown = (key, model) => model.has(key) || (JOINT.test(key) && Boolean(PART_VI[key]));
 
 const checkLayers = (item, id) => {
   for (const key of [...item.solid, ...Object.keys(item.ghost)]) assert.ok(SYSTEM_ORDER.includes(key), `${id}: lớp "${key}"`);
@@ -58,7 +58,7 @@ describe('Dữ liệu trò Đoán bệnh', () => {
   test('các lớp trong vòng lăn hợp lệ', () => {
     for (const layer of cases.layers) {
       checkLayers(layer, layer.id);
-      for (const key of layer.extra) assert.ok(male.has(key), `${layer.id}: "${key}"`);
+      for (const key of layer.extra) assert.ok(male.has(key) && female.has(key), `${layer.id}: "${key}"`);
     }
   });
 
@@ -70,12 +70,13 @@ describe('Dữ liệu trò Đoán bệnh', () => {
       assert.equal(new Set(c.options).size, 4, `${c.id}: lựa chọn trùng nhau`);
       assert.ok(c.options.includes(c.disease), `${c.id}: thiếu đáp án`);
       assert.ok(c.patient && c.explain && VIEWS.includes(c.view), c.id);
+      assert.equal(c.sex, c.patient.startsWith('Nữ,') ? 'female' : 'male', `${c.id}: giới tính không khớp bệnh án`);
       assert.ok(c.clues.length > 0, c.id);
       assert.equal(new Set(c.clues.map((clue) => clue.layer)).size, c.clues.length, `${c.id}: mỗi lớp chỉ một dấu hiệu`);
       for (const clue of c.clues) {
         assert.ok(layerIds.includes(clue.layer), `${c.id}: lớp "${clue.layer}"`);
         assert.ok(clue.title && clue.text, c.id);
-        for (const key of [clue.anchor, ...clue.marks]) assert.ok(shown(key), `${c.id}: mô hình không có "${key}"`);
+        for (const key of [clue.anchor, ...clue.marks]) assert.ok(shown(key, c.sex === 'female' ? female : male), `${c.id}: mô hình không có "${key}"`);
       }
     }
   });

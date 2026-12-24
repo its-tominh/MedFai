@@ -31,13 +31,18 @@ describe('Dữ liệu ca trực', () => {
     }
   });
 
-  test('chỗ tổn thương có trong cả bản nét và bản nhẹ của mô hình nam, và được hiện khi khám', async () => {
-    for (const name of ['body-male', 'body-male-lite']) {
+  test('ca nào cũng ghi giới tính, khớp với bệnh án', () => {
+    for (const c of cases) assert.equal(c.sex, c.patient.startsWith('Nữ,') ? 'female' : 'male', c.id);
+    assert.ok(cases.some((c) => c.sex === 'female'));
+  });
+
+  test('chỗ tổn thương có trong cả bản nét và bản nhẹ của mô hình đúng giới, và được hiện khi khám', async () => {
+    for (const name of ['body-male', 'body-male-lite', 'body-female', 'body-female-lite']) {
       const glb = await readFile(file(`models/${name}.glb`));
       const { nodes } = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
       const keys = new Set(nodes.map((node) => node.name));
       const children = (key) => (nodes.find((n) => n.name === key)?.children || []).map((i) => nodes[i].name);
-      for (const { id, target } of cases) {
+      for (const { id, target } of cases.filter((c) => name.startsWith(`body-${c.sex}`))) {
         for (const field of ['ask', 'hint', 'why']) assert.ok(target[field]?.trim(), `${id}: thiếu ${field}`);
         assert.ok(['front', 'back', 'left', 'right'].includes(target.view), id);
         for (const layer of [...target.solid, ...Object.keys(target.ghost)]) assert.ok(SYSTEM_ORDER.includes(layer), `${id}: lớp "${layer}"`);

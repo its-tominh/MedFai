@@ -1,0 +1,2615 @@
+{
+ "sources": {
+  "openstax": {
+   "name": "OpenStax College Physics, Forces and Torques in Muscles and Joints",
+   "url": "https://openbooks.lib.msu.edu/collegephysics1/chapter/forces-and-torques-in-muscles-and-joints-2"
+  },
+  "winter": {
+   "name": "Dempster, theo Winter 2009 (khối lượng từng khúc cơ thể)",
+   "url": "https://nbviewer.jupyter.org/github/demotu/BMC/blob/master/notebooks/BodySegmentParameters.ipynb"
+  },
+  "shoulderArm": {
+   "name": "Tay đòn cơ vùng vai, tổng quan 2018 (PMC6284439)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6284439"
+  },
+  "shoulderLoad": {
+   "name": "Lực khớp vai đo trong cơ thể, tối đa 238% trọng lượng",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/21481879/"
+  },
+  "impinge": {
+   "name": "StatPearls, Shoulder Impingement Syndrome",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK554518/"
+  },
+  "niosh": {
+   "name": "Phương trình nâng vật NIOSH sửa đổi, ngưỡng nén L5/S1 3,4 kN",
+   "url": "https://stacks.cdc.gov/view/cdc/205542/cdc_205542_DS1.pdf"
+  },
+  "cornell": {
+   "name": "Cornell Ergonomics, bài toán nâng vật (tay đòn cơ dựng sống khoảng 5 cm)",
+   "url": "https://www.ergo.human.cornell.edu/DEA3250Flipbook/DEA3250notes/lifting.html"
+  },
+  "wilke": {
+   "name": "Áp lực đĩa đệm theo tư thế (Wilke 1999, dẫn trong PMC10590571)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10590571/"
+  },
+  "pfj": {
+   "name": "Lực khớp chè đùi, tổng quan của Hart 2022 (bản tóm tắt)",
+   "url": "https://www.physiotutors.com/research/patellofemoral-joint-reaction-forces/"
+  },
+  "ptma": {
+   "name": "Tay đòn gân bánh chè đo in vivo (PMC4662057)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4662057"
+  },
+  "hipLoad": {
+   "name": "Lực khớp háng đo trong cơ thể khi đi lại (PMC4873223)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4873223"
+  },
+  "hipStance": {
+   "name": "Đại học Oklahoma, lực khớp háng khi đứng một chân",
+   "url": "https://ouhsc.edu/bserdac/dthompso/web/namics/hipfro2.htm"
+  },
+  "achArm": {
+   "name": "Tay đòn gân gót đo in vivo 4,4 đến 7 cm (PMC2231068)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2231068"
+  },
+  "achLoad": {
+   "name": "Tải trên gân gót khi tập, đi và chạy, tổng quan 2022",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/36278501/"
+  },
+  "achTear": {
+   "name": "StatPearls, Achilles Tendon Rupture",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK430844/"
+  },
+  "textneck": {
+   "name": "Mô hình lực lên cột sống cổ khi cúi (Hansraj 2014, dẫn theo NPR)",
+   "url": "https://www.npr.org/sections/thetwo-way/2014/11/20/365473750/keep-your-head-up-text-neck-can-take-a-toll-on-the-spine"
+  },
+  "tennis": {
+   "name": "StatPearls, Lateral Epicondylitis",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK431092/"
+  },
+  "acl": {
+   "name": "Cơ chế đứt dây chằng chéo trước không va chạm (PMC8858885)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8858885/"
+  }
+ },
+ "motions": [
+  {
+   "id": "curl",
+   "name": "Gập khuỷu nâng tạ",
+   "model": "curl",
+   "root": "ankle_l",
+   "seconds": 5,
+   "view": "left",
+   "frame": [
+    "shoulder_l",
+    "knuckle_l",
+    "elbow_l"
+   ],
+   "margin": 2.1,
+   "load": {
+    "label": "Tạ trong tay",
+    "min": 0,
+    "max": 20,
+    "step": 1,
+    "value": 4
+   },
+   "prop": "dumbbell",
+   "hands": [
+    "l"
+   ],
+   "variants": [
+    {
+     "id": "slow",
+     "name": "Gập khuỷu, cánh tay sát thân",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       8,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "forearm_l": [
+         8,
+         6
+        ]
+       },
+       "cap": "Tay duỗi: tạ nằm ngay dưới khuỷu, tay đòn của tạ gần bằng 0 nên cơ gập gần như nghỉ."
+      },
+      {
+       "t": 0.28,
+       "pose": {
+        "forearm_l": [
+         90,
+         3
+        ]
+       },
+       "cap": "Cẳng tay nằm ngang: tay đòn của tạ dài nhất, cơ gập khuỷu phải kéo mạnh nhất."
+      },
+      {
+       "t": 0.5,
+       "pose": {
+        "forearm_l": [
+         128,
+         3
+        ]
+       },
+       "cap": "Qua 90 độ, tạ tiến lại gần khuỷu nên lực cơ cần có giảm dần."
+      },
+      {
+       "t": 0.72,
+       "pose": {
+        "forearm_l": [
+         90,
+         3
+        ]
+       },
+       "cap": "Hạ tạ chậm: cơ vẫn co nhưng dài ra (co ly tâm), gân dễ quá tải ở pha này."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "forearm_l": [
+         8,
+         6
+        ]
+       },
+       "cap": "Trở về tư thế đầu."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "flexors",
+     "name": "Lực kéo của nhóm cơ gập khuỷu",
+     "kind": "muscle"
+    },
+    {
+     "key": "elbow",
+     "name": "Lực ép lên khớp khuỷu",
+     "kind": "joint"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng tạ",
+     "kind": "load"
+    }
+   ],
+   "main": "flexors",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ cánh tay",
+     "keys": [
+      "brachialis_l"
+     ],
+     "why": "Bám thẳng vào xương trụ nên gập khuỷu mạnh ở mọi tư thế cẳng tay."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.95,
+     "name": "Cơ nhị đầu cánh tay",
+     "keys": [
+      "biceps_brachii_l"
+     ],
+     "why": "Gập khuỷu và ngửa cẳng tay, mạnh nhất khi lòng bàn tay ngửa."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.7,
+     "name": "Cơ cánh tay quay",
+     "keys": [
+      "brachioradialis_l"
+     ],
+     "why": "Giúp gập khuỷu, rõ nhất khi cẳng tay ở tư thế nửa sấp."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.4,
+     "name": "Cơ delta",
+     "keys": [
+      "deltoid_l"
+     ],
+     "why": "Giữ cánh tay không trượt ra trước hay ra sau."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.4,
+     "name": "Nhóm cơ gập cổ tay",
+     "keys": [
+      "flexor_carpi_radialis_l",
+      "flexor_carpi_ulnaris_l",
+      "flexor_digitorum_superficialis_l"
+     ],
+     "why": "Giữ tạ và giữ cổ tay thẳng."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "elbow_l",
+      "wrist_l",
+      0.16
+     ],
+     "to": [
+      "shoulder_l",
+      "elbow_l",
+      0.12
+     ],
+     "force": "flexors",
+     "kind": "muscle",
+     "label": "Cơ gập kéo"
+    },
+    {
+     "at": "load_l",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng tạ"
+    },
+    {
+     "at": "elbow_l",
+     "dir": "down",
+     "force": "elbow",
+     "kind": "joint",
+     "label": "Ép lên khớp khuỷu"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Gân nhị đầu ở hố khuỷu",
+     "at": [
+      "elbow_l",
+      "wrist_l",
+      0.14
+     ],
+     "why": "Tay đòn của cơ chỉ khoảng 4 cm còn tạ cách khuỷu gần 38 cm, nên gân phải chịu lực gấp nhiều lần trọng lượng tạ. Đứt gân đầu xa thường xảy ra khi khuỷu đang gập mà bị kéo duỗi đột ngột."
+    },
+    {
+     "name": "Rãnh gian củ ở vai",
+     "at": [
+      "shoulder_l",
+      "elbow_l",
+      0.1
+     ],
+     "why": "Đầu dài cơ nhị đầu chạy qua rãnh này, dễ viêm khi nâng nặng lặp lại hoặc để vai đưa ra trước."
+    }
+   ],
+   "formula": "Lực cơ × 4 cm = trọng lượng cẳng tay × 16 cm + trọng lượng tạ × 38 cm (nhân với sin của góc gập).",
+   "note": "Bài mẫu trong giáo trình: cẳng tay 2,5 kg, vật 4 kg, khuỷu 90 độ cần khoảng 470 N, tức hơn 7 lần tổng trọng lượng phải nâng. Tay đòn cơ thật thay đổi theo góc gập, ở đây coi là không đổi.",
+   "sources": [
+    "openstax",
+    "winter"
+   ]
+  },
+  {
+   "id": "abduct",
+   "name": "Dạng vai nâng tay ngang",
+   "model": "abduct",
+   "root": "ankle_l",
+   "seconds": 6,
+   "view": "front",
+   "frame": [
+    "shoulder_l",
+    "shoulder_r",
+    "knuckle_l",
+    "elbow_r"
+   ],
+   "margin": 1.5,
+   "load": {
+    "label": "Tạ trong tay",
+    "min": 0,
+    "max": 10,
+    "step": 0.5,
+    "value": 2
+   },
+   "prop": "dumbbell",
+   "hands": [
+    "l"
+   ],
+   "variants": [
+    {
+     "id": "up",
+     "name": "Dạng tay trong mặt phẳng trán",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       8
+      ],
+      "foreTwist_l": -80
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "upperArm_l": [
+         0,
+         8
+        ],
+        "forearm_l": [
+         4,
+         8
+        ]
+       },
+       "cap": "Tay buông: cơ trên gai và cơ delta bắt đầu kéo tay rời khỏi thân."
+      },
+      {
+       "t": 0.28,
+       "pose": {
+        "upperArm_l": [
+         0,
+         70
+        ],
+        "forearm_l": [
+         2,
+         70
+        ]
+       },
+       "cap": "Từ khoảng 70 độ: khoang dưới mỏm cùng hẹp dần, gân cơ trên gai dễ bị cấn."
+      },
+      {
+       "t": 0.48,
+       "pose": {
+        "upperArm_l": [
+         0,
+         92
+        ],
+        "forearm_l": [
+         2,
+         92
+        ]
+       },
+       "cap": "Tay nằm ngang: tay đòn của trọng lực dài nhất, lực cơ dạng vai lớn nhất."
+      },
+      {
+       "t": 0.6,
+       "pose": {
+        "upperArm_l": [
+         0,
+         92
+        ],
+        "forearm_l": [
+         2,
+         92
+        ]
+       },
+       "cap": "Giữ tay ngang: cơ mỏi nhanh vì tay đòn của cơ chỉ khoảng 3 cm."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "upperArm_l": [
+         0,
+         8
+        ],
+        "forearm_l": [
+         4,
+         8
+        ]
+       },
+       "cap": "Hạ tay chậm: vẫn đi qua cung đau 70 đến 120 độ một lần nữa."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "abductors",
+     "name": "Lực kéo của nhóm cơ dạng vai",
+     "kind": "muscle"
+    },
+    {
+     "key": "shoulder",
+     "name": "Lực ép lên khớp vai (ước lượng thấp)",
+     "kind": "joint"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng tay và tạ",
+     "kind": "load"
+    }
+   ],
+   "main": "abductors",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ delta",
+     "keys": [
+      "deltoid_l"
+     ],
+     "why": "Bó giữa là cơ dạng vai mạnh nhất."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.9,
+     "name": "Cơ trên gai",
+     "keys": [
+      "supraspinatus_l"
+     ],
+     "why": "Khởi động động tác dạng và ép chỏm xương cánh tay vào ổ chảo."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.65,
+     "name": "Cơ dưới gai, tròn bé, dưới vai",
+     "keys": [
+      "infraspinatus_l",
+      "teres_minor_l",
+      "subscapularis_l"
+     ],
+     "why": "Kéo chỏm xương xuống dưới và vào trong, chống lại lực kéo lên của cơ delta."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.6,
+     "name": "Cơ răng trước",
+     "keys": [
+      "serratus_anterior_l"
+     ],
+     "why": "Xoay xương vai lên trên cùng cơ thang."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.55,
+     "name": "Cơ thang",
+     "keys": [
+      "trapezius_l"
+     ],
+     "why": "Nâng và xoay xương vai để mở rộng khoang dưới mỏm cùng."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "shoulder_l",
+      "elbow_l",
+      0.42
+     ],
+     "to": [
+      "ac_l",
+      "ac_l",
+      0
+     ],
+     "force": "abductors",
+     "kind": "muscle",
+     "label": "Cơ delta kéo"
+    },
+    {
+     "at": "load_l",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng tay và tạ"
+    },
+    {
+     "at": "shoulder_l",
+     "dir": "in",
+     "force": "shoulder",
+     "kind": "joint",
+     "label": "Ép vào ổ chảo"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Khoang dưới mỏm cùng",
+     "at": [
+      "ac_l",
+      "shoulder_l",
+      0.45
+     ],
+     "why": "Khi dạng tay khoảng 70 đến 120 độ, gân cơ trên gai và túi hoạt dịch bị ép giữa chỏm xương cánh tay và mỏm cùng. Đau trong cung này gợi ý hội chứng chèn ép dưới mỏm cùng."
+    },
+    {
+     "name": "Gân cơ trên gai",
+     "at": [
+      "shoulder_l",
+      "ac_l",
+      0.25
+     ],
+     "why": "Chóp xoay yếu hoặc mỏi thì chỏm xương bị kéo lên cao, gân bị cọ xát nhiều hơn và có thể rách dần."
+    }
+   ],
+   "formula": "Lực cơ × 3 cm = trọng lượng tay × 32 cm + trọng lượng tạ × 62 cm (nhân với sin của góc dạng).",
+   "note": "Đo trong cơ thể người mang khớp vai có cảm biến, lực ép lên khớp có thể tới 238% trọng lượng cơ thể. Số trong mô hình thường thấp hơn vì bỏ qua các cơ chóp xoay cùng co.",
+   "sources": [
+    "shoulderArm",
+    "shoulderLoad",
+    "impinge",
+    "winter"
+   ]
+  },
+  {
+   "id": "lift",
+   "name": "Cúi nhấc vật nặng",
+   "model": "lift",
+   "root": "ankle_l",
+   "seconds": 7,
+   "view": "left",
+   "frame": [
+    "head",
+    "heel_l",
+    "tiptoe_l",
+    "knuckle_l",
+    "lumbar1"
+   ],
+   "margin": 1.25,
+   "load": {
+    "label": "Vật nhấc",
+    "min": 0,
+    "max": 40,
+    "step": 1,
+    "value": 20
+   },
+   "prop": "box",
+   "hands": [
+    "l",
+    "r"
+   ],
+   "variants": [
+    {
+     "id": "stoop",
+     "name": "Lưng cúi, gối thẳng",
+     "base": {
+      "upperArm": [
+       0,
+       6
+      ],
+      "forearm": [
+       0,
+       4
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "pelvis": 62,
+        "trunk": 88,
+        "head": 48.4,
+        "thigh": 12,
+        "shank": 3,
+        "kneeIn": 0,
+        "upperArm": [
+         4,
+         2
+        ],
+        "forearm": [
+         6,
+         0
+        ]
+       },
+       "cap": "Cúi gập lưng để với vật: thân và vật đều ở xa cột sống thắt lưng, tay đòn dài nhất."
+      },
+      {
+       "t": 0.1,
+       "pose": {},
+       "cap": "Cúi gập lưng để với vật: thân và vật đều ở xa cột sống thắt lưng, tay đòn dài nhất."
+      },
+      {
+       "t": 0.32,
+       "pose": {
+        "pelvis": 31.0,
+        "trunk": 44.0,
+        "head": 22.0,
+        "thigh": 5.4,
+        "shank": 1.35,
+        "kneeIn": 0.0,
+        "upperArm": [
+         7.2,
+         2
+        ],
+        "forearm": [
+         14,
+         0
+        ]
+       },
+       "cap": "Đứng dậy bằng lưng: cơ dựng sống kéo gần như toàn bộ."
+      },
+      {
+       "t": 0.5,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 4,
+        "thigh": 2,
+        "shank": 1,
+        "kneeIn": 0,
+        "upperArm": [
+         14,
+         3
+        ],
+        "forearm": [
+         46,
+         0
+        ]
+       },
+       "cap": "Đứng thẳng, ôm vật sát người: tải lên đĩa đệm giảm mạnh."
+      },
+      {
+       "t": 0.6,
+       "pose": {},
+       "cap": "Đứng thẳng, ôm vật sát người: tải lên đĩa đệm giảm mạnh."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "pelvis": 62,
+        "trunk": 88,
+        "head": 48.4,
+        "thigh": 12,
+        "shank": 3,
+        "kneeIn": 0,
+        "upperArm": [
+         4,
+         2
+        ],
+        "forearm": [
+         6,
+         0
+        ]
+       },
+       "cap": "Đặt vật xuống: tải lên lưng tăng trở lại, nhiều người bị đau ở chính pha này."
+      }
+     ]
+    },
+    {
+     "id": "squat",
+     "name": "Gối gập, vật sát người",
+     "base": {
+      "upperArm": [
+       0,
+       6
+      ],
+      "forearm": [
+       0,
+       4
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "pelvis": 34,
+        "trunk": 40,
+        "head": 22.0,
+        "thigh": 78,
+        "shank": 27,
+        "kneeIn": -16,
+        "upperArm": [
+         2,
+         2
+        ],
+        "forearm": [
+         4,
+         0
+        ]
+       },
+       "cap": "Hạ người bằng gối và háng, lưng giữ thẳng: thân nghiêng ít hơn, vật ở gần người hơn."
+      },
+      {
+       "t": 0.1,
+       "pose": {},
+       "cap": "Hạ người bằng gối và háng, lưng giữ thẳng: thân nghiêng ít hơn, vật ở gần người hơn."
+      },
+      {
+       "t": 0.32,
+       "pose": {
+        "pelvis": 17.0,
+        "trunk": 20.0,
+        "head": 10.0,
+        "thigh": 35.1,
+        "shank": 12.15,
+        "kneeIn": -9.6,
+        "upperArm": [
+         5.6,
+         2
+        ],
+        "forearm": [
+         12,
+         0
+        ]
+       },
+       "cap": "Đứng lên bằng cơ tứ đầu và cơ mông, lưng chỉ giữ vững."
+      },
+      {
+       "t": 0.5,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 4,
+        "thigh": 2,
+        "shank": 1,
+        "kneeIn": 0,
+        "upperArm": [
+         14,
+         3
+        ],
+        "forearm": [
+         46,
+         0
+        ]
+       },
+       "cap": "Đứng thẳng, ôm vật sát người: tải lên đĩa đệm giảm mạnh."
+      },
+      {
+       "t": 0.6,
+       "pose": {},
+       "cap": "Đứng thẳng, ôm vật sát người: tải lên đĩa đệm giảm mạnh."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "pelvis": 34,
+        "trunk": 40,
+        "head": 22.0,
+        "thigh": 78,
+        "shank": 27,
+        "kneeIn": -16,
+        "upperArm": [
+         2,
+         2
+        ],
+        "forearm": [
+         4,
+         0
+        ]
+       },
+       "cap": "Đặt vật xuống: tải lên lưng tăng trở lại, nhiều người bị đau ở chính pha này."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "disc",
+     "name": "Lực nén lên đĩa đệm L5/S1",
+     "kind": "joint",
+     "limit": 3400,
+     "limitName": "Ngưỡng NIOSH 3.400 N"
+    },
+    {
+     "key": "erector",
+     "name": "Lực kéo của cơ dựng sống",
+     "kind": "muscle"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng vật",
+     "kind": "load"
+    }
+   ],
+   "main": "disc",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ dựng sống",
+     "keys": [
+      "iliocostalis_l",
+      "iliocostalis_r",
+      "longissimus_l",
+      "longissimus_r",
+      "spinalis_l",
+      "spinalis_r"
+     ],
+     "why": "Kéo thân thẳng dậy với tay đòn chỉ khoảng 5 cm sau cột sống."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.85,
+     "name": "Cơ mông lớn",
+     "keys": [
+      "gluteus_maximus_l",
+      "gluteus_maximus_r"
+     ],
+     "why": "Duỗi háng, đưa khung chậu về thẳng."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.7,
+     "name": "Nhóm cơ gân kheo",
+     "keys": [
+      "biceps_femoris_l",
+      "biceps_femoris_r",
+      "semitendinosus_l",
+      "semitendinosus_r",
+      "semimembranosus_l",
+      "semimembranosus_r"
+     ],
+     "why": "Duỗi háng cùng cơ mông lớn, bị kéo căng khi gối thẳng."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.6,
+     "name": "Cơ tứ đầu đùi",
+     "keys": [
+      "rectus_femoris_l",
+      "rectus_femoris_r",
+      "vastus_lateralis_l",
+      "vastus_lateralis_r",
+      "vastus_medialis_l",
+      "vastus_medialis_r",
+      "vastus_intermedius_l",
+      "vastus_intermedius_r"
+     ],
+     "why": "Duỗi gối, làm việc nhiều hơn khi nhấc bằng chân."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.4,
+     "name": "Cơ chéo bụng ngoài",
+     "keys": [
+      "external_oblique_l",
+      "external_oblique_r"
+     ],
+     "why": "Gồng bụng giúp giữ vững cột sống."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "lumbar1",
+      "back",
+      0.05
+     ],
+     "to": [
+      "thorax",
+      "back",
+      0.05
+     ],
+     "force": "erector",
+     "kind": "muscle",
+     "label": "Cơ dựng sống kéo"
+    },
+    {
+     "at": "load",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng vật"
+    },
+    {
+     "at": "lumbar1",
+     "dir": "spine",
+     "force": "disc",
+     "kind": "joint",
+     "label": "Nén lên L5/S1"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Đĩa đệm L4/L5 và L5/S1",
+     "at": [
+      "lumbar1",
+      "lumbar2",
+      0.1
+     ],
+     "why": "Chịu lực nén lớn nhất khi cúi và với xa. Cúi gập lưng còn dồn nhân nhầy ra phía sau, là hướng thoát vị hay gặp."
+    },
+    {
+     "name": "Khối cơ cạnh sống thắt lưng",
+     "at": [
+      "lumbar3",
+      "back",
+      0.05
+     ],
+     "why": "Dễ căng cơ cấp khi nhấc đột ngột, vừa nhấc vừa xoay người, hoặc khi cơ đã mỏi."
+    },
+    {
+     "name": "Gân kheo ở ụ ngồi",
+     "at": [
+      "hip_l",
+      "back",
+      0.06
+     ],
+     "why": "Bị kéo dài tối đa khi gối thẳng mà háng gập sâu."
+    }
+   ],
+   "formula": "Lực cơ dựng sống × 5 cm = trọng lượng thân trên × khoảng cách tới L5/S1 + trọng lượng vật × khoảng cách tới L5/S1. Lực nén = lực cơ + phần trọng lượng dọc trục.",
+   "note": "Đo áp lực đĩa đệm ở một người khoẻ mạnh, nhấc 20 kg với lưng cúi cho áp lực cao hơn khoảng 35% so với gập gối. Lợi ích của gập gối đến chủ yếu từ việc giữ vật gần người: vật để xa thì gập gối cũng không giúp nhiều.",
+   "sources": [
+    "niosh",
+    "cornell",
+    "wilke",
+    "winter"
+   ]
+  },
+  {
+   "id": "squat",
+   "name": "Squat",
+   "model": "squat",
+   "root": "ankle_l",
+   "seconds": 6,
+   "view": "left",
+   "frame": [
+    "head",
+    "heel_l",
+    "tiptoe_l",
+    "hip_l"
+   ],
+   "margin": 1.3,
+   "load": {
+    "label": "Tạ thêm trên người",
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "value": 0
+   },
+   "variants": [
+    {
+     "id": "knee",
+     "name": "Gối đưa ra trước, thân thẳng hơn",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       0,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 2,
+        "thigh": 1,
+        "shank": 0,
+        "upperArm": [
+         20,
+         6
+        ],
+        "forearm": [
+         30,
+         4
+        ]
+       },
+       "cap": "Đứng thẳng: trọng lượng đi thẳng qua gối, cơ tứ đầu gần như nghỉ."
+      },
+      {
+       "t": 0.42,
+       "pose": {
+        "pelvis": 36,
+        "trunk": 36,
+        "head": 12.6,
+        "thigh": 84,
+        "shank": 32,
+        "upperArm": [
+         82,
+         8
+        ],
+        "forearm": [
+         86,
+         4
+        ]
+       },
+       "cap": "Điểm thấp nhất: gối xa điểm đặt lực của bàn chân nên cơ tứ đầu và khớp chè đùi chịu tải lớn."
+      },
+      {
+       "t": 0.54,
+       "pose": {},
+       "cap": "Điểm thấp nhất: gối xa điểm đặt lực của bàn chân nên cơ tứ đầu và khớp chè đùi chịu tải lớn."
+      },
+      {
+       "t": 0.98,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 2,
+        "thigh": 1,
+        "shank": 0,
+        "upperArm": [
+         20,
+         6
+        ],
+        "forearm": [
+         30,
+         4
+        ]
+       },
+       "cap": "Đứng lên: cơ tứ đầu và cơ mông lớn cùng co ngắn lại để duỗi gối và háng."
+      },
+      {
+       "t": 1,
+       "pose": {},
+       "cap": "Đứng thẳng."
+      }
+     ]
+    },
+    {
+     "id": "hip",
+     "name": "Đẩy hông ra sau, thân nghiêng hơn",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       0,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 2,
+        "thigh": 1,
+        "shank": 0,
+        "upperArm": [
+         20,
+         6
+        ],
+        "forearm": [
+         30,
+         4
+        ]
+       },
+       "cap": "Đứng thẳng: trọng lượng đi thẳng qua gối, cơ tứ đầu gần như nghỉ."
+      },
+      {
+       "t": 0.42,
+       "pose": {
+        "pelvis": 58,
+        "trunk": 58,
+        "head": 20.3,
+        "thigh": 84,
+        "shank": 17,
+        "upperArm": [
+         88,
+         8
+        ],
+        "forearm": [
+         92,
+         4
+        ]
+       },
+       "cap": "Điểm thấp nhất: gối ít đưa ra trước nên khớp chè đùi nhẹ hơn, đổi lại lưng dưới chịu tải nhiều hơn."
+      },
+      {
+       "t": 0.54,
+       "pose": {},
+       "cap": "Điểm thấp nhất: gối ít đưa ra trước nên khớp chè đùi nhẹ hơn, đổi lại lưng dưới chịu tải nhiều hơn."
+      },
+      {
+       "t": 0.98,
+       "pose": {
+        "pelvis": 0,
+        "trunk": 2,
+        "head": 2,
+        "thigh": 1,
+        "shank": 0,
+        "upperArm": [
+         20,
+         6
+        ],
+        "forearm": [
+         30,
+         4
+        ]
+       },
+       "cap": "Đứng lên: cơ tứ đầu và cơ mông lớn cùng co ngắn lại để duỗi gối và háng."
+      },
+      {
+       "t": 1,
+       "pose": {},
+       "cap": "Đứng thẳng."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "patella",
+     "name": "Lực ép khớp chè đùi, mỗi gối",
+     "kind": "joint"
+    },
+    {
+     "key": "quadriceps",
+     "name": "Lực kéo cơ tứ đầu, mỗi chân",
+     "kind": "muscle"
+    },
+    {
+     "key": "disc",
+     "name": "Lực nén lên đĩa đệm L5/S1",
+     "kind": "joint",
+     "limit": 3400,
+     "limitName": "Ngưỡng NIOSH 3.400 N"
+    }
+   ],
+   "main": "patella",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ tứ đầu đùi",
+     "keys": [
+      "rectus_femoris_l",
+      "rectus_femoris_r",
+      "vastus_lateralis_l",
+      "vastus_lateralis_r",
+      "vastus_medialis_l",
+      "vastus_medialis_r",
+      "vastus_intermedius_l",
+      "vastus_intermedius_r"
+     ],
+     "why": "Hãm gối khi xuống, duỗi gối khi lên."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.85,
+     "name": "Cơ mông lớn",
+     "keys": [
+      "gluteus_maximus_l",
+      "gluteus_maximus_r"
+     ],
+     "why": "Duỗi háng, mạnh nhất khi xuống sâu."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.55,
+     "name": "Cơ khép lớn",
+     "keys": [
+      "adductor_magnus_l",
+      "adductor_magnus_r"
+     ],
+     "why": "Giúp duỗi háng khi đùi gần nằm ngang."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.45,
+     "name": "Nhóm cơ gân kheo",
+     "keys": [
+      "biceps_femoris_l",
+      "biceps_femoris_r",
+      "semitendinosus_l",
+      "semitendinosus_r",
+      "semimembranosus_l",
+      "semimembranosus_r"
+     ],
+     "why": "Giữ vững gối từ phía sau."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.5,
+     "name": "Cơ dựng sống",
+     "keys": [
+      "iliocostalis_l",
+      "iliocostalis_r",
+      "longissimus_l",
+      "longissimus_r",
+      "spinalis_l",
+      "spinalis_r"
+     ],
+     "why": "Giữ lưng không bị gập khi thân nghiêng."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.35,
+     "name": "Cơ dép",
+     "keys": [
+      "soleus_l",
+      "soleus_r"
+     ],
+     "why": "Giữ cẳng chân không đổ ra trước."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "knee_l",
+      "front",
+      0.04
+     ],
+     "to": [
+      "hip_l",
+      "front",
+      0.05
+     ],
+     "force": "quadriceps",
+     "kind": "muscle",
+     "label": "Cơ tứ đầu kéo"
+    },
+    {
+     "at": "knee_l",
+     "dir": "back",
+     "force": "patella",
+     "kind": "joint",
+     "label": "Ép khớp chè đùi"
+    },
+    {
+     "at": "lumbar1",
+     "dir": "spine",
+     "force": "disc",
+     "kind": "joint",
+     "label": "Nén lên L5/S1"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Khớp chè đùi",
+     "at": [
+      "knee_l",
+      "front",
+      0.04
+     ],
+     "why": "Gối càng gập và càng đưa ra trước thì xương bánh chè càng bị ép vào đùi. Đau quanh hoặc sau xương bánh chè khi squat, leo cầu thang gợi ý hội chứng đau chè đùi."
+    },
+    {
+     "name": "Gân bánh chè",
+     "at": [
+      "knee_l",
+      "ankle_l",
+      0.12
+     ],
+     "why": "Truyền toàn bộ lực cơ tứ đầu xuống xương chày, dễ viêm khi bật nhảy nhiều."
+    },
+    {
+     "name": "Đĩa đệm L5/S1",
+     "at": [
+      "lumbar1",
+      "lumbar2",
+      0.1
+     ],
+     "why": "Thân càng nghiêng ra trước thì tay đòn lên thắt lưng càng dài, nhất là khi gánh tạ."
+    }
+   ],
+   "formula": "Lực cơ tứ đầu × 4,5 cm = phản lực sàn × khoảng gối vượt trước giữa bàn chân. Lực ép chè đùi = 2 × lực cơ × sin(nửa góc gập gối).",
+   "note": "Nghiên cứu đo lực khớp chè đùi khi squat cho kết quả rất rộng (khoảng 1 đến 18 lần trọng lượng), vì vậy hãy so sánh giữa hai kiểu squat, đừng học thuộc con số. Mô hình bỏ qua phần gân tứ đầu tựa vào đùi khi gập sâu nên có thể cao hơn thật.",
+   "sources": [
+    "pfj",
+    "ptma",
+    "winter",
+    "niosh"
+   ]
+  },
+  {
+   "id": "stance",
+   "name": "Đứng một chân khi bước đi",
+   "model": "stance",
+   "root": "ankle_l",
+   "seconds": 6,
+   "view": "front",
+   "frame": [
+    "thorax",
+    "heel_l",
+    "hip_r",
+    "knuckle_l",
+    "knuckle_r"
+   ],
+   "margin": 1.25,
+   "load": {
+    "label": "Túi xách",
+    "min": 0,
+    "max": 20,
+    "step": 1,
+    "value": 10
+   },
+   "prop": "bag",
+   "variants": [
+    {
+     "id": "free",
+     "name": "Không xách gì",
+     "input": {
+      "side": 0
+     },
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Hai chân cùng chịu lực, mỗi khớp háng chỉ mang khoảng nửa phần thân trên."
+      },
+      {
+       "t": 0.25,
+       "pose": {
+        "lifted": 1,
+        "thigh_r": 42,
+        "shank_r": 38,
+        "foot_r": 22,
+        "lean": -1.5
+       },
+       "cap": "Trọng tâm nằm giữa người, khớp háng trụ là điểm tựa: cơ mông nhỡ và mông bé phải kéo để khung chậu không đổ."
+      },
+      {
+       "t": 0.75,
+       "pose": {},
+       "cap": "Trọng tâm nằm giữa người, khớp háng trụ là điểm tựa: cơ mông nhỡ và mông bé phải kéo để khung chậu không đổ."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Đặt chân xuống, tải chia lại cho hai bên."
+      }
+     ]
+    },
+    {
+     "id": "far",
+     "name": "Xách bên chân nhấc",
+     "input": {
+      "side": 1
+     },
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Hai chân cùng chịu lực, mỗi khớp háng chỉ mang khoảng nửa phần thân trên."
+      },
+      {
+       "t": 0.25,
+       "pose": {
+        "lifted": 1,
+        "thigh_r": 42,
+        "shank_r": 38,
+        "foot_r": 22,
+        "lean": -1.5
+       },
+       "cap": "Túi ở xa khớp háng trụ kéo dài tay đòn, cơ dạng háng phải kéo mạnh hơn nhiều."
+      },
+      {
+       "t": 0.75,
+       "pose": {},
+       "cap": "Túi ở xa khớp háng trụ kéo dài tay đòn, cơ dạng háng phải kéo mạnh hơn nhiều."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Đặt chân xuống, tải chia lại cho hai bên."
+      }
+     ]
+    },
+    {
+     "id": "near",
+     "name": "Xách bên chân trụ",
+     "input": {
+      "side": -1
+     },
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Hai chân cùng chịu lực, mỗi khớp háng chỉ mang khoảng nửa phần thân trên."
+      },
+      {
+       "t": 0.25,
+       "pose": {
+        "lifted": 1,
+        "thigh_r": 42,
+        "shank_r": 38,
+        "foot_r": 22,
+        "lean": -1.5
+       },
+       "cap": "Túi nằm phía ngoài khớp háng trụ nên tự cân bớt trọng lượng thân, khớp háng nhẹ hơn."
+      },
+      {
+       "t": 0.75,
+       "pose": {},
+       "cap": "Túi nằm phía ngoài khớp háng trụ nên tự cân bớt trọng lượng thân, khớp háng nhẹ hơn."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "lifted": 0,
+        "thigh_r": 0,
+        "shank_r": 0,
+        "foot_r": 0,
+        "lean": 0
+       },
+       "cap": "Đặt chân xuống, tải chia lại cho hai bên."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "hip",
+     "name": "Lực ép lên khớp háng trái (chân trụ)",
+     "kind": "joint"
+    },
+    {
+     "key": "abductors",
+     "name": "Lực kéo của nhóm cơ dạng háng",
+     "kind": "muscle"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng phải đỡ",
+     "kind": "load"
+    }
+   ],
+   "main": "hip",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ mông nhỡ",
+     "keys": [
+      "gluteus_medius_l"
+     ],
+     "why": "Giữ khung chậu ngang khi chân kia rời đất."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.85,
+     "name": "Cơ mông bé",
+     "keys": [
+      "gluteus_minimus_l"
+     ],
+     "why": "Nằm sâu dưới cơ mông nhỡ, cùng dạng háng."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.55,
+     "name": "Cơ căng mạc đùi",
+     "keys": [
+      "tensor_fasciae_latae_l",
+      "iliotibial_tract_l"
+     ],
+     "why": "Kéo dải chậu chày, giữ vững mặt ngoài háng và gối."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.4,
+     "name": "Cơ tứ đầu đùi",
+     "keys": [
+      "rectus_femoris_l",
+      "vastus_lateralis_l",
+      "vastus_medialis_l"
+     ],
+     "why": "Giữ gối trụ không khuỵu."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.35,
+     "name": "Cơ dép và cơ bụng chân",
+     "keys": [
+      "soleus_l",
+      "gastrocnemius_l"
+     ],
+     "why": "Giữ cổ chân và thăng bằng."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "hip_l",
+      "side",
+      0.06
+     ],
+     "to": [
+      "lumbar1",
+      "side",
+      0.11
+     ],
+     "force": "abductors",
+     "kind": "muscle",
+     "label": "Cơ dạng háng kéo"
+    },
+    {
+     "at": "lumbar1",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng phải đỡ"
+    },
+    {
+     "at": "hip_l",
+     "dir": "down",
+     "force": "hip",
+     "kind": "joint",
+     "label": "Ép lên chỏm đùi"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Sụn khớp háng",
+     "at": [
+      "hip_l",
+      "hip_l",
+      0
+     ],
+     "why": "Mỗi bước đi khớp háng chịu khoảng 2,5 đến 3 lần trọng lượng cơ thể, nên giảm cân hoặc chống gậy bên lành giúp bớt đau khi thoái hoá khớp."
+    },
+    {
+     "name": "Mấu chuyển lớn",
+     "at": [
+      "hip_l",
+      "side",
+      0.05
+     ],
+     "why": "Chỗ bám của cơ mông nhỡ và mông bé, đau mặt ngoài háng thường do bệnh gân ở đây."
+    },
+    {
+     "name": "Cổ xương đùi",
+     "at": [
+      "hip_l",
+      "knee_l",
+      0.07
+     ],
+     "why": "Chịu lực uốn mỗi bước, dễ gãy khi loãng xương hoặc gãy mỏi khi chạy quá nhiều."
+    }
+   ],
+   "formula": "Lực cơ dạng háng × 5 cm = trọng lượng phần thân và chân nhấc × 10 cm, cộng hoặc trừ phần của túi xách. Lực ép khớp = lực cơ + trọng lượng.",
+   "note": "Tài liệu cơ sinh học ghi 2,4 đến 2,6 lần trọng lượng khi đứng một chân; khớp háng có cảm biến đo được khoảng 2,8 lần. Cơ dạng háng yếu hoặc liệt thần kinh mông trên làm khung chậu đổ về bên chân nhấc (dấu hiệu Trendelenburg).",
+   "sources": [
+    "hipStance",
+    "hipLoad",
+    "winter"
+   ]
+  },
+  {
+   "id": "heel",
+   "name": "Kiễng gót",
+   "model": "heel",
+   "seconds": 5,
+   "view": "left",
+   "frame": [
+    "knee_l",
+    "heel_l",
+    "tiptoe_l"
+   ],
+   "margin": 1.5,
+   "load": {
+    "label": "Vật mang thêm",
+    "min": 0,
+    "max": 40,
+    "step": 5,
+    "value": 0
+   },
+   "variants": [
+    {
+     "id": "one",
+     "name": "Kiễng một chân",
+     "input": {
+      "legs": 1
+     },
+     "root": "toe_l",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       6
+      ],
+      "thigh_r": 25,
+      "shank_r": 60,
+      "foot_r": 40
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "foot_l": 0,
+        "foot": 0
+       },
+       "cap": "Bàn chân áp đất: tải nằm gần cổ chân, gân gót chịu lực vừa phải."
+      },
+      {
+       "t": 0.38,
+       "pose": {
+        "foot_l": 34,
+        "foot": 34
+       },
+       "cap": "Cả người dồn lên đầu xương bàn chân: gân gót kéo khoảng hơn 2 lần trọng lượng cơ thể."
+      },
+      {
+       "t": 0.55,
+       "pose": {},
+       "cap": "Cả người dồn lên đầu xương bàn chân: gân gót kéo khoảng hơn 2 lần trọng lượng cơ thể."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "foot_l": 0,
+        "foot": 0
+       },
+       "cap": "Hạ gót chậm: cơ dép và cơ bụng chân co ly tâm, thường được dùng khi tập phục hồi gân gót."
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "name": "Kiễng hai chân",
+     "input": {
+      "legs": 2
+     },
+     "root": "toe_l",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm": [
+       4,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "foot_l": 0,
+        "foot_r": 0,
+        "foot": 0
+       },
+       "cap": "Bàn chân áp đất: tải nằm gần cổ chân, gân gót chịu lực vừa phải."
+      },
+      {
+       "t": 0.38,
+       "pose": {
+        "foot_l": 34,
+        "foot_r": 34,
+        "foot": 34
+       },
+       "cap": "Tải chia đôi nên lực trên mỗi gân gót cũng giảm một nửa."
+      },
+      {
+       "t": 0.55,
+       "pose": {},
+       "cap": "Tải chia đôi nên lực trên mỗi gân gót cũng giảm một nửa."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "foot_l": 0,
+        "foot_r": 0,
+        "foot": 0
+       },
+       "cap": "Hạ gót chậm: cơ dép và cơ bụng chân co ly tâm, thường được dùng khi tập phục hồi gân gót."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "achilles",
+     "name": "Lực kéo trên gân gót",
+     "kind": "muscle"
+    },
+    {
+     "key": "ankle",
+     "name": "Lực ép lên khớp cổ chân",
+     "kind": "joint"
+    },
+    {
+     "key": "weight",
+     "name": "Phản lực sàn lên bàn chân",
+     "kind": "load"
+    }
+   ],
+   "main": "achilles",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ dép",
+     "keys": [
+      "soleus_l"
+     ],
+     "why": "Gấp gan chân ở mọi góc gối, bền sức."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.95,
+     "name": "Cơ bụng chân",
+     "keys": [
+      "gastrocnemius_l"
+     ],
+     "why": "Mạnh nhất khi gối thẳng vì bắt qua cả khớp gối."
+    },
+    {
+     "role": "Chịu lực",
+     "level": 1,
+     "name": "Gân gót",
+     "keys": [
+      "calcaneal_tendon_l"
+     ],
+     "why": "Truyền lực của cả hai cơ tới xương gót."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.5,
+     "name": "Cơ chày sau",
+     "keys": [
+      "tibialis_posterior_l"
+     ],
+     "why": "Khoá vòm gan chân, giữ gót không đổ ra ngoài."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.45,
+     "name": "Cơ mác dài và mác ngắn",
+     "keys": [
+      "fibularis_longus_l",
+      "fibularis_brevis_l"
+     ],
+     "why": "Giữ thăng bằng hai bên cổ chân."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.4,
+     "name": "Cơ gấp ngón cái dài",
+     "keys": [
+      "flexor_hallucis_longus_l"
+     ],
+     "why": "Ấn ngón cái xuống sàn."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "heel_l",
+      "back",
+      0.01
+     ],
+     "to": [
+      "knee_l",
+      "back",
+      0.05
+     ],
+     "force": "achilles",
+     "kind": "muscle",
+     "label": "Gân gót kéo"
+    },
+    {
+     "at": "toe_l",
+     "dir": "up",
+     "force": "weight",
+     "kind": "load",
+     "label": "Phản lực sàn"
+    },
+    {
+     "at": "ankle_l",
+     "dir": "down",
+     "force": "ankle",
+     "kind": "joint",
+     "label": "Ép lên xương sên"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Gân gót, đoạn 2 đến 6 cm trên chỗ bám",
+     "at": [
+      "heel_l",
+      "knee_l",
+      0.13
+     ],
+     "why": "Vùng này ít mạch máu nuôi nhất nên hay viêm và đứt, nhất là khi bật nhảy hoặc tăng tốc đột ngột."
+    },
+    {
+     "name": "Đầu xương bàn chân",
+     "at": [
+      "toe_l",
+      "toe_l",
+      0
+     ],
+     "why": "Chịu toàn bộ trọng lượng khi kiễng, dễ đau và gãy mỏi xương bàn chân."
+    },
+    {
+     "name": "Cân gan chân ở gót",
+     "at": [
+      "heel_l",
+      "toe_l",
+      0.2
+     ],
+     "why": "Bị kéo căng khi các ngón gập lên, đau nhiều ở những bước đầu tiên buổi sáng gợi ý viêm cân gan chân."
+    }
+   ],
+   "formula": "Lực gân gót × 5 cm = phản lực sàn × khoảng cách từ cổ chân tới đầu xương bàn chân (khoảng 13 cm).",
+   "note": "Tổng quan năm 2022 ghi tải lên gân gót 2,7 đến 3,95 lần trọng lượng khi đi bộ và 4,15 đến 7,71 lần khi chạy, tức cao hơn kiễng gót chậm.",
+   "sources": [
+    "achArm",
+    "achLoad",
+    "achTear"
+   ]
+  },
+  {
+   "id": "neck",
+   "name": "Cúi đầu nhìn điện thoại",
+   "model": "neck",
+   "root": "ankle_l",
+   "seconds": 6,
+   "view": "left",
+   "frame": [
+    "head",
+    "thorax",
+    "knuckle_l",
+    "shoulder_l"
+   ],
+   "margin": 1.75,
+   "reach": 0.16,
+   "prop": "phone",
+   "hands": [
+    "l"
+   ],
+   "variants": [
+    {
+     "id": "down",
+     "name": "Từ nhìn thẳng tới cúi 60 độ",
+     "base": {
+      "upperArm_l": [
+       22,
+       8
+      ],
+      "forearm_l": [
+       108,
+       -14
+      ],
+      "upperArm_r": [
+       0,
+       8
+      ],
+      "forearm_r": [
+       4,
+       6
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "head": 0,
+        "trunk": 0
+       },
+       "cap": "Nhìn thẳng: đầu nằm trên cột sống cổ, cơ gáy gần như chỉ giữ thăng bằng."
+      },
+      {
+       "t": 0.2,
+       "pose": {
+        "head": 15
+       },
+       "cap": "Cúi 15 độ: cơ gáy bắt đầu phải kéo để đầu không đổ."
+      },
+      {
+       "t": 0.5,
+       "pose": {
+        "head": 60,
+        "trunk": 6,
+        "upperArm_l": [
+         14,
+         8
+        ],
+        "forearm_l": [
+         82,
+         -12
+        ]
+       },
+       "cap": "Cúi 60 độ: đầu ở xa trục cổ nhất, cơ gáy phải kéo gấp nhiều lần trọng lượng của đầu."
+      },
+      {
+       "t": 0.66,
+       "pose": {},
+       "cap": "Giữ lâu ở tư thế này: cơ gáy căng liên tục, dễ mỏi và đau."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "head": 0,
+        "trunk": 0,
+        "upperArm_l": [
+         22,
+         8
+        ],
+        "forearm_l": [
+         108,
+         -14
+        ]
+       },
+       "cap": "Đưa điện thoại lên ngang mắt, cổ trở về thẳng."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "c7",
+     "name": "Lực nén lên C7/T1",
+     "kind": "joint"
+    },
+    {
+     "key": "extensors",
+     "name": "Lực kéo của nhóm cơ gáy",
+     "kind": "muscle"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng của đầu",
+     "kind": "load"
+    }
+   ],
+   "main": "c7",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ gối đầu và gối cổ",
+     "keys": [
+      "splenius_l",
+      "splenius_r"
+     ],
+     "why": "Kéo đầu ra sau, chống lại trọng lượng của đầu."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.95,
+     "name": "Cơ bán gai",
+     "keys": [
+      "semispinalis_l",
+      "semispinalis_r"
+     ],
+     "why": "Cơ duỗi cổ mạnh nằm sâu dưới cơ thang."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.6,
+     "name": "Cơ thang, phần trên",
+     "keys": [
+      "trapezius_l",
+      "trapezius_r"
+     ],
+     "why": "Đỡ cả cổ và hai vai."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.55,
+     "name": "Cơ nâng vai",
+     "keys": [
+      "levator_scapulae_l",
+      "levator_scapulae_r"
+     ],
+     "why": "Hay đau ở góc trên trong xương vai khi cúi lâu."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.4,
+     "name": "Nhóm cơ dưới chẩm",
+     "keys": [
+      "suboccipital_muscles_l",
+      "suboccipital_muscles_r"
+     ],
+     "why": "Chỉnh góc nhìn, căng cứng gây đau vùng chẩm."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "neck",
+      "back",
+      0.04
+     ],
+     "to": [
+      "thorax",
+      "back",
+      0.07
+     ],
+     "force": "extensors",
+     "kind": "muscle",
+     "label": "Cơ gáy kéo"
+    },
+    {
+     "at": "skull",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng đầu"
+    },
+    {
+     "at": "neck",
+     "dir": "spine",
+     "force": "c7",
+     "kind": "joint",
+     "label": "Nén lên C7/T1"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Vùng cổ và vai gáy",
+     "at": [
+      "neck",
+      "back",
+      0.05
+     ],
+     "why": "Cơ thang và cơ nâng vai co liên tục, gây mỏi và đau kiểu căng cơ."
+    },
+    {
+     "name": "Đĩa đệm cổ thấp C5 đến C7",
+     "at": [
+      "neck",
+      "head",
+      0.25
+     ],
+     "why": "Đoạn chuyển động nhiều và chịu tải lớn khi cúi, cũng là chỗ thoát vị đĩa đệm cổ hay gặp."
+    }
+   ],
+   "formula": "Lực cơ gáy × 4 cm = trọng lượng đầu × 18 cm × sin(góc cúi). Lực nén = lực cơ + phần trọng lượng dọc trục.",
+   "note": "Một mô hình tính toán hay được trích dẫn (Hansraj 2014) cho đầu nặng khoảng 5 kg tương đương 12 kg ở 15 độ và 27 kg ở 60 độ. Đó là tính toán, không phải đo trên người; mối liên hệ giữa cúi nhìn điện thoại và đau cổ vẫn còn tranh cãi. Hai tay đòn 4 cm và 18 cm ở đây là giá trị minh hoạ.",
+   "sources": [
+    "textneck",
+    "winter"
+   ]
+  },
+  {
+   "id": "wrist",
+   "name": "Duỗi cổ tay khi cầm nắm",
+   "model": "wrist",
+   "root": "ankle_l",
+   "seconds": 4,
+   "view": "left",
+   "frame": [
+    "elbow_l",
+    "knuckle_l"
+   ],
+   "margin": 2.3,
+   "load": {
+    "label": "Dụng cụ cầm tay",
+    "min": 0,
+    "max": 5,
+    "step": 0.5,
+    "value": 1
+   },
+   "prop": "bar",
+   "hands": [
+    "l"
+   ],
+   "variants": [
+    {
+     "id": "ext",
+     "name": "Lòng bàn tay úp, duỗi cổ tay",
+     "base": {
+      "upperArm": [
+       0,
+       8
+      ],
+      "forearm_l": [
+       88,
+       4
+      ],
+      "forearm_r": [
+       4,
+       6
+      ],
+      "foreTwist_l": -170
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "wrist_l": -35,
+        "wristLoad": 35
+       },
+       "cap": "Cổ tay gập xuống: cơ duỗi bị kéo dài, gân bám ở lồi cầu ngoài căng nhất khi phải hãm lại."
+      },
+      {
+       "t": 0.45,
+       "pose": {
+        "wrist_l": 30,
+        "wristLoad": 30
+       },
+       "cap": "Duỗi cổ tay lên: cơ duỗi cổ tay quay ngắn kéo từ lồi cầu ngoài xương cánh tay."
+      },
+      {
+       "t": 0.55,
+       "pose": {},
+       "cap": "Giữ cổ tay duỗi trong lúc nắm chặt, giống cú đánh trái tay hoặc vặn tua vít."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "wrist_l": -35,
+        "wristLoad": 35
+       },
+       "cap": "Hạ xuống chậm: pha co ly tâm, lúc gân dễ bị vi chấn thương."
+      }
+     ]
+    }
+   ],
+   "forces": [
+    {
+     "key": "extensors",
+     "name": "Lực kéo của nhóm cơ duỗi cổ tay",
+     "kind": "muscle"
+    },
+    {
+     "key": "weight",
+     "name": "Trọng lượng bàn tay và dụng cụ",
+     "kind": "load"
+    }
+   ],
+   "main": "extensors",
+   "muscles": [
+    {
+     "role": "Chủ vận",
+     "level": 1,
+     "name": "Cơ duỗi cổ tay quay ngắn",
+     "keys": [
+      "extensor_carpi_radialis_brevis_l"
+     ],
+     "why": "Cơ bị ảnh hưởng nhiều nhất trong khuỷu tay quần vợt."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.85,
+     "name": "Cơ duỗi cổ tay quay dài",
+     "keys": [
+      "extensor_carpi_radialis_longus_l"
+     ],
+     "why": "Duỗi và nghiêng cổ tay về phía xương quay."
+    },
+    {
+     "role": "Chủ vận",
+     "level": 0.75,
+     "name": "Cơ duỗi cổ tay trụ",
+     "keys": [
+      "extensor_carpi_ulnaris_l"
+     ],
+     "why": "Cân bằng lực ở phía ngón út."
+    },
+    {
+     "role": "Hiệp đồng",
+     "level": 0.6,
+     "name": "Cơ duỗi các ngón",
+     "keys": [
+      "extensor_digitorum_l"
+     ],
+     "why": "Cùng bám vào gân duỗi chung ở lồi cầu ngoài."
+    },
+    {
+     "role": "Giữ vững",
+     "level": 0.5,
+     "name": "Nhóm cơ gấp ngón tay",
+     "keys": [
+      "flexor_digitorum_superficialis_l",
+      "flexor_digitorum_profundus_l"
+     ],
+     "why": "Nắm chặt dụng cụ, buộc cơ duỗi phải co cùng lúc để cổ tay không gập."
+    }
+   ],
+   "arrows": [
+    {
+     "from": [
+      "wrist_l",
+      "top",
+      0.02
+     ],
+     "to": [
+      "elbow_l",
+      "top",
+      0.03
+     ],
+     "force": "extensors",
+     "kind": "muscle",
+     "label": "Cơ duỗi kéo"
+    },
+    {
+     "at": "load_l",
+     "dir": "down",
+     "force": "weight",
+     "kind": "load",
+     "label": "Trọng lượng dụng cụ"
+    }
+   ],
+   "risks": [
+    {
+     "name": "Lồi cầu ngoài xương cánh tay",
+     "at": [
+      "elbow_l",
+      "side",
+      0.03
+     ],
+     "why": "Chỗ bám của gân duỗi chung. Nắm chặt và duỗi cổ tay lặp lại gây khuỷu tay quần vợt (viêm lồi cầu ngoài), đau tăng khi bắt tay hoặc nhấc đồ với lòng bàn tay úp."
+    },
+    {
+     "name": "Ống cổ tay",
+     "at": [
+      "wrist_l",
+      "wrist_l",
+      0
+     ],
+     "why": "Gập hoặc duỗi cổ tay kéo dài làm tăng áp lực trong ống cổ tay, dễ chèn ép thần kinh giữa."
+    }
+   ],
+   "formula": "Lực cơ duỗi × 1,5 cm = trọng lượng bàn tay và dụng cụ × 7 cm × cos(góc cổ tay).",
+   "note": "Hai tay đòn 1,5 cm và 7 cm là giá trị minh hoạ, chưa có nguồn đo riêng. Lực nắm thật thường làm cơ duỗi phải co mạnh hơn nhiều so với con số này.",
+   "sources": [
+    "tennis",
+    "winter"
+   ]
+  },
+  {
+   "id": "land",
+   "name": "Tiếp đất sau cú nhảy",
+   "model": "none",
+   "root": "ankle_l",
+   "seconds": 5,
+   "view": "front",
+   "frame": [
+    "thorax",
+    "heel_l",
+    "heel_r",
+    "hip_l"
+   ],
+   "margin": 1.45,
+   "variants": [
+    {
+     "id": "valgus",
+     "name": "Gối chụm vào trong",
+     "base": {
+      "upperArm": [
+       14,
+       16
+      ],
+      "forearm": [
+       50,
+       8
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "rise": 0.16,
+        "pelvis": 6,
+        "trunk": 8,
+        "head": 4,
+        "thigh": 16,
+        "shank": 8,
+        "foot": 22,
+        "kneeIn": 0
+       },
+       "cap": "Đang rơi: bàn chân hướng xuống để tiếp đất bằng mũi chân trước."
+      },
+      {
+       "t": 0.22,
+       "pose": {
+        "rise": 0,
+        "pelvis": 10,
+        "trunk": 12,
+        "head": 6,
+        "thigh": 24,
+        "shank": 14,
+        "foot": 0,
+        "kneeIn": 5.4
+       },
+       "cap": "Vừa chạm đất, gối mới gập khoảng 20 đến 40 độ: phần lớn chấn thương dây chằng chéo trước không va chạm xảy ra trong vài chục mili giây này."
+      },
+      {
+       "t": 0.42,
+       "pose": {
+        "rise": 0,
+        "pelvis": 30,
+        "trunk": 30,
+        "head": 10,
+        "thigh": 58,
+        "shank": 26,
+        "foot": 0,
+        "kneeIn": 9
+       },
+       "cap": "Gối chụm vào trong, đùi xoay trong: dây chằng chéo trước và dây chằng bên trong bị kéo căng."
+      },
+      {
+       "t": 0.6,
+       "pose": {},
+       "cap": "Gối chụm vào trong, đùi xoay trong: dây chằng chéo trước và dây chằng bên trong bị kéo căng."
+      },
+      {
+       "t": 0.85,
+       "pose": {
+        "rise": 0,
+        "pelvis": 2,
+        "trunk": 3,
+        "head": 2,
+        "thigh": 3,
+        "shank": 1,
+        "foot": 0,
+        "kneeIn": 0
+       },
+       "cap": "Đứng dậy, hấp thu lực xong."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "rise": 0.16,
+        "pelvis": 6,
+        "trunk": 8,
+        "head": 4,
+        "thigh": 16,
+        "shank": 8,
+        "foot": 22,
+        "kneeIn": 0
+       },
+       "cap": "Bật lên lại."
+      }
+     ]
+    },
+    {
+     "id": "line",
+     "name": "Gối thẳng hàng với mũi chân",
+     "base": {
+      "upperArm": [
+       14,
+       16
+      ],
+      "forearm": [
+       50,
+       8
+      ]
+     },
+     "frames": [
+      {
+       "t": 0,
+       "pose": {
+        "rise": 0.16,
+        "pelvis": 6,
+        "trunk": 8,
+        "head": 4,
+        "thigh": 16,
+        "shank": 8,
+        "foot": 22,
+        "kneeIn": 0
+       },
+       "cap": "Đang rơi: bàn chân hướng xuống để tiếp đất bằng mũi chân trước."
+      },
+      {
+       "t": 0.22,
+       "pose": {
+        "rise": 0,
+        "pelvis": 10,
+        "trunk": 12,
+        "head": 6,
+        "thigh": 24,
+        "shank": 14,
+        "foot": 0,
+        "kneeIn": 0.0
+       },
+       "cap": "Vừa chạm đất, gối mới gập khoảng 20 đến 40 độ: phần lớn chấn thương dây chằng chéo trước không va chạm xảy ra trong vài chục mili giây này."
+      },
+      {
+       "t": 0.42,
+       "pose": {
+        "rise": 0,
+        "pelvis": 30,
+        "trunk": 30,
+        "head": 10,
+        "thigh": 58,
+        "shank": 26,
+        "foot": 0,
+        "kneeIn": 0
+       },
+       "cap": "Gối đi theo hướng mũi chân, háng và gối gập sâu: lực được cơ hấp thu thay cho dây chằng."
+      },
+      {
+       "t": 0.6,
+       "pose": {},
+       "cap": "Gối đi theo hướng mũi chân, háng và gối gập sâu: lực được cơ hấp thu thay cho dây chằng."
+      },
+      {
+       "t": 0.85,
+       "pose": {
+        "rise": 0,
+        "pelvis": 2,
+        "trunk": 3,
+        "head": 2,
+        "thigh": 3,
+        "shank": 1,
+        "foot": 0,
+        "kneeIn": 0
+       },
+       "cap": "Đứng dậy, hấp thu lực xong."
+      },
+      {
+       "t": 1,
+       "pose": {
+        "rise": 0.16,
+        "pelvis": 6,
+        "trunk": 8,
+        "head": 4,
+        "thigh": 16,
+        "shank": 8,
+        "foot": 22,
+        "kneeIn": 0
+       },
+       "cap": "Bật lên lại."
+      }
+     ]
+    }
+   ],
+   "forces": [],
+   "muscles": [
+    {
+     "role": "Hãm lực",
+     "level": 1,
+     "name": "Cơ tứ đầu đùi",
+     "keys": [
+      "rectus_femoris_l",
+      "rectus_femoris_r",
+      "vastus_lateralis_l",
+      "vastus_lateralis_r",
+      "vastus_medialis_l",
+      "vastus_medialis_r",
+      "vastus_intermedius_l",
+      "vastus_intermedius_r"
+     ],
+     "why": "Hãm gối gập. Co quá mạnh khi gối gần thẳng lại kéo xương chày ra trước, tăng tải lên dây chằng chéo trước."
+    },
+    {
+     "role": "Bảo vệ",
+     "level": 0.85,
+     "name": "Nhóm cơ gân kheo",
+     "keys": [
+      "biceps_femoris_l",
+      "biceps_femoris_r",
+      "semitendinosus_l",
+      "semitendinosus_r",
+      "semimembranosus_l",
+      "semimembranosus_r"
+     ],
+     "why": "Kéo xương chày ra sau, đỡ bớt cho dây chằng chéo trước."
+    },
+    {
+     "role": "Bảo vệ",
+     "level": 0.8,
+     "name": "Cơ mông nhỡ",
+     "keys": [
+      "gluteus_medius_l",
+      "gluteus_medius_r"
+     ],
+     "why": "Giữ đùi không khép và xoay trong. Cơ này yếu thì gối dễ chụm vào."
+    },
+    {
+     "role": "Hãm lực",
+     "level": 0.75,
+     "name": "Cơ mông lớn",
+     "keys": [
+      "gluteus_maximus_l",
+      "gluteus_maximus_r"
+     ],
+     "why": "Hãm háng gập, chống đùi xoay trong."
+    },
+    {
+     "role": "Hãm lực",
+     "level": 0.6,
+     "name": "Cơ dép và cơ bụng chân",
+     "keys": [
+      "soleus_l",
+      "soleus_r",
+      "gastrocnemius_l",
+      "gastrocnemius_r"
+     ],
+     "why": "Hấp thu lực ngay khi mũi chân chạm đất."
+    }
+   ],
+   "arrows": [
+    {
+     "at": "toe_l",
+     "dir": "up",
+     "force": null,
+     "size": 0.2,
+     "kind": "load",
+     "label": "Phản lực sàn"
+    },
+    {
+     "at": "toe_r",
+     "dir": "up",
+     "force": null,
+     "size": 0.2,
+     "kind": "load",
+     "label": ""
+    }
+   ],
+   "risks": [
+    {
+     "name": "Dây chằng chéo trước",
+     "at": [
+      "knee_l",
+      "knee_l",
+      0
+     ],
+     "why": "Bị kéo căng khi gối gần thẳng, chụm vào trong và xương chày xoay. Người bệnh hay kể nghe tiếng \"bụp\", gối sưng nhanh trong vài giờ."
+    },
+    {
+     "name": "Dây chằng bên trong và sụn chêm trong",
+     "at": [
+      "knee_l",
+      "in",
+      0.04
+     ],
+     "why": "Mặt trong gối bị kéo mở khi gối chụm vào."
+    },
+    {
+     "name": "Cổ chân ngoài",
+     "at": [
+      "ankle_l",
+      "side",
+      0.03
+     ],
+     "why": "Tiếp đất lệch mép ngoài bàn chân dễ bong gân dây chằng sên mác trước."
+    }
+   ],
+   "formula": "",
+   "note": "Động tác này chỉ minh hoạ hướng lực và cơ tham gia, không tính số, vì lực tiếp đất phụ thuộc độ cao, tốc độ và cách hấp thu của từng người. Tài liệu còn bàn cãi gối chụm vào là nguyên nhân hay là hậu quả ngay sau khi dây chằng đứt. Mô hình không có dây chằng gối nên vùng này được đánh dấu bằng vị trí.",
+   "sources": [
+    "acl"
+   ]
+  }
+ ]
+}

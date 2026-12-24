@@ -18,6 +18,7 @@
   --line-strong: rgba(15, 59, 102, 0.24);
   --line-hover: rgba(15, 59, 102, 0.42);
   --scrim: rgba(15, 59, 102, 0.4);
+  --spotlight-veil: rgba(8, 27, 48, 0.74);   /* lớp tối của hướng dẫn, đủ tối để chỉ còn phần được chỉ nổi lên */
 
   /* Điểm nhấn */
   --accent: #c81e3a;          /* đỏ hồng ấm: chữ nhấn, mục đang chọn, nút chính */
@@ -59,6 +60,7 @@
 
   /* Hiệu ứng toàn màn hình khi chơi (frontend/js/fx.js) */
   --z-fx: 9999;
+  --z-focus3d: 8900;     /* khung mô hình phóng to: dưới hướng dẫn nhanh (9000), chúc mừng và toast */
   --z-celebrate: 9450;   /* màn ăn mừng điểm tuyệt đối: dưới toast (9500) và lớp hiệu ứng (9999) */
   --fx-frost-edge: rgba(140, 196, 245, 0.88);
   --fx-frost-mid: rgba(186, 222, 255, 0.38);
@@ -132,6 +134,23 @@
   --mem-good-4: #1e914a;
   --mem-good-5: #0f6f36;
   --mem-line: #4a0510;
+
+  /* Mô phỏng (simTab.js đọc các biến này): máu, lực và mức làm việc của cơ */
+  --sim-oxy: #a50f26;
+  --sim-oxy-core: #ffb3ab;
+  --sim-deoxy: #1c4f94;
+  --sim-deoxy-core: #a9d2ff;
+  --sim-portal: #5b2a86;
+  --sim-portal-core: #e0c3f7;
+  --sim-oxy-vessel: #c8382f;      /* lòng mạch phổi và hệ cửa tô theo máu bên trong */
+  --sim-deoxy-vessel: #3f74c4;
+  --sim-portal-vessel: #8a5cc0;
+  --sim-clot: #3d0612;
+  --sim-muscle: #c81e3a;
+  --sim-load: #2f7fd6;
+  --sim-joint: #b07a00;
+  --sim-heat-low: #ffd9cf;
+  --sim-heat-high: #a50f26;
 
   /* Chữ: Fraunces cho tiêu đề, Plus Jakarta Sans cho nội dung (đều có dấu tiếng Việt) */
   --font-display: 'Fraunces', Georgia, serif;
@@ -1439,11 +1458,30 @@ label.check input {
 .tour-popover p { font-size: 14.5px; color: var(--muted); margin: 0 0 16px; }
 .tour-foot { display: flex; justify-content: space-between; gap: 10px; }
 
-/* Chỉ vẽ viền: đổi position ở đây sẽ làm xô lệch các phần tử đang absolute/sticky */
-.is-spotlight {
-  outline: 3px solid var(--accent) !important;
-  outline-offset: 4px;
+/* Spotlight (js/spotlight.js): lớp tối phủ kín màn hình, clip-path khoét đúng phần đang được chỉ; .spotlight-ring là viền lỗ.
+   Không đụng vào phần được chỉ (thêm z-index hay position cho nó sẽ làm xô lệch các phần tử absolute/sticky). */
+.spotlight-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9050;
+  view-transition-name: spotlight-veil;
+  background: var(--spotlight-veil);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: fade 0.24s ease-out both;
 }
+.spotlight-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9051;
+  view-transition-name: spotlight-ring;
+  box-sizing: border-box;
+  border: 3px solid var(--surface-solid);
+  pointer-events: none;
+}
+/* Mèo và bong bóng lời nhắc có thể nằm đè lên lỗ sáng nên ẩn tạm khi đang xem hướng dẫn */
+body:has(> .spotlight-veil:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
 
 /* ----- Toast ----- */
 .toasts {
@@ -1607,10 +1645,16 @@ body:not(.is-player) .nav-btn[data-nav="leaderboard"] { display: none; }
 ::view-transition-new(floating-companion) { animation: none; }
 ::view-transition-group(onboarding-modal),
 ::view-transition-group(tour-popover) { z-index: 11000; }
+::view-transition-group(spotlight-veil),
+::view-transition-group(spotlight-ring) { z-index: 10900; }
 ::view-transition-old(onboarding-modal),
 ::view-transition-new(onboarding-modal),
 ::view-transition-old(tour-popover),
-::view-transition-new(tour-popover) { animation: none; }
+::view-transition-new(tour-popover),
+::view-transition-old(spotlight-veil),
+::view-transition-new(spotlight-veil),
+::view-transition-old(spotlight-ring),
+::view-transition-new(spotlight-ring) { animation: none; }
 ::view-transition-old(screen) { animation: vt-out 180ms var(--ease) both; }
 ::view-transition-new(screen) { animation: vt-in 260ms var(--ease) both; }
 html[data-nav-dir="back"]::view-transition-old(screen) { animation-name: vt-out-back; }
@@ -3128,7 +3172,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
    11. MÁY YẾU (lớp .is-low-power do script đầu index.html gắn: ≤ 4 nhân CPU, ≤ 2 GB RAM hoặc bật tiết kiệm dữ liệu)
    Tắt làm mờ nền (backdrop-filter) vì rất tốn GPU trên Android / trình duyệt trong app Facebook; thay bằng nền đục.
    ========================================================================== */
-.is-low-power :is(.topbar, .reason-card, .onboarding-backdrop, .onboarding-dialog, .onboarding-actions .btn-ghost,
+.is-low-power :is(.topbar, .reason-card, .spotlight-veil, .onboarding-backdrop, .onboarding-dialog, .onboarding-actions .btn-ghost,
   .celebrate-overlay, .celebrate-card) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -4006,4 +4050,288 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
   .shift-card.is-done { padding: 8px 8px 8px 16px; gap: 10px; }
   .shift-card.is-done .hint { display: none; }
   #shift-views .preset-pill { padding: 0 10px; }
+}
+
+/* ==========================================================================
+   15. PHÓNG TO MÔ HÌNH 3D (modelFocus.js): khung mô hình nổi giữa màn hình ở Study, Guessing và Ca trực
+   ========================================================================== */
+.focus3d-open {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 108px;
+  padding: 0;
+  font-size: 13px;
+}
+.focus3d-open svg, .focus3d-bar svg { flex: none; }
+.study-3d .study-labels-btn { right: auto; left: 88px; }
+
+.has-focus3d { overflow: hidden; }
+.focus3d-path { z-index: var(--z-focus3d) !important; }
+.focus3d-path.is-static { position: relative; }
+.focus3d-scrim { position: fixed; inset: 0; background: var(--scrim); }
+.is-focus3d {
+  position: fixed !important;
+  inset: 18px max(28px, calc(50vw - 800px));
+  z-index: 1;
+  display: grid !important;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) !important;
+  align-items: stretch;
+  gap: 10px 14px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elevated);
+  outline: none;
+}
+.is-focus3d.has-side { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px) !important; }
+.focus3d-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.focus3d-title { flex: 1; min-width: 0; margin: 0 6px; font: 600 21px/1.25 var(--font-display); color: var(--text); }
+.focus3d-bar .preset-pill { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; }
+.focus3d-bar [aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+
+.focus3d-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.focus3d-main > * { flex: none; }
+.focus3d-main > .anatomy-stage { flex: 1 1 0; height: auto; min-height: 0; }
+.focus3d-main .anatomy-canvas-host { position: absolute; inset: 0; }
+.focus3d-main .focus3d-open { display: none; }
+.is-focus3d .study-labels-btn { right: 8px; left: auto; }
+@media (min-width: 921px) {
+  .is-focus3d .study-modes { position: absolute; top: 14px; left: 50%; width: 300px; min-height: 44px; margin: 0; padding: 0; transform: translateX(-50%); }
+  /* Guessing: câu hỏi và nút nằm cùng hàng, dụng cụ và ghi nguồn nằm cùng hàng, để khung 3D cao nhất có thể. */
+  .anatomy-stage-panel.focus3d-main { display: grid; grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr); }
+  .focus3d-main > :is(.guess-prompt, .anatomy-stage) { grid-column: 1 / -1; min-width: 0; }
+  .focus3d-main > .anatomy-stage { grid-row: 2; }
+  .focus3d-main > .guess-prompt { grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+  .focus3d-main > .guess-prompt > * { grid-column: 1; }
+  .focus3d-main > .guess-prompt > .guess-actions { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+  .focus3d-main > :is(.guess-tools, .layer-status) { grid-area: 3 / 1; padding: 8px 10px 0 4px; }
+  .focus3d-main > .anatomy-stage-foot { grid-area: 3 / 2; justify-content: center; }
+}
+.focus3d-main .guess-prompt { padding: 0 6px 10px; }
+.focus3d-main .anatomy-stage-foot { padding: 8px 6px 0; }
+.focus3d-main .anatomy-stage-foot .hint { display: none; }
+.focus3d-main .study-label { font-size: 13.5px; }
+.focus3d-side { min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+.focus3d-side > * { flex: none; }
+.is-focus3d:not(.has-side) > .focus3d-side { display: none; }
+.is-focus3d .study-to-model { display: none; }
+.is-focus3d #part-side .guess-list { max-height: none; }
+
+@media (max-width: 920px) {
+  .is-focus3d {
+    inset: 0;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+  }
+  .is-focus3d.has-side { grid-template: auto minmax(0, 1fr) minmax(0, 44%) / minmax(0, 1fr) !important; }
+  .focus3d-title { font-size: 17px; }
+  .focus3d-main :is(.anatomy-stage-foot, .anatomy-attribution) { display: none; }
+  .is-focus3d > .study-detail.focus3d-side { position: static; max-height: none; border-radius: var(--radius-sm); animation: none; }
+}
+/* Màn thấp nằm ngang: cột bên đứng cạnh mô hình, vì xếp chồng thì mô hình quá thấp. */
+@media (max-width: 920px) and (orientation: landscape) {
+  .is-focus3d.has-side { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 42%) !important; }
+  .is-focus3d .study-modes { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 45%; width: 220px; min-height: 44px; margin: 0; padding: 0; transform: translateX(-50%); }
+}
+@media (max-width: 640px) {
+  .focus3d-open { width: 44px; }
+  .focus3d-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .study-3d:not(.focus3d-main *) .study-labels-btn { right: 58px; left: auto; }
+  .focus3d-bar { gap: 6px; }
+  .is-focus3d.has-side .layer-picker { top: 6px; transform: none; }
+  .is-focus3d.has-side .layer-picker-label { display: none; }
+  .focus3d-bar .preset-pill { padding: 0 12px; }
+  .focus3d-bar [data-focus3d-close] { width: 44px; padding: 0; }
+  .focus3d-bar [data-focus3d-close] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ==========================================================================
+   16. MÔ PHỎNG (simTab.js): dòng máu và phân tích lực, tab thứ tư của Guessing
+   ========================================================================== */
+.sim-bar { display: flex; flex-direction: column; gap: 10px; }
+.sim-bar-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.sim-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sim-choices-label { flex: none; margin-right: 4px; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.sim-choices .preset-pill { flex: none; padding: 0 14px; font-size: 13.5px; }
+.sim-choices .preset-pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-ink); }
+
+.sim-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.sim-overlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-caption {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: min(400px, calc(100% - 136px));
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-solid);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+}
+.sim-caption[hidden] { display: none; }
+.sim-player { padding-left: 4px; }
+.sim-player #sim-play { min-width: 84px; background: var(--accent); border-color: var(--accent); color: var(--on-ink); }
+.sim-player #sim-speed { min-width: 60px; font-variant-numeric: tabular-nums; }
+.sim-player input[hidden], .sim-note[hidden] { display: none; }
+.sim-note { flex: 1 1 auto; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sim-text { margin: 0; font-size: 14.5px; line-height: 1.55; }
+#sim-side .panel-title { margin: 0; font-size: 21px; }
+#sim-side .stack { gap: 12px; }
+.sim-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid transparent; }
+.sim-dot.is-oxy { background: var(--sim-oxy-core); border-color: var(--sim-oxy); }
+.sim-dot.is-deoxy { background: var(--sim-deoxy-core); border-color: var(--sim-deoxy); }
+.sim-dot.is-portal { background: var(--sim-portal-core); border-color: var(--sim-portal); }
+.sim-dot.is-muscle { background: var(--sim-muscle); }
+.sim-dot.is-load { background: var(--sim-load); }
+.sim-dot.is-joint { background: var(--sim-joint); }
+.sim-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; font-weight: 600; }
+.sim-legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+.sim-output { margin: 4px 0 10px; font-size: 14.5px; font-weight: 600; }
+.sim-output b { font: 600 30px/1 var(--font-display); color: var(--accent-ink); }
+.sim-output span { margin-left: 6px; font-weight: 500; color: var(--muted); }
+.sim-organs { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.sim-organs li { display: grid; grid-template-columns: minmax(0, 1fr) auto 100px; gap: 3px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.sim-organs small { text-align: right; font-size: 12.5px; color: var(--muted); }
+.sim-organs i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.sim-organs em { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); transform-origin: left; transition: transform 0.5s var(--ease); }
+
+.sim-facts { display: grid; gap: 6px; margin: 0; font-size: 14px; }
+.sim-facts div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
+.sim-facts dt { color: var(--muted); }
+.sim-facts dd { margin: 0; font-weight: 600; }
+#sim-station { min-height: 210px; align-content: start; }
+.sim-stations { display: grid; margin: 0; padding: 0; list-style: none; }
+.sim-stations button {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 34px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/1.35 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.sim-stations button::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  left: 11px;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line-hover);
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+.sim-stations li:not(:last-child) button::after { content: ''; position: absolute; top: 50%; left: 16px; width: 2px; height: 100%; background: var(--line-strong); }
+.sim-stations button.is-done::before { background: var(--accent-light); border-color: var(--accent); }
+.sim-stations button.is-current { background: var(--surface-2); font-weight: 700; }
+.sim-stations button.is-current::before { background: var(--accent); border-color: var(--accent); }
+
+#sim-variants .guess-row { min-height: 48px; }
+#sim-variants .guess-row.is-current { border-color: var(--accent); background: var(--surface-2); }
+#sim-variants .guess-row-end { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.sim-forces { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.sim-forces li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; }
+.sim-forces b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.sim-forces small { grid-column: 2 / -1; min-height: 17px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sim-forces .is-over small { font-weight: 700; color: var(--bad); }
+.sim-chart { margin: 0; }
+.sim-chart figcaption { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sim-chart svg { display: block; width: 100%; height: auto; cursor: ew-resize; touch-action: pan-y; }
+.sim-chart text { font: 600 11.5px var(--font-body); fill: var(--muted); stroke: var(--surface-solid); stroke-width: 3px; paint-order: stroke; }
+.sim-chart .sim-now-text { font-size: 13px; font-weight: 800; fill: var(--text); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.sim-axis { stroke: var(--line-strong); }
+.sim-now { stroke: var(--line-hover); }
+.sim-limit { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.sim-chart .sim-limit-text { fill: var(--bad); }
+.sim-curve { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.sim-curve.is-other { stroke: var(--line-hover); stroke-width: 1.5; }
+.sim-curve.is-muscle { stroke: var(--sim-muscle); }
+.sim-curve.is-joint { stroke: var(--sim-joint); }
+.sim-chart circle { stroke: var(--surface-solid); stroke-width: 2; }
+.sim-chart circle.is-muscle { fill: var(--sim-muscle); }
+.sim-chart circle.is-joint { fill: var(--sim-joint); }
+
+.sim-heat { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.sim-heat i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sim-heat-low), var(--sim-heat-high)); }
+.sim-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sim-list button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: 500 13.5px/1.45 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.sim-list button.is-current { background: var(--surface-2); }
+.sim-list b { font-size: 14.5px; }
+.sim-list em { margin-left: 7px; font-size: 12.5px; font-style: normal; font-weight: 600; color: var(--accent-ink); }
+.sim-list small { display: block; font-size: 13.5px; color: var(--muted); }
+.sim-swatch { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 5px; background: color-mix(in srgb, var(--sim-heat-high) var(--heat), var(--sim-heat-low)); }
+.sim-risk {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--bad);
+  border-radius: 50%;
+  background: var(--butter-bg);
+  color: var(--bad);
+  font: 800 13px/1 var(--font-body);
+}
+.sim-sources summary { min-height: 44px; padding: 12px 0; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.sim-sources ul { display: grid; gap: 6px; margin: 0; padding: 0 0 0 18px; font-size: 13.5px; }
+@media (hover: hover) {
+  .sim-list button:hover, .sim-stations button:hover { background: var(--surface-2); }
+}
+@media (max-width: 640px) {
+  .sim-choices { flex-wrap: nowrap; margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
+  .sim-choices::-webkit-scrollbar { display: none; }
+  .sim-bar-top .kb-modes { width: auto; }
+  .sim-bar-top { gap: 6px; }
+  .sim-bar-top .kb-mode { padding: 0 8px; font-size: 13px; }
+  .anatomy-stage:has(.sim-player:not([hidden])) { height: clamp(400px, 60vh, 520px); }
+  .focus3d-main > .anatomy-stage:has(.sim-player:not([hidden])) { height: auto; }
+  .sim-caption { max-width: calc(100% - 74px); padding: 7px 12px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim-organs em { transition: none; }
 }

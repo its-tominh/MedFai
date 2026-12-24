@@ -2,6 +2,7 @@
 // Đoán đúng lần đầu +200, lần hai +100, mỗi dấu hiệu +50. Bệnh đã tìm ra được lưu thành thẻ (qlv_guess_cases).
 import { $, api, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
+import { showModelFocusSide } from './modelFocus.js';
 
 const DATA_URL = '/data/guess-cases.json';
 const SAVE_KEY = 'qlv_guess_cases';
@@ -69,6 +70,8 @@ export function leave() {
   drag = null;
   if (play && !play.pausedAt) play.pausedAt = performance.now();
 }
+
+export const patientSex = () => play?.info.sex;
 
 export function onModelReady() {
   if (!data || !play) return;
@@ -173,9 +176,9 @@ function layerNote() {
 }
 
 export function placeMarkers() {
-  if (!play || !stage.viewer) return;
+  if (!play) return;
   for (const btn of document.querySelectorAll('#case-markers .case-marker')) {
-    const spot = stage.viewer.locate(play.info.clues[btn.dataset.clue].anchor);
+    const spot = stage.viewer?.locate(play.info.clues[btn.dataset.clue].anchor);
     btn.hidden = !spot?.inside;
     if (spot) btn.style.transform = `translate3d(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
   }
@@ -197,6 +200,7 @@ function startCase(id) {
   const options = info.options.map((text) => ({ text, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map((o) => o.text);
   play = { info, options, found: new Set(), wrong: [], status: 'open', startedAt: performance.now(), pausedAt: 0 };
   layerIndex = 0;
+  stage.syncBody();
   rollTo(0, true);
   stage.viewer?.look(info.view);
   showLayer();
@@ -209,6 +213,7 @@ function collect(index) {
     const hadFocus = $('#case-markers').contains(document.activeElement);
     showLayer();
     render();
+    showModelFocusSide();
     if (hadFocus) $(`#case-markers [data-clue="${index}"]`)?.focus({ preventScroll: true });
   }
   // Màn hẹp: dấu hiệu đã hiện ngay dưới mô hình, cuộn xuống danh sách sẽ làm mất mô hình đang xem.
@@ -272,7 +277,7 @@ function render() {
   const { info, options, found, wrong, status } = play;
   const number = data.cases.findIndex((c) => c.id === info.id) + 1;
   $('#case-prompt').innerHTML = `
-    <div class="guess-meta"><span class="chip">Ca ${number}/${data.cases.length}</span><span class="chip">${found.size}/${info.clues.length} dấu hiệu</span></div>
+    <div class="guess-meta"><span class="chip">Ca ${number}/${data.cases.length}</span><span class="chip">${found.size}/${info.clues.length} dấu hiệu</span><span class="chip">${info.sex === 'female' ? 'Cơ thể nữ' : 'Cơ thể nam'}</span></div>
     <p class="guess-question">${escapeHtml(info.patient)}</p>`;
 
   const clues = info.clues.map((clue, i) => (found.has(i) ? `

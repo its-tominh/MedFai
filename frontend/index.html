@@ -181,6 +181,7 @@
         <button type="button" data-guess-tab="parts">Đoán bộ phận</button>
         <button type="button" data-guess-tab="cases">Đoán bệnh</button>
         <button type="button" data-guess-tab="explore">Khám phá</button>
+        <button type="button" data-guess-tab="sim">Mô phỏng</button>
       </nav>
 
       <div class="editorial-hero-banner compact-banner guessing-hero" data-guess-for="explore" hidden>
@@ -201,6 +202,7 @@
         <div class="panel anatomy-stage-panel">
           <div class="guess-prompt" id="part-prompt" data-guess-for="parts" aria-live="polite"></div>
           <div class="guess-prompt" id="case-prompt" data-guess-for="cases" hidden></div>
+          <div class="guess-prompt sim-bar" id="sim-bar" data-guess-for="sim" hidden></div>
           <div class="anatomy-stage" id="anatomy-stage">
             <div id="anatomy-canvas-host" class="anatomy-canvas-host" aria-label="Khung mô hình cơ thể người 3D"></div>
             <div class="anatomy-camera-bar" role="group" aria-label="Góc nhìn nhanh">
@@ -215,6 +217,16 @@
               <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="1" aria-describedby="anatomy-explode-val">
               <b id="anatomy-explode-val">0%</b>
               <button type="button" class="preset-pill" id="anatomy-explode-toggle">Tách hết</button>
+            </div>
+            <div class="sim-overlay" data-guess-for="sim" hidden>
+              <canvas id="sim-canvas" aria-hidden="true"></canvas>
+              <p class="sim-caption" id="sim-caption" hidden></p>
+            </div>
+            <div class="explode-bar sim-player" data-guess-for="sim" hidden>
+              <button type="button" class="preset-pill" id="sim-play">Dừng</button>
+              <input type="range" id="sim-time" min="0" max="1000" value="0" step="1" aria-label="Thời điểm">
+              <span class="sim-note" id="sim-note" hidden></span>
+              <button type="button" class="preset-pill" id="sim-speed">1x</button>
             </div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
             <div class="layer-picker" data-guess-for="cases" hidden>
@@ -256,6 +268,7 @@
 
         <aside class="panel anatomy-card anatomy-sidebar" id="part-side" data-guess-for="parts" aria-label="Danh sách câu hỏi"></aside>
         <aside class="stack anatomy-sidebar" id="case-side" data-guess-for="cases" aria-label="Dấu hiệu và chẩn đoán" hidden></aside>
+        <aside class="stack anatomy-sidebar" id="sim-side" data-guess-for="sim" aria-label="Kịch bản mô phỏng" hidden></aside>
         <aside class="stack anatomy-sidebar" data-guess-for="explore" hidden aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
           <div class="panel anatomy-card" id="anatomy-part-card">
             <span class="card-kicker">Bộ phận đang chỉ</span>
@@ -1584,12 +1597,12 @@
               body: 'Khoảng 5 phút: đọc ca bệnh, bấm chỗ tổn thương trên mô hình 3D và trả lời 3 câu. Trực đều mỗi ngày để giữ chuỗi.'
             },
             {
-              el: '#study-continue',
+              el: ['#study-continue', '#study-review'],
               title: 'Bắt đầu từ đây',
               body: 'Bấm nút này để mở bài đang học dở hoặc bài kế tiếp. Nút "Ôn tập" bên cạnh hỏi lại các bài đã học, bài trả lời sai sẽ quay lại sớm hơn.'
             },
             {
-              el: '.study-search-row',
+              el: ['.study-search-row', '#study-levels', '#study-stages', '#study-statuses'],
               title: 'Tìm và lọc bài',
               body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ, chủ đề và trạng thái học.'
             },
@@ -1615,7 +1628,7 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#part-side',
@@ -1639,7 +1652,7 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#case-prompt',
@@ -1652,9 +1665,33 @@
               body: 'Lăn cột bên trái để đổi lớp cơ thể, rồi bấm các điểm sáng trên mô hình để thu dấu hiệu.'
             },
             {
-              el: '#case-side',
+              el: '#case-side > :nth-child(2)',
               title: 'Chọn bệnh',
               body: 'Tìm được ít nhất 1 dấu hiệu thì chọn được bệnh. Bạn có 2 lần đoán, tìm đủ dấu hiệu thì điểm cao hơn.'
+            }
+          ]
+        },
+        'guessing-sim': {
+          steps: [
+            {
+              el: '#sim-bar',
+              title: 'Chọn thứ muốn xem',
+              body: '"Dòng máu" cho máu chảy từ tim đi khắp người rồi quay về. "Phân tích lực" cho mô hình làm động tác để thấy cơ và khớp nào chịu lực.'
+            },
+            {
+              el: '#anatomy-stage',
+              title: 'Xem ngay trên mô hình',
+              body: 'Xoay, phóng to trong lúc mô phỏng đang chạy. Bấm vào mạch máu hoặc số khoanh tròn để đọc phần đó.'
+            },
+            {
+              el: '.sim-player',
+              title: 'Dừng lại để đọc',
+              body: 'Dừng, kéo thanh tới đúng chỗ cần xem, hoặc đổi tốc độ cho chậm lại.'
+            },
+            {
+              el: '#sim-side',
+              title: 'Giải thích và số liệu',
+              body: 'Mỗi chặng của dòng máu, mỗi cơ và mỗi vùng dễ đau đều có lời giải thích, kèm nguồn tham khảo.'
             }
           ]
         },
@@ -1663,17 +1700,17 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. Mỗi mục có hướng dẫn riêng.'
+              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#anatomy-stage',
               title: 'Xem tên bộ phận',
-              body: 'Rê chuột hoặc chạm vào mô hình để xem tên. Kéo để xoay, dùng các nút trên khung để đổi góc nhìn.'
+              body: 'Rê chuột hoặc chạm vào mô hình để xem tên. Kéo để xoay, dùng các nút trên khung để đổi góc nhìn, kéo thanh "Tách rời" để tách các bộ phận ra.'
             },
             {
-              el: '#anatomy-layers',
+              el: ['#anatomy-layers', '.anatomy-sliders'],
               title: 'Bật tắt các lớp',
-              body: 'Chọn lớp muốn hiện, hoặc bấm "Chỉ xem" để giữ lại một lớp. Hai thanh trượt bên dưới chỉnh độ mờ da và tách lớp.'
+              body: 'Chọn lớp muốn hiện, hoặc bấm "Chỉ xem" để giữ lại một lớp. Thanh trượt bên dưới chỉnh độ mờ da.'
             },
             {
               el: '#anatomy-search',
@@ -1695,24 +1732,24 @@
           nav: 'create',
           steps: [
             {
-              el: '#account-btn',
+              el: ['#account-btn', '#account-menu'],
               title: 'Đăng nhập',
               body: 'Đăng nhập để tạo quiz ôn tập và xem kết quả người chơi.'
             },
             {
-              el: '#tab-knowledge',
+              el: '#knowledge-form',
               tab: 'knowledge',
               title: 'Nạp tài liệu ôn tập',
               body: 'Ở mục "Tài liệu ôn tập", dán bài giảng, giáo trình hoặc ghi chú lâm sàng. Câu hỏi trong quiz sẽ sát với nội dung bạn học.'
             },
             {
-              el: '#tab-ai',
+              el: '#ai-form',
               tab: 'ai',
               title: 'Tạo quiz bằng AI',
               body: 'Nhập chủ đề y khoa, chọn số câu (3–10) rồi bấm "Tạo ... câu hỏi (Bản nháp)", sau đó chỉnh sửa câu hỏi/thời hạn và bấm Công khai.'
             },
             {
-              el: '#tab-mine',
+              el: ['#tab-mine', '#tab-play', '#tab-leaderboard'],
               tab: 'mine',
               title: 'Chia sẻ link và theo dõi kết quả',
               body: 'Ở "Quiz của tôi", sao chép link quiz gửi cho lớp hoặc nhóm học. Mở tab "Chơi thử" để làm thử, và tab "Bảng xếp hạng" ngay bên cạnh để xem ai đang dẫn đầu.'
@@ -1721,10 +1758,34 @@
         }
       };
       let tourKey = 'quiz';
+      let tourSteps = [];
       let stepIdx = 0;
 
-      function clearSpotlight() {
-        document.querySelectorAll('.is-spotlight').forEach((n) => n.classList.remove('is-spotlight'));
+      // Lớp tối khoét lỗ sáng nằm ở js/spotlight.js. Nạp hỏng thì hướng dẫn vẫn chạy, chỉ thiếu lớp tối.
+      let spotlight = null;
+      import('./js/spotlight.js').then(({ createSpotlight }) => {
+        spotlight = createSpotlight({ onFrame: placeTour, limits: spotlightLimits });
+        if (!tourPopover.hidden) spotlight.show(tourTargets);
+      }).catch(() => {});
+
+      function closeTour() {
+        tourPopover.hidden = true;
+        tourStep = null;
+        if (spotlight) spotlight.hide();
+      }
+
+      const isShown = (el) => Boolean(el && el.getClientRects().length);
+      // Tìm lại phần tử mỗi lần cần tới, vì danh sách trong Guessing và Study được vẽ lại khi người dùng thao tác.
+      const targetsOf = (step) => [step.el].flat().map((selector) => document.querySelector(selector)).filter(Boolean);
+      const tourTargets = () => (tourStep ? targetsOf(tourStep) : []);
+
+      // Trang chưa có bộ hướng dẫn riêng (tab mới trong Guessing) thì chỉ giới thiệu dải tab của Guessing.
+      const tourFor = (key) => tours[key] || { steps: tours['guessing-parts'].steps.slice(0, 1) };
+
+      function loadTour() {
+        tourKey = tourKeyNow();
+        tourSteps = tourFor(tourKey).steps;
+        stepIdx = 0;
       }
 
       function tourKeyNow() {
@@ -1737,10 +1798,10 @@
         return document.getElementById('screen-bank').hidden ? 'quiz' : 'bank';
       }
 
-      const TOUR_GAP = 14;
+      const TOUR_GAP = 24;           // tính cả khoảng thở và viền của lỗ sáng
       const TOUR_EDGE = 16;
-      let tourTarget = null;
-      let tourRaf = 0;
+      let tourStep = null;
+      let tourFound = false;
 
       // Vùng nhìn thấy bên dưới thanh trên cùng (trên màn rất hẹp thanh này cuộn theo trang nên không chiếm chỗ).
       function tourTop() {
@@ -1749,15 +1810,47 @@
         return css.position === 'sticky' ? parseFloat(css.top) + bar.offsetHeight + TOUR_EDGE : TOUR_EDGE;
       }
 
+      // Lỗ sáng không lấn lên thanh trên cùng (trừ khi chỉ vào nút của thanh đó) và dừng ngay trên bảng hướng dẫn nằm ở đáy.
+      let tourDocked = false;
+      function spotlightLimits(el) {
+        return {
+          top: el.closest('.topbar') ? 0 : tourTop() - TOUR_EDGE,
+          bottom: tourDocked ? parseFloat(tourPopover.style.top) - TOUR_EDGE : window.innerHeight,
+        };
+      }
+
+      // Hình bao của những phần đang được chỉ và đang hiện.
+      function tourRect() {
+        const rects = tourTargets().filter(isShown).map((el) => el.getBoundingClientRect());
+        if (!rects.length) return null;
+        const left = Math.min(...rects.map((r) => r.left));
+        const top = Math.min(...rects.map((r) => r.top));
+        const right = Math.max(...rects.map((r) => r.right));
+        const bottom = Math.max(...rects.map((r) => r.bottom));
+        return { left, top, right, bottom, width: right - left, height: bottom - top };
+      }
+
       // Đặt bảng hướng dẫn sát phần đang được chỉ: bên dưới, bên trên, rồi hai bên. Không đủ chỗ thì nằm ở đáy màn hình.
       function placeTour() {
-        if (tourPopover.hidden || !tourTarget) return;
+        if (tourPopover.hidden) return;
+        let r = tourRect();
+        if (r && !tourFound) {
+          tourFound = true;
+          scrollToTour();
+          r = tourRect();
+        }
         const vw = document.documentElement.clientWidth;
         const vh = window.innerHeight;
         const top = tourTop();
         const w = tourPopover.offsetWidth;
         const h = tourPopover.offsetHeight;
-        const r = tourTarget.getBoundingClientRect();
+        tourDocked = false;
+        // Phần được chỉ chưa tải xong: để bảng ở giữa màn hình, khi nó hiện ra thì lỗ sáng và bảng tự về đúng chỗ.
+        if (!r) {
+          tourPopover.style.left = `${Math.round((vw - w) / 2)}px`;
+          tourPopover.style.top = `${Math.round((vh - h) / 2)}px`;
+          return;
+        }
         let x = clamp(r.left + (r.width - w) / 2, TOUR_EDGE, vw - w - TOUR_EDGE);
         let y = vh - h - TOUR_EDGE;
         if (r.bottom + TOUR_GAP + h <= vh - TOUR_EDGE) y = Math.max(top, r.bottom + TOUR_GAP);
@@ -1767,31 +1860,31 @@
           if (right || r.left - TOUR_GAP - w >= TOUR_EDGE) {
             x = right ? r.right + TOUR_GAP : r.left - TOUR_GAP - w;
             y = clamp(Math.max(r.top, top), top, vh - h - TOUR_EDGE);
-          }
+          } else tourDocked = r.top < y;
         }
         tourPopover.style.left = `${Math.round(x)}px`;
         tourPopover.style.top = `${Math.round(y)}px`;
       }
 
-      function queueTourPlace() {
-        if (tourRaf || tourPopover.hidden) return;
-        tourRaf = requestAnimationFrame(() => { tourRaf = 0; placeTour(); });
-      }
-
       // Cuộn vừa đủ để thấy phần được chỉ cùng bảng hướng dẫn; phần quá cao thì canh mép trên của nó.
       function scrollToTour() {
-        const r = tourTarget.getBoundingClientRect();
+        // Dải tab trên điện thoại cuộn ngang: đưa nút được chỉ vào khung trước.
+        tourTargets().find(isShown).scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        const r = tourRect();
         const top = tourTop();
         const room = window.innerHeight - TOUR_EDGE - top;
         const both = r.height + TOUR_GAP + tourPopover.offsetHeight;
-        const block = both <= room ? both : r.height;
+        const w = tourPopover.offsetWidth + TOUR_GAP + TOUR_EDGE;
+        const beside = r.left >= w || document.documentElement.clientWidth - r.right >= w;
+        // Không đủ chỗ cả trên dưới lẫn hai bên: canh mép trên, phần dưới nhường cho bảng hướng dẫn.
+        const block = both <= room ? both : beside ? Math.min(r.height, room) : room;
         if (r.top >= top && r.top + block <= top + room) return;
         window.scrollBy({ top: r.top - top - Math.max(0, (room - block) / 2), behavior: 'instant' });
       }
 
       function showTourStep(i) {
-        clearSpotlight();
-        const { nav, steps } = tours[tourKey];
+        const { nav } = tourFor(tourKey);
+        const steps = tourSteps;
         const item = steps[i];
         if (!item) return;
         if (nav && !document.querySelector(`.nav-btn.active[data-nav="${nav}"]`)) {
@@ -1803,14 +1896,33 @@
         stepNum.textContent = `Bước ${i + 1}/${steps.length}`;
         stepTitle.textContent = item.title;
         stepBody.textContent = item.body;
+        // Nút sắp bị khoá mà đang giữ focus: chuyển sang nút kia để bàn phím không rơi ra ngoài hướng dẫn.
+        if (i === 0 && document.activeElement === prevTourBtn) nextTourBtn.focus({ preventScroll: true });
         prevTourBtn.disabled = i === 0;
         nextTourBtn.textContent = i === steps.length - 1 ? 'Xong' : 'Tiếp theo →';
 
-        tourTarget = document.querySelector(item.el);
-        if (!tourTarget) return;
-        tourTarget.classList.add('is-spotlight');
-        scrollToTour();
+        tourStep = item;
+        tourFound = false;
+        // Bảng đăng nhập mở ra ở bước trước thì đóng lại, kẻo nó che bước sau.
+        const accountMenu = document.getElementById('account-menu');
+        if (!accountMenu.hidden && !tourTargets().includes(accountMenu)) document.getElementById('account-btn').click();
+        if (spotlight) spotlight.show(tourTargets);
+        const before = tourPopover.getBoundingClientRect();
         placeTour();
+        glideTour(before);
+      }
+
+      // Bảng hướng dẫn trượt cùng nhịp với lỗ sáng thay vì nhảy sang chỗ mới.
+      function glideTour(before) {
+        if (reduceMotion.matches || !tourPopover.style.left) return;
+        const after = tourPopover.getBoundingClientRect();
+        const dx = before.left - after.left;
+        const dy = before.top - after.top;
+        if (Math.abs(dx) + Math.abs(dy) < 2) return;
+        tourPopover.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+          { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        );
       }
 
       function markTourPrompted() {
@@ -1821,8 +1933,7 @@
         markTourPrompted();
         onboardingModal.hidden = true;
         tourPopover.hidden = false;
-        tourKey = tourKeyNow();
-        stepIdx = 0;
+        loadTour();
         showTourStep(0);
         nextTourBtn.focus({ preventScroll: true });
       }
@@ -1831,31 +1942,46 @@
         const wasOpen = !tourPopover.hidden || !onboardingModal.hidden;
         markTourPrompted();
         onboardingModal.hidden = true;
-        tourPopover.hidden = true;
-        clearSpotlight();
+        closeTour();
         if (wasOpen && openTourBtn) openTourBtn.focus({ preventScroll: true });
       }
 
       // Sang trang khác giữa chừng thì đóng hướng dẫn của trang cũ.
-      document.addEventListener('qlv:screen', () => {
+      document.addEventListener('qlv:screen', (e) => {
         if (tourPopover.hidden) return;
-        if (tourKeyNow() === tourKey) {
-          showTourStep(stepIdx);
-          return;
-        }
-        tourPopover.hidden = true;
-        clearSpotlight();
+        // Màn ca trực cũng thuộc nhóm Study nhưng phủ kín màn hình, không có phần nào để chỉ.
+        if (e.detail.name !== 'shift' && tourKeyNow() === tourKey) showTourStep(stepIdx);
+        else closeTour();
       });
       // Đổi tab trong Guessing khi đang xem hướng dẫn: chuyển sang bộ của tab mới, từ đầu.
       document.addEventListener('click', (e) => {
         if (tourPopover.hidden || !e.target.closest('[data-guess-tab]') || tourKeyNow() === tourKey) return;
-        tourKey = tourKeyNow();
-        stepIdx = 0;
+        loadTour();
         showTourStep(0);
       });
-      window.addEventListener('scroll', queueTourPlace, { passive: true });
-      window.addEventListener('resize', queueTourPlace, { passive: true });
-      new ResizeObserver(queueTourPlace).observe(document.getElementById('gesture-workspace'));
+
+      // Bàn phím khi đang xem hướng dẫn: mũi tên trái/phải đổi bước, Tab chỉ đi trong bảng hướng dẫn và phần đang sáng.
+      document.addEventListener('keydown', (e) => {
+        if (tourPopover.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+        if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && tourPopover.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.key === 'ArrowRight' ? nextTourBtn : prevTourBtn).click();
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusable = 'a[href], button, input, select, textarea, [tabindex]';
+        const stops = [...tourPopover.querySelectorAll('button')];
+        for (const el of tourTargets()) {
+          if (el.matches(focusable)) stops.push(el);
+          stops.push(...el.querySelectorAll(focusable));
+        }
+        const usable = stops.filter((el) => !el.disabled && el.tabIndex >= 0 && isShown(el));
+        if (!usable.length) return;
+        const at = usable.indexOf(document.activeElement);
+        const next = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + usable.length) % usable.length;
+        e.preventDefault();
+        usable[next].focus();
+      });
 
       // Popup hướng dẫn: đưa focus vào trong, giữ Tab trong hộp thoại, Esc để đóng.
       new MutationObserver(() => {
@@ -1886,7 +2012,7 @@
       }
       if (nextTourBtn) {
         nextTourBtn.addEventListener('click', () => {
-          if (stepIdx < tours[tourKey].steps.length - 1) { stepIdx++; showTourStep(stepIdx); }
+          if (stepIdx < tourSteps.length - 1) { stepIdx++; showTourStep(stepIdx); }
           else endTour();
         });
       }
