@@ -70,7 +70,8 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 - Chạy lại `validateTitle` và `validateQuestions`: đúng số câu, câu hỏi 5–300 ký tự, đúng số đáp án theo dạng câu (Đúng/Sai 2, còn lại 4), đáp án không trùng, đáp án đúng nằm trong phạm vi.
 - `missingQuestionTypes`: bắt buộc đủ cả 3 dạng câu.
 - Câu "chọn nhiều" mà AI không trả danh sách đáp án đúng thì bị loại, **máy chủ không tự đoán đáp án**.
-- Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật kèm trang PDF hoặc chương; số nào không tồn tại thì bỏ. Câu không dẫn tài liệu ghi rõ "Chưa có nguồn". Máy chủ chưa tự kiểm được nội dung câu hỏi có khớp với trang đã dẫn hay không, người tạo quiz cần đối chiếu.
+- Số thứ tự tài liệu AI trích dẫn được đổi thành tên tài liệu thật kèm trang PDF hoặc chương; số nào không tồn tại thì bỏ.
+- Với mỗi câu dựa trên tài liệu, AI phải chép kèm một câu trích nguyên văn 8–20 từ. Máy chủ dò câu trích trong các đoạn đã gửi cho AI (bỏ qua dấu câu, hoa thường): tìm thấy thì ghi nguồn theo trang của đúng đoạn đó và hiện câu trích ở khung duyệt nháp, không thấy thì bỏ nguồn và ghi "Chưa có nguồn". Bước này chứng minh câu trích có thật trong tài liệu, không chứng minh câu hỏi và đáp án suy ra đúng từ câu trích, nên người tạo quiz vẫn cần đọc đối chiếu.
 - Sai bất kỳ điều nào ở trên thì AI soạn lại **1 lần**; vẫn sai thì báo lỗi 502 bằng tiếng Việt, không lưu quiz hỏng.
 - Quiz AI luôn lưu ở trạng thái **Bản nháp**: người tạo quiz xem, sửa, rồi mới bấm Công khai. Đáp án đúng không bao giờ gửi xuống trình duyệt người chơi.
 

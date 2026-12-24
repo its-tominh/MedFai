@@ -437,7 +437,11 @@ export function validateQuestions(raw, { count } = {}) {
       result.imageUrl = imageUrl;
       if (imageCredit) result.imageCredit = imageCredit;
     }
-    if (sources.length) result.sources = sources;
+    if (sources.length) {
+      result.sources = sources;
+      const sourceQuote = clean(q?.sourceQuote).slice(0, 300);
+      if (sourceQuote) result.sourceQuote = sourceQuote;
+    }
     return result;
   });
 }

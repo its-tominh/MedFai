@@ -299,7 +299,11 @@ function quizSchema(count, { hasContext = false, needImages = false } = {}) {
       items: { type: Type.INTEGER },
       description: 'Số thứ tự [n] tài liệu đã dùng; [] nếu kiến thức chung',
     };
-    ordering.push('sourceRefs');
+    itemProps.sourceQuote = {
+      type: Type.STRING,
+      description: 'Chép nguyên văn 8-20 từ liên tiếp trong tài liệu [n] chứng minh đáp án; "" nếu kiến thức chung',
+    };
+    ordering.push('sourceRefs', 'sourceQuote');
   }
   if (needImages) {
     itemProps.imageQuery = {
@@ -353,7 +357,7 @@ function systemInstruction(count, { hasContext = false, needImages = false } = {
 }
 
 function buildCompactJsonShape({ hasContext = false, needImages = false } = {}) {
-  const extra = `${hasContext ? ', "sourceRefs": []' : ''}${needImages ? ', "imageQuery": "human heart"' : ''}`;
+  const extra = `${hasContext ? ', "sourceRefs": [], "sourceQuote": ""' : ''}${needImages ? ', "imageQuery": "human heart"' : ''}`;
   return `{"title": "Tên quiz", "questions": [
   {"questionType": "single", "question": "...", "options": ["...", "...", "...", "..."], "correctIndices": [2], "explanation": "..."${extra}},
   {"questionType": "boolean", "question": "...", "options": ["Đúng", "Sai"], "correctIndices": [0], "explanation": "..."${extra}},
@@ -370,6 +374,9 @@ function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
     : '';
   const mix = questionTypeMix(count);
   return `${ref}Chủ đề: "${topic}". Số câu: ${count} (${mix.single} single, ${mix.boolean} boolean, ${mix.multiple} multiple).\n`
+    + (hasContext
+      ? 'Câu nào dựa trên tài liệu thì "sourceRefs" ghi [n] và "sourceQuote" chép NGUYÊN VĂN 8-20 từ liên tiếp trong tài liệu [n] chứng minh đáp án đúng, không sửa chữ, không dịch. Câu từ kiến thức chung để [] và "".\n'
+      : '')
     + `Trả về DUY NHẤT 1 JSON object theo mẫu (mảng "questions" đúng ${count} phần tử):\n`
     + buildCompactJsonShape({ hasContext, needImages });
 }
@@ -540,13 +547,35 @@ export function sourceLabel({ title, pageFrom, pageTo, section }) {
   return `${title} (${section.length > 60 ? `${section.slice(0, 57).trim()}...` : section})`;
 }
 
+const MIN_QUOTE_WORDS = 5;
+const MIN_QUOTE_PART_WORDS = 3;
+
+// Chỉ giữ chữ và số để khác biệt về dấu câu, hoa thường hay xuống dòng không làm trượt một câu trích đúng.
+function plainWords(value) {
+  return String(value ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+}
+
+// Câu trích có nằm nguyên văn trong đoạn tài liệu không. AI được phép lược bằng "...", khi đó mọi vế đều phải có mặt.
+export function quoteInText(quote, text) {
+  const parts = String(quote ?? '').split(/\.{3,}|…/).map(plainWords).filter(Boolean);
+  const wordCounts = parts.map((part) => part.split(' ').length);
+  if (wordCounts.reduce((sum, n) => sum + n, 0) < MIN_QUOTE_WORDS) return false;
+  if (wordCounts.some((n) => n < MIN_QUOTE_PART_WORDS)) return false;
+  const haystack = ` ${plainWords(text)} `;
+  return parts.every((part) => haystack.includes(` ${part} `));
+}
+
+// Nguồn chỉ được ghi khi câu trích của AI có thật trong đoạn đã gửi, và trang lấy theo đoạn chứa câu trích,
+// không theo số AI tự khai (AI có thể ghi nhầm số).
 export function attachSources(questions, contexts) {
   if (!Array.isArray(questions)) return questions;
   return questions.map((q) => {
-    const refs = Array.isArray(q?.sourceRefs) ? q.sourceRefs : [];
-    const sources = [...new Set(refs.map((n) => contexts[Number(n) - 1]).filter(Boolean).map(sourceLabel))];
-    const { sourceRefs: _drop, ...rest } = q || {};
-    return { ...rest, sources };
+    const { sourceRefs, sourceQuote, ...rest } = q || {};
+    const refs = Array.isArray(sourceRefs) ? sourceRefs : [];
+    const cited = refs.map((n) => contexts[Number(n) - 1]).filter(Boolean);
+    const match = [...cited, ...contexts].find((c) => quoteInText(sourceQuote, textWithSection(c)));
+    if (!match) return { ...rest, sources: [] };
+    return { ...rest, sources: [sourceLabel(match)], sourceQuote: String(sourceQuote).trim() };
   });
 }
 
@@ -630,6 +659,7 @@ export function normalizeQuizShape(data) {
 
     const explanation = cleanExplanation(item.explanation ?? item.exp ?? item.e ?? '');
     const sourceRefs = item.sourceRefs ?? item.refs ?? item.r;
+    const sourceQuote = item.sourceQuote ?? item.quote;
     const imageQuery = item.imageQuery ?? item.img ?? item.i;
 
     return {
@@ -641,6 +671,7 @@ export function normalizeQuizShape(data) {
       correctIndices,
       explanation,
       ...(sourceRefs !== undefined ? { sourceRefs } : {}),
+      ...(sourceQuote !== undefined ? { sourceQuote } : {}),
       ...(imageQuery !== undefined ? { imageQuery } : {}),
     };
   });
@@ -803,7 +834,7 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
           responseSchema: quizSchema(count, { hasContext, needImages }),
           temperature: 0.7,
         },
-        maxTokens: Math.max(1500, count * 380),
+        maxTokens: Math.max(1500, count * (hasContext ? 450 : 380)),
       });
     } catch (err) {
       console.error('[aiAgent] Gọi AI sinh quiz thất bại:', err.status || '', err.message);
@@ -827,7 +858,7 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       // Chỉ tính là có nguồn khi câu hỏi thật sự dẫn tài liệu, không phải khi tài liệu chỉ được gửi kèm.
       const cited = questions.filter((q) => q.sources?.length).length;
       if (hasContext && cited < count) {
-        warnings.push(`${cited}/${count} câu dựa trên tài liệu. Câu ghi "Chưa có nguồn" do AI soạn từ kiến thức chung, hãy đối chiếu giáo trình.`);
+        warnings.push(`${cited}/${count} câu có câu trích tìm thấy trong tài liệu. Câu ghi "Chưa có nguồn" hãy đối chiếu giáo trình.`);
       }
       return {
         title: validateTitle(data.title),

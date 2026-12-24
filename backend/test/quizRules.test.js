@@ -335,11 +335,21 @@ describe('validateQuestions — bộ câu hỏi (tự soạn và đầu ra AI)',
     assert.equal(out[0].explanation.length, 400);
     assert.equal('sources' in out[1], false);
   });
+
+  test('câu trích chỉ lưu khi có nguồn và cắt ở 300 ký tự', () => {
+    const raw = makeQuestions();
+    raw[0].sources = ['Tài liệu 1'];
+    raw[0].sourceQuote = 'z'.repeat(400);
+    raw[1].sourceQuote = 'không có nguồn';
+    const out = validateQuestions(raw);
+    assert.equal(out[0].sourceQuote.length, 300);
+    assert.equal('sourceQuote' in out[1], false);
+  });
 });
 
 describe('toPublicQuiz — dữ liệu gửi cho người chơi', () => {
   test('không lộ correctIndex, explanation, sources', () => {
-    const questions = validateQuestions(makeQuestions().map((q) => ({ ...q, sources: ['Tài liệu mật'] })));
+    const questions = validateQuestions(makeQuestions().map((q) => ({ ...q, sources: ['Tài liệu mật'], sourceQuote: 'Tài liệu mật' })));
     const pub = toPublicQuiz({ id: 'id-1', title: 'Quiz thử', topic: null, questions, owner_id: 7 });
     assert.equal(pub.timeLimitSeconds, 30);
     assert.deepEqual(Object.keys(pub).sort(), ['id', 'questions', 'timeLimitSeconds', 'title', 'topic']);

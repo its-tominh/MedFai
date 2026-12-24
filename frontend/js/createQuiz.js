@@ -726,8 +726,11 @@ function onQuestionEditorClick(e) {
 
 // Dòng nguồn dưới mỗi câu; câu AI soạn mà không dẫn tài liệu thì nói rõ để người tạo quiz đối chiếu.
 function renderQuestionSources(q) {
-  if (q?.sources?.length) return `<small class="q-sources">Nguồn: ${q.sources.map(escapeHtml).join(', ')}</small>`;
-  return q?.missingSource ? '<small class="hint">Chưa có nguồn: AI soạn từ kiến thức chung, hãy đối chiếu giáo trình.</small>' : '';
+  if (q?.sources?.length) {
+    const quote = q.sourceQuote ? `. Trích: “${escapeHtml(q.sourceQuote)}”` : '';
+    return `<small class="q-sources">Nguồn: ${q.sources.map(escapeHtml).join(', ')}${quote}</small>`;
+  }
+  return q?.missingSource ? '<small class="hint">Chưa có nguồn: chưa tìm thấy đoạn tài liệu xác nhận câu này, hãy đối chiếu giáo trình.</small>' : '';
 }
 
 function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFAULT_QUESTIONS) {
@@ -745,6 +748,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
       class="q-editor stack ${prefix === 'review-correct' ? 'review-q-editor' : ''}"
       data-q="${i}"
       ${q?.sources?.length ? `data-sources="${escapeHtml(JSON.stringify(q.sources))}"` : ''}
+      ${q?.sources?.length && q.sourceQuote ? `data-source-quote="${escapeHtml(q.sourceQuote)}"` : ''}
       ${credit ? `data-credit-name="${escapeHtml(credit.name)}" data-credit-author-url="${escapeHtml(credit.authorUrl || '')}" data-credit-unsplash-url="${escapeHtml(credit.unsplashUrl || '')}"` : ''}>
       <div class="q-editor-head">
         <legend class="q-editor-legend">Câu ${i + 1}</legend>
@@ -1723,6 +1727,7 @@ function readReviewDraftPayload(targetStatus) {
   // Nguồn đi theo từng khung câu hỏi, nên xoá một câu ở giữa không làm lệch nguồn của các câu sau.
   document.querySelectorAll('#review-editors .review-q-editor').forEach((fs, i) => {
     if (fs.dataset.sources) questions[i].sources = JSON.parse(fs.dataset.sources);
+    if (fs.dataset.sourceQuote) questions[i].sourceQuote = fs.dataset.sourceQuote;
   });
   return { title, topic: topic || null, category, isPublic, hashtags, questions, streakBonus, boostsEnabled, startsAt, endsAt, status: targetStatus };
 }
