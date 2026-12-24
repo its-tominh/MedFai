@@ -1,0 +1,32 @@
+// Gửi các tệp của frontend/ kèm chỉ dẫn lưu đệm cho trình duyệt và CDN.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import express from 'express';
+
+const YEAR_SECONDS = 31_536_000;
+const CDN_SECONDS = 86_400;
+
+// ETag mặc định của Express chỉ gồm kích thước và giờ sửa. Trên Vercel mọi tệp có chung một giờ sửa, nên sửa mà
+// không đổi kích thước thì trình duyệt vẫn dùng bản cũ. Tính theo nội dung, nhớ lại tới khi tệp đổi.
+const tags = new Map();
+function tagOf(filePath, stat) {
+  const stamp = `${stat.size}-${stat.mtimeMs}`;
+  const known = tags.get(filePath);
+  if (known?.stamp === stamp) return known.tag;
+  const tag = `"${createHash('sha1').update(readFileSync(filePath)).digest('base64url')}"`;
+  tags.set(filePath, { stamp, tag });
+  return tag;
+}
+
+function setHeaders(res, filePath, stat) {
+  // Địa chỉ mô hình 3D có ?v= đổi theo nội dung (frontend/js/modelFiles.js) nên không bao giờ phải hỏi lại.
+  if (filePath.endsWith('.glb') && res.req.query.v) {
+    res.set('Cache-Control', `public, max-age=${YEAR_SECONDS}, s-maxage=${YEAR_SECONDS}, immutable`);
+    return;
+  }
+  // Trình duyệt luôn hỏi lại; CDN giữ giúp một ngày và tự bỏ khi có bản triển khai mới.
+  res.set('Cache-Control', `public, max-age=0, s-maxage=${CDN_SECONDS}, must-revalidate`);
+  res.set('ETag', tagOf(filePath, stat));
+}
+
+export const staticFiles = (dir) => express.static(dir, { extensions: ['html'], setHeaders });

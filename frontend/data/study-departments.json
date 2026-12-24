@@ -1,0 +1,58 @@
+{
+  "blocks": [
+    {
+      "id": "tiep-don",
+      "title": "Tiếp đón",
+      "departments": [
+        { "id": "nen-tang", "title": "Giải phẫu cơ sở", "about": "Tư thế chuẩn, mặt phẳng, từ định hướng, da và các giác quan. Nên học trước khi vào các khoa.",
+          "lessons": ["nen-tang", "tu-the-giai-phau", "mat-phang", "thuat-ngu-dinh-huong", "da", "giac-quan"] },
+        { "id": "cap-cuu", "title": "Cấp cứu", "about": "Đường thở, hô hấp, tuần hoàn và thần kinh: những cấu trúc cần nhớ trước tiên khi người bệnh nguy kịch.",
+          "lessons": ["hau-thanh-quan", "khi-quan", "phoi", "long-nguc", "tim", "dong-mach-chu", "dong-mach-dau-co", "dai-nao", "lach"] }
+      ]
+    },
+    {
+      "id": "khoi-noi",
+      "title": "Khối Nội",
+      "departments": [
+        { "id": "tim-mach", "title": "Tim mạch", "about": "Tim, động mạch vành và các mạch máu lớn.",
+          "lessons": ["he-tuan-hoan", "tim", "dong-mach-vanh", "dong-mach-chu", "tinh-mach-chu", "mach-phoi", "mach-chi"] },
+        { "id": "ho-hap", "title": "Hô hấp", "about": "Đường dẫn khí, phổi và các cơ giúp thở.",
+          "lessons": ["he-ho-hap", "khi-quan", "phoi", "mach-phoi", "long-nguc", "co-nguc", "co-hoanh"] },
+        { "id": "tieu-hoa", "title": "Tiêu hóa, gan mật", "about": "Ống tiêu hóa từ miệng đến đại tràng, gan, đường mật và tụy.",
+          "lessons": ["he-tieu-hoa", "mieng-thuc-quan", "da-day", "ruot-non", "dai-trang", "gan-mat", "tuy"] },
+        { "id": "than-kinh", "title": "Thần kinh", "about": "Não, tủy sống, dây thần kinh sọ và mạch máu nuôi não.",
+          "lessons": ["he-than-kinh", "dai-nao", "tieu-nao", "than-nao", "tuy-song", "than-kinh-so-mat", "dong-mach-dau-co"] },
+        { "id": "noi-tiet", "title": "Nội tiết, huyết học", "about": "Các tuyến nội tiết và cơ quan lympho.",
+          "lessons": ["noi-tiet-mien-dich", "tuyen-yen", "tuyen-thuong-than", "tuy", "tuyen-uc", "lach"] }
+      ]
+    },
+    {
+      "id": "khoi-ngoai",
+      "title": "Khối Ngoại",
+      "departments": [
+        { "id": "chan-thuong", "title": "Chấn thương chỉnh hình", "about": "Xương, khớp và cơ của cột sống, tay và chân.",
+          "lessons": ["he-xuong", "cot-song", "xuong-chi-tren", "xuong-chi-duoi", "he-khop", "khop-vai", "khop-khuyu-co-tay", "khop-hang", "khop-goi", "khop-co-chan", "co-vai", "co-canh-tay", "co-cang-tay", "co-dui", "co-cang-chan"] },
+        { "id": "ngoai-bung", "title": "Ngoại tổng quát", "about": "Thành bụng và các tạng hay gặp trong mổ bụng.",
+          "lessons": ["co-thanh-bung", "da-day", "ruot-non", "dai-trang", "gan-mat", "tuy", "lach"] },
+        { "id": "tiet-nieu", "title": "Thận, tiết niệu", "about": "Thận, đường dẫn niệu, tuyến thượng thận và cơ quan sinh dục nam.",
+          "lessons": ["he-tiet-nieu-sinh-duc", "than", "nieu-quan-bang-quang", "tuyen-thuong-than", "sinh-duc-nam"] }
+      ]
+    },
+    {
+      "id": "chuyen-khoa",
+      "title": "Chuyên khoa",
+      "departments": [
+        { "id": "san-phu", "title": "Sản phụ khoa", "about": "Cơ quan sinh dục nữ, tuyến vú, khung chậu và sàn chậu.",
+          "lessons": ["sinh-duc-nu", "tuyen-vu", "co-san-chau", "xuong-chi-duoi"] },
+        { "id": "dau-mat-co", "title": "Tai mũi họng, răng hàm mặt", "about": "Tai, mũi, xoang, sọ mặt, miệng, họng và vùng cổ.",
+          "lessons": ["tai", "mui-xoang", "xuong-so", "co-nhai-co-mat", "mieng-thuc-quan", "hau-thanh-quan", "co-co-thang"] },
+        { "id": "mat", "title": "Mắt", "about": "Nhãn cầu, bộ phận phụ của mắt và các dây thần kinh sọ liên quan.",
+          "lessons": ["mat", "than-kinh-so-mat", "giac-quan"] },
+        { "id": "da-lieu", "title": "Da liễu", "about": "Các lớp da, lông, móng và các tuyến của da.",
+          "lessons": ["da", "phan-phu-da"] },
+        { "id": "phuc-hoi", "title": "Phục hồi chức năng", "about": "Các nhóm cơ giữ tư thế và vận động, cùng những khớp hay cần tập lại.",
+          "lessons": ["he-co", "co-co-thang", "co-lung", "co-vai", "co-canh-tay", "co-cang-tay", "co-mong", "co-dui", "co-cang-chan", "khop-vai", "khop-hang", "khop-goi"] }
+      ]
+    }
+  ]
+}

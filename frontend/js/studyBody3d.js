@@ -1,6 +1,7 @@
 // Mô hình 3D của trang Study: đổi ánh xạ bài học (study-mesh-map.json) thành lệnh cho khung 3D dùng chung.
 // Chỉ được import() động từ study.js, nên mở Quiz không phải tải mã 3D.
 import { ATTRIBUTION, createBodyViewer as createViewer } from './bodyViewer3d.js';
+import { isPlainModel } from './modelQuality.js';
 import { isRestKey } from './anatomyVi.js';
 import { createLabels } from './studyLabels.js';
 
@@ -141,7 +142,7 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   }
 
   return {
-    load: body.load,
+    load: (sex, options) => body.load(sex, { ...options, plain: isPlainModel() }),
     get sex() { return body.sex; },
     info: body.info,
     infos: body.infos,

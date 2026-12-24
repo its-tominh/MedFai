@@ -9,6 +9,7 @@ import * as resultLead from './resultLead.js';
 import * as leaderboard from './leaderboard.js';
 import * as progressSync from './progressSync.js';
 import * as auth from './auth.js';
+import { preloadBody } from './modelQuality.js';
 
 export const state = {
   quiz: null,        // quiz công khai đang chơi: { id, title, questions: [{ question, options }] }
@@ -237,6 +238,7 @@ export function showScreen(name, opts = {}) {
 
   const prev = requested ?? state.current;
   requested = name;
+  if (name === 'study' || name === 'guessing') preloadBody();
   const sameScreen = prev === name;
   const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
   const adminContext = opts.adminContext

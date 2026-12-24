@@ -18,6 +18,7 @@ export function createForce({ viewer, colors, height }) {
   const pose = createPose(rig);
   const low = new THREE.Color(colors.heatLow);
   const high = new THREE.Color(colors.heatHigh);
+  const heat = new THREE.Color();
   let motion = null;
   let variant = null;
   let frames = [];
@@ -40,7 +41,7 @@ export function createForce({ viewer, colors, height }) {
   };
 
   function clearTint() {
-    for (const part of tinted) part.tint.value.set(0, 0, 0, 0);
+    for (const key of tinted) rig.stain(key, heat.setRGB(0, 0, 0), 0);
     tinted = [];
   }
 
@@ -48,12 +49,10 @@ export function createForce({ viewer, colors, height }) {
     clearTint();
     motion.muscles.forEach((muscle, i) => {
       const quiet = only !== null && only !== i;
-      const heat = low.clone().lerp(high, quiet ? 0 : muscle.level * (0.25 + 0.75 * effort));
+      heat.lerpColors(low, high, quiet ? 0 : muscle.level * (0.25 + 0.75 * effort));
       for (const key of muscle.keys) {
-        const part = rig.parts.get(key);
-        if (!part) continue;
-        part.tint.value.set(heat.r, heat.g, heat.b, quiet ? 0.75 : 0.92);
-        tinted.push(part);
+        rig.stain(key, heat, quiet ? 0.75 : 0.92);
+        tinted.push(key);
       }
     });
   }

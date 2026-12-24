@@ -26,7 +26,8 @@ function spread(index, base) {
   return result;
 }
 
-export function createStillRender(renderer, scene, camera) {
+// drawSolids(draw): chạy draw() trong lúc mọi bộ phận đặc chỉ ghi độ sâu (bodyViewer3d.js, drawFlat).
+export function createStillRender(renderer, scene, camera, { drawSolids }) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap;   // viền mềm có từ việc lấy trung bình, không cần lọc trong shader
   renderer.shadowMap.autoUpdate = false;
@@ -100,8 +101,7 @@ float add = 0.1 * lift + 0.5 * edge;
 gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) * add * (1.0 - 0.4 * color.rgb), 1.0), min(1.0, color.a + add * (1.0 - color.a)));`);
   glowMaterial.uniforms.texel = { value: new THREE.Vector2() };
   glowMaterial.uniforms.glow = { value: glow };
-  const depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
-  const litMaterial = new THREE.MeshBasicMaterial({ toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const litMaterial = new THREE.MeshBasicMaterial({ toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -16 });
   // Phần sáng tối đã dựng = ảnh đứng yên / ảnh vẽ thường; nhân lại vào ảnh mới khi chỉ có màu đánh dấu đổi.
   const lightMaterial = material('vec4 shown = mix(a, texture2D(imageB, vUv), amount);\nvec4 plain = texture2D(imageC, vUv);\n'
     + 'gl_FragColor = vec4(clamp((shown.rgb + 0.004) / (plain.rgb + 0.004), 0.0, 4.0), 1.0);');
@@ -210,20 +210,29 @@ gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) 
 
   // ---------- Bộ phận đang trỏ vào ----------
 
-  // Vẽ những lưới thuộc một lớp three.js bằng một vật liệu duy nhất vào mask.
-  function drawLayer(layer, override, clearDepth) {
+  function intoMask(draw) {
     const { autoClear } = renderer;
-    const { mask: seen } = camera.layers;
     renderer.autoClear = false;
     renderer.setRenderTarget(mask);
-    if (clearDepth) renderer.clear(true, true, false);
-    camera.layers.set(layer);
-    scene.overrideMaterial = override;
-    renderer.render(scene, camera);
-    scene.overrideMaterial = null;
-    camera.layers.mask = seen;
+    draw();
     renderer.setRenderTarget(null);
     renderer.autoClear = autoClear;
+  }
+
+  // Vẽ các lưới bằng một màu phẳng lên mask. Lưới nằm trong phần vẽ gộp vốn đang ẩn nên phải hiện tạm.
+  function drawLit(meshes, r, g) {
+    const { mask: seen } = camera.layers;
+    const hidden = meshes.filter((mesh) => !mesh.visible);
+    for (const mesh of meshes) mesh.layers.enable(GLOW_LAYER);
+    for (const mesh of hidden) mesh.visible = true;
+    litMaterial.color.setRGB(r, g, 0, THREE.LinearSRGBColorSpace);
+    camera.layers.set(GLOW_LAYER);
+    scene.overrideMaterial = litMaterial;
+    intoMask(() => renderer.render(scene, camera));
+    scene.overrideMaterial = null;
+    camera.layers.mask = seen;
+    for (const mesh of hidden) mesh.visible = false;
+    for (const mesh of meshes) mesh.layers.disable(GLOW_LAYER);
   }
 
   // Độ sâu chỉ cần dựng một lần cho mỗi góc nhìn; đổi bộ phận thì chỉ vẽ lại đúng bộ phận đó.
@@ -233,23 +242,16 @@ gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) 
       depthStamp = '';
     }
     if (depthStamp !== stamp) {
-      drawLayer(SOLID_LAYER, depthMaterial, true);
+      intoMask(() => {
+        renderer.clear(true, true, false);
+        drawSolids(() => renderer.render(scene, camera));
+      });
       depthStamp = stamp;
     } else {
-      const { autoClear } = renderer;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(mask);
-      renderer.clear(true, false, false);
-      renderer.setRenderTarget(null);
-      renderer.autoClear = autoClear;
+      intoMask(() => renderer.clear(true, false, false));
     }
-    for (const [meshes, r, g] of [[fading, 0, 1], [lit, 1, 0]]) {
-      if (!meshes) continue;
-      for (const mesh of meshes) mesh.layers.enable(GLOW_LAYER);
-      litMaterial.color.setRGB(r, g, 0, THREE.LinearSRGBColorSpace);
-      drawLayer(GLOW_LAYER, litMaterial, false);
-      for (const mesh of meshes) mesh.layers.disable(GLOW_LAYER);
-    }
+    if (fading) drawLit(fading, 0, 1);
+    if (lit) drawLit(lit, 1, 0);
   }
 
   function stepGlow(now) {
@@ -372,7 +374,7 @@ gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) 
       release();
       lamp.shadow.map?.dispose();
       quad.geometry.dispose();
-      for (const mat of [addMaterial, showMaterial, lightMaterial, relightMaterial, glowMaterial, depthMaterial, litMaterial]) mat.dispose();
+      for (const mat of [addMaterial, showMaterial, lightMaterial, relightMaterial, glowMaterial, litMaterial]) mat.dispose();
     },
   };
 }

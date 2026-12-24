@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(`../../frontend/${path}`, import.meta.url), 'utf8');
-const { levels, stages } = JSON.parse(await read('data/study-roadmap.json'));
+const { levels, books, stages } = JSON.parse(await read('data/study-roadmap.json'));
 const { nodes } = JSON.parse(await read('data/study-mesh-map.json'));
 const source = await read('js/anatomyVi.js');
-const { MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { DETAIL_VI, MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const lessons = stages.flatMap((stage) => [stage, ...stage.topics]);
 // Trình duyệt nạp studyQuestions.js như ES module; ở đây ghép sẵn anatomyVi.js vì data: URL không import được đường dẫn tương đối.
 const questionSource = (await read('js/studyQuestions.js')).replace(/from '\.\/anatomyVi\.js'/, `from 'data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}'`);
@@ -32,6 +32,38 @@ describe('Dữ liệu trang Study', () => {
     for (const l of lessons) {
       assert.ok(l.clinical?.trim(), `${l.id}: thiếu clinical`);
       if (l.practice) assert.ok(sets.some((set) => set.id === l.practice), `${l.id}: practice "${l.practice}"`);
+    }
+  });
+
+  test('index.html tải trước đúng các module và tệp dữ liệu mà trang cần', async () => {
+    const html = await read('index.html');
+    const found = new Set();
+    const walk = async (file) => {
+      if (found.has(file)) return;
+      found.add(file);
+      const imports = (await read(`js/${file}`)).matchAll(/^(?:import|export)[^;]*? from '\.\/([\w.]+)'/gm);
+      for (const [, next] of imports) await walk(next);
+    };
+    await walk('app.js');
+    assert.deepEqual([...html.matchAll(/modulepreload" href="js\/([\w.]+)"/g)].map((m) => m[1]).sort(), [...found].sort());
+    const names = (text) => [...text.matchAll(/'(study-[a-z-]+)'/g)].map((m) => m[1]);
+    assert.deepEqual(names(html.match(/\[('study-[^\]]+)\]\.forEach/)[0]), names((await read('js/study.js')).match(/\[('study-roadmap'[^\]]+)\]\.map/)[0]));
+  });
+
+  test('mỗi cặp dễ nhầm trỏ tới bài có thật, bộ phận có trong mô hình, hai cột khác nhau', async () => {
+    const pairs = JSON.parse(await read('data/study-compare.json'));
+    const names = new Set();
+    for (const file of ['body-male', 'more-male']) {
+      const glb = await readFile(new URL(`../../frontend/models/${file}-lite.glb`, import.meta.url));
+      JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.forEach((node) => names.add(node.name));
+    }
+    assert.equal(new Set(pairs.map((pair) => pair.id)).size, pairs.length);
+    for (const pair of pairs) {
+      assert.ok(pair.lessons.length && pair.lessons.every((id) => lessons.some((l) => l.id === id)), `${pair.id}: bài`);
+      assert.ok(pair.layers.every((name) => SYSTEM_ORDER.includes(name)), `${pair.id}: lớp`);
+      assert.ok(pair.tip?.trim() && pair.rows.length >= 3, `${pair.id}: thiếu mẹo hoặc hàng`);
+      for (const key of [...pair.a.meshes, ...pair.b.meshes]) assert.ok(names.has(key) || names.has(`${key}_l`), `${pair.id}: "${key}"`);
+      for (const row of pair.rows) assert.ok(row.label && row.a && row.b && row.a !== row.b, `${pair.id}: ${row.label}`);
     }
   });
 
@@ -70,13 +102,35 @@ describe('Dữ liệu trang Study', () => {
 
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {
     const all = lessons.flatMap((l) => lessonQuizzes(l).map((quiz, i) => ({ id: `${l.id} câu ${i + 1}`, quiz })));
-    assert.equal(all.length, lessons.length * 5);
+    for (const l of lessons) assert.ok(lessonQuizzes(l).length >= 5, `${l.id}: cần ít nhất 5 câu`);
     assert.equal(new Set(all.map(({ quiz }) => quiz.question)).size, all.length, 'câu hỏi trùng nhau');
     for (const { id, quiz } of all) {
       assert.ok(quiz.question && quiz.explain, id);
       assert.equal(new Set(quiz.options).size, quiz.options.length, `${id}: lựa chọn trùng nhau`);
       assert.ok(Number.isInteger(quiz.answer) && quiz.options[quiz.answer], `${id}: answer`);
+      if (quiz.source) assert.ok(books[quiz.source.book] && Number.isInteger(quiz.source.page), `${id}: nguồn sách`);
     }
+  });
+
+  test('bài chờ giảng viên duyệt phải ghi nguồn sách cho cả bài và từng câu hỏi', () => {
+    for (const l of lessons.filter((lesson) => lesson.review)) {
+      assert.ok(books[l.source?.book] && /^\d+(–\d+)?$/.test(l.source.page), `${l.id}: nguồn sách`);
+      assert.ok(lessonQuizzes(l).every((quiz) => quiz.source), `${l.id}: câu hỏi thiếu số trang`);
+    }
+  });
+
+  test('mỗi bài nằm trong ít nhất một khoa, khoa chỉ chứa bài có thật', async () => {
+    const { blocks } = JSON.parse(await read('data/study-departments.json'));
+    const departments = blocks.flatMap((block) => block.departments);
+    const ids = lessons.map((l) => l.id);
+    assert.equal(new Set(departments.map((d) => d.id)).size, departments.length);
+    for (const d of departments) {
+      assert.ok(d.title?.trim() && d.about?.trim() && d.lessons.length, d.id);
+      assert.equal(new Set(d.lessons).size, d.lessons.length, `${d.id}: bài lặp lại`);
+      for (const id of d.lessons) assert.ok(ids.includes(id), `${d.id}: bài "${id}"`);
+    }
+    const placed = new Set(departments.flatMap((d) => d.lessons));
+    assert.deepEqual(ids.filter((id) => !placed.has(id)), []);
   });
 
   test('mỗi bài có đúng một ánh xạ 3D, dùng tên mesh và lớp có thật', () => {
@@ -84,7 +138,7 @@ describe('Dữ liệu trang Study', () => {
     for (const [id, node] of Object.entries(nodes)) {
       assert.ok(node.layers.length > 0, `${id}: thiếu layers`);
       for (const layer of node.layers) assert.ok(SYSTEM_ORDER.includes(layer), `${id}: lớp "${layer}"`);
-      for (const mesh of node.meshes) assert.ok(PART_VI[mesh], `${id}: mesh "${mesh}"`);
+      for (const mesh of node.meshes) assert.ok(PART_VI[mesh] || DETAIL_VI[mesh.replace(/_[lr]$/, '')], `${id}: mesh "${mesh}"`);
       assert.ok(['front', 'back', 'left', 'right'].includes(node.view), `${id}: view`);
       if (node.sex) assert.ok(['male', 'female'].includes(node.sex), `${id}: sex`);
     }

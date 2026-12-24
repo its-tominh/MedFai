@@ -5,7 +5,7 @@ import { $, api, escapeHtml, isPlayerMode, showScreen, state, storage, toastErro
 import { closeCelebration, openCelebration } from './celebrate.js';
 import { createLesionStage } from './lesionStage.js';
 import { closeModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
-import { isLiteModel, setModelQuality } from './modelQuality.js';
+import { isLiteModel, isPlainModel, preloadBody, setModelQuality } from './modelQuality.js';
 import { closeShift, dayKey, emptyLog, isDone, lastWeek, pickCase, streakOf } from './shiftLog.js';
 import { recordOutsideAnswer } from './study.js';
 
@@ -211,6 +211,7 @@ async function openToday() {
     const doneCase = isDone(log, today) && log.result && cases.find((c) => c.id === log.result.caseId);
     run = doneCase ? { info: doneCase, step: 'done', summary: log.result } : savedRun(cases, today) || newRun(pickCase(cases, log));
   }
+  preloadBody(run.info.sex);
   resumedAt = performance.now();
   render();
   startViewer();
@@ -547,7 +548,7 @@ async function startViewer() {
   }
   viewer = current;
   try {
-    if (!await current.load(run.info.sex, { lite: isLiteModel() })) return;
+    if (!await current.load(run.info.sex, { lite: isLiteModel(), plain: isPlainModel() })) return;
   } catch {
     if (viewer === current) show3dError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;

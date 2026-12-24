@@ -307,6 +307,11 @@ ALTER TABLE study_progress ADD COLUMN IF NOT EXISTS status_at TIMESTAMPTZ;
 ALTER TABLE study_progress DROP CONSTRAINT IF EXISTS study_progress_status_check;
 ALTER TABLE study_progress ADD CONSTRAINT study_progress_status_check CHECK (status IN ('none', 'learning', 'known'));
 
+-- study_extra = { notes, cards, today }: ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày của Study.
+ALTER TABLE activity_progress DROP CONSTRAINT IF EXISTS activity_progress_activity_check;
+ALTER TABLE activity_progress ADD CONSTRAINT activity_progress_activity_check
+    CHECK (activity IN ('guess_best', 'guess_cases', 'shift', 'study_extra'));
+
 -- Mỗi lần gọi AI ghi một dòng 'running' trước khi gọi, xong mới ghi kết quả, token và chi phí ước tính (NULL = không biết).
 -- account_id NULL = Daily Quiz do máy chủ tự tạo.
 ALTER TABLE ai_usage ALTER COLUMN account_id DROP NOT NULL;
