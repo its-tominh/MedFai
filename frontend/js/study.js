@@ -125,6 +125,7 @@ export function init() {
     firmCount: () => [...lessons.keys()].filter((id) => memoryOf(reviews[id]).startsWith('good')).length,
     openWard: (id) => {
       groupBy = 'ward';
+      wardId = null;   // có thể đang mở một hệ, vốn không có trong danh sách khoa
       storage.set(GROUP_KEY, groupBy);
       clearFilter();
       openWard(id);
@@ -788,12 +789,14 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   bringDetailIntoView();
   if (narrow.matches || byKeyboard) $('#study-detail-title').focus({ preventScroll: true });
   showOnBody({ keepCamera: Boolean(part && !part.isolate) });
-  // Vừa chọn một bộ phận cụ thể: đưa phần thông tin của nó vào tầm mắt trong khung bài học.
-  const card = part && $('#study-parts .study-part-card:not([hidden])');
-  if (card) {
-    const box = $('#study-detail');
-    box.scrollTop += $('#study-parts').getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
-  }
+  showPartCard();
+}
+
+// Vừa chọn một bộ phận cụ thể: đưa phần thông tin của nó vào tầm mắt trong khung bài học.
+function showPartCard() {
+  if (!part || !$('#study-parts .study-part-card:not([hidden])')) return;
+  const box = $('#study-detail');
+  box.scrollTop += $('#study-parts').getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
 }
 
 // Bấm "Bắt đầu học", "Ôn tập" ở đầu trang: bài mở bên dưới mép màn hình, không cuộn tới thì như chưa có gì xảy ra.
@@ -1007,6 +1010,7 @@ function nextGuideStep() {
   const at = guide.at + 1;
   if (apartOpen) openApart(false);
   guide = { ...guide, at };
+  part = null;
   if (steps[at] === 'parts') {
     renderDetail();
     showBesideModel();
@@ -1947,6 +1951,14 @@ function pickOnBody(key) {
   const { groupKey = key } = info;
   const { meshes = [] } = meshMap[selectedId] || {};
   const keep = meshes.includes(key) || meshes.includes(groupKey);
+  if (guide) {
+    // Đang học từng bước thì chỉ đánh dấu bộ phận của bài; mở bài khác sẽ làm mất các bước đang học.
+    if (!keep) return;
+    part = { base: baseOf(key), keys: [key], isolate: false };
+    showOnBody({ keepCamera: true });
+    showPartCard();
+    return;
+  }
   openLesson(keep ? selectedId : nodeByMesh.get(key) || nodeByMesh.get(groupKey), { part: { base: baseOf(key), keys: [key], isolate: false } });
   if (!narrow.matches) nodeEl(selectedId)?.scrollIntoView({ block: 'nearest' });
 }
