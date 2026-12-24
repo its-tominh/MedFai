@@ -649,6 +649,7 @@ inferior_mesenteric_artery|Động mạch mạc treo tràng dưới và các nh�
 lumbar_vessels|Các mạch thắt lưng|Lumbar vessels
 epigastric_vessels|Các mạch thượng vị|Epigastric vessels
 testicular_artery|Động mạch tinh hoàn|Testicular artery
+ovarian_artery|Động mạch buồng trứng|Ovarian artery
 common_iliac_artery|Động mạch chậu chung|Common iliac artery
 external_iliac_artery|Động mạch chậu ngoài|External iliac artery
 internal_iliac_artery|Động mạch chậu trong|Internal iliac artery
@@ -674,6 +675,7 @@ inferior_mesenteric_vein|Tĩnh mạch mạc treo tràng dưới và các nhánh|
 gastric_veins|Các tĩnh mạch vị|Gastric veins
 renal_vein|Tĩnh mạch thận|Renal vein
 testicular_vein|Tĩnh mạch tinh hoàn|Testicular vein
+ovarian_vein|Tĩnh mạch buồng trứng|Ovarian vein
 common_iliac_vein|Tĩnh mạch chậu chung|Common iliac vein
 external_iliac_vein|Tĩnh mạch chậu ngoài|External iliac vein
 internal_iliac_vein|Tĩnh mạch chậu trong và các nhánh|Internal iliac vein and tributaries
