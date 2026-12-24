@@ -180,6 +180,9 @@ export const PART_VI = {
   arteries_leg_r: 'Động mạch chân (phải)',
   carotid_l: 'Động mạch cảnh (trái)',
   carotid_r: 'Động mạch cảnh (phải)',
+  neck_veins_l: 'Tĩnh mạch cổ nông (trái)',
+  neck_veins_r: 'Tĩnh mạch cổ nông (phải)',
+  dural_sinuses: 'Các xoang tĩnh mạch màng cứng',
   coronary_arteries: 'Động mạch vành tim',
   vena_cava_inferior: 'Tĩnh mạch chủ dưới',
   pulmonary_vessels: 'Mạch máu phổi',
@@ -196,7 +199,9 @@ export const PART_VI = {
 // Nhóm MedFai thêm ngoài catalog open-anatomy-3d, cùng dạng với một mục của catalog.
 export const EXTRA_GROUPS = Object.fromEntries([['l', 'Left'], ['r', 'Right']].map(([side, name]) => [`head_muscles_${side}`, {
   key: `head_muscles_${side}`, label: `Head Muscles (${name})`, system: 'muscles', category: 'Musculoskeletal',
-}]));
+}]).concat([['l', 'Left'], ['r', 'Right']].map(([side, name]) => [`neck_veins_${side}`, {
+  key: `neck_veins_${side}`, label: `Superficial Neck Veins (${name})`, system: 'vessels', category: 'Cardiovascular',
+}]), [['dural_sinuses', { key: 'dural_sinuses', label: 'Dural Venous Sinuses', system: 'vessels', category: 'Cardiovascular' }]]));
 
 // Từng cơ riêng trong các nhóm cơ ở trên: [tên tiếng Việt, tên Latin]. Trong mô hình, khóa có thêm đuôi _l hoặc _r.
 export const MUSCLE_VI = {
@@ -627,6 +632,10 @@ interosseous_arteries|Các động mạch gian cốt cẳng tay|Interosseous art
 palmar_arches|Các cung động mạch gan tay|Palmar arterial arches
 common_carotid|Động mạch cảnh chung|Common carotid artery
 internal_carotid|Động mạch cảnh trong|Internal carotid artery
+external_carotid_artery|Động mạch cảnh ngoài|External carotid artery
+facial_artery|Động mạch mặt|Facial artery
+superficial_temporal_artery|Động mạch thái dương nông|Superficial temporal artery
+occipital_artery|Động mạch chẩm|Occipital artery
 vertebral_artery|Động mạch đốt sống|Vertebral artery
 basilar_artery|Động mạch nền|Basilar artery
 middle_cerebral_artery|Động mạch não giữa và các nhánh|Middle cerebral artery and branches
@@ -667,6 +676,18 @@ brachiocephalic_vein|Tĩnh mạch cánh tay đầu|Brachiocephalic vein
 subclavian_vein|Tĩnh mạch dưới đòn|Subclavian vein
 axillary_vein|Tĩnh mạch nách và các nhánh|Axillary vein and tributaries
 internal_jugular_vein|Tĩnh mạch cảnh trong|Internal jugular vein
+external_jugular_vein|Tĩnh mạch cảnh ngoài|External jugular vein
+anterior_jugular_vein|Tĩnh mạch cảnh trước|Anterior jugular vein
+superior_sagittal_sinus|Xoang tĩnh mạch dọc trên|Superior sagittal sinus
+inferior_sagittal_sinus|Xoang tĩnh mạch dọc dưới|Inferior sagittal sinus
+straight_sinus|Xoang tĩnh mạch thẳng|Straight sinus
+occipital_sinus|Xoang tĩnh mạch chẩm|Occipital sinus
+transverse_sinus|Xoang tĩnh mạch ngang|Transverse sinus
+sigmoid_sinus|Xoang tĩnh mạch xích ma|Sigmoid sinus
+cavernous_sinus|Xoang tĩnh mạch hang|Cavernous sinus
+intercavernous_sinuses|Các xoang gian hang|Intercavernous sinuses
+superior_petrosal_sinus|Xoang tĩnh mạch đá trên|Superior petrosal sinus
+inferior_petrosal_sinus|Xoang tĩnh mạch đá dưới|Inferior petrosal sinus
 hepatic_veins|Các tĩnh mạch gan|Hepatic veins
 portal_vein|Tĩnh mạch cửa và các nhánh|Portal vein and branches
 splenic_vein|Tĩnh mạch lách|Splenic vein
