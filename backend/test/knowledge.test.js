@@ -3,7 +3,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
-import { attachSources, compressContexts, contextBudget, sourceLabel } from '../aiAgent.js';
+import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
 const paragraph = (from, count) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ');
@@ -114,10 +114,42 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
     assert.equal(sourceLabel({ title: 'Ghi chú' }), 'Ghi chú');
   });
 
-  test('bỏ số tài liệu không tồn tại và nguồn trùng; câu không dẫn nguồn có danh sách rỗng', () => {
-    const contexts = [{ title: 'A', pageFrom: 1, pageTo: 1 }, { title: 'A', pageFrom: 1, pageTo: 1 }];
-    const [first, second] = attachSources([{ question: 'x', sourceRefs: [1, 2, 9, 0] }, { question: 'y' }], contexts);
-    assert.deepEqual(first, { question: 'x', sources: ['A (trang PDF 1)'] });
-    assert.deepEqual(second.sources, []);
+  const contexts = [
+    { title: 'A', pageFrom: 1, pageTo: 1, text: 'Van hai lá nằm giữa tâm nhĩ trái và tâm thất trái, gồm hai lá van.' },
+    { title: 'B', pageFrom: 7, pageTo: 7, section: 'Chương 2: Phổi', text: 'Phổi phải có ba thùy: trên, giữa và dưới.' },
+  ];
+
+  test('câu trích phải có nguyên văn trong đoạn, không kể dấu câu, hoa thường, xuống dòng và dạng Unicode', () => {
+    const { text } = contexts[0];
+    assert.ok(quoteInText('van hai lá nằm giữa\nTÂM NHĨ TRÁI và tâm thất trái', text));
+    assert.ok(quoteInText('Van hai lá nằm giữa tâm nhĩ trái'.normalize('NFD'), text));
+    assert.ok(quoteInText('Van hai lá nằm giữa... gồm hai lá van', text));
+    assert.equal(quoteInText('Van hai lá nằm giữa tâm nhĩ phải và tâm thất phải', text), false);
+    assert.equal(quoteInText('Van hai lá nằm giữa... gồm ba lá van', text), false);
+    assert.equal(quoteInText('an hai lá nằm giữa tâm nhĩ', text), false, 'không khớp giữa một từ');
+    assert.equal(quoteInText('hai lá van', text), false, 'quá ngắn thì không chứng minh được gì');
+    assert.equal(quoteInText(undefined, text), false);
+  });
+
+  test('chỉ ghi nguồn khi câu trích có thật; AI ghi nhầm số thì lấy trang của đoạn chứa câu trích', () => {
+    const quote = 'Van hai lá nằm giữa tâm nhĩ trái';
+    const [ok, wrongRef, invented, noQuote, general] = attachSources([
+      { question: 'a', sourceRefs: [1], sourceQuote: quote },
+      { question: 'b', sourceRefs: [2, 9], sourceQuote: quote },
+      { question: 'c', sourceRefs: [1], sourceQuote: 'Van hai lá có đúng bốn lá van' },
+      { question: 'd', sourceRefs: [1] },
+      { question: 'e' },
+    ], contexts);
+    assert.deepEqual(ok, { question: 'a', sources: ['A (trang PDF 1)'], sourceQuote: quote });
+    assert.deepEqual(wrongRef.sources, ['A (trang PDF 1)']);
+    for (const q of [invented, noQuote, general]) {
+      assert.deepEqual(q.sources, []);
+      assert.equal('sourceQuote' in q, false);
+    }
+  });
+
+  test('normalizeQuizShape giữ câu trích của AI', () => {
+    const { questions } = normalizeQuizShape({ title: 'T', questions: [{ questionType: 'boolean', question: 'x', correctIndices: [0], sourceQuote: 'abc' }] });
+    assert.equal(questions[0].sourceQuote, 'abc');
   });
 });
