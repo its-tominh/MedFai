@@ -145,7 +145,6 @@ describe('Dữ liệu trang Study', () => {
   });
 
   test('bộ phận của mỗi bài có trong mô hình 3D sẽ được nạp', async () => {
-    const joint = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;   // khớp do bodyViewer3d.js dựng, không nằm trong GLB
     const models = {};
     for (const sex of ['male', 'female']) {
       models[sex] = new Set();
@@ -158,7 +157,7 @@ describe('Dữ liệu trang Study', () => {
     for (const [id, node] of Object.entries(nodes)) {
       // Bài không ghi sex có thể mở trên cả hai mô hình, nhưng phải đủ trên mô hình nam mặc định.
       const model = models[node.sex || 'male'];
-      for (const mesh of node.meshes) assert.ok(model.has(mesh) || joint.test(mesh), `${id}: mô hình không có "${mesh}"`);
+      for (const mesh of node.meshes) assert.ok(model.has(mesh), `${id}: mô hình không có "${mesh}"`);
     }
   });
 
