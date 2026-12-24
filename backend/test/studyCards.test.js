@@ -9,7 +9,7 @@ const parts = ['a', 'b', 'c', 'd', 'e'].map((base) => ({ base }));
 
 describe('Thẻ ghi nhớ của Study', () => {
   test('thẻ chưa nhớ đứng trước, mỗi loại thẻ nhớ riêng, không quá số thẻ của lượt', () => {
-    const deck = buildDeck('names', parts, { 'names:a': true, 'facts:b': true }, { size: 5 });
+    const deck = buildDeck('names', parts, { 'names:a': 5, 'names:b': -9, 'facts:c': 5 }, { size: 5 });
     assert.deepEqual(deck.items.map((c) => c.base), ['b', 'c', 'd', 'e', 'a']);
     assert.equal(buildDeck('names', parts, {}, { size: 3 }).total, 3);
   });

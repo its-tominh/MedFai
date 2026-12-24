@@ -9,6 +9,7 @@ const STASH_KEY = 'qlv_sync_stash';        // { [id tài khoản]: tiến độ 
 const KEYS = {
   status: 'qlv_study_progress', statusAt: 'qlv_study_status_at', review: 'qlv_study_review', seen: 'qlv_study_seen',
   guessBest: 'qlv_guess_best', guessCases: 'qlv_guess_cases', shift: 'qlv_shift',
+  notes: 'qlv_study_notes', cards: 'qlv_study_cards', today: 'qlv_study_today',
 };
 const DEVICE_KEYS = ['qlv_study_last', 'qlv_shift_run'];   // việc đang làm dở của người trước, không đưa cho người sau
 const SYNCED = new Set(Object.values(KEYS));
@@ -52,7 +53,10 @@ function collect() {
       seen: seen[id] || [],
     };
   }
-  return { lessons, guessBest: read(KEYS.guessBest), guessCases: read(KEYS.guessCases), shift: storage.get(KEYS.shift) };
+  return {
+    lessons, guessBest: read(KEYS.guessBest), guessCases: read(KEYS.guessCases), shift: storage.get(KEYS.shift),
+    study: { notes: read(KEYS.notes), cards: read(KEYS.cards), today: storage.get(KEYS.today) },
+  };
 }
 
 const sorted = (value) => JSON.stringify(value, (_key, item) => (item && typeof item === 'object' && !Array.isArray(item)
@@ -69,6 +73,9 @@ function save(progress) {
     [KEYS.guessBest]: progress.guessBest,
     [KEYS.guessCases]: progress.guessCases,
     ...(progress.shift ? { [KEYS.shift]: progress.shift } : {}),
+    // Bản cất trên máy từ trước khi có các mục này thì không có `study`.
+    ...(progress.study ? { [KEYS.notes]: progress.study.notes, [KEYS.cards]: progress.study.cards } : {}),
+    ...(progress.study?.today ? { [KEYS.today]: progress.study.today } : {}),
   };
   const changed = Object.keys(next).filter((key) => sorted(next[key]) !== sorted(read(key)));
   saving = true;

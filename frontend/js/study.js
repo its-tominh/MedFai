@@ -20,14 +20,14 @@ const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
 const MEMORY_KEY = 'qlv_study_memory';       // true khi đã mở hoặc đã bỏ qua gợi ý bản đồ trí nhớ
 const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system' | 'map': xem theo khoa (mặc định), theo hệ cơ quan hay sơ đồ lộ trình
-const NOTES_KEY = 'qlv_study_notes';         // { [nodeId]: { hard?, text? } }: đánh dấu bài khó và ghi chú riêng
-const CARDS_KEY = 'qlv_study_cards';         // { ['names:' | 'facts:' + bộ phận]: true }: thẻ đã nhớ, lượt sau hỏi thẻ khác trước
+const NOTES_KEY = 'qlv_study_notes';         // { [nodeId]: { hard, text, at } }: đánh dấu bài khó và ghi chú riêng
+const CARDS_KEY = 'qlv_study_cards';         // { ['names:' | 'facts:' + bộ phận]: mốc ms, âm là chưa nhớ }, lượt sau hỏi thẻ khác trước
 const TODAY_KEY = 'qlv_study_today';         // { day: 'YYYY-MM-DD', count }: số câu và thẻ đã làm hôm nay
 const DAILY_GOAL = 10;
 const RUN_MARKS = [3, 5, 10];                // đúng liên tiếp chừng này câu thì hiện lời khen
 const GUIDE_CARDS = 5;
 const GUIDE_QUESTIONS = 3;
-const NOTE_MAX = 1000;
+const NOTE_MAX = 500;
 const WARD_TEST_SIZE = 10;                   // số câu của một lượt "Kiểm tra khoa", "Kiểm tra hệ"
 const MEMORY_HINT_FROM = 3;                  // có lịch ôn của chừng này bài mới gợi ý, để bản đồ không toàn màu xám
 const LESSON_MINUTES = 5;
@@ -88,6 +88,9 @@ export function init() {
     if (!active) return;
     loadProgress();
     syncProgress();
+    const note = $('#study-note');
+    if (note && note !== document.activeElement) note.value = notes[selectedId]?.text || '';
+    $('#study-detail [data-hard-toggle]')?.setAttribute('aria-pressed', String(Boolean(notes[selectedId]?.hard)));
     if (mode === 'memory' && !review) showOnBody({ keepCamera: true });
   });
   $('#study-search').addEventListener('input', onSearch);
@@ -354,9 +357,8 @@ function cheerAnswer(correct, originEl) {
 }
 
 function saveNote(id, change) {
-  const next = { ...notes[id], ...change };
-  if (next.hard || next.text) notes[id] = next;
-  else delete notes[id];
+  // Xoá trắng vẫn giữ dòng kèm mốc giờ, để máy khác biết là đã xoá.
+  notes[id] = { hard: false, text: '', ...notes[id], ...change, at: Date.now() };
   storage.set(NOTES_KEY, notes);
 }
 
@@ -996,11 +998,7 @@ function flipCard() {
 
 function rate(remembered, btn) {
   const card = cards.items[cards.at];
-  const saved = { ...storage.get(CARDS_KEY) };
-  const key = `${cards.kind}:${card.base}`;
-  if (remembered) saved[key] = true;
-  else delete saved[key];
-  storage.set(CARDS_KEY, saved);
+  storage.set(CARDS_KEY, { ...storage.get(CARDS_KEY), [`${cards.kind}:${card.base}`]: remembered ? Date.now() : -Date.now() });
   cheerAnswer(remembered, btn);
   cards = rateCard(cards, remembered);
   if (isDeckDone(cards)) {

@@ -4,9 +4,9 @@
 export const DECK_SIZE = 8;
 export const PASS_SHARE = 0.8;    // nhớ ngay lần đầu từ chừng này trở lên thì bài được tính là còn nhớ
 
-// Thẻ chưa nhớ lên trước. shuffle được truyền vào để kiểm thử không phụ thuộc may rủi.
+// remembered = { [thẻ]: mốc ms }, số âm là lần cuối tự chấm "chưa nhớ". Thẻ chưa nhớ lên trước. shuffle được truyền vào để kiểm thử không phụ thuộc may rủi.
 export function buildDeck(kind, parts, remembered, { size = DECK_SIZE, shuffle = (list) => [...list] } = {}) {
-  const known = (part) => Boolean(remembered[`${kind}:${part.base}`]);
+  const known = (part) => remembered[`${kind}:${part.base}`] > 0;
   const mixed = shuffle(parts);
   const items = [...mixed.filter((p) => !known(p)), ...mixed.filter(known)].slice(0, size);
   return { kind, items, total: items.length, at: 0, shown: false, missed: [], done: [] };

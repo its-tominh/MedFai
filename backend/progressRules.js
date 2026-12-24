@@ -9,6 +9,8 @@ const STATUS_RANK = { none: 0, learning: 1, known: 2 };
 const MAX_LESSONS = 500;
 const MAX_ITEMS = 200;
 const MAX_SEEN = 200;
+const MAX_CARDS = 3000;
+const MAX_NOTE = 500;
 const WEEK = 7;
 const YEAR_MS = 365 * 86_400_000;
 const DAY_MS = 86_400_000;
@@ -57,6 +59,21 @@ function cleanShift(value) {
   };
 }
 
+// Ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày của Study. Thẻ: { [thẻ]: mốc ms }, số âm là lần cuối tự chấm "chưa nhớ".
+function cleanStudy(value, now) {
+  const { notes, cards, today } = isObject(value) ? value : {};
+  if (isObject(cards) && Object.keys(cards).length > MAX_CARDS) throw new AppError(400, 'Dữ liệu tiến độ quá lớn.');
+  return {
+    notes: Object.fromEntries(entries(notes, MAX_LESSONS).map(([id, item]) => [id, {
+      hard: item.hard === true, text: typeof item.text === 'string' ? item.text.slice(0, MAX_NOTE) : '', at: pastTime(item.at, now),
+    }])),
+    cards: Object.fromEntries(Object.entries(isObject(cards) ? cards : {})
+      .filter(([id, at]) => QUESTION_RE.test(id) && Number.isFinite(at) && at !== 0)
+      .map(([id, at]) => [id, Math.sign(at) * pastTime(Math.abs(at), now)])),
+    today: isObject(today) && DAY_RE.test(today.day) ? { day: today.day, count: int(today.count, 10_000) } : null,
+  };
+}
+
 export function normalizeProgress(body, now = Date.now()) {
   if (!isObject(body)) throw new AppError(400, 'Dữ liệu tiến độ không đúng định dạng.');
   return {
@@ -66,6 +83,7 @@ export function normalizeProgress(body, now = Date.now()) {
     guessCases: Object.fromEntries(entries(body.guessCases, MAX_ITEMS).map(([id, item]) =>
       [id, { score: int(item.score, 1e6), stars: int(item.stars, 3) }])),
     shift: cleanShift(body.shift),
+    study: cleanStudy(body.study, now),
   };
 }
 
@@ -110,11 +128,33 @@ function mergeShift(mine, theirs) {
   };
 }
 
+// Ghi chú viết trước khi đăng nhập lần đầu được nối vào ghi chú của tài khoản, không bên nào mất chữ.
+function mergeNote(mine, theirs, firstTime) {
+  const [late, early] = mine.at > theirs.at ? [mine, theirs] : [theirs, mine];
+  if (!firstTime) return late;
+  const text = late.text.includes(early.text) ? late.text : early.text.includes(late.text) ? early.text
+    : `${late.text}\n${early.text}`.slice(0, MAX_NOTE);
+  return { hard: late.hard || early.hard, text, at: late.at };
+}
+
+function mergeToday(mine, theirs) {
+  if (!mine || !theirs) return mine || theirs;
+  if (mine.day !== theirs.day) return mine.day > theirs.day ? mine : theirs;
+  return mine.count > theirs.count ? mine : theirs;
+}
+
+const mergeStudy = (mine, theirs, firstTime) => ({
+  notes: mergeKeys(mine.notes, theirs.notes, (a, b) => mergeNote(a, b, firstTime)),
+  cards: mergeKeys(mine.cards, theirs.cards, (a, b) => (Math.abs(a) > Math.abs(b) ? a : b)),
+  today: mergeToday(mine.today, theirs.today),
+});
+
 export function mergeProgress(mine, theirs, { firstTime = false } = {}) {
   return {
     lessons: mergeKeys(mine.lessons, theirs.lessons, (a, b) => mergeLesson(a, b, firstTime)),
     guessBest: mergeKeys(mine.guessBest, theirs.guessBest, (a, b) => (a.score > b.score ? a : b)),
     guessCases: mergeKeys(mine.guessCases, theirs.guessCases, (a, b) => ({ score: Math.max(a.score, b.score), stars: Math.max(a.stars, b.stars) })),
     shift: mergeShift(mine.shift, theirs.shift),
+    study: mergeStudy(mine.study, theirs.study, firstTime),
   };
 }
