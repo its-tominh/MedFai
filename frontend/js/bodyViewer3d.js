@@ -1581,6 +1581,28 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       setBones(next) {
         batches.setBones(next);
       },
+      // Vật liệu của bộ phận key cho một lưới do nơi khác tự dựng (simHeart.js). plane: cắt bỏ phần ở mặt dương của nó
+      // và tô mặt trong của thành bằng màu cut, nên chỗ cắt trông đặc.
+      material(key, plane = null, cut = 0) {
+        const [mesh] = parts.get(key).meshes;
+        const like = { userData: { look: mesh.userData.look } };
+        const material = ownMaterial(like, false);
+        if (!plane) return material;
+        renderer.localClippingEnabled = true;
+        const paint = material.onBeforeCompile;
+        material.onBeforeCompile = (shader) => {
+          paint(shader);
+          shader.uniforms.cutColor = { value: new THREE.Color(cut) };
+          shader.fragmentShader = `uniform vec3 cutColor;\n${shader.fragmentShader}`.replace(
+            '#include <opaque_fragment>', '#include <opaque_fragment>\nif (!gl_FrontFacing) gl_FragColor = vec4(cutColor, 1.0);'
+          );
+        };
+        const program = material.customProgramCacheKey;
+        material.customProgramCacheKey = () => `${program()}-cut`;
+        material.side = THREE.DoubleSide;
+        material.clippingPlanes = [plane];
+        return material;
+      },
       // Màu nhuộm đặt thẳng, không chuyển dần (tint() ở trên thì có). color: { r, g, b } tuyến tính.
       stain(key, { r, g, b }, amount) {
         const part = parts.get(key);
