@@ -10,6 +10,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const PASS_PERCENT = 60;
 const EXCELLENT_PERCENT = 80;
 const SOUND_KEY = 'qlv_sound';
+const DOUBLE_CLICK_MS = 400;
 const AUTO_FOCUS_DELAY_MS = 60;
 const CAT_POP_MS = 1050;       // mèo bật lên (khớp keyframe clay-rise trong style.css)
 const COUNT_START_MS = 1250;   // mèo lên tới đỉnh: kim tuyến rơi và điểm bắt đầu đếm
@@ -270,7 +271,7 @@ function buildReview(questions, answers) {
   return list;
 }
 
-// `labels` = chữ riêng của trò chơi trong Guessing; bỏ trống thì dùng chữ của quiz.
+// `labels` = chữ riêng của trò chơi trong Guessing và của ca trực; bỏ trống thì dùng chữ của quiz.
 function buildOverlay(data, tier, labels) {
   const root = el('div', `celebrate-overlay ${tier.passed ? 'is-pass' : 'is-encourage'}`);
   root.setAttribute('role', 'dialog');
@@ -295,7 +296,7 @@ function buildOverlay(data, tier, labels) {
 
   const xp = stat({ kind: 'score', icon: ICONS.star, num: tier.passed ? '0' : Number(data.score).toLocaleString('vi-VN'), label: 'Điểm thưởng XP' });
   const acc = stat({ kind: 'target', icon: ICONS.target, num: `${tier.accuracy}%`, label: 'Độ chính xác', sub: labels.accuracySub || `${data.correctCount}/${data.total} câu đúng`, highlight: true });
-  const time = stat({ kind: 'clock', icon: ICONS.clock, num: Number(data.completionTime || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: 'giây', label: 'Thời gian làm bài' });
+  const time = stat({ kind: 'clock', icon: ICONS.clock, num: labels.time?.num || Number(data.completionTime || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: labels.time?.unit || 'giây', label: 'Thời gian làm bài' });
   const stats = el('ul', 'celebrate-stats');
   stats.append(xp.li, acc.li, time.li);
 
@@ -306,9 +307,9 @@ function buildOverlay(data, tier, labels) {
 
   const actions = el('div', 'celebrate-actions');
   const secondary = el('div', 'celebrate-actions-row');
-  secondary.append(button('btn btn-ghost', 'Làm lại', 'replay'));
+  secondary.append(button('btn btn-ghost', labels.replayText || 'Làm lại', 'replay'));
   if (canReview(data.questions, data.answers)) secondary.append(button('btn btn-ghost', 'Xem đáp án', 'review'));
-  actions.append(button('btn btn-primary btn-xl celebrate-cta', 'Tiếp tục', 'continue'), secondary);
+  actions.append(button('btn btn-primary btn-xl celebrate-cta', labels.continueText || 'Tiếp tục', 'continue'), secondary);
   main.append(stats, badge, actions);
 
   const review = el('div', 'celebrate-review');
@@ -409,7 +410,10 @@ export function openCelebration({
   lastFocus = document.activeElement;
   const view = buildOverlay(data, tier, labels);
   overlay = view.root;
+  const openedAt = performance.now();
   overlay.addEventListener('click', (e) => {
+    // Bấm đúp vào nút mở hộp thoại: cú bấm thứ hai rơi vào đây, không được đóng ngay.
+    if (e.timeStamp - openedAt < DOUBLE_CLICK_MS) return;
     const act = e.target.closest('button[data-act]')?.dataset.act;
     if (act === 'continue') {
       closeCelebration();

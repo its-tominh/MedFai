@@ -187,7 +187,7 @@
         <div class="hero-copy-col">
           <p class="eyebrow">Giải phẫu 3D tương tác</p>
           <h1 class="screen-title">Khám phá <i>cơ thể người.</i></h1>
-          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và tách rời để quan sát.</p>
+          <p class="lead">Rê chuột hoặc chạm để xem tên bộ phận, bật tắt từng lớp và kéo thanh Tách rời để xếp hàng trăm bộ phận ra bảng.</p>
         </div>
         <div class="guessing-hero-controls">
           <div class="kb-modes" id="anatomy-sex-switch" data-guess-for="explore" hidden role="radiogroup" aria-label="Chọn mô hình giới tính">
@@ -210,6 +210,12 @@
               <button type="button" class="preset-pill" data-cam="right">Phải</button>
               <button type="button" class="preset-pill" data-cam="reset">Đặt lại</button>
             </div>
+            <div class="explode-bar" data-guess-for="explore" hidden>
+              <label for="anatomy-explode">Tách rời</label>
+              <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="1" aria-describedby="anatomy-explode-val">
+              <b id="anatomy-explode-val">0%</b>
+              <button type="button" class="preset-pill" id="anatomy-explode-toggle">Tách hết</button>
+            </div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
             <div class="layer-picker" data-guess-for="cases" hidden>
               <span class="layer-picker-label" id="layer-roller-label">Lăn để đổi lớp</span>
@@ -227,7 +233,7 @@
               <div class="anatomy-progress-track" aria-hidden="true">
                 <div class="anatomy-progress-fill" id="anatomy-progress-fill"></div>
               </div>
-              <p class="hint">Lần đầu tải khoảng 8 đến 9 MB và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
+              <p class="hint">Lần đầu tải khoảng 10 MB (bản nhẹ khoảng 3 MB) và sẽ được trình duyệt lưu đệm cho các lần mở sau.</p>
             </div>
 
             <div id="anatomy-error" class="anatomy-overlay" hidden>
@@ -253,7 +259,7 @@
         <aside class="stack anatomy-sidebar" data-guess-for="explore" hidden aria-label="Điều khiển lớp giải phẫu và thông tin bộ phận">
           <div class="panel anatomy-card" id="anatomy-part-card">
             <span class="card-kicker">Bộ phận đang chỉ</span>
-            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Rê chuột vào mô hình</h2>
+            <h2 class="panel-title anatomy-part-vi" id="anatomy-part-vi">Chọn một bộ phận</h2>
             <p class="hint anatomy-part-en" id="anatomy-part-en">Chạm hoặc rê con trỏ lên bất kỳ bộ phận nào để xem tên tiếng Việt và phân lớp giải phẫu.</p>
             <div class="anatomy-part-tags" id="anatomy-part-tags" hidden></div>
             <button type="button" class="btn btn-ghost btn-small anatomy-focus-btn" id="anatomy-focus-btn" hidden>Phóng tới bộ phận này</button>
@@ -279,10 +285,15 @@
                 <span class="anatomy-slider-head"><span>Độ mờ lớp da (nhìn xuyên)</span><b id="anatomy-skin-opacity-val">35%</b></span>
                 <input type="range" id="anatomy-skin-opacity" min="0" max="100" value="35" step="5">
               </label>
-              <label class="anatomy-slider-label">
-                <span class="anatomy-slider-head"><span>Tách lớp quan sát</span><b id="anatomy-explode-val">0%</b></span>
-                <input type="range" id="anatomy-explode" min="0" max="100" value="0" step="5">
-              </label>
+            </div>
+
+            <div class="anatomy-quality">
+              <span id="anatomy-quality-label">Chất lượng mô hình</span>
+              <div class="kb-modes" id="anatomy-quality" role="radiogroup" aria-labelledby="anatomy-quality-label">
+                <label class="kb-mode"><input type="radio" name="anatomy-quality" value="full"> Nét</label>
+                <label class="kb-mode"><input type="radio" name="anatomy-quality" value="lite"> Nhẹ</label>
+              </div>
+              <p class="hint">Bản nhẹ dành cho điện thoại yếu. MedFai tự chọn theo máy, bạn có thể đổi lại ở đây.</p>
             </div>
           </div>
 
@@ -299,6 +310,16 @@
 
     <!-- ===== Luồng Study: lộ trình học giải phẫu + mô hình cơ thể 3D (study.js) ===== -->
     <section id="screen-study" class="screen" hidden>
+      <article class="panel shift-card" id="shift-card" aria-labelledby="shift-card-kicker">
+        <div class="shift-card-text">
+          <p class="shift-card-head"><span class="eyebrow" id="shift-card-kicker">Ca trực hôm nay</span><span class="chip" id="shift-card-streak" hidden></span></p>
+          <h2 class="shift-card-title" id="shift-card-title">Một ca bệnh ngắn đang chờ bạn.</h2>
+          <p class="hint" id="shift-card-note"></p>
+        </div>
+        <ol class="shift-week" id="shift-card-week" aria-label="7 ngày gần đây"></ol>
+        <button type="button" class="btn btn-primary" id="shift-open">Vào ca</button>
+      </article>
+
       <div class="editorial-hero-banner compact-banner study-hero">
         <div class="hero-copy-col">
           <p class="eyebrow">Lộ trình giải phẫu</p>
@@ -310,19 +331,24 @@
           <div class="anatomy-progress-track" id="study-progress-bar" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="anatomy-progress-fill" id="study-progress-fill"></div>
           </div>
-          <button type="button" class="btn btn-primary" id="study-continue">Bắt đầu học</button>
+          <div class="study-hero-actions">
+            <button type="button" class="btn btn-primary" id="study-continue">Bắt đầu học</button>
+            <button type="button" class="btn btn-ghost" id="study-review" aria-describedby="study-review-hint" disabled>Ôn tập</button>
+          </div>
+          <p class="hint" id="study-review-hint"></p>
         </div>
       </div>
 
       <div class="study-layout">
         <div class="panel study-roadmap">
           <div class="study-search-row">
-            <input type="search" id="study-search" placeholder="Tìm bài: tim, thần kinh quay, femoris..." aria-label="Tìm bài trong lộ trình">
+            <input type="search" id="study-search" placeholder="Tìm bài hoặc cơ: tim, cơ nhị đầu, femoris..." aria-label="Tìm bài hoặc bộ phận">
             <span class="hint" id="study-result-count" role="status"></span>
           </div>
           <div class="study-pills" id="study-levels" role="group" aria-label="Lọc theo mức độ"></div>
           <div class="study-pills" id="study-stages" role="group" aria-label="Lọc theo chủ đề"></div>
-          <p class="study-legend hint"><span data-status="none">Chưa học</span><span data-status="learning">Đang học</span><span data-status="known">Đã nắm</span></p>
+          <div class="study-pills study-legend" id="study-statuses" role="group" aria-label="Lọc theo trạng thái học"></div>
+          <div class="study-part-hits" id="study-part-hits" hidden></div>
           <div class="study-map" id="study-map"></div>
           <p class="hint study-disclaimer">Nội dung dùng để ôn tập, hãy đối chiếu với giáo trình của trường bạn. Không dùng để chẩn đoán hay điều trị.</p>
           <p class="anatomy-attribution" id="study-attribution"></p>
@@ -330,12 +356,28 @@
 
         <aside class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
           <div class="panel study-stage-panel">
+            <div class="kb-modes study-modes" id="study-modes" role="radiogroup" aria-label="Chế độ xem mô hình">
+              <label class="kb-mode"><input type="radio" name="study-mode" value="body" checked> Giải phẫu</label>
+              <label class="kb-mode"><input type="radio" name="study-mode" value="memory"> Trí nhớ</label>
+            </div>
+            <div class="study-memory-row" id="study-memory-hint" hidden>
+              <p id="study-memory-hint-text"></p>
+              <button type="button" class="btn btn-primary btn-small" id="study-memory-try">Xem thử</button>
+              <button type="button" class="btn btn-ghost btn-small" id="study-memory-later">Để sau</button>
+            </div>
+            <div class="study-memory-row" id="study-memory-bar" hidden>
+              <p id="study-memory-text" role="status"></p>
+              <button type="button" class="btn btn-primary btn-small" id="study-review-due" hidden>Ôn hết</button>
+            </div>
             <div class="anatomy-stage study-3d" id="study-stage">
               <div id="study-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để mở bài học"></div>
+              <canvas class="study-pulse" id="study-pulse" aria-hidden="true"></canvas>
               <details class="study-layer-menu">
                 <summary class="preset-pill">Các lớp</summary>
                 <div id="study-layers"></div>
               </details>
+              <div class="study-labels" id="study-labels" aria-hidden="true"></div>
+              <button type="button" class="preset-pill study-labels-btn" id="study-labels-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận quanh mô hình">Nhãn tên</button>
               <div class="study-views" id="study-views" role="group" aria-label="Góc nhìn">
                 <button type="button" class="preset-pill" data-view="front">Trước</button>
                 <button type="button" class="preset-pill" data-view="back">Sau</button>
@@ -357,10 +399,51 @@
                 <button type="button" class="btn btn-primary btn-small" id="study-3d-retry">Thử lại</button>
               </div>
             </div>
+            <ul class="study-memory-legend" id="study-memory-legend" aria-label="Chú thích màu trí nhớ" hidden>
+              <li><span data-mem="none"></span>Chưa học</li>
+              <li><span data-mem="due"></span>Cần ôn</li>
+              <li><span data-mem="soon"></span>Sắp đến hạn</li>
+              <li><span data-mem="good-1"></span><span data-mem="good-3"></span><span data-mem="good-5"></span>Còn nhớ, càng đậm càng vững</li>
+            </ul>
             <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
+      </div>
+    </section>
+
+    <!-- ===== Màn ca trực: phủ toàn khung, mở từ thẻ đầu trang Study (shift.js) ===== -->
+    <section id="screen-shift" class="screen" aria-label="Ca trực hôm nay" hidden>
+      <div class="shift-bar">
+        <button type="button" class="btn btn-ghost btn-small" id="shift-exit">Thoát ca</button>
+        <div class="anatomy-progress-track" id="shift-progress" role="progressbar" aria-label="Tiến độ ca trực" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+          <div class="anatomy-progress-fill" id="shift-progress-fill"></div>
+        </div>
+      </div>
+      <div class="shift-body" id="shift-body">
+        <div class="shift-model">
+          <div class="anatomy-stage" id="shift-stage">
+            <div id="shift-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để trả lời"></div>
+            <div class="study-views" id="shift-views" role="group" aria-label="Góc nhìn">
+              <button type="button" class="preset-pill" data-view="front">Trước</button>
+              <button type="button" class="preset-pill" data-view="back">Sau</button>
+              <button type="button" class="preset-pill" data-view="left">Trái</button>
+              <button type="button" class="preset-pill" data-view="right">Phải</button>
+              <button type="button" class="preset-pill" data-view="reset">Đặt lại</button>
+            </div>
+            <div id="shift-3d-loading" class="anatomy-overlay">
+              <span class="spinner"></span>
+              <p class="anatomy-overlay-title" id="shift-3d-loading-text">Đang tải mô hình 3D...</p>
+              <div class="anatomy-progress-track" aria-hidden="true"><div class="anatomy-progress-fill" id="shift-3d-fill"></div></div>
+            </div>
+            <div id="shift-3d-error" class="anatomy-overlay" role="alert" hidden>
+              <p class="anatomy-overlay-title" id="shift-3d-error-text"></p>
+              <button type="button" class="btn btn-primary btn-small" id="shift-3d-retry">Thử lại</button>
+            </div>
+          </div>
+          <p class="anatomy-attribution" id="shift-attribution"></p>
+        </div>
+        <div class="panel shift-panel" id="shift-panel"></div>
       </div>
     </section>
 
@@ -672,7 +755,7 @@
         <h1 class="screen-title">Chọn quiz <i>để chơi.</i></h1>
         <p class="lead">Hãy mở đường dẫn quiz được chia sẻ, hoặc dán mã quiz vào ô dưới đây để bắt đầu.</p>
         <form id="open-quiz-form" class="row max-w-row">
-          <input id="open-quiz-input" placeholder="Dán đường dẫn hoặc mã quiz..." required>
+          <input id="open-quiz-input" aria-label="Đường dẫn hoặc mã quiz" placeholder="Dán đường dẫn hoặc mã quiz..." required>
           <button class="btn btn-primary" type="submit">Mở quiz →</button>
         </form>
         <div id="play-quick-picks" class="preset-bar play-quick-picks" hidden></div>
@@ -902,7 +985,7 @@
       // Người chơi mở link quiz, vào thẳng Guessing hay Study, hoặc admin đã xem intro một lần: bỏ qua màn intro.
       let introSeen = false;
       try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || introSeen) {
+      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || location.hash === '#ca-truc' || introSeen) {
         introEl.remove();
         isUnlocked = true;
       }
@@ -1120,7 +1203,9 @@
         const cardLeft = (p) => clampScroll(allCards[p].offsetLeft - padLeft());
         const reasonStep = () => allCards[1].offsetLeft - allCards[0].offsetLeft;
         const physicalAt = (left) => (left - cardLeft(0)) / reasonStep();   // vị trí thực, tính theo số thẻ (có phần lẻ)
-        const nearestPhysical = (left) => clampPhysical(Math.round(physicalAt(left)));
+        // Dải vừa bị ẩn (đổi màn giữa lúc trượt) thì bước = 0, không đo được: giữ thẻ đang chọn.
+        const nearestPhysical = (left) => (reasonStep()
+          ? clampPhysical(Math.round(physicalAt(left))) : firstReal + Math.max(0, activeDot));
 
         let activeDot = -1;
         const markReasonDot = (idx) => {
@@ -1380,7 +1465,8 @@
         study: [
           'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
-          'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.'
+          'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
+          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.'
         ],
         guessing: [
           'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
@@ -1456,13 +1542,31 @@
         companionBubble.hidden = true;
       }
 
-      function openBubble(text) {
+      // action = { label, onClick }: thêm một nút trong bong bóng, khi đó để lâu hơn cho kịp bấm.
+      function openBubble(text, action = null) {
         clearTimeout(bubbleTimer);
         companionBubble.hidden = false;
         companionBubble.textContent = text;
+        if (action) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary btn-small';
+          btn.textContent = action.label;
+          btn.addEventListener('click', () => { closeBubble(); action.onClick(); });
+          companionBubble.append(btn);
+        }
         placeBubble();
-        bubbleTimer = setTimeout(closeBubble, BUBBLE_MS);
+        bubbleTimer = setTimeout(closeBubble, action ? BUBBLE_MS * 2 : BUBBLE_MS);
       }
+
+      // Lời nhắc từ các màn (shift.js). preventDefault() báo lại là mèo đã nói; mèo ẩn hoặc đang có lớp phủ thì bỏ qua.
+      document.addEventListener('qlv:companion-say', (e) => {
+        const covered = (introEl.isConnected && introEl.style.display !== 'none') || !onboardingModal.hidden || !tourPopover.hidden
+          || document.querySelector('.celebrate-overlay');
+        if (companionState.hidden || !companion.offsetWidth || !companionBubble.hidden || covered) return;
+        e.preventDefault();
+        openBubble(e.detail.text, e.detail);
+      });
 
       function greetCompanion() {
         if (companionSeen || companionState.hidden) return;
@@ -1547,14 +1651,19 @@
         study: {
           steps: [
             {
+              el: '#shift-card',
+              title: 'Mỗi ngày một ca trực',
+              body: 'Khoảng 5 phút: đọc ca bệnh, bấm chỗ tổn thương trên mô hình 3D và trả lời 3 câu. Trực đều mỗi ngày để giữ chuỗi.'
+            },
+            {
               el: '#study-continue',
               title: 'Bắt đầu từ đây',
-              body: 'Bấm nút này để mở bài kế tiếp mà bạn chưa nắm. Thanh phía trên cho biết bạn đã nắm bao nhiêu bài.'
+              body: 'Bấm nút này để mở bài đang học dở hoặc bài kế tiếp. Nút "Ôn tập" bên cạnh hỏi lại các bài đã học, bài trả lời sai sẽ quay lại sớm hơn.'
             },
             {
               el: '.study-search-row',
               title: 'Tìm và lọc bài',
-              body: 'Gõ tên bài, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ và chủ đề.'
+              body: 'Gõ tên bài hoặc tên từng cơ, có dấu hay không dấu đều được. Các nút bên dưới lọc theo mức độ, chủ đề và trạng thái học.'
             },
             {
               el: '#study-map .study-stage',
@@ -1564,7 +1673,12 @@
             {
               el: '#study-stage',
               title: 'Xem trên mô hình 3D',
-              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Cuối mỗi bài có nút sang Guessing hoặc tạo quiz cùng chủ đề.'
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng.'
+            },
+            {
+              el: '#study-modes',
+              title: 'Xem mình còn nhớ gì',
+              body: 'Chuyển sang "Trí nhớ" để tô màu cơ thể theo lịch ôn: đỏ là cần ôn, vàng là sắp đến hạn, xanh là còn nhớ. Bấm một vùng để ôn đúng vùng đó.'
             }
           ]
         },

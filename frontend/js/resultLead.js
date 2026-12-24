@@ -49,11 +49,12 @@ export async function enter() {
   $('#lead-form').hidden = false;
   $('#lead-done').hidden = true;
   clearLeadErrors();
+  // Mỗi quiz có thể thuộc người tạo khác nhau: người chơi tự đồng ý lại ở từng lượt.
+  $('#lead-consent').checked = false;
   const saved = storage.get('qlv_lead');
   if (saved) {
     $('#lead-name').value = saved.fullName || '';
     $('#lead-phone').value = saved.phone || '';
-    $('#lead-consent').checked = true;
   }
 
   setScore(state.lastPlay.localScore);
@@ -131,7 +132,8 @@ export function buildShareText(score) {
 // Lưu lịch sử trên máy để người chơi không mất thông tin khi mạng/máy chủ lỗi.
 function saveLocal(lead, synced) {
   storage.set('qlv_lead', lead);
-  const history = storage.get('qlv_history', []);
+  const saved = storage.get('qlv_history', []);
+  const history = Array.isArray(saved) ? saved : [];
   history.unshift({
     quizId: state.quiz.id,
     quizTitle: state.quiz.title,

@@ -49,8 +49,8 @@ export const PART_VI = {
   back_muscles_r: 'Nhóm cơ lưng (phải)',
   calf_l: 'Cơ bắp chân (trái)',
   calf_r: 'Cơ bắp chân (phải)',
-  chest_muscles_l: 'Cơ ngực (trái)',
-  chest_muscles_r: 'Cơ ngực (phải)',
+  chest_muscles_l: 'Cơ ngực lớn (trái)',
+  chest_muscles_r: 'Cơ ngực lớn (phải)',
   deltoid_l: 'Cơ delta vai (trái)',
   deltoid_r: 'Cơ delta vai (phải)',
   diaphragm: 'Cơ hoành',
@@ -73,12 +73,12 @@ export const PART_VI = {
   neck_muscles_l: 'Nhóm cơ cổ (trái)',
   neck_muscles_r: 'Nhóm cơ cổ (phải)',
   pelvic_floor: 'Cơ sàn chậu',
-  quadriceps_l: 'Cơ tứ đầu đùi (trái)',
-  quadriceps_r: 'Cơ tứ đầu đùi (phải)',
+  quadriceps_l: 'Nhóm cơ tứ đầu đùi và cơ may (trái)',
+  quadriceps_r: 'Nhóm cơ tứ đầu đùi và cơ may (phải)',
   rotator_cuff_l: 'Cơ chóp xoay vai (trái)',
   rotator_cuff_r: 'Cơ chóp xoay vai (phải)',
-  shin_muscles_l: 'Nhóm cơ cẳng chân trước (trái)',
-  shin_muscles_r: 'Nhóm cơ cẳng chân trước (phải)',
+  shin_muscles_l: 'Nhóm cơ cẳng chân trước ngoài (trái)',
+  shin_muscles_r: 'Nhóm cơ cẳng chân trước ngoài (phải)',
   shoulder_muscles_l: 'Nhóm cơ đai vai (trái)',
   shoulder_muscles_r: 'Nhóm cơ đai vai (phải)',
   trapezius_l: 'Cơ thang (trái)',
@@ -191,14 +191,495 @@ export const PART_VI = {
   veins_leg_r: 'Tĩnh mạch chân (phải)',
 };
 
+// Từng cơ riêng trong các nhóm cơ ở trên: [tên tiếng Việt, tên Latin]. Trong mô hình, khóa có thêm đuôi _l hoặc _r.
+export const MUSCLE_VI = {
+  biceps_brachii: ['Cơ nhị đầu cánh tay', 'Biceps brachii'],
+  triceps_brachii: ['Cơ tam đầu cánh tay', 'Triceps brachii'],
+  brachialis: ['Cơ cánh tay', 'Brachialis'],
+  coracobrachialis: ['Cơ quạ cánh tay', 'Coracobrachialis'],
+  anconeus: ['Cơ khuỷu', 'Anconeus'],
+  flexor_carpi_ulnaris: ['Cơ gấp cổ tay trụ', 'Flexor carpi ulnaris'],
+  flexor_carpi_radialis: ['Cơ gấp cổ tay quay', 'Flexor carpi radialis'],
+  pronator_teres: ['Cơ sấp tròn', 'Pronator teres'],
+  pronator_quadratus: ['Cơ sấp vuông', 'Pronator quadratus'],
+  palmaris_longus: ['Cơ gan tay dài', 'Palmaris longus'],
+  flexor_digitorum_superficialis: ['Cơ gấp các ngón tay nông', 'Flexor digitorum superficialis'],
+  flexor_digitorum_profundus: ['Cơ gấp các ngón tay sâu', 'Flexor digitorum profundus'],
+  flexor_pollicis_longus: ['Cơ gấp ngón cái dài', 'Flexor pollicis longus'],
+  brachioradialis: ['Cơ cánh tay quay', 'Brachioradialis'],
+  supinator: ['Cơ ngửa', 'Supinator'],
+  extensor_carpi_radialis_longus: ['Cơ duỗi cổ tay quay dài', 'Extensor carpi radialis longus'],
+  extensor_carpi_radialis_brevis: ['Cơ duỗi cổ tay quay ngắn', 'Extensor carpi radialis brevis'],
+  extensor_carpi_ulnaris: ['Cơ duỗi cổ tay trụ', 'Extensor carpi ulnaris'],
+  extensor_digitorum: ['Cơ duỗi các ngón tay', 'Extensor digitorum'],
+  extensor_digiti_minimi: ['Cơ duỗi ngón tay út', 'Extensor digiti minimi'],
+  extensor_indicis: ['Cơ duỗi ngón trỏ', 'Extensor indicis'],
+  extensor_pollicis_longus: ['Cơ duỗi ngón cái dài', 'Extensor pollicis longus'],
+  abductor_pollicis_longus: ['Cơ dạng ngón cái dài', 'Abductor pollicis longus'],
+  extensor_pollicis_brevis: ['Cơ duỗi ngón cái ngắn', 'Extensor pollicis brevis'],
+  abductor_pollicis_brevis: ['Cơ dạng ngón cái ngắn', 'Abductor pollicis brevis'],
+  flexor_pollicis_brevis: ['Cơ gấp ngón cái ngắn', 'Flexor pollicis brevis'],
+  opponens_pollicis: ['Cơ đối ngón cái', 'Opponens pollicis'],
+  adductor_pollicis: ['Cơ khép ngón cái', 'Adductor pollicis'],
+  abductor_digiti_minimi_hand: ['Cơ dạng ngón tay út', 'Abductor digiti minimi (hand)'],
+  flexor_digiti_minimi_hand: ['Cơ gấp ngón tay út ngắn', 'Flexor digiti minimi brevis (hand)'],
+  opponens_digiti_minimi_hand: ['Cơ đối ngón tay út', 'Opponens digiti minimi (hand)'],
+  dorsal_interossei_hand: ['Cơ gian cốt mu tay', 'Dorsal interossei (hand)'],
+  palmar_interossei: ['Cơ gian cốt gan tay', 'Palmar interossei'],
+  lumbricals_hand: ['Cơ giun bàn tay', 'Lumbricals (hand)'],
+  sternocleidomastoid: ['Cơ ức đòn chũm', 'Sternocleidomastoid'],
+  digastric: ['Cơ hai bụng', 'Digastric'],
+  mylohyoid: ['Cơ hàm móng', 'Mylohyoid'],
+  stylohyoid: ['Cơ trâm móng', 'Stylohyoid'],
+  omohyoid: ['Cơ vai móng', 'Omohyoid'],
+  sternohyoid: ['Cơ ức móng', 'Sternohyoid'],
+  sternothyroid: ['Cơ ức giáp', 'Sternothyroid'],
+  thyrohyoid: ['Cơ giáp móng', 'Thyrohyoid'],
+  scalenus_anterior: ['Cơ bậc thang trước', 'Scalenus anterior'],
+  scalenus_medius: ['Cơ bậc thang giữa', 'Scalenus medius'],
+  scalenus_posterior: ['Cơ bậc thang sau', 'Scalenus posterior'],
+  longus_colli: ['Cơ dài cổ', 'Longus colli'],
+  longus_capitis: ['Cơ dài đầu', 'Longus capitis'],
+  suboccipital_muscles: ['Các cơ dưới chẩm', 'Suboccipital muscles'],
+  rectus_capitis_anterior_lateral: ['Cơ thẳng đầu trước và bên', 'Rectus capitis anterior, lateralis'],
+  small_cervical_muscles: ['Các cơ gian gai và gian ngang cổ', 'Interspinales, intertransversarii cervicis'],
+  splenius: ['Cơ gối', 'Splenius'],
+  iliocostalis: ['Cơ chậu sườn', 'Iliocostalis'],
+  longissimus: ['Cơ dài lưng', 'Longissimus'],
+  spinalis: ['Cơ gai', 'Spinalis'],
+  semispinalis: ['Cơ bán gai', 'Semispinalis'],
+  levatores_costarum: ['Cơ nâng sườn', 'Levatores costarum'],
+  rotatores: ['Các cơ xoay và cơ gian đốt sống', 'Rotatores, intertransversarii'],
+  external_intercostals: ['Cơ liên sườn ngoài', 'External intercostals'],
+  internal_intercostals: ['Cơ liên sườn trong', 'Internal intercostals'],
+  innermost_intercostals: ['Cơ liên sườn trong cùng', 'Innermost intercostals'],
+  transversus_thoracis: ['Cơ ngang ngực', 'Transversus thoracis'],
+  coccygeus: ['Cơ cụt và cơ chậu cụt', 'Coccygeus, iliococcygeus'],
+  pubococcygeus: ['Cơ mu cụt', 'Pubococcygeus'],
+  puborectalis: ['Cơ mu trực tràng', 'Puborectalis'],
+  superficial_perineal: ['Cơ đáy chậu nông', 'Superficial perineal muscle'],
+  external_anal_sphincter: ['Cơ thắt ngoài hậu môn', 'External anal sphincter'],
+  external_oblique: ['Cơ chéo bụng ngoài', 'External oblique'],
+  linea_alba: ['Đường trắng', 'Linea alba'],
+  gluteus_maximus: ['Cơ mông lớn', 'Gluteus maximus'],
+  gluteus_medius: ['Cơ mông nhỡ', 'Gluteus medius'],
+  gluteus_minimus: ['Cơ mông bé', 'Gluteus minimus'],
+  piriformis: ['Cơ hình lê', 'Piriformis'],
+  gemelli: ['Cơ sinh đôi', 'Gemelli'],
+  obturator_internus: ['Cơ bịt trong', 'Obturator internus'],
+  obturator_externus: ['Cơ bịt ngoài', 'Obturator externus'],
+  quadratus_femoris: ['Cơ vuông đùi', 'Quadratus femoris'],
+  tensor_fasciae_latae: ['Cơ căng mạc đùi', 'Tensor fasciae latae'],
+  iliotibial_tract: ['Dải chậu chày', 'Iliotibial tract'],
+  iliacus: ['Cơ chậu', 'Iliacus'],
+  psoas_major: ['Cơ thắt lưng lớn', 'Psoas major'],
+  supraspinatus: ['Cơ trên gai', 'Supraspinatus'],
+  infraspinatus: ['Cơ dưới gai', 'Infraspinatus'],
+  teres_minor: ['Cơ tròn bé', 'Teres minor'],
+  subscapularis: ['Cơ dưới vai', 'Subscapularis'],
+  pectoralis_minor: ['Cơ ngực bé', 'Pectoralis minor'],
+  serratus_anterior: ['Cơ răng trước', 'Serratus anterior'],
+  subclavius: ['Cơ dưới đòn', 'Subclavius'],
+  teres_major: ['Cơ tròn lớn', 'Teres major'],
+  rhomboid_major: ['Cơ trám lớn', 'Rhomboid major'],
+  rhomboid_minor: ['Cơ trám bé', 'Rhomboid minor'],
+  serratus_posterior_superior: ['Cơ răng sau trên', 'Serratus posterior superior'],
+  serratus_posterior_inferior: ['Cơ răng sau dưới', 'Serratus posterior inferior'],
+  levator_scapulae: ['Cơ nâng vai', 'Levator scapulae'],
+  rectus_femoris: ['Cơ thẳng đùi', 'Rectus femoris'],
+  sartorius: ['Cơ may', 'Sartorius'],
+  vastus_intermedius: ['Cơ rộng giữa', 'Vastus intermedius'],
+  vastus_lateralis: ['Cơ rộng ngoài', 'Vastus lateralis'],
+  vastus_medialis: ['Cơ rộng trong', 'Vastus medialis'],
+  biceps_femoris: ['Cơ nhị đầu đùi', 'Biceps femoris'],
+  semimembranosus: ['Cơ bán màng', 'Semimembranosus'],
+  semitendinosus: ['Cơ bán gân', 'Semitendinosus'],
+  adductor_magnus: ['Cơ khép lớn', 'Adductor magnus'],
+  adductor_brevis: ['Cơ khép ngắn', 'Adductor brevis'],
+  adductor_longus: ['Cơ khép dài', 'Adductor longus'],
+  gracilis: ['Cơ thon', 'Gracilis'],
+  pectineus: ['Cơ lược', 'Pectineus'],
+  gastrocnemius: ['Cơ bụng chân', 'Gastrocnemius'],
+  soleus: ['Cơ dép', 'Soleus'],
+  calcaneal_tendon: ['Gân gót (gân Achilles)', 'Calcaneal tendon'],
+  plantaris: ['Cơ gan chân gầy', 'Plantaris'],
+  popliteus: ['Cơ khoeo', 'Popliteus'],
+  flexor_digitorum_longus: ['Cơ gấp các ngón chân dài', 'Flexor digitorum longus'],
+  flexor_hallucis_longus: ['Cơ gấp ngón chân cái dài', 'Flexor hallucis longus'],
+  tibialis_posterior: ['Cơ chày sau', 'Tibialis posterior'],
+  tibialis_anterior: ['Cơ chày trước', 'Tibialis anterior'],
+  extensor_digitorum_longus: ['Cơ duỗi các ngón chân dài', 'Extensor digitorum longus'],
+  extensor_hallucis_longus: ['Cơ duỗi ngón chân cái dài', 'Extensor hallucis longus'],
+  fibularis_longus: ['Cơ mác dài', 'Fibularis longus'],
+  fibularis_brevis: ['Cơ mác ngắn', 'Fibularis brevis'],
+  fibularis_tertius: ['Cơ mác ba', 'Fibularis tertius'],
+  abductor_hallucis: ['Cơ dạng ngón chân cái', 'Abductor hallucis'],
+  flexor_digitorum_brevis: ['Cơ gấp các ngón chân ngắn', 'Flexor digitorum brevis'],
+  abductor_digiti_minimi_foot: ['Cơ dạng ngón chân út', 'Abductor digiti minimi (foot)'],
+  quadratus_plantae: ['Cơ vuông gan chân', 'Quadratus plantae'],
+  lumbricals_foot: ['Cơ giun bàn chân', 'Lumbricals (foot)'],
+  flexor_hallucis_brevis: ['Cơ gấp ngón chân cái ngắn', 'Flexor hallucis brevis'],
+  adductor_hallucis: ['Cơ khép ngón chân cái', 'Adductor hallucis'],
+  flexor_digiti_minimi_foot: ['Cơ gấp ngón chân út ngắn', 'Flexor digiti minimi brevis (foot)'],
+  plantar_interossei: ['Cơ gian cốt gan chân', 'Plantar interossei'],
+  extensor_hallucis_brevis: ['Cơ duỗi ngón chân cái ngắn', 'Extensor hallucis brevis'],
+  long_plantar_ligament: ['Dây chằng gan chân dài', 'Long plantar ligament'],
+};
+
+// ---------- Bộ phận riêng trong các nhóm xương, mạch máu, thần kinh và nội tạng ----------
+
+// Tên từng xương, mạch máu, dây thần kinh và phần của nội tạng nằm trong các nhóm lớn của mô hình 3D.
+// Cơ riêng nằm ở MUSCLE_VI . Khóa trong mô hình có thể có thêm đuôi _l hoặc _r.
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+export const DETAIL_VI = {};
+const add = (text) => {
+  for (const line of text.trim().split('\n')) {
+    const [key, vi, en] = line.trim().split('|');
+    DETAIL_VI[key] = [vi, en];
+  }
+};
+
+// Cột sống: đốt sống và đĩa đệm ngay dưới nó.
+const LEVELS = [...Array(7).keys()].map((i) => `C${i + 1}`)
+  .concat([...Array(12).keys()].map((i) => `T${i + 1}`), [...Array(5).keys()].map((i) => `L${i + 1}`), 'S1');
+const REGION = { C: ['cổ', 'cervical'], T: ['ngực', 'thoracic'], L: ['thắt lưng', 'lumbar'] };
+LEVELS.slice(0, -1).forEach((level, i) => {
+  const [vi, en] = REGION[level[0]];
+  const key = level.toLowerCase();
+  DETAIL_VI[`vertebra_${key}`] = [`Đốt sống ${vi} ${level}`, `${level} ${en} vertebra`];
+  if (i > 0) DETAIL_VI[`disc_${key}`] = [`Đĩa đệm ${level}-${LEVELS[i + 1]}`, `Intervertebral disc ${level}-${LEVELS[i + 1]}`];
+});
+DETAIL_VI.vertebra_c1 = ['Đốt đội (C1)', 'Atlas'];
+DETAIL_VI.vertebra_c2 = ['Đốt trục (C2)', 'Axis'];
+
+for (let i = 1; i <= 12; i += 1) {
+  DETAIL_VI[`rib_${i}`] = [`Xương sườn ${i}`, `Rib ${i}`];
+  if (i <= 7) DETAIL_VI[`costal_cartilage_${i}`] = [`Sụn sườn ${i}`, `Costal cartilage ${i}`];
+}
+
+const FINGERS = [['thumb', 'ngón cái', 'thumb'], ['index', 'ngón trỏ', 'index finger'], ['middle', 'ngón giữa', 'middle finger'], ['ring', 'ngón nhẫn', 'ring finger'], ['little', 'ngón út', 'little finger']];
+const TOES = [['toe1', 'ngón chân cái', 'big toe'], ['toe2', 'ngón chân II', 'second toe'], ['toe3', 'ngón chân III', 'third toe'], ['toe4', 'ngón chân IV', 'fourth toe'], ['toe5', 'ngón chân út', 'little toe']];
+const PHALANX = [['proximal', 'gần'], ['middle', 'giữa'], ['distal', 'xa']];
+for (const [digits, bone, boneVi] of [[FINGERS, 'metacarpal', 'bàn tay'], [TOES, 'metatarsal', 'bàn chân']]) {
+  digits.forEach(([key, vi, en], i) => {
+    DETAIL_VI[`${bone}_${i + 1}`] = [`Xương đốt ${boneVi} ${ROMAN[i]}`, `${bone[0].toUpperCase()}${bone.slice(1)} ${ROMAN[i]}`];
+    for (const [part, partVi] of PHALANX) {
+      if (i === 0 && part === 'middle') continue;
+      DETAIL_VI[`phalanx_${part}_${key}`] = [`Đốt ${partVi} ${vi}`, `${part[0].toUpperCase()}${part.slice(1)} phalanx of ${en}`];
+    }
+  });
+}
+
+const TEETH = [['incisor1', 'Răng cửa giữa', 'central incisor'], ['incisor2', 'Răng cửa bên', 'lateral incisor'], ['canine', 'Răng nanh', 'canine'],
+  ['premolar1', 'Răng hàm nhỏ thứ nhất', 'first premolar'], ['premolar2', 'Răng hàm nhỏ thứ hai', 'second premolar'],
+  ['molar1', 'Răng hàm lớn thứ nhất', 'first molar'], ['molar2', 'Răng hàm lớn thứ hai', 'second molar']];
+for (const [jaw, jawVi] of [['upper', 'trên'], ['lower', 'dưới']]) {
+  for (const [key, vi, en] of TEETH) DETAIL_VI[`tooth_${jaw}_${key}`] = [`${vi} ${jawVi}`, `${jaw[0].toUpperCase()}${jaw.slice(1)} ${en}`];
+  DETAIL_VI[`gingiva_${jaw}`] = [`Lợi hàm ${jawVi}`, `Gingiva of ${jaw} jaw`];
+}
+
+const LIVER = { ii: 'II', iii: 'III', iv: 'IV', v: 'V', vi: 'VI', vii: 'VII', viii: 'VIII', ix: 'IX' };
+for (const [key, label] of Object.entries(LIVER)) DETAIL_VI[`liver_${key}`] = [`Hạ phân thùy gan ${label}`, `Liver segment ${label}`];
+
+add(`
+ethmoid|Xương sàng|Ethmoid
+frontal_bone|Xương trán|Frontal bone
+occipital_bone|Xương chẩm|Occipital bone
+sphenoid|Xương bướm|Sphenoid
+parietal_bone|Xương đỉnh|Parietal bone
+temporal_bone|Xương thái dương|Temporal bone
+maxilla|Xương hàm trên|Maxilla
+palatine_bone|Xương khẩu cái|Palatine bone
+vomer|Xương lá mía|Vomer
+zygomatic_bone|Xương gò má|Zygomatic bone
+nasal_bone|Xương mũi|Nasal bone
+inferior_nasal_concha|Xương xoăn mũi dưới|Inferior nasal concha
+nasal_cartilages|Sụn mũi|Nasal cartilages
+mandible_bone|Xương hàm dưới|Mandible
+hyoid|Xương móng|Hyoid bone
+thyroid_cartilage|Sụn giáp|Thyroid cartilage
+cricoid_cartilage|Sụn nhẫn|Cricoid cartilage
+arytenoid_cartilage|Sụn phễu|Arytenoid cartilage
+minor_laryngeal_cartilages|Sụn sừng và sụn chêm|Corniculate and cuneiform cartilages
+sternum_body|Thân xương ức|Body of sternum
+manubrium|Cán xương ức|Manubrium
+xiphoid|Mũi ức|Xiphoid process
+sacrum|Xương cùng|Sacrum
+hip_bone|Xương chậu|Hip bone
+tibia|Xương chày|Tibia
+fibula|Xương mác|Fibula
+interosseous_membrane_leg|Màng gian cốt cẳng chân|Interosseous membrane of leg
+radius|Xương quay|Radius
+ulna|Xương trụ|Ulna
+interosseous_membrane_forearm|Màng gian cốt cẳng tay|Interosseous membrane of forearm
+scaphoid|Xương thuyền|Scaphoid
+lunate|Xương nguyệt|Lunate
+triquetral|Xương tháp|Triquetral
+pisiform|Xương đậu|Pisiform
+trapezium|Xương thang|Trapezium
+trapezoid|Xương thê|Trapezoid
+capitate|Xương cả|Capitate
+hamate|Xương móc|Hamate
+talus|Xương sên|Talus
+calcaneus|Xương gót|Calcaneus
+navicular|Xương ghe|Navicular
+cuboid|Xương hộp|Cuboid
+cuneiform_medial|Xương chêm trong|Medial cuneiform
+cuneiform_intermediate|Xương chêm giữa|Intermediate cuneiform
+cuneiform_lateral|Xương chêm ngoài|Lateral cuneiform
+sesamoid_foot|Xương vừng bàn chân|Sesamoid bones of foot
+`);
+
+add(`
+corpus_callosum|Thể chai|Corpus callosum
+superior_parietal_lobule|Tiểu thùy đỉnh trên|Superior parietal lobule
+superior_frontal_gyrus|Hồi trán trên|Superior frontal gyrus
+middle_frontal_gyrus|Hồi trán giữa|Middle frontal gyrus
+inferior_frontal_gyrus|Hồi trán dưới|Inferior frontal gyrus
+orbital_gyrus|Các hồi ổ mắt|Orbital gyri
+occipital_lobe|Thùy chẩm|Occipital lobe
+precentral_gyrus|Hồi trước trung tâm|Precentral gyrus
+postcentral_gyrus|Hồi sau trung tâm|Postcentral gyrus
+angular_gyrus|Hồi góc|Angular gyrus
+supramarginal_gyrus|Hồi trên viền|Supramarginal gyrus
+cerebral_white_matter|Chất trắng bán cầu đại não|Cerebral white matter
+insula|Thùy đảo|Insula
+superior_temporal_gyrus|Hồi thái dương trên|Superior temporal gyrus
+middle_temporal_gyrus|Hồi thái dương giữa|Middle temporal gyrus
+inferior_temporal_gyrus|Hồi thái dương dưới|Inferior temporal gyrus
+cingulate_gyrus|Hồi đai|Cingulate gyrus
+fusiform_gyrus|Hồi chẩm thái dương (hồi thoi)|Fusiform gyrus
+parahippocampal_gyrus|Hồi cạnh hải mã|Parahippocampal gyrus
+thalamus|Đồi thị|Thalamus
+hypothalamus|Vùng hạ đồi|Hypothalamus
+caudate_nucleus|Nhân đuôi|Caudate nucleus
+putamen|Nhân bèo sẫm (putamen)|Putamen
+globus_pallidus|Cầu nhạt|Globus pallidus
+internal_capsule|Bao trong|Internal capsule
+hippocampus|Hồi hải mã|Hippocampus
+amygdala|Hạch hạnh nhân|Amygdala
+fornix|Vòm não|Fornix
+lateral_ventricle|Não thất bên|Lateral ventricle
+third_ventricle|Não thất ba|Third ventricle
+fourth_ventricle|Não thất bốn|Fourth ventricle
+pons|Cầu não|Pons
+cerebral_peduncle|Cuống đại não|Cerebral peduncle
+midbrain|Trung não|Midbrain
+medulla_oblongata|Hành não|Medulla oblongata
+superior_colliculus|Gò trên|Superior colliculus
+inferior_colliculus|Gò dưới|Inferior colliculus
+ventricle_wall|Thành tâm thất|Ventricular wall
+left_atrium|Tâm nhĩ trái|Left atrium
+right_atrium|Tâm nhĩ phải|Right atrium
+mitral_valve|Van hai lá|Mitral valve
+tricuspid_valve|Van ba lá|Tricuspid valve
+aortic_valve|Van động mạch chủ|Aortic valve
+pulmonary_valve|Van động mạch phổi|Pulmonary valve
+caudate_lobe|Thùy đuôi (hạ phân thùy I)|Caudate lobe
+ascending_colon|Đại tràng lên|Ascending colon
+transverse_colon|Đại tràng ngang|Transverse colon
+descending_colon|Đại tràng xuống|Descending colon
+rectum|Trực tràng|Rectum
+taeniae_coli|Dải cơ dọc đại tràng|Taeniae coli
+transverse_mesocolon|Mạc treo đại tràng ngang|Transverse mesocolon
+duodenum|Tá tràng|Duodenum
+jejunum_proximal|Hỗng tràng, đoạn đầu|Proximal jejunum
+jejunum_middle|Hỗng tràng, đoạn giữa|Middle jejunum
+jejunum_distal|Hỗng tràng, đoạn cuối|Distal jejunum
+ileum_proximal|Hồi tràng, đoạn đầu|Proximal ileum
+ileum_middle|Hồi tràng, đoạn giữa|Middle ileum
+ileum_distal|Hồi tràng, đoạn cuối|Distal ileum
+ileocecal_junction|Chỗ nối hồi manh tràng|Ileocecal junction
+gallbladder_body|Túi mật|Gallbladder
+cystic_duct|Ống túi mật|Cystic duct
+bladder_body|Bàng quang|Urinary bladder
+urethra|Niệu đạo|Urethra
+sublingual_gland|Tuyến dưới lưỡi|Sublingual gland
+submandibular_gland|Tuyến dưới hàm|Submandibular gland
+thymus_lobe|Thùy tuyến ức|Lobe of thymus
+main_bronchus|Phế quản chính|Main bronchus
+bronchial_tree|Cây phế quản phân thùy|Segmental bronchial tree
+lung_superior_lobe|Thùy trên phổi|Superior lobe of lung
+lung_middle_lobe|Thùy giữa phổi|Middle lobe of lung
+lung_inferior_lobe|Thùy dưới phổi|Inferior lobe of lung
+sclera|Củng mạc|Sclera
+choroid|Màng mạch|Choroid
+iris|Mống mắt|Iris
+lens|Thể thủy tinh|Lens
+lacrimal_gland|Tuyến lệ|Lacrimal gland
+lacrimal_passage|Đường dẫn lệ và xương lệ|Lacrimal passage and lacrimal bone
+levator_palpebrae|Cơ nâng mi trên|Levator palpebrae superioris
+superior_rectus|Cơ thẳng trên|Superior rectus
+inferior_rectus|Cơ thẳng dưới|Inferior rectus
+medial_rectus|Cơ thẳng trong|Medial rectus
+lateral_rectus|Cơ thẳng ngoài|Lateral rectus
+superior_oblique|Cơ chéo trên|Superior oblique
+inferior_oblique|Cơ chéo dưới|Inferior oblique
+common_tendinous_ring|Vòng gân chung|Common tendinous ring
+tarsal_plates|Sụn mi|Tarsal plates
+epiglottis|Nắp thanh quản|Epiglottis
+thyroarytenoid|Cơ giáp phễu|Thyro-arytenoid
+transverse_arytenoid|Cơ phễu ngang|Transverse arytenoid
+oblique_arytenoid|Cơ phễu chéo|Oblique arytenoid
+aryepiglotticus|Cơ phễu nắp|Aryepiglotticus
+cricothyroid|Cơ nhẫn giáp|Cricothyroid
+lateral_cricoarytenoid|Cơ nhẫn phễu bên|Lateral crico-arytenoid
+posterior_cricoarytenoid|Cơ nhẫn phễu sau|Posterior crico-arytenoid
+conus_elasticus|Nón đàn hồi|Conus elasticus
+vocal_ligament|Dây chằng và cơ thanh âm|Vocal ligament and vocalis
+laryngeal_ligaments|Màng và dây chằng thanh quản|Laryngeal membranes and ligaments
+genioglossus|Cơ cằm lưỡi|Genioglossus
+hyoglossus|Cơ móng lưỡi|Hyoglossus
+geniohyoid|Cơ cằm móng|Geniohyoid
+tongue_body|Thân lưỡi|Body of tongue
+palatopharyngeus|Cơ khẩu cái hầu|Palatopharyngeus
+stylopharyngeus|Cơ trâm hầu|Stylopharyngeus
+salpingopharyngeus|Cơ vòi hầu|Salpingopharyngeus
+superior_constrictor|Cơ khít hầu trên|Superior pharyngeal constrictor
+middle_constrictor|Cơ khít hầu giữa|Middle pharyngeal constrictor
+inferior_constrictor|Cơ khít hầu dưới|Inferior pharyngeal constrictor
+tensor_veli_palatini|Cơ căng màn khẩu cái|Tensor veli palatini
+levator_veli_palatini|Cơ nâng màn khẩu cái|Levator veli palatini
+uvular_muscle|Cơ lưỡi gà|Uvular muscle
+pharyngeal_raphe|Đường đan hầu và dây chằng quanh hầu|Pharyngeal raphe and ligaments
+glans_penis|Quy đầu|Glans penis
+corpus_cavernosum|Vật hang|Corpus cavernosum
+corpus_spongiosum|Vật xốp|Corpus spongiosum
+deferent_duct|Ống dẫn tinh|Deferent duct
+seminal_vesicle|Túi tinh|Seminal vesicle
+epididymis|Mào tinh|Epididymis
+testis|Tinh hoàn|Testis
+optic_nerve|Thần kinh thị giác (dây II)|Optic nerve
+optic_chiasm|Giao thoa thị giác|Optic chiasm
+optic_tract|Dải thị giác|Optic tract
+oculomotor_nerve|Thần kinh vận nhãn (dây III)|Oculomotor nerve
+trochlear_nerve|Thần kinh ròng rọc (dây IV)|Trochlear nerve
+ophthalmic_nerve|Thần kinh mắt (V1)|Ophthalmic nerve
+frontal_nerve|Thần kinh trán và các nhánh|Frontal nerve and branches
+nasociliary_nerve|Thần kinh mũi mi và các nhánh|Nasociliary nerve and branches
+lacrimal_nerve|Thần kinh lệ|Lacrimal nerve
+ciliary_ganglion|Hạch mi và thần kinh mi ngắn|Ciliary ganglion and short ciliary nerves
+`);
+
+add(`
+ascending_aorta|Động mạch chủ lên|Ascending aorta
+aortic_arch|Cung động mạch chủ|Arch of aorta
+thoracic_aorta|Động mạch chủ ngực|Descending thoracic aorta
+abdominal_aorta|Động mạch chủ bụng|Abdominal aorta
+brachiocephalic_trunk|Thân cánh tay đầu|Brachiocephalic trunk
+subclavian_artery|Động mạch dưới đòn|Subclavian artery
+axillary_artery|Động mạch nách|Axillary artery
+internal_thoracic_artery|Động mạch ngực trong|Internal thoracic artery
+lateral_thoracic_artery|Động mạch ngực ngoài|Lateral thoracic artery
+thoracoacromial_artery|Động mạch cùng vai ngực|Thoraco-acromial artery
+subscapular_artery|Động mạch dưới vai và các nhánh|Subscapular artery and branches
+intercostal_arteries|Các động mạch liên sườn sau|Posterior intercostal arteries
+inferior_phrenic_artery|Động mạch hoành dưới|Inferior phrenic artery
+brachial_artery|Động mạch cánh tay|Brachial artery
+deep_brachial_artery|Động mạch cánh tay sâu|Deep brachial artery
+radial_artery|Động mạch quay|Radial artery
+ulnar_artery|Động mạch trụ|Ulnar artery
+interosseous_arteries|Các động mạch gian cốt cẳng tay|Interosseous arteries of forearm
+palmar_arches|Các cung động mạch gan tay|Palmar arterial arches
+common_carotid|Động mạch cảnh chung|Common carotid artery
+internal_carotid|Động mạch cảnh trong|Internal carotid artery
+vertebral_artery|Động mạch đốt sống|Vertebral artery
+basilar_artery|Động mạch nền|Basilar artery
+middle_cerebral_artery|Động mạch não giữa và các nhánh|Middle cerebral artery and branches
+anterior_cerebral_artery|Động mạch não trước và các nhánh|Anterior cerebral artery and branches
+posterior_cerebral_artery|Động mạch não sau và các nhánh|Posterior cerebral artery and branches
+cerebellar_arteries|Các động mạch tiểu não|Cerebellar arteries
+ophthalmic_artery|Động mạch mắt|Ophthalmic artery
+right_coronary_artery|Động mạch vành phải|Right coronary artery
+anterior_interventricular_artery|Động mạch gian thất trước|Anterior interventricular artery
+circumflex_artery|Động mạch mũ và thân chung vành trái|Circumflex and left main coronary artery
+cardiac_veins|Các tĩnh mạch tim|Cardiac veins
+celiac_trunk|Động mạch thân tạng|Celiac trunk
+splenic_artery|Động mạch lách|Splenic artery
+hepatic_artery|Động mạch gan và các nhánh|Hepatic artery and branches
+gastric_arteries|Các động mạch vị|Gastric arteries
+pancreatic_arteries|Các động mạch tụy và tá tràng|Pancreatic and duodenal arteries
+renal_artery|Động mạch thận|Renal artery
+superior_mesenteric_artery|Động mạch mạc treo tràng trên và các nhánh|Superior mesenteric artery and branches
+inferior_mesenteric_artery|Động mạch mạc treo tràng dưới và các nhánh|Inferior mesenteric artery and branches
+lumbar_vessels|Các mạch thắt lưng|Lumbar vessels
+epigastric_vessels|Các mạch thượng vị|Epigastric vessels
+testicular_artery|Động mạch tinh hoàn|Testicular artery
+common_iliac_artery|Động mạch chậu chung|Common iliac artery
+external_iliac_artery|Động mạch chậu ngoài|External iliac artery
+internal_iliac_artery|Động mạch chậu trong|Internal iliac artery
+femoral_artery|Động mạch đùi|Femoral artery
+femoral_perforating_arteries|Các động mạch xuyên và mũ đùi|Perforating and circumflex femoral arteries
+popliteal_artery|Động mạch khoeo|Popliteal artery
+genicular_arteries|Các động mạch gối|Genicular arteries
+anterior_tibial_artery|Động mạch chày trước|Anterior tibial artery
+posterior_tibial_artery|Động mạch chày sau|Posterior tibial artery
+foot_arteries|Các động mạch bàn chân|Arteries of foot
+inferior_vena_cava|Tĩnh mạch chủ dưới|Inferior vena cava
+azygos_veins|Hệ tĩnh mạch đơn|Azygos and hemiazygos veins
+intercostal_veins|Các tĩnh mạch liên sườn|Intercostal veins
+brachiocephalic_vein|Tĩnh mạch cánh tay đầu|Brachiocephalic vein
+subclavian_vein|Tĩnh mạch dưới đòn|Subclavian vein
+axillary_vein|Tĩnh mạch nách và các nhánh|Axillary vein and tributaries
+internal_jugular_vein|Tĩnh mạch cảnh trong|Internal jugular vein
+hepatic_veins|Các tĩnh mạch gan|Hepatic veins
+portal_vein|Tĩnh mạch cửa và các nhánh|Portal vein and branches
+splenic_vein|Tĩnh mạch lách|Splenic vein
+superior_mesenteric_vein|Tĩnh mạch mạc treo tràng trên và các nhánh|Superior mesenteric vein and tributaries
+inferior_mesenteric_vein|Tĩnh mạch mạc treo tràng dưới và các nhánh|Inferior mesenteric vein and tributaries
+gastric_veins|Các tĩnh mạch vị|Gastric veins
+renal_vein|Tĩnh mạch thận|Renal vein
+testicular_vein|Tĩnh mạch tinh hoàn|Testicular vein
+common_iliac_vein|Tĩnh mạch chậu chung|Common iliac vein
+external_iliac_vein|Tĩnh mạch chậu ngoài|External iliac vein
+internal_iliac_vein|Tĩnh mạch chậu trong và các nhánh|Internal iliac vein and tributaries
+cephalic_vein|Tĩnh mạch đầu|Cephalic vein
+basilic_vein|Tĩnh mạch nền|Basilic vein
+median_cubital_vein|Tĩnh mạch giữa khuỷu|Median cubital vein
+median_antebrachial_vein|Tĩnh mạch giữa cẳng tay|Median antebrachial vein
+radial_vein|Tĩnh mạch quay|Radial vein
+ulnar_vein|Tĩnh mạch trụ|Ulnar vein
+brachial_vein|Tĩnh mạch cánh tay|Brachial vein
+hand_veins|Các tĩnh mạch bàn tay|Veins of hand
+femoral_vein|Tĩnh mạch đùi|Femoral vein
+deep_femoral_vein|Tĩnh mạch đùi sâu và mũ đùi|Deep femoral and circumflex femoral veins
+great_saphenous_vein|Tĩnh mạch hiển lớn|Great saphenous vein
+small_saphenous_vein|Tĩnh mạch hiển bé|Small saphenous vein
+popliteal_vein|Tĩnh mạch khoeo và gối|Popliteal and genicular veins
+anterior_tibial_vein|Tĩnh mạch chày trước|Anterior tibial vein
+posterior_tibial_vein|Tĩnh mạch chày sau|Posterior tibial vein
+fibular_vein|Tĩnh mạch mác|Fibular vein
+foot_veins|Các tĩnh mạch bàn chân|Veins of foot
+pulmonary_trunk|Thân động mạch phổi|Pulmonary trunk
+pulmonary_artery|Động mạch phổi|Pulmonary artery
+pulmonary_veins|Các tĩnh mạch phổi|Pulmonary veins
+segmental_pulmonary_arteries|Các động mạch phân thùy phổi|Segmental pulmonary arteries
+segmental_pulmonary_veins|Các tĩnh mạch phân thùy phổi|Segmental pulmonary veins
+`);
+
+const SIDE_VI = { l: 'trái', r: 'phải' };
+const splitSide = (key) => key.match(/^(.+)_([lr])$/)?.slice(1) || [key, ''];
+const REST = '_other';   // phần còn lại của một nhóm sau khi đã tách các bộ phận có tên riêng
+export const isRestKey = (key) => splitSide(key)[0].endsWith(REST);
+export const isMuscleKey = (key) => splitSide(key)[0] in MUSCLE_VI;
+// Khóa của một bộ phận riêng nằm trong nhóm (một cơ, một đốt sống, một động mạch...).
+export const isUnitKey = (key) => {
+  const [base] = splitSide(key);
+  return base in MUSCLE_VI || base in DETAIL_VI || base.endsWith(REST);
+};
+
 // Gỡ dấu tiếng Việt để tìm kiếm không phân biệt dấu ("co nguc" khớp "Cơ ngực").
+// Tên gọi khác hay gặp trong giáo trình, đổi về cách gọi dùng trong MedFai ở cả nội dung lẫn từ khóa.
+const SYNONYMS = [['gian suon', 'lien suon'], ['phe vi', 'lang thang'], ['khop hong', 'khop hang'], ['mong giua', 'mong nho']];
+
 export function normalizeSearchText(str) {
-  return String(str || '')
+  const text = String(str || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
     .trim();
+  return SYNONYMS.reduce((out, [from, to]) => out.replaceAll(from, to), text);
 }
 
 export function formatAnatomyInfo(key, entry) {
@@ -215,5 +696,21 @@ export function formatAnatomyInfo(key, entry) {
     systemVi: systemMeta.label,
     categoryVi,
     searchHaystack: normalizeSearchText(`${viName} ${enName} ${systemMeta.label} ${categoryVi}`),
+  };
+}
+
+// Thông tin của một bộ phận riêng; groupInfo là nhóm chứa nó, nên tìm theo tên nhóm vẫn ra từng bộ phận.
+export function formatUnitInfo(key, groupInfo) {
+  const [base, side] = splitSide(key);
+  const rest = base.endsWith(REST);
+  const [name, latin] = rest ? [`${groupInfo.viName}, phần khác`, `${groupInfo.enName}, other parts`] : MUSCLE_VI[base] || DETAIL_VI[base];
+  return {
+    ...groupInfo,
+    key,
+    viName: side && !rest ? `${name} (${SIDE_VI[side]})` : name,
+    enName: latin,
+    groupKey: groupInfo.key,
+    groupVi: groupInfo.viName,
+    searchHaystack: `${normalizeSearchText(`${name} ${latin}`)} ${groupInfo.searchHaystack}`,
   };
 }

@@ -1,6 +1,6 @@
 // Trò "Đoán bộ phận": mỗi lượt lấy ngẫu nhiên 10 câu trong một bộ, trả lời bằng cách bấm vào mô hình 3D.
 // Đúng ngay lần bấm đầu +100, lần thứ hai +50; xem gợi ý trừ 30. Điểm chỉ lưu trên máy (qlv_guess_best).
-import { $, api, escapeHtml, storage } from './app.js';
+import { $, api, escapeHtml, storage, toast } from './app.js';
 import { openCelebration } from './celebrate.js';
 import * as fx from './fx.js';
 
@@ -17,10 +17,16 @@ let data = null;
 let round = null;      // { setId, items: [{ q, set, tries, wrong, hinted, status, points }], index, streak, startedAt, done }
 let hideMode = false;
 let finishTimer = 0;
+let requestedSet = null;
+// Bấm đúp: cú thứ hai rơi vào câu hoặc nút vừa hiện nên bỏ qua, trừ thao tác bằng bàn phím.
+const STRAY_CLICK_MS = 400;
+let shownAt = 0;
+const isStray = () => performance.now() - shownAt < STRAY_CLICK_MS;
 
 export function init(sharedStage) {
   stage = sharedStage;
   $('#part-side').addEventListener('click', (e) => {
+    if (e.detail > 0 && isStray()) return undefined;
     const start = e.target.closest('button[data-set]');
     if (start) return startRound(start.dataset.set);
     const row = e.target.closest('button[data-question]');
@@ -29,10 +35,12 @@ export function init(sharedStage) {
     return undefined;
   });
   $('#part-prompt').addEventListener('click', (e) => {
+    if (e.detail > 0 && isStray()) return;
     const act = e.target.closest('button[data-act]')?.dataset.act;
     if (act === 'next') nextQuestion();
     else if (act === 'hint') showHint();
     else if (act === 'skip') settle(false);
+    else if (act === 'redo') redoMissed();
     else if (act === 'retry-data') enter();
   });
   $('#part-hide').addEventListener('click', () => setHideMode(!hideMode));
@@ -43,9 +51,31 @@ export function init(sharedStage) {
   $('#part-explode').addEventListener('input', (e) => stage.viewer?.setExplode(Number(e.target.value) / 100));
 }
 
+// Bộ câu hỏi được yêu cầu từ màn khác, bắt đầu khi dữ liệu đã sẵn sàng.
+export function requestSet(id) {
+  requestedSet = id;
+}
+
+function startRequested() {
+  const id = requestedSet;
+  requestedSet = null;
+  if (!id || !setOf(id)) return;
+  if (round && !round.done && round.setId !== id && round.items.some((it) => it.status !== 'open')) {
+    toast(`Bạn đang chơi dở bộ "${titleOf(round.setId)}". Bấm "Đổi bộ" để chuyển sang bộ "${titleOf(id)}".`);
+  } else if (!round || round.done || round.setId !== id) startRound(id);
+}
+
 export async function enter() {
+  // Thời gian ở màn khác không tính vào lượt chơi.
+  if (round?.pausedAt) {
+    round.startedAt += performance.now() - round.pausedAt;
+    round.pausedAt = 0;
+  }
   render();
-  if (data) return;
+  if (data) {
+    startRequested();
+    return;
+  }
   try {
     data = await api(DATA_URL);
   } catch {
@@ -54,11 +84,15 @@ export async function enter() {
     }
     return;
   }
-  if (stage.isActive('parts')) render();
+  if (stage.isActive('parts')) {
+    render();
+    startRequested();
+  }
 }
 
 export function leave() {
   clearTimeout(finishTimer);
+  if (round && !round.pausedAt) round.pausedAt = performance.now();
   setHideMode(false);
   fx.clearFx();
 }
@@ -84,11 +118,21 @@ function shuffled(list) {
 }
 
 function startRound(setId) {
-  clearTimeout(finishTimer);
   const pool = (setId === MIX_ID ? data.sets : [setOf(setId)]).flatMap((set) => set.questions.map((q) => ({ q, set })));
-  const items = shuffled(pool).slice(0, data.roundSize)
-    .map((item) => ({ ...item, tries: 0, wrong: [], hinted: false, status: 'open', points: 0 }));
-  round = { setId, items, index: 0, streak: 0, startedAt: performance.now(), done: false };
+  beginRound(setId, shuffled(pool).slice(0, data.roundSize));
+}
+
+// Chỉ hỏi lại các câu chưa đúng; không ghi vào điểm cao nhất vì lượt này ngắn hơn và đã biết đáp án.
+const missedItems = () => round.items.filter((it) => it.status === 'bad');
+
+function redoMissed() {
+  if (round?.done && missedItems().length) beginRound(round.setId, shuffled(missedItems()), true);
+}
+
+function beginRound(setId, picked, redo = false) {
+  clearTimeout(finishTimer);
+  const items = picked.map(({ q, set }) => ({ q, set, tries: 0, wrong: [], hinted: false, status: 'open', points: 0 }));
+  round = { setId, redo, pausedAt: 0, items, index: 0, streak: 0, startedAt: performance.now(), done: false };
   openQuestion(0);
   $('#guess-tabs').scrollIntoView({ block: 'start' });
 }
@@ -102,6 +146,7 @@ function backToSets() {
 }
 
 function openQuestion(index) {
+  shownAt = performance.now();
   round.index = index;
   setHideMode(false);
   showLayers();
@@ -120,7 +165,7 @@ function nextQuestion() {
 }
 
 export function onPick(key, x, y) {
-  if (!key) return;
+  if (!key || isStray()) return;
   if (hideMode) {
     stage.viewer.hide(key);
     renderTools();
@@ -128,7 +173,7 @@ export function onPick(key, x, y) {
   }
   const item = round?.items[round.index];
   if (!item || item.status !== 'open') return;
-  if (item.q.keys.includes(key)) {
+  if (item.q.keys.includes(key) || item.q.keys.includes(stage.viewer.info(key)?.groupKey)) {
     settle(true, x, y);
     return;
   }
@@ -143,6 +188,7 @@ export function onPick(key, x, y) {
 }
 
 function settle(correct, x, y) {
+  shownAt = performance.now();
   const item = round.items[round.index];
   if (item.status !== 'open') return;
   item.status = correct ? 'good' : 'bad';
@@ -175,15 +221,15 @@ function finish() {
   round.done = true;
   const score = round.items.reduce((sum, it) => sum + it.points, 0);
   const correctCount = round.items.filter((it) => it.status === 'good').length;
-  const { setId } = round;
+  const { setId, redo, items } = round;
   const best = storage.get(BEST_KEY, {}) || {};
-  if (score > (best[setId]?.score ?? -1)) storage.set(BEST_KEY, { ...best, [setId]: { score, correctCount, total: round.items.length } });
+  if (!redo && score > (best[setId]?.score ?? -1)) storage.set(BEST_KEY, { ...best, [setId]: { score, correctCount, total: round.items.length } });
   render();
   openCelebration({
     correctCount, total: round.items.length, score,
     completionTime: (performance.now() - round.startedAt) / 1000,
-    labels: { kicker: `Xong bộ "${titleOf(setId)}"!` },
-    onReplay: () => startRound(setId),
+    labels: { kicker: redo ? 'Xong lượt luyện câu sai!' : `Xong bộ "${titleOf(setId)}"!` },
+    onReplay: () => (redo ? beginRound(setId, shuffled(items), true) : startRound(setId)),
   });
 }
 
@@ -211,7 +257,8 @@ function renderTools() {
 
 const nameOf = (key) => stage.viewer?.info(key)?.viName || 'bộ phận khác';
 // Đáp án có cả hai bên thì đọc tên chung, bỏ phần "(trái)".
-const answerName = (keys) => nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
+// Câu hỏi về cả nhóm cơ ghi sẵn tên chung trong "answer".
+const answerName = ({ keys, answer }) => answer || nameOf(keys[0]).replace(/ \((trái|phải)\)$/, keys.length > 1 ? '' : '$&');
 
 function render() {
   if (!data) {
@@ -256,10 +303,11 @@ function renderQuestion() {
     actions = `${item.hinted ? '' : `<button type="button" class="btn btn-ghost btn-small" data-act="hint">Gợi ý (−${HINT_COST} điểm)</button>`}
       <button type="button" class="btn btn-ghost btn-small" data-act="skip">Xem đáp án</button>`;
   } else {
-    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q.keys)}.` : `Đáp án: ${answerName(item.q.keys)}.`;
+    const head = item.status === 'good' ? `Chính xác! ${answerName(item.q)}.` : `Đáp án: ${answerName(item.q)}.`;
     note = `<p class="feedback ${item.status} feedback-reveal">${escapeHtml(head)}<small>${escapeHtml(item.q.explain)}</small></p>`;
     const open = items.some((it) => it.status === 'open');
-    actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>`;
+    actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>${round.done && missedItems().length
+      ? `<button type="button" class="btn btn-ghost btn-small" data-act="redo">Luyện lại ${missedItems().length} câu sai</button>` : ''}`;
   }
   $('#part-prompt').innerHTML = `
     <div class="guess-meta"><span class="chip">Câu ${index + 1}/${items.length}</span><span class="chip">${score} điểm</span></div>

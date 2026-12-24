@@ -11,10 +11,11 @@ const CLUE_POINTS = 50;
 const WHEEL_STEP_MS = 160;
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = window.matchMedia('(max-width: 920px)');
 let stage = null;
 let data = null;
 let layerIndex = 0;
-let play = null;       // { info, options, found: Set, wrong: [], status: 'open' | 'good' | 'bad', startedAt }
+let play = null;       // { info, options, found: Set, wrong: [], status: 'open' | 'good' | 'bad', startedAt, pausedAt }
 let scrollFrame = 0;
 let lastWheelAt = 0;
 let drag = null;
@@ -25,7 +26,8 @@ export function init(sharedStage) {
     const option = e.target.closest('button[data-option]');
     if (option) return guess(option.dataset.option);
     const pick = e.target.closest('button[data-case]');
-    if (pick) return startCase(pick.dataset.case);
+    // Bấm lại đúng ca đang chơi dở thì giữ nguyên, không xoá dấu hiệu đã tìm.
+    if (pick) return pick.dataset.case === play?.info.id && play.status === 'open' ? undefined : startCase(pick.dataset.case);
     if (e.target.closest('button[data-next]')) startCase(nextCaseId());
     return undefined;
   });
@@ -38,6 +40,11 @@ export function init(sharedStage) {
 }
 
 export async function enter() {
+  // Thời gian ở màn khác không tính vào ca đang chơi.
+  if (play?.pausedAt) {
+    play.startedAt += performance.now() - play.pausedAt;
+    play.pausedAt = 0;
+  }
   render();
   if (!data) {
     try {
@@ -60,6 +67,7 @@ export function leave() {
   cancelAnimationFrame(scrollFrame);
   scrollFrame = 0;
   drag = null;
+  if (play && !play.pausedAt) play.pausedAt = performance.now();
 }
 
 export function onModelReady() {
@@ -161,7 +169,7 @@ function layerNote() {
   const layer = data.layers[layerIndex];
   const clue = play.info.clues.findIndex((c) => c.layer === layer.id);
   if (clue < 0) return `Lớp ${layer.label}: không thấy bất thường.`;
-  return play.found.has(clue) ? `Lớp ${layer.label}: ${play.info.clues[clue].title}.` : `Lớp ${layer.label}: có điểm bất thường, hãy bấm vào.`;
+  return play.found.has(clue) ? `${play.info.clues[clue].title}. ${play.info.clues[clue].text}` : `Lớp ${layer.label}: có điểm bất thường, hãy bấm vào.`;
 }
 
 export function placeMarkers() {
@@ -187,7 +195,7 @@ function nextCaseId() {
 function startCase(id) {
   const info = data.cases.find((c) => c.id === id);
   const options = info.options.map((text) => ({ text, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map((o) => o.text);
-  play = { info, options, found: new Set(), wrong: [], status: 'open', startedAt: performance.now() };
+  play = { info, options, found: new Set(), wrong: [], status: 'open', startedAt: performance.now(), pausedAt: 0 };
   layerIndex = 0;
   rollTo(0, true);
   stage.viewer?.look(info.view);
@@ -198,9 +206,13 @@ function startCase(id) {
 function collect(index) {
   if (!play.found.has(index)) {
     play.found.add(index);
+    const hadFocus = $('#case-markers').contains(document.activeElement);
     showLayer();
     render();
+    if (hadFocus) $(`#case-markers [data-clue="${index}"]`)?.focus({ preventScroll: true });
   }
+  // Màn hẹp: dấu hiệu đã hiện ngay dưới mô hình, cuộn xuống danh sách sẽ làm mất mô hình đang xem.
+  if (narrow.matches) return;
   const card = document.querySelector(`#case-side [data-found="${index}"]`);
   card?.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 }
@@ -219,6 +231,8 @@ function guess(text) {
     return;
   }
   render();
+  // Danh sách vừa được vẽ lại: giữ người dùng bàn phím ở đáp án kế tiếp.
+  $('#case-side [data-option]:not(:disabled)')?.focus({ preventScroll: true });
 }
 
 function finish() {

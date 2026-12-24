@@ -1,6 +1,6 @@
 # Nguồn và giấy phép của mô hình 3D
 
-Hai tệp `body-male.glb` và `body-female.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
+Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lite.glb`, `body-female-lite.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
 
 | Phần | Nguồn | Giấy phép |
 |---|---|---|
@@ -12,8 +12,17 @@ Hai tệp `body-male.glb` và `body-female.glb` là tác phẩm phái sinh, phá
 ## MedFai đã thay đổi
 
 - Gộp các mảnh chi tiết vào các khóa bộ phận của `open-anatomy-3d`, bỏ mảnh trùng và khoang rỗng, giảm bớt tam giác ở mạch máu và vài phần nhỏ.
+- Giảm số tam giác (sai số tối đa khoảng 0,2 mm), chia nhỏ các cạnh cong để bề mặt mịn hơn, thêm một mức chi tiết thưa dùng khi xoay, và làm tròn tọa độ tới 0,05 mm để tệp nhẹ hơn.
+- Tách các nhóm thành từng cơ, xương, mạch máu, dây thần kinh và phần nội tạng riêng theo tên trong dữ liệu BodyParts3D của `@dagno/anatomy-model`.
+- Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
+- Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
+- Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh.
-- Phổi là khối dựng mô phỏng quanh cây phế quản và mạch phổi, không phải bề mặt trong dữ liệu gốc.
+- Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
+- Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.
+- Da được chia nhỏ và làm mịn, tô màu da, tóc, lông mày, môi; thêm hai nhãn cầu đơn giản. Tóc, lông mày, môi của bản nữ chỉ là màu vẽ trên da.
+- Hướng thớ của các cơ rộng bản và vùng cân trắng ở thành bụng, ở cơ thang được suy từ nguyên ủy và bám tận, không phải dữ liệu quét.
+- Nguồn không có cơ lưng rộng, cơ cắn, cơ thái dương và các cơ mặt nên mô hình cũng chưa có.
 - Các lớp bên trong cơ thể nữ được co giãn từ bản nam theo vị trí và kích thước trong mô hình nữ của `open-anatomy-3d`.
 
 Mô hình chỉ dùng để học, không dùng cho chẩn đoán hay điều trị.

@@ -1,6 +1,7 @@
 // Trạng thái toàn cục, tiện ích dùng chung và điều hướng giữa các màn hình (SPA).
 import * as guessing from './guessing.js';
 import * as study from './study.js';
+import * as shift from './shift.js';
 import * as questionBank from './questionBank.js';
 import * as createQuiz from './createQuiz.js';
 import * as playQuiz from './playQuiz.js';
@@ -13,10 +14,10 @@ export const state = {
   current: null,     // tên màn hình đang hiển thị
 };
 
-const SCREENS = { guessing, study, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
-const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
+const SCREENS = { guessing, study, shift, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
+const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', shift: '#ca-truc', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
-const SCREEN_ORDER = ['guessing', 'study', 'bank', 'create', 'play', 'result', 'leaderboard'];
+const SCREEN_ORDER = ['guessing', 'study', 'shift', 'bank', 'create', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
@@ -215,10 +216,12 @@ export function isPlayerMode() {
 }
 
 // Ba luồng độc lập của MedFai: "guessing", "study" và "quiz" (mọi màn còn lại).
-const flowOf = (name) => (name === 'guessing' || name === 'study' ? name : 'quiz');
+// Ca trực (shift) mở từ thẻ ở đầu trang Study nên thuộc luồng Study.
+const flowOf = (name) => (name === 'shift' ? 'study' : name === 'guessing' || name === 'study' ? name : 'quiz');
 let lastQuizScreen = 'bank';     // bấm "Quiz" mặc định mở Danh sách quiz (hoặc mục con vừa mở)
 
 let swapping = false;
+let requested = null;            // màn được yêu cầu gần nhất; khác state.current khi hiệu ứng chuyển màn chưa kịp đổi màn
 
 // opts.history: 'push' (mặc định khi đổi màn) | 'replace' (khởi động, cùng màn) | 'none' (đang xử lý nút Back).
 export function showScreen(name, opts = {}) {
@@ -229,12 +232,13 @@ export function showScreen(name, opts = {}) {
     opts = { ...opts, tab: embeddedTab };
   }
 
-  const prev = state.current;
+  const prev = requested ?? state.current;
+  requested = name;
   const sameScreen = prev === name;
   const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
   const adminContext = opts.adminContext
     ?? history.state?.adminContext
-    ?? (name === 'create' || name === 'bank' || name === 'guessing' || name === 'study');
+    ?? (name === 'create' || name === 'bank' || name === 'guessing' || name === 'study' || name === 'shift');
   const tab = name === 'create' ? (opts.tab ?? history.state?.tab) : undefined;
 
   const params = new URLSearchParams();
@@ -251,7 +255,10 @@ export function showScreen(name, opts = {}) {
   const swap = () => {
     swapping = true;
     try {
-      if (prev && !sameScreen) SCREENS[prev].leave?.();
+      // Bấm liên tiếp thì màn thật sự đang mở có thể khác màn lúc bấm: luôn dọn đúng màn đang mở.
+      const from = state.current;
+      const staying = from === name;
+      if (from && !staying) SCREENS[from].leave?.();
       state.current = name;
       for (const key of Object.keys(SCREENS)) $(`#screen-${key}`).hidden = key !== name;
       const flow = flowOf(name);
@@ -264,8 +271,8 @@ export function showScreen(name, opts = {}) {
         if (active) b.setAttribute('aria-current', 'page');
         else b.removeAttribute('aria-current');
       });
-      if (!sameScreen) window.scrollTo({ top: 0 });
-      SCREENS[name].enter?.({ ...opts, sameScreen });
+      if (!staying) window.scrollTo({ top: 0 });
+      SCREENS[name].enter?.({ ...opts, sameScreen: staying });
     } finally {
       swapping = false;
     }
@@ -277,7 +284,8 @@ export function showScreen(name, opts = {}) {
   if (!prev || sameScreen || swapping || !document.startViewTransition || reduceMotion.matches) return swap();
   const back = SCREEN_ORDER.indexOf(name) < SCREEN_ORDER.indexOf(prev);
   document.documentElement.dataset.navDir = back ? 'back' : 'forward';
-  document.startViewTransition(swap);
+  // Lần chuyển bị lần sau thay thế chỉ bỏ hiệu ứng, màn vẫn đổi: không phải lỗi.
+  document.startViewTransition(swap).ready.catch(() => {});
 }
 
 // Nút Back/Forward của trình duyệt: dựng lại màn từ history.state, nạp lại quiz nếu URL trỏ tới quiz khác.
@@ -287,12 +295,13 @@ async function onPopState(e) {
   let target = e.state?.screen
     || (location.hash === '#guessing' && !isPlayerMode() ? 'guessing'
       : location.hash === '#study' && !isPlayerMode() ? 'study'
+      : location.hash === '#ca-truc' && !isPlayerMode() ? 'shift'
       : location.hash === '#bo-cau-hoi' && !isPlayerMode() ? 'bank'
       : location.hash === '#tao-quiz' ? 'create'
       : location.hash === '#bang-xep-hang' ? 'leaderboard'
       : id ? 'play' : 'study');
   let tab = e.state?.tab;
-  if (isPlayerMode() && (target === 'guessing' || target === 'study' || target === 'bank' || target === 'create')) target = 'play';
+  if (isPlayerMode() && (target === 'guessing' || target === 'study' || target === 'shift' || target === 'bank' || target === 'create')) target = 'play';
   if (id && state.quiz?.id !== id) {
     try {
       await loadQuiz(id);
@@ -313,7 +322,7 @@ async function boot() {
   document.querySelectorAll('.nav-btn').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const target = btn.dataset.nav === 'quiz' ? lastQuizScreen : btn.dataset.nav;
-      if (target === state.current) return;
+      if (target === (requested ?? state.current)) return;
       if ((target === 'play' || target === 'leaderboard') && !state.quiz) {
         const lastId = storage.get('qlv_last_quiz');
         if (lastId) await loadQuiz(lastId).catch(() => storage.remove('qlv_last_quiz'));
@@ -331,12 +340,15 @@ async function boot() {
   // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
   document.body.classList.toggle(
     'is-player',
-    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study'
+    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study' && location.hash !== '#ca-truc'
   );
+  // Đọc trước khi showScreen() bên dưới đổi địa chỉ trang.
+  const wantsBoard = location.hash === '#bang-xep-hang';
   if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });
   if (location.hash === '#study') return showScreen('study', { history: 'replace' });
+  if (location.hash === '#ca-truc') return showScreen('shift', { history: 'replace' });
   if (id) {
-    const loadingScreen = !isPlayerMode() && (tabBeforeReload === 'leaderboard' || location.hash === '#bang-xep-hang')
+    const loadingScreen = wantsBoard || (!isPlayerMode() && tabBeforeReload === 'leaderboard')
       ? 'leaderboard'
       : 'play';
     showScreen(loadingScreen, { loading: true, history: 'replace', adminContext });
@@ -347,7 +359,7 @@ async function boot() {
     }
   }
   if (!isPlayerMode() && location.hash === '#bo-cau-hoi') return showScreen('bank', { history: 'replace' });
-  if (location.hash === '#bang-xep-hang' && state.quiz) return showScreen('leaderboard', { history: 'replace' });
+  if (wantsBoard && state.quiz) return showScreen('leaderboard', { history: 'replace' });
   // F5 ở màn kết quả: resultLead.enter() khôi phục lượt chơi từ qlv_last_play, không có thì quay về màn chơi.
   if (screenBeforeReload === 'result' && state.quiz) return showScreen('result', { history: 'replace' });
   if (location.hash === '#tao-quiz') {
