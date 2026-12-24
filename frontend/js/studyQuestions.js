@@ -11,7 +11,7 @@ const FIELDS = {
 const REGIONS = [
   ['upper_arm_muscles', 'forearm_muscles', 'hand_muscles', 'rotator_cuff', 'shoulder_muscles', 'trapezius', 'deltoid', 'chest_muscles'],
   ['gluteal', 'iliopsoas', 'quadriceps', 'hamstrings', 'adductors', 'calf', 'shin_muscles', 'foot_muscles', 'pelvic_floor'],
-  ['neck_muscles', 'back_muscles', 'intercostals', 'abdominal_muscles', 'diaphragm'],
+  ['neck_muscles', 'head_muscles', 'back_muscles', 'intercostals', 'abdominal_muscles', 'diaphragm'],
 ];
 const regionOf = (group) => REGIONS.findIndex((groups) => groups.includes(group));
 
@@ -20,9 +20,15 @@ const COMPOSITE = ['gemelli', 'suboccipital_muscles', 'rectus_capitis_anterior_l
 // Đáp án nhắc gần đúng tên cơ, đọc lên là đoán được.
 const GIVEAWAY = ['gluteus_maximus:origin', 'gluteus_maximus:insertion', 'gluteus_maximus:nerve', 'gluteus_medius:origin', 'gluteus_medius:nerve',
   'gluteus_minimus:origin', 'gluteus_minimus:nerve', 'deltoid:insertion', 'quadratus_femoris:insertion', 'lumbricals_hand:nerve', 'lumbricals_foot:nerve',
-  'digastric:origin', 'digastric:nerve', 'omohyoid:origin', 'adductor_magnus:insertion', 'thyrohyoid:origin', 'teres_major:origin',
+  'depressor_septi_nasi:insertion', 'levator_nasolabialis:insertion', 'levator_labii_superioris:insertion', 'levator_anguli_oris:insertion',
+  'depressor_anguli_oris:insertion', 'depressor_labii_inferioris:insertion', 'zygomaticus_minor:insertion', 'zygomaticus_minor:origin',
+  'medial_pterygoid:origin', 'lateral_pterygoid:origin', 'lateral_pterygoid:insertion', 'orbicularis_oculi:origin', 'orbicularis_oculi:insertion',
+  'orbicularis_oris:origin', 'orbicularis_oris:insertion', 'digastric:origin', 'digastric:nerve', 'omohyoid:origin', 'adductor_magnus:insertion', 'thyrohyoid:origin', 'teres_major:origin',
   // Tài liệu còn ghi khác nhau (nhánh sau thần kinh gai sống hay thần kinh liên sườn).
   'levatores_costarum:nerve'];
+
+// Hầu hết cơ mặt cùng do dây VII chi phối: chỉ hỏi ở vài cơ tiêu biểu để không lặp một câu hơn hai mươi lần.
+const ASK_FACE_NERVE = ['masseter', 'temporalis', 'lateral_pterygoid', 'orbicularis_oculi', 'orbicularis_oris', 'buccinator', 'platysma'];
 
 const LANDMARKS = ['ổ chảo', 'mỏm quạ', 'lồi cầu ngoài', 'lồi cầu trong', 'lồi củ xương quay', 'mỏm trâm', 'màng gian cốt', 'mạc giữ gân gấp',
   'xương thuyền', 'xương thang', 'xương thê', 'xương cả', 'xương đậu', 'xương móc', 'mũ gân', 'cân gan', 'gân cơ gấp', 'đốt giữa',
@@ -32,14 +38,16 @@ const LANDMARKS = ['ổ chảo', 'mỏm quạ', 'lồi cầu ngoài', 'lồi c�
   'mấu chuyển lớn|hố mấu chuyển', 'mấu chuyển bé', 'dải chậu chày', 'đường ráp|củ cơ khép|đường lược|lồi củ cơ mông', 'mào gian mấu', 'lỗ bịt', 'hố chậu', 'ổ cối',
   'xương bánh chè|lồi củ chày', 'gân chân ngỗng', 'xương gót|củ gót', 'xương ghe', 'xương chêm', 'xương hộp', 'xương sên', 'bờ trong xương vai',
   'hố (trên|dưới) gai', 'hố dưới vai', 'bờ ngoài xương vai', 'góc dưới xương vai', 'bờ trên xương vai', 'gai vai|mỏm cùng vai', 'củ lớn', 'củ bé', 'rãnh gian củ',
-  'xương trụ|mỏm khuỷu|mỏm vẹt', 'trung tâm gân cơ hoành', 'khớp bàn đốt', 'xương vừng', 'dây chằng cung']
+  'xương trụ|mỏm khuỷu|mỏm vẹt', 'trung tâm gân cơ hoành', 'khớp bàn đốt', 'xương vừng', 'dây chằng cung',
+  'mạc ngực thắt lưng', 'dây chằng bẹn', 'góc miệng', 'môi', 'gò má', 'xương hàm trên', 'ổ mắt|lông mày|cung mày|da trán|dưới trán', 'sụn mí', 'cân trên sọ',
+  'mũi(?! kiếm)', 'chân bướm|xương bướm', 'khẩu cái', 'hố thái dương|mạc thái dương|thái dương hàm', 'da cằm', 'mang tai|da vùng má|phần dưới mặt', 'mô dưới da']
   .map((source, i) => [`m${i}`, new RegExp(source, 'i')]);
 // Thân xương dài: chỉ xét khi câu không nêu mốc cụ thể hơn trên chính xương đó.
 const SHAFTS = [['xương cánh tay', /(?:mặt|nửa)[^;:]*xương cánh tay/i], ['xương quay', /(?:mặt|bờ|phần)[^;]*xương quay/i],
   ['xương đùi', /(?:mặt|đường|mép|phần)[^;]*xương đùi/i], ['xương chày', /(?:mặt|cơ dép)[^;]*xương chày/i], ['xương mác', /xương mác/i]];
 
 const NERVES = [['quay', /quay/], ['giữa', /giữa/], ['trụ', /trụ/], ['cơ bì', /cơ bì/], ['nách', /nách/], ['trên vai', /trên vai/], ['dưới vai', /dưới vai/],
-  ['ngực', /ngực (trong|ngoài)/], ['ngực dài', /ngực dài/], ['dưới đòn', /dưới đòn/], ['phụ', /dây xi/], ['v3', /v3/], ['vii', /vii/],
+  ['ngực', /ngực (trong|ngoài)/], ['ngực dài', /ngực dài/], ['ngực lưng', /ngực lưng/], ['dưới đòn', /dưới đòn/], ['phụ', /dây xi/], ['v3', /v3/], ['vii', /vii|thần kinh mặt/],
   ['cổ', /quai cổ|hạ thiệt|nhánh trước (c|thần kinh gai sống cổ)|lưng vai|hoành|c3/], ['nhánh sau', /nhánh sau/], ['liên sườn', /liên sườn|dưới sườn|ngực bụng/],
   ['cùng', /thẹn|s\d/], ['mông trên', /mông trên/], ['mông dưới', /mông dưới/], ['thắt lưng', /(?<!vuông )đùi|l1/], ['vuông đùi', /vuông đùi/],
   ['bịt trong', /bịt trong/], ['bịt', /bịt(?! trong)/], ['gan chân trong', /chày|gan chân trong/], ['gan chân ngoài', /chày|gan chân ngoài/],
@@ -78,6 +86,7 @@ function answerText(field, text) {
 
 function canAsk(facts, key, field) {
   if (COMPOSITE.includes(key) || GIVEAWAY.includes(`${key}:${field}`)) return false;
+  if (field === 'nerve' && facts[key].group === 'head_muscles' && !ASK_FACE_NERVE.includes(key)) return false;
   return !facts[key][field].toLowerCase().includes(muscleName(key).toLowerCase().replace(/^cơ /, ''));
 }
 

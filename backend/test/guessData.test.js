@@ -19,8 +19,10 @@ async function modelKeys(name) {
   return new Set(json.nodes.map((node) => node.name).filter(Boolean));
 }
 const named = (key) => Boolean(PART_VI[key]) || isUnitKey(key);
-const male = await modelKeys('body-male');
-const female = await modelKeys('body-female');
+// Cơ thể gồm hai tệp: body-* và more-* (các cơ bổ sung từ Z-Anatomy).
+const bodyKeys = async (name) => new Set([...await modelKeys(`body-${name}`), ...await modelKeys(`more-${name}`)]);
+const male = await bodyKeys('male');
+const female = await bodyKeys('female');
 // Khớp không nằm trong GLB: bodyViewer3d.js dựng quả cầu tại tọa độ khớp.
 const JOINT = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;
 const shown = (key, model) => model.has(key) || (JOINT.test(key) && Boolean(PART_VI[key]));
@@ -36,7 +38,10 @@ describe('Dữ liệu trò Đoán bộ phận', () => {
     assert.equal(new Set(parts.sets.map((set) => set.id)).size, parts.sets.length);
     assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
     assert.ok(questions.length >= parts.roundSize);
-    for (const set of parts.sets) checkLayers(set, set.id);
+    for (const set of parts.sets) {
+      checkLayers(set, set.id);
+      for (const key of set.frame || []) assert.ok(male.has(key) && named(key), `${set.id}: frame "${key}"`);
+    }
     for (const q of questions) {
       for (const field of ['question', 'hint', 'explain']) assert.ok(q[field]?.trim(), `${q.id}: thiếu ${field}`);
       assert.ok(VIEWS.includes(q.view), `${q.id}: góc nhìn "${q.view}"`);
@@ -50,6 +55,8 @@ describe('Dữ liệu trò Đoán bộ phận', () => {
         assert.ok(male.has(key), `${q.id}: mô hình không có "${key}"`);
         assert.ok(named(key), `${q.id}: "${key}" chưa có tên tiếng Việt`);
       }
+      // Lớp nông được bỏ ra sẵn không được chứa chính đáp án.
+      for (const key of q.lift || []) assert.ok(male.has(key) && named(key) && !q.keys.includes(key), `${q.id}: lift "${key}"`);
     }
   });
 });
@@ -103,9 +110,11 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
 
   test('bản nhẹ có đúng các bộ phận của bản nét và nhỏ hơn một nửa', async () => {
     for (const [sex, full] of [['male', male], ['female', female]]) {
-      assert.deepEqual([...await modelKeys(`body-${sex}-lite`)].sort(), [...full].sort(), sex);
-      const [big, small] = await Promise.all([`body-${sex}`, `body-${sex}-lite`].map(async (name) => (await stat(file(`models/${name}.glb`))).size));
-      assert.ok(small < big / 2, `${sex}: ${small} so với ${big}`);
+      assert.deepEqual([...await bodyKeys(`${sex}-lite`)].sort(), [...full].sort(), sex);
+      for (const kind of ['body', 'more']) {
+        const [big, small] = await Promise.all([`${kind}-${sex}`, `${kind}-${sex}-lite`].map(async (name) => (await stat(file(`models/${name}.glb`))).size));
+        assert.ok(small < big / 2, `${kind}-${sex}: ${small} so với ${big}`);
+      }
     }
   });
 });

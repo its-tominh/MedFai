@@ -41,7 +41,7 @@ describe('Dữ liệu trang Study', () => {
       assert.ok(MUSCLE_VI[key] || PART_VI[key] || PART_VI[`${key}_l`], `cơ "${key}"`);
       for (const field of ['origin', 'insertion', 'nerve', 'action']) assert.ok(fact[field]?.trim(), `${key}: thiếu ${field}`);
     }
-    const notMuscles = ['linea_alba', 'iliotibial_tract', 'calcaneal_tendon', 'long_plantar_ligament'];
+    const notMuscles = ['linea_alba', 'iliotibial_tract', 'calcaneal_tendon', 'long_plantar_ligament', 'rectus_sheath', 'epicranial_aponeurosis'];
     const wholeMuscles = ['trapezius', 'deltoid', 'chest_muscles', 'diaphragm'];
     for (const key of [...Object.keys(MUSCLE_VI), ...wholeMuscles]) {
       assert.ok(facts[key] || notMuscles.includes(key), `thiếu dữ liệu cho cơ "${key}"`);
@@ -94,9 +94,12 @@ describe('Dữ liệu trang Study', () => {
     const joint = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;   // khớp do bodyViewer3d.js dựng, không nằm trong GLB
     const models = {};
     for (const sex of ['male', 'female']) {
-      const glb = await readFile(new URL(`../../frontend/models/body-${sex}.glb`, import.meta.url));
-      const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
-      models[sex] = new Set(json.nodes.map((node) => node.name));
+      models[sex] = new Set();
+      for (const name of [`body-${sex}`, `more-${sex}`]) {
+        const glb = await readFile(new URL(`../../frontend/models/${name}.glb`, import.meta.url));
+        const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
+        for (const node of json.nodes) models[sex].add(node.name);
+      }
     }
     for (const [id, node] of Object.entries(nodes)) {
       // Bài không ghi sex có thể mở trên cả hai mô hình, nhưng phải đủ trên mô hình nam mặc định.

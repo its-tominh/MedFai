@@ -11,10 +11,13 @@ const blood = json('sim-blood');
 const paths = json('sim-paths');
 const baseOf = (key) => key.replace(/_[lr]$/, '');
 
+// Cơ thể gồm hai tệp: body-* và more-* (các cơ bổ sung).
 function meshKeys(file) {
-  const bytes = read(`models/${file}.glb`);
-  const { nodes } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
-  return new Set(nodes.map((node) => node.name));
+  return new Set([file, file.replace('body-', 'more-')].flatMap((name) => {
+    const bytes = read(`models/${name}.glb`);
+    const { nodes } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+    return nodes.map((node) => node.name);
+  }));
 }
 const MODELS = ['body-male', 'body-male-lite', 'body-female', 'body-female-lite'].map((name) => [name, meshKeys(name)]);
 

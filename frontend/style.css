@@ -3819,7 +3819,27 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-label.is-right { right: 8px; text-align: right; }
 .study-label.is-picked { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
 .study-labels-btn { position: absolute; top: 8px; right: 8px; z-index: 6; padding: 0 12px; font-size: 13px; }
-.study-labels-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+.study-labels-btn[aria-pressed="true"], .study-apart-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+.study-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 600 11.5px/1.2 var(--font-body);
+  color: var(--text);
+  text-align: center;
+  text-wrap: balance;
+  animation: fade 0.2s var(--ease);
+}
+
+/* Tách rời: thanh kéo thay chỗ hàng nút góc nhìn để không che thêm mô hình */
+.study-apart-btn { position: absolute; top: 8px; left: 184px; z-index: 6; padding: 0 12px; font-size: 13px; }
+.study-apart-btn[hidden] { display: none; }
+.study-3d.is-apart .study-views { display: none; }
+.study-3d .explode-bar { bottom: 8px; width: min(460px, calc(100% - 16px)); }
 @media (prefers-reduced-motion: reduce) {
   .study-label, .study-labels svg { animation: none; }
 }
@@ -4114,6 +4134,7 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
 .focus3d-main .anatomy-canvas-host { position: absolute; inset: 0; }
 .focus3d-main .focus3d-open { display: none; }
 .is-focus3d .study-labels-btn { right: 8px; left: auto; }
+.is-focus3d .study-apart-btn { left: 90px; }
 @media (min-width: 921px) {
   .is-focus3d .study-modes { position: absolute; top: 14px; left: 50%; width: 300px; min-height: 44px; margin: 0; padding: 0; transform: translateX(-50%); }
   /* Guessing: câu hỏi và nút nằm cùng hàng, dụng cụ và ghi nguồn nằm cùng hàng, để khung 3D cao nhất có thể. */
@@ -4158,6 +4179,7 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
   .focus3d-open { width: 44px; }
   .focus3d-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .study-3d:not(.focus3d-main *) .study-labels-btn { right: 58px; left: auto; }
+  .study-apart-btn { left: 90px; }
   .focus3d-bar { gap: 6px; }
   .is-focus3d.has-side .layer-picker { top: 6px; transform: none; }
   .is-focus3d.has-side .layer-picker-label { display: none; }

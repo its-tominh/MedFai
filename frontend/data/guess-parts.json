@@ -723,14 +723,18 @@
     },
     {
      "id": "co-goi",
-     "question": "Cơ nào ở sâu dưới cơ thang vùng gáy, duỗi đầu và quay mặt về cùng bên? Có thể dùng nút \"Ẩn bớt\" để ẩn cơ thang.",
+     "question": "Cơ nào ở sâu dưới cơ thang vùng gáy, duỗi đầu và quay mặt về cùng bên?",
      "keys": [
       "splenius_l",
       "splenius_r"
      ],
      "view": "back",
      "hint": "Nằm ngay sau cơ ức đòn chũm.",
-     "explain": "Cơ gối gồm cơ gối đầu và cơ gối cổ, do nhánh sau của các thần kinh sống cổ chi phối."
+     "explain": "Cơ gối gồm cơ gối đầu và cơ gối cổ, do nhánh sau của các thần kinh sống cổ chi phối.",
+     "lift": [
+      "trapezius_l",
+      "trapezius_r"
+     ]
     },
     {
      "id": "co-rang-truoc",
@@ -772,8 +776,12 @@
       "serratus_posterior_inferior_r"
      ],
      "view": "back",
-     "hint": "Nằm ở chỗ nối giữa ngực và thắt lưng. Trên cơ thể thật, cơ lưng rộng phủ lên cơ này.",
-     "explain": "Cơ răng sau dưới thuộc lớp cơ lưng giữa. Mô hình chưa có cơ lưng rộng nên bạn nhìn thấy cơ này ngay."
+     "hint": "Nằm ở chỗ nối giữa ngực và thắt lưng, ngay dưới cơ lưng rộng.",
+     "explain": "Cơ răng sau dưới thuộc lớp cơ lưng giữa. Trên cơ thể thật, cơ lưng rộng phủ kín cơ này.",
+     "lift": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r"
+     ]
     },
     {
      "id": "co-chau-suon",
@@ -784,7 +792,13 @@
      ],
      "view": "back",
      "hint": "Đi từ mào chậu lên các góc sườn.",
-     "explain": "Cơ dựng sống từ ngoài vào trong gồm cơ chậu sườn, cơ dài và cơ gai."
+     "explain": "Cơ dựng sống từ ngoài vào trong gồm cơ chậu sườn, cơ dài và cơ gai.",
+     "lift": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r",
+      "serratus_posterior_inferior_l",
+      "serratus_posterior_inferior_r"
+     ]
     },
     {
      "id": "co-dai-lung",
@@ -795,7 +809,13 @@
      ],
      "view": "back",
      "hint": "Nằm phía trong cơ chậu sườn, sát hai bên cột sống thắt lưng.",
-     "explain": "Cơ dài là cột lớn nhất của cơ dựng sống, giúp duỗi cột sống."
+     "explain": "Cơ dài là cột lớn nhất của cơ dựng sống, giúp duỗi cột sống.",
+     "lift": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r",
+      "serratus_posterior_inferior_l",
+      "serratus_posterior_inferior_r"
+     ]
     },
     {
      "id": "co-gian-suon-ngoai",
@@ -806,7 +826,276 @@
      ],
      "view": "back",
      "hint": "Tìm phần cơ nằm giữa các xương sườn.",
-     "explain": "Cơ liên sườn ngoài có các sợi chạy chếch xuống dưới ra trước, do các thần kinh liên sườn chi phối."
+     "explain": "Cơ liên sườn ngoài có các sợi chạy chếch xuống dưới ra trước, do các thần kinh liên sườn chi phối.",
+     "lift": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r"
+     ]
+    },
+    {
+     "id": "co-lung-rong",
+     "question": "Cơ rộng nào ở lưng duỗi, khép và xoay trong cánh tay, giúp bạn kéo xà đơn?",
+     "keys": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r"
+     ],
+     "view": "back",
+     "hint": "Phủ phần dưới của lưng, từ cột sống ra tới nách.",
+     "explain": "Cơ lưng rộng do thần kinh ngực lưng chi phối. Bờ ngoài của cơ góp phần tạo nếp nách sau."
+    },
+    {
+     "id": "co-thang-bung",
+     "question": "Cơ nào chạy dọc hai bên đường trắng và gấp thân khi bạn tập gập bụng?",
+     "keys": [
+      "rectus_abdominis_l",
+      "rectus_abdominis_r"
+     ],
+     "view": "front",
+     "hint": "Các trẽ gân ngang chia cơ này thành nhiều múi.",
+     "explain": "Cơ thẳng bụng nằm trong bao cơ thẳng bụng, do các thần kinh ngực bụng T7 đến T11 và thần kinh dưới sườn chi phối."
+    },
+    {
+     "id": "co-cheo-trong",
+     "question": "Cơ thành bụng nào nằm ngay dưới cơ chéo bụng ngoài, các sợi chạy chếch lên trên vào trong?",
+     "keys": [
+      "internal_oblique_l",
+      "internal_oblique_r"
+     ],
+     "view": "front",
+     "hint": "Các sợi gần như vuông góc với sợi của cơ chéo bụng ngoài.",
+     "explain": "Cơ chéo bụng trong xoay thân về cùng bên, phối hợp với cơ chéo bụng ngoài của bên đối diện.",
+     "lift": [
+      "external_oblique_l",
+      "external_oblique_r"
+     ]
+    },
+    {
+     "id": "co-ngang-bung",
+     "question": "Cơ nào có các sợi chạy ngang ôm quanh bụng, là lớp sâu nhất trong ba cơ rộng của thành bụng?",
+     "keys": [
+      "transversus_abdominis_l",
+      "transversus_abdominis_r"
+     ],
+     "view": "front",
+     "hint": "Tìm lớp cơ còn lại ở hai bên hông.",
+     "explain": "Cơ ngang bụng co lại làm tăng áp lực ổ bụng và giúp giữ vững cột sống thắt lưng.",
+     "lift": [
+      "external_oblique_l",
+      "external_oblique_r",
+      "internal_oblique_l",
+      "internal_oblique_r",
+      "rectus_abdominis_l",
+      "rectus_abdominis_r",
+      "pyramidalis_l",
+      "pyramidalis_r"
+     ]
+    },
+    {
+     "id": "co-vuong-that-lung",
+     "question": "Cơ nào nối mào chậu với xương sườn 12 và giúp nghiêng cột sống thắt lưng?",
+     "keys": [
+      "quadratus_lumborum_l",
+      "quadratus_lumborum_r"
+     ],
+     "view": "back",
+     "hint": "Nằm hai bên cột sống thắt lưng, sâu hơn cơ dựng sống.",
+     "explain": "Cơ vuông thắt lưng còn giữ xương sườn 12 đứng yên khi cơ hoành co.",
+     "lift": [
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r",
+      "serratus_posterior_inferior_l",
+      "serratus_posterior_inferior_r",
+      "iliocostalis_l",
+      "iliocostalis_r",
+      "longissimus_l",
+      "longissimus_r",
+      "internal_oblique_l",
+      "internal_oblique_r",
+      "transversus_abdominis_l",
+      "transversus_abdominis_r"
+     ]
+    },
+    {
+     "id": "co-nhieu-chan",
+     "question": "Cơ nào gồm nhiều bó ngắn nằm sát mỏm gai, giữ vững từng đoạn cột sống?",
+     "keys": [
+      "multifidus_l",
+      "multifidus_r"
+     ],
+     "view": "back",
+     "hint": "Nằm trong rãnh giữa mỏm gai và mỏm ngang, dày nhất ở vùng thắt lưng.",
+     "explain": "Cơ nhiều chân thường teo và nhiễm mỡ ở người đau thắt lưng mạn tính.",
+     "lift": [
+      "trapezius_l",
+      "trapezius_r",
+      "latissimus_dorsi_l",
+      "latissimus_dorsi_r",
+      "rhomboid_major_l",
+      "rhomboid_major_r",
+      "rhomboid_minor_l",
+      "rhomboid_minor_r",
+      "splenius_l",
+      "splenius_r",
+      "serratus_posterior_superior_l",
+      "serratus_posterior_superior_r",
+      "serratus_posterior_inferior_l",
+      "serratus_posterior_inferior_r",
+      "iliocostalis_l",
+      "iliocostalis_r",
+      "longissimus_l",
+      "longissimus_r",
+      "spinalis_l",
+      "spinalis_r",
+      "semispinalis_l",
+      "semispinalis_r"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "co-mat-nhai",
+   "title": "Cơ nhai và cơ mặt",
+   "solid": [
+    "muscles",
+    "skeleton"
+   ],
+   "ghost": {},
+   "frame": [
+    "skull",
+    "mandible"
+   ],
+   "questions": [
+    {
+     "id": "mat-can",
+     "question": "Cơ nào nổi rõ ở góc hàm khi bạn cắn chặt răng?",
+     "keys": [
+      "masseter_l",
+      "masseter_r"
+     ],
+     "view": "left",
+     "hint": "Đi từ cung gò má xuống góc hàm.",
+     "explain": "Cơ cắn nâng hàm dưới và do thần kinh hàm dưới (V3) chi phối."
+    },
+    {
+     "id": "mat-thai-duong",
+     "question": "Cơ nhai nào hình quạt, phủ mặt bên hộp sọ rồi bám xuống mỏm vẹt xương hàm dưới?",
+     "keys": [
+      "temporalis_l",
+      "temporalis_r"
+     ],
+     "view": "left",
+     "hint": "Đặt tay phía trên tai rồi cắn chặt, bạn sẽ thấy cơ này co.",
+     "explain": "Cơ thái dương nâng hàm dưới, các sợi sau kéo hàm dưới ra sau. Cơ do thần kinh hàm dưới (V3) chi phối."
+    },
+    {
+     "id": "mat-tran",
+     "question": "Cơ nào nâng lông mày và tạo nếp nhăn ngang trên trán?",
+     "keys": [
+      "frontalis_l",
+      "frontalis_r"
+     ],
+     "view": "front",
+     "hint": "Nằm ngay phía trên lông mày.",
+     "explain": "Cơ trán nối với cơ chẩm qua cân trên sọ. Liệt mặt trung ương thường không làm mất động tác nhăn trán."
+    },
+    {
+     "id": "mat-cham",
+     "question": "Cơ nào ở phía sau đầu kéo da đầu ra sau?",
+     "keys": [
+      "occipitalis_l",
+      "occipitalis_r"
+     ],
+     "view": "back",
+     "hint": "Nằm phía trên đường gáy trên của xương chẩm.",
+     "explain": "Cơ chẩm do nhánh tai sau của thần kinh mặt (VII) chi phối."
+    },
+    {
+     "id": "mat-vong-mat",
+     "question": "Cơ nào giúp bạn nhắm mắt?",
+     "keys": [
+      "orbicularis_oculi_l",
+      "orbicularis_oculi_r"
+     ],
+     "view": "front",
+     "hint": "Các sợi cơ chạy vòng quanh ổ mắt.",
+     "explain": "Liệt cơ vòng mắt làm mắt nhắm không kín, giác mạc dễ khô và loét."
+    },
+    {
+     "id": "mat-vong-mieng",
+     "question": "Cơ nào khép môi và chu miệng khi bạn huýt sáo?",
+     "keys": [
+      "orbicularis_oris_l",
+      "orbicularis_oris_r"
+     ],
+     "view": "front",
+     "hint": "Các sợi cơ chạy vòng quanh miệng.",
+     "explain": "Cơ vòng miệng do thần kinh mặt (VII) chi phối."
+    },
+    {
+     "id": "mat-go-ma-lon",
+     "question": "Cơ nào đi từ xương gò má xuống góc miệng và kéo góc miệng lên khi cười?",
+     "keys": [
+      "zygomaticus_major_l",
+      "zygomaticus_major_r"
+     ],
+     "view": "left",
+     "hint": "Chạy chếch từ gò má xuống, tới sát cơ vòng miệng.",
+     "explain": "Cơ gò má lớn là cơ chính của nụ cười, do thần kinh mặt (VII) chi phối."
+    },
+    {
+     "id": "mat-mut",
+     "question": "Cơ nào nằm sâu trong má, ép má vào răng khi bạn nhai hoặc thổi?",
+     "keys": [
+      "buccinator_l",
+      "buccinator_r"
+     ],
+     "view": "left",
+     "hint": "Nằm phía trước cơ cắn, giữa hàm trên và hàm dưới.",
+     "explain": "Cơ mút giúp nhai nhưng là cơ mặt, do thần kinh mặt (VII) chi phối, không phải V3."
+    },
+    {
+     "id": "mat-ha-goc-mieng",
+     "question": "Cơ nào kéo góc miệng xuống khi bạn buồn?",
+     "keys": [
+      "depressor_anguli_oris_l",
+      "depressor_anguli_oris_r"
+     ],
+     "view": "front",
+     "hint": "Đi từ xương hàm dưới lên góc miệng.",
+     "explain": "Cơ hạ góc miệng nhận nhánh bờ hàm dưới của thần kinh mặt, nhánh dễ bị tổn thương khi mổ vùng dưới hàm."
+    },
+    {
+     "id": "mat-cam",
+     "question": "Cơ nào đẩy môi dưới ra trước và làm nhăn da cằm?",
+     "keys": [
+      "mentalis_l",
+      "mentalis_r"
+     ],
+     "view": "front",
+     "hint": "Nằm hai bên đường giữa, ngay ở cằm.",
+     "explain": "Cơ cằm đi từ xương hàm dưới, phía dưới các răng cửa, tới da cằm."
+    },
+    {
+     "id": "mat-nang-moi",
+     "question": "Cơ nào đi từ bờ dưới ổ mắt xuống môi trên?",
+     "keys": [
+      "levator_labii_superioris_l",
+      "levator_labii_superioris_r"
+     ],
+     "view": "front",
+     "hint": "Nằm giữa cánh mũi và gò má.",
+     "explain": "Cơ nâng môi trên che lỗ dưới ổ mắt, nơi thần kinh dưới ổ mắt đi ra."
+    },
+    {
+     "id": "mat-mui",
+     "question": "Cơ nào nằm vắt ngang sống mũi và ép hẹp mũi?",
+     "keys": [
+      "nasalis_l",
+      "nasalis_r"
+     ],
+     "view": "front",
+     "hint": "Tìm phần cơ ngay trên sụn mũi.",
+     "explain": "Phần ngang của cơ mũi ép hẹp mũi, phần cánh làm nở lỗ mũi."
     }
    ]
   },

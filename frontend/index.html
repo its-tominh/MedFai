@@ -391,6 +391,12 @@
               </details>
               <div class="study-labels" id="study-labels" aria-hidden="true"></div>
               <button type="button" class="preset-pill study-labels-btn" id="study-labels-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận quanh mô hình">Nhãn tên</button>
+              <button type="button" class="preset-pill study-apart-btn" id="study-apart-btn" aria-pressed="false" aria-controls="study-apart-bar" title="Tách các bộ phận của bài ra khỏi nhau">Tách rời</button>
+              <div class="explode-bar" id="study-apart-bar" hidden>
+                <input type="range" id="study-apart" min="0" max="100" value="0" step="1" aria-label="Mức tách rời" aria-describedby="study-apart-val">
+                <b id="study-apart-val">0%</b>
+                <button type="button" class="preset-pill" id="study-apart-all">Tách hết</button>
+              </div>
               <div class="study-views" id="study-views" role="group" aria-label="Góc nhìn">
                 <button type="button" class="preset-pill" data-view="front">Trước</button>
                 <button type="button" class="preset-pill" data-view="back">Sau</button>
@@ -418,7 +424,7 @@
               <li><span data-mem="soon"></span>Sắp đến hạn</li>
               <li><span data-mem="good-1"></span><span data-mem="good-3"></span><span data-mem="good-5"></span>Còn nhớ, càng đậm càng vững</li>
             </ul>
-            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS, CC BY 4.0. Ghi nguồn đầy đủ ở cuối trang.</p>
+            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS (CC BY 4.0), Z-Anatomy (CC BY-SA 4.0). Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </aside>
@@ -1479,7 +1485,8 @@
           'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
           'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
-          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.'
+          'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.',
+          'Mẹo: mở một bài rồi bấm "Tách rời" để xếp các bộ phận của bài thành bảng mẫu vật.'
         ],
         guessing: [
           'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
@@ -1686,7 +1693,7 @@
             {
               el: '#study-stage',
               title: 'Xem trên mô hình 3D',
-              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng.'
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Đang mở một bài thì bấm "Tách rời" để xem từng bộ phận riêng ra.'
             },
             {
               el: '#study-modes',

@@ -60,6 +60,8 @@ export const PART_VI = {
   forearm_muscles_r: 'Nhóm cơ cẳng tay (phải)',
   gluteal_l: 'Nhóm cơ mông (trái)',
   gluteal_r: 'Nhóm cơ mông (phải)',
+  head_muscles_l: 'Nhóm cơ đầu mặt (trái)',
+  head_muscles_r: 'Nhóm cơ đầu mặt (phải)',
   hamstrings_l: 'Cơ gân kheo / đùi sau (trái)',
   hamstrings_r: 'Cơ gân kheo / đùi sau (phải)',
   hand_muscles_l: 'Nhóm cơ bàn tay (trái)',
@@ -190,6 +192,11 @@ export const PART_VI = {
   veins_arm_r: 'Tĩnh mạch tay (phải)',
   veins_leg_r: 'Tĩnh mạch chân (phải)',
 };
+
+// Nhóm MedFai thêm ngoài catalog open-anatomy-3d, cùng dạng với một mục của catalog.
+export const EXTRA_GROUPS = Object.fromEntries([['l', 'Left'], ['r', 'Right']].map(([side, name]) => [`head_muscles_${side}`, {
+  key: `head_muscles_${side}`, label: `Head Muscles (${name})`, system: 'muscles', category: 'Musculoskeletal',
+}]));
 
 // Từng cơ riêng trong các nhóm cơ ở trên: [tên tiếng Việt, tên Latin]. Trong mô hình, khóa có thêm đuôi _l hoặc _r.
 export const MUSCLE_VI = {
@@ -324,6 +331,40 @@ export const MUSCLE_VI = {
   plantar_interossei: ['Cơ gian cốt gan chân', 'Plantar interossei'],
   extensor_hallucis_brevis: ['Cơ duỗi ngón chân cái ngắn', 'Extensor hallucis brevis'],
   long_plantar_ligament: ['Dây chằng gan chân dài', 'Long plantar ligament'],
+  // Các cơ lấy từ Z-Anatomy (tệp more-*.glb).
+  latissimus_dorsi: ['Cơ lưng rộng', 'Latissimus dorsi'],
+  multifidus: ['Cơ nhiều chân', 'Multifidus'],
+  rectus_abdominis: ['Cơ thẳng bụng', 'Rectus abdominis'],
+  pyramidalis: ['Cơ tháp', 'Pyramidalis'],
+  internal_oblique: ['Cơ chéo bụng trong', 'Internal oblique'],
+  transversus_abdominis: ['Cơ ngang bụng', 'Transversus abdominis'],
+  rectus_sheath: ['Lá trước bao cơ thẳng bụng', 'Anterior layer of rectus sheath'],
+  quadratus_lumborum: ['Cơ vuông thắt lưng', 'Quadratus lumborum'],
+  masseter: ['Cơ cắn', 'Masseter'],
+  temporalis: ['Cơ thái dương', 'Temporalis'],
+  medial_pterygoid: ['Cơ chân bướm trong', 'Medial pterygoid'],
+  lateral_pterygoid: ['Cơ chân bướm ngoài', 'Lateral pterygoid'],
+  frontalis: ['Cơ trán (bụng trán cơ chẩm trán)', 'Frontalis'],
+  occipitalis: ['Cơ chẩm (bụng chẩm cơ chẩm trán)', 'Occipitalis'],
+  epicranial_aponeurosis: ['Cân trên sọ', 'Epicranial aponeurosis'],
+  temporoparietalis: ['Cơ thái dương đỉnh', 'Temporoparietalis'],
+  orbicularis_oculi: ['Cơ vòng mắt', 'Orbicularis oculi'],
+  corrugator_supercilii: ['Cơ cau mày', 'Corrugator supercilii'],
+  procerus: ['Cơ mảnh khảnh', 'Procerus'],
+  nasalis: ['Cơ mũi', 'Nasalis'],
+  depressor_septi_nasi: ['Cơ hạ vách mũi', 'Depressor septi nasi'],
+  levator_nasolabialis: ['Cơ nâng môi trên cánh mũi', 'Levator labii superioris alaeque nasi'],
+  levator_labii_superioris: ['Cơ nâng môi trên', 'Levator labii superioris'],
+  levator_anguli_oris: ['Cơ nâng góc miệng', 'Levator anguli oris'],
+  zygomaticus_major: ['Cơ gò má lớn', 'Zygomaticus major'],
+  zygomaticus_minor: ['Cơ gò má bé', 'Zygomaticus minor'],
+  risorius: ['Cơ cười', 'Risorius'],
+  buccinator: ['Cơ mút (cơ thổi kèn)', 'Buccinator'],
+  orbicularis_oris: ['Cơ vòng miệng', 'Orbicularis oris'],
+  depressor_anguli_oris: ['Cơ hạ góc miệng', 'Depressor anguli oris'],
+  depressor_labii_inferioris: ['Cơ hạ môi dưới', 'Depressor labii inferioris'],
+  mentalis: ['Cơ cằm', 'Mentalis'],
+  platysma: ['Cơ bám da cổ', 'Platysma'],
 };
 
 // ---------- Bộ phận riêng trong các nhóm xương, mạch máu, thần kinh và nội tạng ----------

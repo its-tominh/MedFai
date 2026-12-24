@@ -7,26 +7,38 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ANATOMY_BY_KEY, jointAnchor, structuresFor } from 'open-anatomy-3d';
-import { SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
+import { EXTRA_GROUPS, SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
 import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
 
-export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
+export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai và cơ mặt: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
 // Bản lite khoảng 1/3 số tam giác, cùng tên bộ phận, dành cho điện thoại yếu (modelQuality.js).
 const modelUrl = (sex, lite) => `models/body-${sex}${lite ? '-lite' : ''}.glb`;
+// Các cơ BodyParts3D không có (cơ lưng rộng, cơ thẳng bụng, cơ mặt...) nằm ở tệp riêng vì giấy phép khác (CC BY-SA 4.0).
+const moreUrl = (sex, lite) => `models/more-${sex}${lite ? '-lite' : ''}.glb`;
+const entryOf = (key) => ANATOMY_BY_KEY[key] || EXTRA_GROUPS[key];
+// Tấm mỏng che kín các cơ cần học: chỉ hiện khi được chọn hoặc được gọi đích danh, gọi cả nhóm thì không kéo theo.
+const VEILS = new Set(['rectus_sheath', 'platysma', 'temporoparietalis'].flatMap((name) => [`${name}_l`, `${name}_r`]));
 const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
 const EXPLODE_METERS = 0.32;
+const SPREAD_MARGIN = 1.25;
+const TABLE_MARGIN = 1.04;
+const TABLE_DEPTH = 0.1;
+const MIN_FRAME_DISTANCE = 0.5;
 const EXPLODE_TALL = 0.2;       // các chuỗi xương giãn thêm theo chiều dọc để hở từng khớp
 const TABLE_FROM = 0.45;        // quá mốc này của thanh kéo, các bộ phận rời cơ thể và xếp thành bảng
 const TABLE_STAGGER = 0.55;     // bộ phận lớn bay trước, nhỏ bay sau
 const TABLE_GAP = 0.016;
 const TABLE_MIN_SIZE = 0.065;    // bộ phận nhỏ hơn được phóng to trong bảng để nhìn rõ và bấm được
 const TABLE_MAX_ZOOM = 4;
+const CAPTION_PX = 34;          // chỗ cho tên dưới mỗi mẫu vật (hai dòng chữ) và bề rộng tối thiểu của một tên
+const CAPTION_MIN_PX = 78;
+const CAPTION_MAX_SHRINK = 1.5; // chừa chỗ cho tên làm mẫu vật nhỏ đi quá mức này thì thôi không ghi tên
 const SPREAD_EASE_MS = 110;
 const SHARPEN_DELAY_MS = 180;
 // Trần số điểm ảnh của canvas: khung phóng to trên màn lớn vẫn mượt và không cạn bộ nhớ đồ họa.
@@ -53,7 +65,7 @@ const MUSCLE_TONES = {
 const MUSCLE_TONE_OF = {
   neck_muscles: 'warm', shoulder_muscles: 'light', chest_muscles: 'rose', back_muscles: 'deep',
   upper_arm_muscles: 'rose', forearm_muscles: 'warm', hand_muscles: 'light', abdominal_muscles: 'light',
-  intercostals: 'deep', diaphragm: 'rose', pelvic_floor: 'deep', gluteal: 'warm', quadriceps: 'light',
+  intercostals: 'deep', head_muscles: 'rose', diaphragm: 'rose', pelvic_floor: 'deep', gluteal: 'warm', quadriceps: 'light',
   hamstrings: 'rose', shin_muscles: 'warm', calf: 'light', foot_muscles: 'rose',
 };
 // Các cơ trong cùng một nhóm sáng tối xen kẽ để thấy ranh giới từng cơ.
@@ -91,7 +103,14 @@ float grainMuscle(float meat) {
   vec3 p = vGrain;
   // Co tọa độ dọc theo thớ cơ: nhiễu bị kéo dài thành từng thớ. w = 1: thớ thẳng theo trục,
   // 2: thớ hình quạt hội tụ về chỗ bám tận (grainFlat = pháp tuyến tấm cơ, để thớ không đứt chỗ cơ phồng), 3: thớ chéo quấn quanh thân (xyz = tâm x, tâm z, độ xoắn).
-  if (grainFiber.w > 2.5) {
+  // 4: thớ ngang quanh bụng, 5: thớ vòng quanh mắt và miệng (xyz = tâm x, tâm y, tỉ lệ cao trên rộng).
+  if (grainFiber.w > 4.5) {
+    vec2 q = vec2(p.x - grainFiber.x, (p.y - grainFiber.y) / grainFiber.z);
+    float r = max(length(q), 0.0001);
+    p = vec3(r, q / r * 0.012);
+  } else if (grainFiber.w > 3.5) {
+    p = vec3(p.x * 0.035, p.y, p.z * 0.035);
+  } else if (grainFiber.w > 2.5) {
     vec2 q = p.xz - grainFiber.xy;
     q = normalize(q) * 0.13 + q * 0.05;
     float turn = p.y * grainFiber.z;
@@ -214,10 +233,11 @@ const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò
 
 // callbacks: onPick(key, x, y, pointerType), onHover(info | null, x, y), onProgress(loaded, total), onFrame(), onLost()
 // barHeight(): chiều cao (px) hàng nút nằm đè ở đáy khung lúc này, hình được dời lên để không bị che.
-// sideWidth(): bề rộng (px) dành cho cột chữ ở mỗi bên khi phóng tới bộ phận.
+// sideWidth(): bề rộng (px) dành cho cột chữ ở mỗi bên khi phóng tới bộ phận. Bảng mẫu vật không dùng hai cột này.
+// tableTop(): chiều cao hàng nút phía trên mà bảng mẫu vật phải tránh.
 // Khóa bộ phận là khóa trong catalog open-anatomy-3d hoặc khóa của từng cơ riêng (MUSCLE_VI). Khóa của nhóm cơ
 // (upper_arm_muscles_l...) vẫn dùng được ở mọi hàm và nghĩa là tất cả cơ trong nhóm.
-export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWidth = () => 0 } = {}) {
+export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWidth = () => 0, tableTop = () => 0 } = {}) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const lowPower = document.documentElement.classList.contains('is-low-power');
   const abort = new AbortController();
@@ -289,6 +309,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let spreadTo = { apart: 0, table: 0 };       // trạng thái đích của thanh kéo
   let spreadAt = 0;
   let tableBox = new THREE.Box3();
+  let tableStamp = '';     // các bộ phận đang có trong bảng, để bấm chọn không làm bảng xếp lại
+  let tableNamed = false;
+  let tableNames = [];
+  let spreadKeys = null;   // tách rời một bài học: camera chỉ ôm các bộ phận này
   let coarse = false;
   let shownStamp = 0;
   let glide = null;
@@ -304,7 +328,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let posed = false;              // cơ thể đang tạo dáng (simPose.js): không dò bộ phận dưới con trỏ
   let disposed = false;
 
-  const expand = (keys) => [...keys].flatMap((key) => groups.get(key)?.keys || [key]);
+  const expand = (keys) => [...keys].flatMap((key) => groups.get(key)?.keys.filter((unit) => !VEILS.has(unit)) || [key]);
 
   // ---------- Vẽ theo nhu cầu ----------
 
@@ -376,9 +400,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const width = Math.max(1, Math.round(host.clientWidth));
     const height = Math.max(1, Math.round(host.clientHeight));
     camera.aspect = width / height;
-    if (barHeight()) camera.setViewOffset(width, height, 0, barHeight() / 2, width, height);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    centerView();
     const held = heldDistance;
     heldDistance = 0;
     if (held && !spreadTo.table) rescaleView(fitDistance() / held);
@@ -415,15 +437,25 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     invalidate();
   }
 
+  // Tâm hình nằm giữa phần khung còn trống, giữa hàng nút phía trên và thanh nút phía dưới.
+  function centerView() {
+    const width = Math.max(1, Math.round(host.clientWidth));
+    const height = Math.max(1, Math.round(host.clientHeight));
+    const shift = (barHeight() - tableTop() * spread.table) / 2;
+    if (shift) camera.setViewOffset(width, height, 0, shift, width, height);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+
+  const usableHeight = () => Math.max(0.5, 1 - (barHeight() + (spreadTo.table ? tableTop() : 0)) / Math.max(1, host.clientHeight));
+
   // Khoảng cách để hộp đang đóng khung vừa với cỡ khung hiện tại.
-  function fitDistance() {
-    const { size, across, margin } = framed;
+  function fitDistance({ size, across, margin } = framed) {
     // Đo thẳng từ khung: camera.aspect còn là tỉ lệ cũ khi bảng bên vừa mở mà resize() chưa chạy.
     const aspect = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
-    const usableX = Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
-    return Math.max(size.y / (2 * tan * usable), across / (2 * tan * aspect * usableX)) * margin + Math.min(size.x, size.z) / 2;
+    const usableX = spreadTo.table ? 1 : Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
+    return Math.max(MIN_FRAME_DISTANCE, Math.max(size.y / (2 * tan * usableHeight()), across / (2 * tan * aspect * usableX)) * margin + Math.min(size.x, size.z) / 2);
   }
 
   // Giữ hướng nhìn và mức phóng người dùng đang chọn, chỉ bù phần khung vừa to ra hoặc nhỏ lại.
@@ -445,7 +477,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       : camera.position.clone().sub(controls.target).normalize();
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
     framed = { size, across, margin };
-    moveCamera(center.clone().addScaledVector(dir, Math.max(0.5, fitDistance())), center, immediate);
+    moveCamera(center.clone().addScaledVector(dir, fitDistance()), center, immediate);
     if (heldDistance) heldDistance = fitDistance();
   }
 
@@ -665,11 +697,16 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     return tintParts.size > 0;
   }
 
+  // Da hiện rõ thì che kín bên trong: khỏi vẽ, và chỗ nằm sát da (mi mắt, cánh mũi, thái dương) không lộ ra ngoài.
+  const skinCovers = () => look.solid.has('skin') && !look.hidden.has('skin') && !spreadTo.apart && !spreadTo.table;
+
   function opacityOf(key, system) {
     if (look.hidden.has(key)) return 0;
+    if (system !== 'skin' && skinCovers()) return 0;
     // Da là một tấm liền, không tách theo được; bảng chỉ xếp bộ phận có tên riêng.
     if (system === 'skin' && (spreadTo.apart || spreadTo.table)) return 0;
     if (spreadTo.table && isRestKey(key)) return 0;
+    if (VEILS.has(key) && !look.extra.has(key) && !marks.has(key)) return 0;
     if (look.faint.has(key)) return look.faint.get(key);
     if (look.solid.has(system) || look.extra.has(key) || marks.has(key)) return 1;
     return look.ghost.get(system) || 0;
@@ -710,51 +747,83 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // ---------- Tách rời và xếp bảng ----------
 
+  const inTable = () => [...parts].filter(([key, part]) => opacityOf(key, part.info.systemKey) > 0);
+
   // Xếp các bộ phận đang hiện thành từng hàng quay mặt ra trước, lớn trước nhỏ sau, vừa khít tỉ lệ khung hình.
+  // Bên phải và bên trái của cùng một bộ phận luôn đứng cạnh nhau, đúng phía khi nhìn từ trước.
   function layTable() {
-    const items = [...parts].filter(([key, part]) => opacityOf(key, part.info.systemKey) > 0)
-      .map(([, part]) => {
-        const size = Math.max(part.size.x, part.size.y);
-        const zoom = THREE.MathUtils.clamp(TABLE_MIN_SIZE / size, 1, TABLE_MAX_ZOOM);
-        return { part, zoom, w: part.size.x * zoom + TABLE_GAP, h: part.size.y * zoom + TABLE_GAP };
-      })
-      .sort((a, b) => b.h - a.h);
+    const shown = inTable();
+    tableStamp = shown.map(([key]) => key).join();
+    const pairs = new Map();
+    for (const [key, part] of shown) {
+      const size = Math.max(part.size.x, part.size.y);
+      const zoom = THREE.MathUtils.clamp(TABLE_MIN_SIZE / size, 1, TABLE_MAX_ZOOM);
+      const base = key.replace(/_[lr]$/, '');
+      if (!pairs.has(base)) pairs.set(base, { items: [], w: 0, h: 0 });
+      const pair = pairs.get(base);
+      const item = { part, zoom, w: part.size.x * zoom + TABLE_GAP };
+      if (key.endsWith('_r')) pair.items.unshift(item);
+      else pair.items.push(item);
+      pair.w += item.w;
+      pair.h = Math.max(pair.h, part.size.y * zoom + TABLE_GAP);
+    }
+    const cells = [...pairs.values()].sort((a, b) => b.h - a.h);
     for (const part of parts.values()) part.slot = null;
     tableBox.makeEmpty();
-    if (!items.length) return;
-    const pack = (width) => {
+    tableNames = [];
+    if (!cells.length) return;
+    // px: bề rộng thật (mét) của một điểm ảnh, để chừa chỗ cho tên ở chân mỗi hàng; 0 = không ghi tên.
+    const pack = (limit, px) => {
       const rows = [];
       let row = null;
-      for (const item of items) {
-        if (!row || row.w + item.w > width) rows.push(row = { w: 0, h: item.h, items: [] });
-        row.items.push(item);
-        row.w += item.w;
+      for (const cell of cells) {
+        const w = Math.max(cell.w, CAPTION_MIN_PX * px);
+        if (!row || row.w + w > limit) rows.push(row = { w: 0, h: cell.h + CAPTION_PX * px, items: [] });
+        row.items.push({ cell, w });
+        row.w += w;
       }
-      return { rows, width: Math.max(...rows.map((r) => r.w)), height: rows.reduce((sum, r) => sum + r.h, 0) };
+      return { rows, caption: CAPTION_PX * px, width: Math.max(...rows.map((r) => r.w)), height: rows.reduce((sum, r) => sum + r.h, 0) };
     };
-    const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
-    const aspect = camera.aspect / usable;
-    let low = Math.max(...items.map((item) => item.w));
-    let high = items.reduce((sum, item) => sum + item.w, 0);
-    for (let i = 0; i < 24; i += 1) {
-      const mid = (low + high) / 2;
-      const { width, height } = pack(mid);
-      if (width / height < aspect) low = mid;
-      else high = mid;
+    const aspect = camera.aspect / usableHeight();
+    const best = (px) => {
+      let low = Math.max(...cells.map((cell) => cell.w));
+      let high = cells.reduce((sum, cell) => sum + Math.max(cell.w, CAPTION_MIN_PX * px), 0);
+      for (let i = 0; i < 24; i += 1) {
+        const mid = (low + high) / 2;
+        const { width, height } = pack(mid, px);
+        if (width / height < aspect) low = mid;
+        else high = mid;
+      }
+      return pack(high, px);
+    };
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const distanceOf = ({ width, height }) => fitDistance({ size: new THREE.Vector3(width, height, TABLE_DEPTH), across: width, margin: TABLE_MARGIN });
+    let table = best(0);
+    if (tableNamed) {
+      // Có tên thì bảng to ra, camera lùi lại, chữ lại chiếm nhiều chỗ hơn: lặp vài lần là ổn định.
+      const plain = distanceOf(table);
+      let named = table;
+      for (let i = 0; i < 6; i += 1) named = best((distanceOf(named) * 2 * tan) / Math.max(1, host.clientHeight));
+      if (distanceOf(named) < plain * CAPTION_MAX_SHRINK) table = named;
     }
-    const { rows, width, height } = pack(high);
+    const { rows, caption, width, height } = table;
     let order = 0;
     let y = height / 2;
     for (const row of rows) {
-      let x = -row.w / 2;
-      for (const { part, zoom, w } of row.items) {
-        part.slot = { center: new THREE.Vector3(x + w / 2, y - row.h / 2, 0), zoom, delay: (order / items.length) * TABLE_STAGGER };
-        x += w;
-        order += 1;
+      let left = -row.w / 2;
+      for (const { cell, w } of row.items) {
+        let x = left + (w - cell.w) / 2;
+        for (const { part, zoom, w: own } of cell.items) {
+          part.slot = { center: new THREE.Vector3(x + own / 2, y - (row.h - caption) / 2, 0), zoom, delay: (order / shown.length) * TABLE_STAGGER };
+          x += own;
+          order += 1;
+        }
+        if (caption) tableNames.push({ info: cell.items[0].part.info, point: new THREE.Vector3(left + w / 2, y - row.h + caption, 0), width: w });
+        left += w;
       }
       y -= row.h;
     }
-    tableBox.set(new THREE.Vector3(-width / 2, -height / 2, -0.05), new THREE.Vector3(width / 2, height / 2, 0.05));
+    tableBox.set(new THREE.Vector3(-width / 2, -height / 2, -TABLE_DEPTH / 2), new THREE.Vector3(width / 2, height / 2, TABLE_DEPTH / 2));
   }
 
   const placed = new THREE.Vector3();
@@ -771,6 +840,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function applySpread() {
     opened.value = Math.max(spread.apart * 0.6, spread.table);
     if (floor) floor.material.opacity = 1 - Math.min(1, spread.table * 3);
+    if (tableTop()) centerView();
     for (const part of parts.values()) {
       const zoom = placePart(part);
       for (const mesh of part.meshes) {
@@ -783,10 +853,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // Lớp hoặc bộ phận hiện ra đã đổi: xếp lại bảng và đưa camera về vừa khung.
   function relayTable() {
-    if (!spreadTo.table) return;
+    if (!spreadTo.table || tableStamp === inTable().map(([key]) => key).join()) return;
     layTable();
     applySpread();
-    if (spreadTo.table === 1) frameBox(tableBox, 'front', false, 1.04);
+    if (spreadTo.table === 1) frameBox(tableBox, 'front', false, TABLE_MARGIN);
   }
 
   // Chạy fn như thể thanh kéo đã tới trạng thái state, rồi trả hình về đúng chỗ đang bay.
@@ -816,13 +886,19 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   }
 
   // amount 0..1. table: nửa sau của thanh kéo đưa các bộ phận ra xếp thành bảng và camera tự lùi cho vừa khung.
-  function setExplode(amount, { table = false, frame: follow = table } = {}) {
-    const wasTable = spreadTo.table > 0;
+  // keys: camera chỉ ôm các bộ phận này (một bài học), không ôm cả cơ thể. named: ghi tên dưới từng mẫu vật nếu đủ chỗ.
+  function setExplode(amount, { table = false, frame: follow = table, keys = null, named = false } = {}) {
+    const wasTable = spreadTo.table > 0 && tableNamed === named;
     const wasApart = spreadTo.apart > 0;
+    spreadKeys = keys;
+    tableNamed = named;
     spreadTo = table
       ? { apart: Math.min(1, amount / TABLE_FROM), table: Math.max(0, (amount - TABLE_FROM) / (1 - TABLE_FROM)) }
       : { apart: amount, table: 0 };
-    if (spreadTo.table && !wasTable) layTable();
+    if (spreadTo.table && !wasTable) {
+      layTable();
+      applySpread();
+    }
     if (wasTable !== spreadTo.table > 0 || wasApart !== spreadTo.apart > 0) paint();
     if (reduceMotion.matches) {
       spread = spreadTo;
@@ -838,6 +914,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function frameSpread(view, immediate = false) {
     if (!spreadTo.apart && !spreadTo.table) {
       frameBox(bodyBox, view, immediate);
+    } else if (spreadKeys) {
+      frameBox(spreadTo.table === 1 ? tableBox : boxOf(spreadKeys), view, immediate, spreadTo.table === 1 ? TABLE_MARGIN : SPREAD_MARGIN);
     } else {
       const box = bodyBox.clone();
       for (const part of parts.values()) {
@@ -845,7 +923,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       }
       box.min.lerp(tableBox.isEmpty() ? box.min : tableBox.min, spreadTo.table);
       box.max.lerp(tableBox.isEmpty() ? box.max : tableBox.max, spreadTo.table);
-      frameBox(box, view, immediate, spreadTo.table ? 1.04 : 1.1);
+      frameBox(box, view, immediate, spreadTo.table ? TABLE_MARGIN : 1.1);
     }
   }
 
@@ -863,7 +941,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   // groupKey khác key khi mesh là một bộ phận riêng nằm trong nhóm.
   function register(mesh, key, groupKey, material) {
-    const baseInfo = groups.get(groupKey)?.info || formatAnatomyInfo(groupKey, ANATOMY_BY_KEY[groupKey]);
+    const baseInfo = groups.get(groupKey)?.info || formatAnatomyInfo(groupKey, entryOf(groupKey));
     let shade = 1;
     if (key !== groupKey) {
       if (!groups.has(groupKey)) groups.set(groupKey, { info: baseInfo, keys: [], center: null });
@@ -935,9 +1013,26 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (url === loadedUrl && model) return true;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(url, (e) => {
-      if (seq === loadSeq && !disposed) callbacks.onProgress?.(e.loaded, e.total);
-    });
+    const [gltf, more] = await Promise.all([
+      loader.loadAsync(url, (e) => {
+        if (seq === loadSeq && !disposed) callbacks.onProgress?.(e.loaded, e.total);
+      }),
+      // Thiếu tệp này thì cơ thể vẫn dùng được, chỉ không có các cơ bổ sung.
+      loader.loadAsync(moreUrl(nextSex, lite)).catch((err) => {
+        console.warn('[bodyViewer3d] Không tải được các cơ bổ sung:', err.message);
+        return null;
+      }),
+    ]);
+    if (more) {
+      // Bộ phận có trong cả hai tệp (cơ chéo bụng ngoài đã mở bao cơ thẳng bụng) thì dùng bản trong tệp bổ sung.
+      more.scene.traverse((obj) => {
+        const old = obj.isMesh && gltf.scene.getObjectByName(obj.name);
+        if (!old) return;
+        old.removeFromParent();
+        disposeTree(old);
+      });
+      gltf.scene.add(...more.scene.children);
+    }
     if (seq !== loadSeq || disposed) {
       disposeTree(gltf.scene);
       return false;
@@ -970,9 +1065,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const found = [];
     root.traverse((obj) => { if (obj.isMesh) found.push(obj); });
     for (const mesh of found) {
-      const groupKey = ANATOMY_BY_KEY[mesh.name] ? mesh.name : mesh.parent?.name;
-      if (!ANATOMY_BY_KEY[groupKey]) continue;
-      const system = ANATOMY_BY_KEY[groupKey].system;
+      const groupKey = entryOf(mesh.name) ? mesh.name : mesh.parent?.name;
+      if (!entryOf(groupKey)) continue;
+      const system = entryOf(groupKey).system;
       const wet = system === 'organs' || system === 'vessels';
       register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey, new (coated && wet ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
         vertexColors: true, metalness: 0, roughness: wet ? 0.42 : system === 'skeleton' ? 0.66 : 0.55,
@@ -1242,7 +1337,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (!disposed) callbacks.onLost?.();
   });
 
-  const viewStamp = (digits) => `${host.clientWidth}x${host.clientHeight}|${camera.matrixWorld.elements.map((v) => v.toFixed(digits))}`;
+  const viewStamp = (digits) => `${host.clientWidth}x${host.clientHeight}|${spread.apart.toFixed(3)}|${spread.table.toFixed(3)}|${camera.matrixWorld.elements.map((v) => v.toFixed(digits))}`;
 
   resize();
 
@@ -1302,6 +1397,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     },
     setExplode,
     get inTable() { return spreadTo.table > 0; },
+    // Tên dưới từng mẫu vật khi bảng đã xếp xong: [{ info, point, width (mét) }]; rỗng khi bảng quá dày.
+    get tableNames() { return spread.table === 1 ? tableNames : []; },
     refit: resize,
     // Gọi ngay trước khi khung đổi cỡ: lần đo lại kế tiếp giữ nguyên phần mô hình đang thấy (modelFocus.js).
     keepView() {
