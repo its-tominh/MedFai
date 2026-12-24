@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
+import { relatedQueries } from './clinicalTerms.js';
 import { fuseRankings, keywordPhrases, rankKeywordHits } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -549,9 +550,11 @@ async function withStoredText(contexts, loadText) {
   }
 }
 
+// Thêm cách gọi trong sách ("khớp háng" -> "khớp hông"); tìm theo nghĩa không cần vì mỗi truy vấn tốn một lượt Gemini.
 // Mỗi truy vấn được xếp hạng riêng rồi mới trộn, để truy vấn phụ không làm loãng chủ đề chính.
 async function searchKeywords(documents, queries) {
-  const perQuery = queries.map(keywordPhrases).filter((phrases) => phrases.length);
+  const wide = [...new Set(queries.flatMap((query) => [...relatedQueries(query), query]))];
+  const perQuery = wide.map(keywordPhrases).filter((phrases) => phrases.length);
   if (!perQuery.length || !documents.length) return [];
   const ids = documents.map((d) => d.id);
   const [hits, total] = await Promise.all([
