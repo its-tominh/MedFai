@@ -132,6 +132,9 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
     assert.ok(quoteInText('Van hai lá nằm giữa tâm nhĩ trái', 'Van hai lá năm giữa tâm nhi trái.'), 'sách scan sai dấu');
     assert.equal(quoteInText('an hai lá nằm giữa tâm nhĩ', text), false, 'không khớp giữa một từ');
     assert.equal(quoteInText('hai lá van', text), false, 'quá ngắn thì không chứng minh được gì');
+    const latin = 'Có bốn lỗ tĩnh mạch phổi (ostia venarum pulmonalium) đổ vào tâm nhĩ trái. Các cơ vùng này (trừ cơ dưới đòn) đều gập cánh tay.';
+    assert.ok(quoteInText('Có bốn lỗ tĩnh mạch phổi đổ vào tâm nhĩ trái', latin), 'bỏ tên Latin trong ngoặc');
+    assert.equal(quoteInText('Các cơ vùng này đều gập cánh tay', latin), false, 'phần trong ngoặc làm đổi nghĩa thì không được bỏ');
     assert.equal(quoteInText(undefined, text), false);
   });
 

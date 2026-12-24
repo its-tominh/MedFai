@@ -606,6 +606,8 @@ export function sourceLabel({ title, pageFrom, pageTo, section }) {
 
 const MIN_QUOTE_WORDS = 5;
 const MIN_QUOTE_PART_WORDS = 3;
+// Phần trong ngoặc được phép bỏ qua, trừ khi nó làm đổi nghĩa của câu ("trừ ...", "không ...")
+const ASIDE_RE = /\((?![^()]*(?<!\p{L})(?:trừ|không|ngoại)(?!\p{L}))[^()]{1,80}\)/giu;
 
 // Chỉ giữ chữ cái không dấu và số: AI thường tự sửa lỗi dấu của sách scan ("đâu tụy" thành "đầu tụy") khi chép lại.
 function plainWords(value) {
@@ -619,8 +621,12 @@ export function quoteInText(quote, text) {
   const wordCounts = parts.map((part) => part.split(' ').length);
   if (wordCounts.reduce((sum, n) => sum + n, 0) < MIN_QUOTE_WORDS) return false;
   if (wordCounts.some((n) => n < MIN_QUOTE_PART_WORDS)) return false;
-  const haystack = ` ${plainWords(text)} `;
-  return parts.every((part) => haystack.includes(` ${part} `));
+  const found = (haystack, needles) => needles.every((part) => haystack.includes(` ${part} `));
+  if (found(` ${plainWords(text)} `, parts)) return true;
+  // Sách kèm tên Latin trong ngoặc ngay giữa câu, AI thường bỏ phần đó khi trích
+  const shortParts = String(quote).replace(ASIDE_RE, ' ').split(/\.{3,}|…/).map(plainWords).filter(Boolean);
+  if (shortParts.join(' ').split(' ').length < MIN_QUOTE_WORDS) return false;
+  return found(` ${plainWords(String(text ?? '').replace(ASIDE_RE, ' '))} `, shortParts);
 }
 
 // Nguồn chỉ được ghi khi câu trích của AI có thật trong đoạn đã gửi, và trang lấy theo đoạn chứa câu trích,
