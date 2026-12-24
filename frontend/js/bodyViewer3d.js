@@ -316,7 +316,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let coarse = false;
   let shownStamp = 0;
   let glide = null;
-  let framed = null;              // hộp vừa đóng khung gần nhất: { size, across, margin }
+  let framed = null;              // hộp vừa đóng khung gần nhất: { size, across, margin, nearest }
   let heldDistance = 0;           // khoảng cách vừa khung trước khi khung đổi cỡ (keepView)
   let frame = 0;
   let hoverFrame = 0;
@@ -451,7 +451,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const usableHeight = () => Math.max(0.5, 1 - (barHeight() + (spreadTo.table ? tableTop() : 0)) / Math.max(1, host.clientHeight));
 
   // Khoảng cách để hộp đang đóng khung vừa với cỡ khung hiện tại.
-  function fitDistance({ size, across, margin, nearest } = framed) {
+  function fitDistance({ size, across, margin, nearest = MIN_FRAME_DISTANCE } = framed) {
     // Đo thẳng từ khung: camera.aspect còn là tỉ lệ cũ khi bảng bên vừa mở mà resize() chưa chạy.
     const aspect = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

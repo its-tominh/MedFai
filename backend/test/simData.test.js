@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DISC_LIMIT_N, fillFrames, forcesOf, poseAt } from '../../frontend/js/simPhysics.js';
 
 const read = (path) => readFileSync(new URL(`../../frontend/${path}`, import.meta.url));
 const json = (name) => JSON.parse(read(`data/${name}.json`));
+const { DISC_LIMIT_N, fillFrames, forcesOf, poseAt } = await import(`data:text/javascript,${encodeURIComponent(read('js/simPhysics.js'))}`);
 const { motions, sources } = json('sim-forces');
 const blood = json('sim-blood');
 const paths = json('sim-paths');

@@ -2,10 +2,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { blob, buildLesion, linear, reshape } from '../../frontend/js/lesionShape.js';
 
 const file = (path) => new URL(`../../frontend/${path}`, import.meta.url);
 const readJson = async (path) => JSON.parse(await readFile(file(path), 'utf8'));
+const { blob, buildLesion, linear, reshape } = await import(`data:text/javascript,${encodeURIComponent(await readFile(file('js/lesionShape.js'), 'utf8'))}`);
 const lesions = await readJson('data/case-lesions.json');
 const { cases: shiftCases } = await readJson('data/shift-cases.json');
 const { cases: guessCases } = await readJson('data/guess-cases.json');

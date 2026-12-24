@@ -1,7 +1,10 @@
 // Kiểm tra phép cắt mô hình (bodySlice.js) trên các khối hộp biết trước kích thước: diện tích, chiều trái phải, thứ tự đè, phần rỗng.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSlicer, LOOKS, PLANES } from '../../frontend/js/bodySlice.js';
+import { readFile } from 'node:fs/promises';
+
+const source = await readFile(new URL('../../frontend/js/bodySlice.js', import.meta.url), 'utf8');
+const { createSlicer, LOOKS, PLANES } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 
 const MM = 0.001;
 const CLUSTER = 64 * 3;
