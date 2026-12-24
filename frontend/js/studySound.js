@@ -3,7 +3,7 @@
 import { isSoundOn } from './celebrate.js';
 import { storage } from './app.js';
 
-const VOLUME = 0.5;
+const VOLUME = 1.3;
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];   // Đô Rê Mi Sol La Đô: đúng liên tiếp thì tiếng cao dần
 let ctx = null;
 let out = null;
