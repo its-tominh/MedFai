@@ -42,7 +42,7 @@ Từ 23/12/2026, chữ trên giao diện, chủ đề mẫu và lời nhắc cho
 | Lớp | Công nghệ (đúng như mã nguồn) |
 |---|---|
 | Giao diện | HTML/CSS/JS thuần. Font Google Fonts: Fraunces (tiêu đề) + Plus Jakarta Sans (nội dung) |
-| Đồ họa 3D (Guessing, Study) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`, `RoomEnvironment`) và `open-anatomy-3d@0.1.0` nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing hoặc Study, dọn WebGL khi rời màn. Cả hai dùng chung mô hình trong `frontend/models/` (khoảng 2 triệu tam giác khi đứng yên và 0,45 triệu khi xoay, 971 bộ phận ở cơ thể nam, 966 ở cơ thể nữ, có màu và bóng khe tính sẵn, vân cơ, vân xương, mạch nhỏ trên nội tạng vẽ bằng shader, bóng đổ mềm và khử răng cưa dựng thêm khi mô hình đứng yên; bản nhẹ khoảng 0,3 triệu tam giác, 3 MB, tự dùng cho điện thoại yếu; cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân nằm ở tệp riêng `more-*.glb`); `open-anatomy-3d` cung cấp danh mục bộ phận và tọa độ khớp |
+| Đồ họa 3D (Guessing, Study) | Three.js `0.170.0` (ESM, `OrbitControls`, `GLTFLoader`, `MeshoptDecoder`, `RoomEnvironment`) và `open-anatomy-3d@0.1.0` nạp động qua `importmap` từ jsDelivr CDN khi mở màn Guessing hoặc Study, dọn WebGL khi rời màn. Cả hai dùng chung mô hình trong `frontend/models/` (khoảng 2 triệu tam giác khi đứng yên và 0,45 triệu khi xoay, 971 bộ phận ở cơ thể nam, 966 ở cơ thể nữ, có màu và bóng khe tính sẵn, vân cơ, vân xương, mạch nhỏ trên nội tạng vẽ bằng shader, bóng đổ mềm và khử răng cưa dựng thêm khi mô hình đứng yên; mỗi lớp cơ thể được vẽ gộp trong một lệnh thay vì từng bộ phận; bản nhẹ khoảng 0,3 triệu tam giác, 3 MB, tự dùng trên điện thoại; cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân nằm ở tệp riêng `more-*.glb`); `open-anatomy-3d` cung cấp danh mục bộ phận và tọa độ khớp |
 | Hiệu ứng | CSS thuần: token màu trong `:root`, `@keyframes`, `scroll-snap`, `backdrop-filter` (thẻ và popup kính mờ); View Transitions API khi chuyển màn; `requestAnimationFrame` cho đếm ngược và trượt thẻ; hạt pháo hoa/khói là phần tử DOM chạy bằng CSS (`frontend/js/fx.js`) |
 | Máy chủ | Node.js ≥ 20, Express 5.3.0 (ESM). Máy chủ phục vụ luôn thư mục `frontend/` |
 | AI | Gemini (`@google/genai`) hoặc Motapis — API tương thích OpenAI chạy model Claude, gọi bằng `fetch` có sẵn trong Node, không thêm thư viện. Embedding luôn dùng Gemini |
@@ -260,7 +260,9 @@ VIBE-CODING-2026/
 │       ├── shift.js          # Ca trực hôm nay (#ca-truc): thẻ đầu trang Study, màn toàn khung, lời nhắc của mèo
 │       ├── shiftLog.js       # Sổ trực: chuỗi ngày, 7 ngày gần đây, chọn ca cho hôm nay (hàm thuần, có kiểm thử)
 │       ├── modelFocus.js     # Phóng to khung 3D ra giữa màn hình (Study, Guessing, Ca trực): mở, đóng, cột bên, nút Back
-│       ├── modelQuality.js   # Chọn mô hình 3D bản nét hoặc bản nhẹ theo máy và theo lựa chọn của người dùng
+│       ├── modelQuality.js   # Chọn mô hình 3D bản nét hoặc bản nhẹ theo máy và theo lựa chọn của người dùng, tải sẵn mô hình
+│       ├── modelFiles.js     # Địa chỉ và phiên bản các tệp mô hình 3D
+│       ├── partBatch.js      # Vẽ gộp các bộ phận của một lớp cơ thể trong một lệnh
 │       ├── questionBank.js   # Danh sách quiz công khai (#bo-cau-hoi, mặc định khi mở Quiz): bảng kiểu VNOI, lọc phân loại, Daily Quiz và nút Tự tạo ở cuối trang
 │       ├── createQuiz.js     # Màn Tạo quiz: 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), tùy chọn công khai mặc định bật, phân loại, đính kèm ảnh, streak, xuất CSV
 │       ├── playQuiz.js       # Màn Chơi (độc lập cho khách qua link /?quiz= và nhúng trong tab Chơi thử của Tạo quiz): mở quiz, đếm ngược 30 giây, /check, điểm xem trước, chuỗi đúng & 3 Boost trợ giúp
@@ -283,9 +285,10 @@ VIBE-CODING-2026/
 │   ├── progressRules.js      # Kiểm tra và gộp tiến độ học của hai máy
 │   ├── aiUsage.js            # Ghi lượt gọi AI, token, chi phí ước tính; chặn chạy trùng, hạn mức, trần chi tiêu
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
+│   ├── staticFiles.js        # Gửi tệp frontend kèm chỉ dẫn lưu đệm (mô hình 3D giữ một năm, tệp khác hỏi lại theo nội dung)
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
-│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js (chạy bằng npm test)
+│   ├── test/                 # authProvider.test.js, quizRules.test.js, unsplash.test.js, studyData.test.js, guessData.test.js, shiftData.test.js, studyMemory.test.js, simData.test.js, bodySlice.test.js, lesions.test.js, backupDb.test.js, progressRules.test.js, aiUsage.test.js, knowledge.test.js, staticFiles.test.js (chạy bằng npm test)
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 └── README.md

@@ -11,16 +11,13 @@ import { EXTRA_GROUPS, SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey
 import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
+import { bodyUrl, moreUrl } from './modelFiles.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
 
 export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
-// Bản lite khoảng 1/3 số tam giác, cùng tên bộ phận, dành cho điện thoại yếu (modelQuality.js).
-const modelUrl = (sex, lite) => `models/body-${sex}${lite ? '-lite' : ''}.glb`;
-// Các cơ BodyParts3D không có (cơ lưng rộng, cơ thẳng bụng, cơ mặt...) nằm ở tệp riêng vì giấy phép khác (CC BY-SA 4.0).
-const moreUrl = (sex, lite) => `models/more-${sex}${lite ? '-lite' : ''}.glb`;
 const entryOf = (key) => ANATOMY_BY_KEY[key] || EXTRA_GROUPS[key];
 // Tấm mỏng che kín các cơ cần học: chỉ hiện khi được chọn hoặc được gọi đích danh, gọi cả nhóm thì không kéo theo.
 const VEILS = new Set(['rectus_sheath', 'platysma', 'temporoparietalis'].flatMap((name) => [`${name}_l`, `${name}_r`]));
@@ -1077,12 +1074,12 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     model.add(floor);
   }
 
-  // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế.
-  async function load(nextSex, { lite = false } = {}) {
-    const url = modelUrl(nextSex, lite);
+  // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế. plain: bỏ vân bề mặt để vẽ nhanh hơn.
+  async function load(nextSex, { lite = false, plain = lite } = {}) {
+    const url = bodyUrl(nextSex, lite);
     // Tăng số thứ tự cả khi mô hình đã có sẵn, để lượt tải đang chờ của giới tính kia không thay nó.
     const seq = ++loadSeq;
-    if (url === loadedUrl && model) return true;
+    if (url === loadedUrl && model && rich === (!plain && !lowPower)) return true;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     const [gltf, more] = await Promise.all([
@@ -1126,7 +1123,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     sex = nextSex;
     loadedUrl = url;
     liteLoaded = lite;
-    rich = !lite && !lowPower;
+    rich = !plain && !lowPower;
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
