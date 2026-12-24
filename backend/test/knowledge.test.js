@@ -3,6 +3,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
+import {
+  dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
+} from '../vietnameseText.js';
 import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
@@ -126,6 +129,7 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
     assert.ok(quoteInText('Van hai lá nằm giữa... gồm hai lá van', text));
     assert.equal(quoteInText('Van hai lá nằm giữa tâm nhĩ phải và tâm thất phải', text), false);
     assert.equal(quoteInText('Van hai lá nằm giữa... gồm ba lá van', text), false);
+    assert.ok(quoteInText('Van hai lá nằm giữa tâm nhĩ trái', 'Van hai lá năm giữa tâm nhi trái.'), 'sách scan sai dấu');
     assert.equal(quoteInText('an hai lá nằm giữa tâm nhĩ', text), false, 'không khớp giữa một từ');
     assert.equal(quoteInText('hai lá van', text), false, 'quá ngắn thì không chứng minh được gì');
     assert.equal(quoteInText(undefined, text), false);
@@ -151,5 +155,61 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
   test('normalizeQuizShape giữ câu trích của AI', () => {
     const { questions } = normalizeQuizShape({ title: 'T', questions: [{ questionType: 'boolean', question: 'x', correctIndices: [0], sourceQuote: 'abc' }] });
     assert.equal(questions[0].sourceQuote, 'abc');
+  });
+});
+
+describe('sách tiếng Việt đã quét', () => {
+  const prose = 'Giải phẫu học là môn học nghiên cứu các hình thể và cấu trúc của cơ thể, mối liên quan giữa các bộ phận. ';
+
+  test('nhận ra tiếng Việt', () => {
+    for (const word of ['nghiêng', 'giải', 'quyển', 'xương', 'gì', 'khuỷu', 'uốn', 'Ở']) assert.ok(isSyllable(word), word);
+    for (const word of ['ph', 'hoc1', 'ẫu2', 'đốtsống', 'viing', 'the' + 's']) assert.equal(isSyllable(word), false, word);
+  });
+
+  test('nối chữ bị tách và không đụng tài liệu bình thường', () => {
+    const broken = prose.repeat(8) + 'G iải p h ẫ u h ọ c là một m ô n h ọ c n g h iê n c ứ u c á c h ìn h t h ể. '.repeat(12);
+    assert.equal(hasBrokenSpacing(prose.repeat(20)), false);
+    assert.equal(hasBrokenSpacing(broken), true);
+    const [out] = repairSpacing([broken]);
+    assert.ok(out.endsWith('Giải phẫu học là một môn học nghiên cứu các hình thể. '), out.slice(-90));
+    assert.ok(out.startsWith(prose));
+    const { pages } = preparePages([{ page: 1, text: broken }]);
+    assert.ok(pages[0].text.includes('Giải phẫu học là một môn học nghiên cứu'));
+  });
+
+  test('từ chối sách mất dấu, vẫn nhận sách tiếng Anh', () => {
+    const lost = 'Dong mach canh tay di cung voi than kinh giua va nam o phia trong cua canh tay, cho cac nhanh ben. '.repeat(20);
+    const english = 'The brachial artery runs with the median nerve and lies in the medial part of the arm. '.repeat(20);
+    assert.ok(looksUnmarkedVietnamese(lost));
+    assert.equal(looksUnmarkedVietnamese(english), false);
+    assert.equal(looksUnmarkedVietnamese(prose.repeat(20)), false);
+    assert.throws(() => preparePages([{ page: 1, text: lost }]), /mất dấu/);
+  });
+
+  test('bỏ phần trắc nghiệm, giữ phần bài học và danh sách a) b) trong bài', () => {
+    const lesson = 'Cơ delta dạng cánh tay.';
+    const quiz = '32. Câu nào sau đây SAI:\na) Cơ delta khép cánh tay.\nb) Cơ delta bám vào xương đòn.\nc) a, b đúng.';
+    assert.equal(dropQuizBlock(`${lesson}\n${quiz}`), lesson);
+    assert.equal(dropQuizBlock(`${lesson}\nCÂU HỎI TRẮC NGHIỆM\n1. Xương nào dài nhất?`), lesson);
+    const list = 'Dạ dày gồm:\na) tâm vị\nb) đáy vị\nc) thân vị';
+    assert.equal(dropQuizBlock(list), list);
+    const { pages, quizPages } = preparePages([{ page: 1, text: `${lesson}\n${quiz}` }, { page: 2, text: list }]);
+    assert.equal(quizPages, 1);
+    assert.equal(pages[0].text, lesson);
+    assert.equal(pages[1].text, list);
+  });
+
+  test('bỏ mục lục, mục tiêu và nhãn rời trong hình', () => {
+    assert.equal(dropOutlineLines('MỤC TIÊU BÀI GIẢNG\n1. Vẽ được thiết đồ cắt ngang.\nDạ dày ........ 278\nDạ dày nằm dưới vòm hoành.'), 'Dạ dày nằm dưới vòm hoành.');
+    assert.equal(dropOutlineLines(Array.from({ length: 15 }, (_, i) => `Cơ căng mạc đùi ${150 + i}, 161`).join('\n')), '');
+    assert.equal(dropFigureLabels('Dạ dày có hai đầu.\nTâm vị\nMôn vị\nĐáy vị\nThân vị\nHình 7.7: Dạ dày'), 'Dạ dày có hai đầu.\nHình 7.7: Dạ dày');
+  });
+
+  test('tên mục viết hoa và đánh số đi kèm đoạn; số chương không tên được bỏ', () => {
+    const body = 'Dạ dày là chỗ phình của ống tiêu hoá, nằm dưới vòm hoành trái. '.repeat(6);
+    const chunks = buildChunks([{ page: 1, text: `CHƯƠNG VII\n${body}\nDẠ DÀY\n${body}\n1. HÌNH THỂ NGOÀI: (Hình 7.7)\n${body}\n# ón sâu\n${body}` }]);
+    assert.deepEqual([...new Set(chunks.map((c) => c.section))], ['CHƯƠNG VII', 'DẠ DÀY', 'DẠ DÀY - HÌNH THỂ NGOÀI']);
+    const named = buildChunks([{ page: 1, text: `CHƯƠNG VIII\nHỆ TIM MẠCH\n${body}` }]);
+    assert.equal(named[0].section, 'CHƯƠNG VIII: HỆ TIM MẠCH');
   });
 });

@@ -6,6 +6,7 @@ import net from 'node:net';
 import { extractText, getDocumentProxy } from 'unpdf';
 import mammoth from 'mammoth';
 import { AppError } from './errors.js';
+import { dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, looksUnmarkedVietnamese, repairSpacing } from './vietnameseText.js';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 1_500_000;   // khoảng một giáo trình 600-700 trang
@@ -49,8 +50,8 @@ const cleanText = (raw) => String(raw || '')
   .replace(/\n{3,}/g, '\n\n')
   .trim();
 
-// PDF ngắt dòng theo khổ giấy: nối lại dòng bị ngắt giữa câu (dòng sau bắt đầu bằng chữ thường).
-const joinWrappedLines = (text) => text.replace(/([^\n.!?:;])\n(?=\p{Ll})/gu, '$1 ');
+// PDF ngắt dòng theo khổ giấy: nối lại dòng bị ngắt giữa câu (dòng sau bắt đầu bằng chữ thường, trừ mục liệt kê "a) ").
+const joinWrappedLines = (text) => text.replace(/([^\n.!?:;])\n(?=\p{Ll})(?!\p{Ll}\s?\))/gu, '$1 ');
 
 // Font cũ TCVN3 (.VnTime) cho ra chữ kiểu "Gi¶i phÉu": nạp vào thì AI không đọc được.
 function looksLikeLegacyFont(text) {
@@ -64,11 +65,27 @@ export function preparePages(rawPages) {
   const paged = rawPages.some((p) => p.page);
   let pages = rawPages.map((p) => ({ page: p.page ?? null, text: cleanText(p.text) }));
   const emptyPages = paged ? pages.filter((p) => p.text.replace(/\s/g, '').length < 10).length : 0;
-  if (paged) pages = dropRunningLines(pages).map((p) => ({ ...p, text: joinWrappedLines(p.text.trim()) }));
-  pages = pages.filter((p) => p.text);
-  if (looksLikeLegacyFont(pages.map((p) => p.text).join('\n').slice(0, 200_000))) {
+  if (paged) pages = dropRunningLines(pages);
+  const sample = pages.map((p) => p.text).join('\n').slice(0, 200_000);
+  if (looksLikeLegacyFont(sample)) {
     throw new AppError(400, 'Tài liệu dùng font chữ cũ (TCVN3/.VnTime) nên không đọc được tiếng Việt. Hãy chuyển sang Unicode rồi nạp lại.');
   }
+  if (looksUnmarkedVietnamese(sample)) {
+    throw new AppError(400, 'Chữ trong tài liệu bị mất dấu tiếng Việt nên AI sẽ hiểu sai (thường gặp ở sách scan nhận dạng bằng phần mềm tiếng Anh). Hãy nhận dạng lại bằng tiếng Việt rồi nạp lại.');
+  }
+  let quizPages = 0;
+  if (paged) {
+    if (hasBrokenSpacing(sample)) {
+      const repaired = repairSpacing(pages.map((p) => p.text));
+      pages = pages.map((p, i) => ({ ...p, text: repaired[i] }));
+    }
+    pages = pages.map((p) => {
+      const text = dropQuizBlock(p.text);
+      if (text !== p.text) quizPages += 1;
+      return { ...p, text: joinWrappedLines(dropFigureLabels(dropOutlineLines(text))) };
+    });
+  }
+  pages = pages.filter((p) => p.text);
 
   const kept = [];
   let charCount = 0;
@@ -80,7 +97,7 @@ export function preparePages(rawPages) {
     kept.push({ ...p, text });
     charCount += text.length;
   }
-  return { pages: kept, charCount, truncated, emptyPages, pageCount: paged ? rawPages.length : null };
+  return { pages: kept, charCount, truncated, emptyPages, quizPages, pageCount: paged ? rawPages.length : null };
 }
 
 // ---------- File ----------

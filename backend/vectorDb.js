@@ -1,6 +1,7 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import { GoogleGenAI } from '@google/genai';
 import { AppError } from './errors.js';
+import { isSyllable } from './vietnameseText.js';
 
 // Vector được tạo bằng Gemini embedding rồi lưu vào một Pinecone index dạng dense (cosine).
 export const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001';
@@ -90,21 +91,60 @@ async function embed(texts, taskType) {
 
 // ---------- Cắt đoạn ----------
 
-// Dòng tiêu đề: "Chương 3: ...", "Bài IV. ...", "Phần 2 ..." hoặc tiêu đề Markdown. Dòng mục lục (kết thúc bằng số trang) không tính.
-const HEADING_RE = /^(?:#{1,3} +\S.{0,110}|(?:chương|bài|phần) +(?:\d{1,3}|[ivxlc]{1,7})(?![\p{L}\d]).{0,110})$/gimu;
+// Dòng tiêu đề, từ lớn đến nhỏ:
+// 1. "Chương 3: ...", "Bài IV. ...", "Phần 2 ..." hoặc tiêu đề Markdown;
+// 2. dòng viết hoa đứng riêng: "KHỚP QUAY CỔ TAY";
+// 3. mục đánh số viết hoa: "2. CÁC CƠ CỦA VAI: (Hình 4.15) ...".
+// Dòng mục lục (kết thúc bằng số trang) không tính.
+const HEADING_RE = /^(?:#{1,3} +\S.{0,110}|(?:chương|bài|phần) +(?:\d{1,3}|[ivxlc]{1,7})(?![\p{L}\d]).{0,110})$/iu;
+const BARE_HEADING_RE = /^(?:chương|bài|phần) +(?:\d{1,3}|[ivxlc]{1,7})[.:]?$/iu;
+const NUMBERED_RE = /^\d{1,2}(?:\.\d{1,2}){0,2}\.? +(\p{Lu}[\p{Lu} ,–-]{4,}\p{Lu})(?=$|[ .:)])/u;
+// Đầu mục chung chung, không nói lên chủ đề: chỉ dùng để kết thúc phần trước.
+const EMPTY_TITLE_RE = /^(?:CÂU HỎI|ĐÁP ÁN|MỤC TIÊU|TÀI LIỆU THAM KHẢO|NỘI DUNG|BIÊN SOẠN|NHÀ XUẤT BẢN)/u;
 const NOT_HEADING_RE = /(?:\.{3,}|…|[.,;]$| \d{1,4}$)/;
 const MIN_SECTION_CHARS = 200;
+const MAX_SECTION_NAME = 120;
 
-function findSections(text) {
+function isTitleLine(line) {
+  if (line.length < 6 || line.length > 80 || !/^[\p{Lu} ,–-]+$/u.test(line)) return false;
+  const words = line.split(/[^\p{L}]+/u).filter(Boolean);
+  return words.length >= 2 && words.every(isSyllable);
+}
+
+function findSections(text, paged) {
   const sections = [{ start: 0, name: null }];
-  for (const m of text.matchAll(HEADING_RE)) {
-    const line = m[0].trim();
-    if (NOT_HEADING_RE.test(line)) continue;
-    const name = line.replace(/^#+ */, '').slice(0, 120);
+  const names = [null, null, null];
+  let offset = 0;
+  let bareName = '';
+  let previous = '';     // loại tiêu đề của dòng liền trước, để nhận ra tiêu đề bị ngắt thành hai dòng
+  for (const rawLine of text.split('\n')) {
+    const start = offset;
+    offset += rawLine.length + 1;
+    const line = rawLine.trim();
+    if (!line) continue;
+    let level = -1;
+    let name = null;
+    // Dấu # trong sách quét là lỗi nhận dạng, không phải tiêu đề Markdown.
+    if (HEADING_RE.test(line) && !(paged && line.startsWith('#')) && !NOT_HEADING_RE.test(line)) [level, name] = [0, line.replace(/^#+ */, '')];
+    else if (previous === 'bare' && isTitleLine(line)) [level, name] = [0, `${bareName.replace(/[.:]$/, '')}: ${line}`];
+    else if (NUMBERED_RE.test(line)) [level, name] = [2, line.match(NUMBERED_RE)[1].trim()];
+    else if (!previous && isTitleLine(line)) [level, name] = [1, line];
+    if (level < 0) { previous = ''; continue; }
+    const bare = BARE_HEADING_RE.test(line);
+    previous = bare ? 'bare' : 'heading';
+    if (bare) bareName = line;
+    names[level] = EMPTY_TITLE_RE.test(name) ? null : name;
+    names.fill(null, level + 1);
+    // "CHƯƠNG II" không kèm tên thì không giúp gì cho việc tìm kiếm khi đã có tên mục.
+    const specific = names.filter((n) => n && !BARE_HEADING_RE.test(n));
+    const kept = specific.length ? specific : names.filter(Boolean);
+    const full = kept.join(' - ');
+    // Tên quá dài thì giữ phần cụ thể nhất ở cuối.
+    const label = full.length > MAX_SECTION_NAME ? kept.at(-1).slice(0, MAX_SECTION_NAME) : (full || null);
     const last = sections.at(-1);
     // Tiêu đề liền nhau (Chương rồi Bài) thuộc cùng một phần, giữ tên cụ thể nhất.
-    if (m.index - last.start < MIN_SECTION_CHARS && (last.name || m.index === 0)) last.name = name;
-    else sections.push({ start: m.index, name });
+    if (start - last.start < MIN_SECTION_CHARS && (last.name || start === 0)) last.name = label;
+    else sections.push({ start, name: label });
   }
   return sections.map((s, i) => ({ ...s, end: sections[i + 1]?.start ?? text.length }));
 }
@@ -131,7 +171,7 @@ export function buildChunks(pages) {
   };
 
   const chunks = [];
-  for (const section of findSections(text)) {
+  for (const section of findSections(text, starts.some((s) => s.page))) {
     let start = section.start;
     while (start < section.end) {
       let end = Math.min(start + CHUNK_SIZE, section.end);
