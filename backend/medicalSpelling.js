@@ -1,0 +1,151 @@
+// Sửa lỗi nhận dạng chữ hay gặp trong sách y scan: chữ sai vẫn là tiếng Việt đọc được ("thân kinh", "tỉnh mạch"),
+// nên chỉ sửa khi cả cụm từ chắc chắn sai trong sách y. Cụm nào còn có nghĩa khác thì không đưa vào bảng.
+// Mỗi dòng: cụm đúng, rồi các cụm sai; "a/b" trong cụm sai là hai cách đọc nhầm của cùng một chữ.
+const TABLE = `
+thần kinh: thân/thận/thẩn/thấn kinh, thần/thân/thận kính
+dây thần kinh: đây/dãy/đáy thần kinh
+dây chằng: dây/đây chẳng, đây chằng, dây/đây chăng
+tĩnh mạch: tỉnh/tình/tính/tinh/tỉnk mạch
+tinh hoàn: tỉnh/tính/tình/tĩnh hoàn
+tinh trùng: tỉnh/tính/tình trùng
+thừng tinh: thừng tỉnh/tính/tình/tĩnh
+dẫn tinh: dẫn tỉnh/tính/tình/tĩnh
+túi tinh: túi tỉnh/tính/tình/tĩnh
+phúc tinh mạc: phúc tỉnh/tính/tình/tĩnh mạc
+buồng trứng: buông/buổng/buống trứng
+tuyến tiền liệt: tuyến tiển/tiên/tiễn/tiến liệt
+tiền liệt tuyến: tiển/tiên/tiễn/tiến liệt tuyến
+tiền đình: tiển/tiên/tiễn/tiến đình
+cảm giác: cẩm/cẳm/cầm giác
+giao cảm: giao cẩm/cẳm/cầm
+nhận cảm: nhận cẩm
+phối cảm: phối cẩm/cẳm
+vận động: uận/uân/vân động
+thanh quản: thanh quần/quân/quẩn
+khí quản: khí quần/quân/quẩn
+phế quản: phế quần/quân/quẩn
+thực quản: thực quần/quân/quẩn
+niệu quản: niệu quần/quân/quẩn
+bán cầu: bán câu/cẩu
+lồi cầu: lồi câu/cẩu, lỗi/lổi/lời/lôi cầu/câu
+cầu thận: câu/cẩu thận
+đồi thị: đôi/đổi thị
+tiểu não: tiêu não
+thái dương: thái đương
+thắt lưng: thất lưng
+dạ dày: đạ dày/dầy, dạ dầy
+tá tràng: tả/tá tròng, tả tràng
+kết tràng: kết tròng
+mạc treo: mạc trèo
+treo tràng: treo tròng
+tổn thương thần kinh: tổn thương thân/thận kinh
+tuyến thượng thận: tuyến thương thận/thân/thần, tuyến thượng thân/thần
+bám tận: bám tộn/tân
+diện khớp: điện/diện khóp, điện khớp
+mặt khớp: mặt khóp
+bao khớp: bao khóp
+ổ khớp: ổ khóp
+chỏm xương: chồm/chổm xương
+mỏm ngang: mồm ngang
+mỏm trâm: mồm trâm
+mỏm gai: mồm gai
+mỏm cùng: mồm cùng
+mỏm quạ: mồm quạ
+mỏm khuỷu: mồm khuỷu
+mỏm vẹt: mồm vẹt
+mỏm chũm: mồm/mỏm chữm, mồm chũm
+mỏm trên: mồm trên
+mỏm khớp: mồm khớp/khóp
+mỏm tim: mồm tim/tìm, mỏm tìm
+xương chũm: xương chữm
+đòn chũm: đòn chữm
+nền sọ: nên sọ
+nền xương: nên xương
+lồng ngực: lổng/lông/lống ngực
+chi tiết: chỉ tiết
+chi phối: chỉ phối
+chi trên: chỉ trên
+chi dưới: chỉ dưới/đưới, chi đưới
+động mạch cảnh ngoài: động mạch cánh/cạnh ngoài
+động mạch cảnh trong: động mạch cánh/cạnh trong
+động mạch cảnh chung: động mạch cánh/cạnh chung
+động mạch cảnh gốc: động mạch cánh/cạnh gốc
+tĩnh mạch cảnh trong: tĩnh/tỉnh mạch cánh/cạnh trong
+tĩnh mạch cảnh ngoài: tĩnh/tỉnh mạch cánh/cạnh ngoài
+cơ tim: cơ tìm
+van tim: van tìm
+tim mạch: tìm mạch
+hệ tim: hệ tìm
+quả tim: quả tìm
+buồng tim: buồng/buông tìm
+màng tim: màng tìm
+màng ngoài tim: màng ngoài tìm
+đỉnh tim: đỉnh tìm
+đáy tim: đáy tìm
+của tim: của tìm
+tuần hoàn: tuân/tuẩn hoàn
+niêm mạc: niềm/niệm/niểm mạc
+bạch huyết: bach/bạeh huyết
+cột sống: cột sông/sổng
+hố nách: hố nánh
+sơ đồ: sơ đô/đổ/dồ
+thiết đồ: thiết đô/đổ/dồ
+đứng dọc: đúng dọc
+dọc theo: đọc theo
+thành phần: thành phân/phẩn
+phần trên: phân/phẩn trên
+phần dưới: phân/phẩn dưới/đưới
+đầu trên: đâu/đẩu trên
+đầu dưới: đâu/đẩu dưới/đưới
+đại não: đại năo
+phôi thai: phôi thơi
+cơ dép: cơ đép
+cơ bụng: cơ hụng
+liên quan: liên quơn
+ý thức: ý thúc
+đối với: đối uới
+đặt xương: đật xương
+sau: sơu
+vùng: uùng
+và: uà
+với: uới
+vật: uật
+vòng: uòng
+dưới: đưới
+khớp: khóp
+`;
+const MIN_DISTINCT = 5;
+// "Chỉ trên xác, mô hình", "chỉ dưới da" là câu đúng, không phải "chi trên", "chi dưới".
+const REAL_ONLY_RE = /^\s+(?:xác|mô|tiêu|xương|phim|hình|tranh|ảnh|bản|sơ|người|bề|da|một|các)(?!\p{L})/iu;
+
+const RULES = new Map();
+for (const line of TABLE.trim().split('\n')) {
+  const [right, wrongs] = line.split(': ');
+  for (const wrong of wrongs.split(', ')) {
+    const forms = wrong.split(' ').reduce((all, word) => all.flatMap((head) => word.split('/').map((w) => [...head, w])), [[]]);
+    for (const form of forms) RULES.set(form.join(' '), right.split(' '));
+  }
+}
+const longestFirst = [...RULES.keys()].sort((a, b) => b.length - a.length);
+const WRONG_RE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${longestFirst.map((p) => p.replaceAll(' ', '\\s+')).join('|')})(?![\\p{L}\\p{M}])`, 'giu');
+
+const keyOf = (phrase) => phrase.toLowerCase().replace(/\s+/g, ' ');
+
+function likeCase(word, sample) {
+  if (sample.length > 1 && sample === sample.toUpperCase()) return word.toUpperCase();
+  return sample[0] === sample[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
+}
+
+export function repairMedicalText(text) {
+  return text.normalize('NFC').replace(WRONG_RE, (found, offset, whole) => {
+    if (/^chỉ\s+(?:trên|dưới)$/iu.test(found) && REAL_ONLY_RE.test(whole.slice(offset + found.length, offset + found.length + 12))) return found;
+    const right = RULES.get(keyOf(found));
+    let i = 0;
+    return found.replace(/\S+/g, (word) => likeCase(right[i++], word));
+  });
+}
+
+// Tài liệu gõ tay có thể lỡ một hai lỗi hoặc dùng một cụm theo nghĩa thường; chỉ sách scan mới có nhiều cụm sai khác nhau.
+export function hasScanTypos(text) {
+  return new Set((text.normalize('NFC').match(WRONG_RE) || []).map(keyOf)).size >= MIN_DISTINCT;
+}
