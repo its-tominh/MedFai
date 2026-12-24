@@ -72,3 +72,20 @@ test('chủ đề chỉ có tên cơ quan được tìm thêm bằng tên các p
   assert.deepEqual(topicParts('Động mạch cảnh và đầu cổ'), ['động mạch cảnh']);
   assert.deepEqual(topicParts('Da và các lớp bề mặt'), ['da', 'lớp bề mặt']);
 });
+
+test('cách gọi khác và bệnh thường gặp được đổi sang từ của sách', () => {
+  const cases = [
+    ['Cơ liên sườn', 'cơ gian sườn'], ['Đa giác Willis', 'vòng động mạch não'], ['Khoang phúc mạc', 'ổ phúc mạc'], ['Viêm amidan', 'viêm hạnh nhân khẩu cái'],
+    ['Đục thuỷ tinh thể', 'thấu kính'], ['Thông liên thất', 'vách gian thất'], ['Thủng màng nhĩ', 'màng nhĩ'], ['Hoại tử chỏm xương đùi', 'chỏm xương đùi'],
+    ['Khàn tiếng sau mổ', 'thần kinh quặt ngược'], ['Mạch máu nuôi não', 'vòng động mạch não'],
+  ];
+  for (const [topic, query] of cases) assert.ok(relatedQueries(topic).includes(query), `${topic}: ${relatedQueries(topic)}`);
+  // Chữ "liệt" trong "tiền liệt" là tên cơ quan, không phải triệu chứng
+  assert.deepEqual(relatedQueries('Tuyến tiền liệt'), []);
+  assert.deepEqual(relatedQueries('Bong gân cổ chân'), []);
+});
+
+test('từ hỏi không làm loãng chủ đề', () => {
+  assert.deepEqual(keywordPhrases('Xương đòn ra sao').map((p) => p.phrase), ['xương đòn']);
+  assert.ok(!keywordPhrases('Liên quan của thận với cơ quan xung quanh').some((p) => p.phrase.includes('xung quanh')));
+});
