@@ -63,6 +63,9 @@ test('chủ đề chỉ có tên cơ quan được tìm thêm bằng tên các p
   assert.ok(relatedQueries('Giải phẫu: Tim').includes('đáy tim'));
   assert.ok(relatedQueries('Mạch máu phổi').includes('tĩnh mạch phổi'));
   assert.ok(relatedQueries('Tư thế giải phẫu').includes('mặt phẳng nằm ngang'));
+  assert.ok(relatedQueries('Tuyến vú').includes('quầng vú'));
+  assert.ok(relatedQueries('Hệ thần kinh').includes('hệ thần kinh trung ương'));
+  assert.ok(!relatedQueries('Liệt thần kinh quay').includes('hệ thần kinh trung ương'));
   for (const topic of ['Hồi sinh tim phổi', 'Bệnh học: hẹp van tim', 'Tư thế nằm nghiêng an toàn']) {
     assert.ok(!relatedQueries(topic).some((query) => ['đáy tim', 'rốn phổi', 'mặt phẳng nằm ngang'].includes(query)), topic);
   }
