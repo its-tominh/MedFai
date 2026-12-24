@@ -1,11 +1,12 @@
 // "Thi thử" trên trang Study: chọn khoa và số câu, làm bài có đồng hồ, nộp rồi mới thấy đáp án.
 import { $, escapeHtml, storage } from './app.js';
 import * as fx from './fx.js';
-import { MOCK_KEEP, MOCK_SECONDS, MOCK_SIZES, answersToRecord, clockText, isRight, pickMock, scoreMock } from './studyMock.js';
+import { MOCK_SECONDS, MOCK_SIZES, addMockResult, answersToRecord, clockText, isRight, mockList, pickMock, scoreMock } from './studyMock.js';
 import { shuffle } from './studyQuestions.js';
 import { playSound } from './studySound.js';
 
-const MOCK_KEY = 'qlv_study_mock';     // { groups, size, run: { endAt, startAt, at, items: [{ id, qid, order, choice, flag, group }] } | null, past: [{ at, right, total }] }
+const MOCK_KEY = 'qlv_study_mock';     // { groups, size, run: { endAt, startAt, at, items: [{ id, qid, order, choice, flag, group }] } | null }, không đồng bộ
+const RESULTS_KEY = 'qlv_study_mocks'; // { [mốc ms]: { right, total } }, đồng bộ theo tài khoản
 const HURRY_MS = 60000;                // phút cuối đồng hồ đổi màu
 const SPOKEN_MINUTES = [5, 1];         // chỉ đọc giờ còn lại cho trình đọc màn hình ở các mốc này
 
@@ -18,15 +19,25 @@ let timer = 0;
 const card = () => $('#study-mock');
 const load = () => storage.get(MOCK_KEY) || {};
 const save = (change) => storage.set(MOCK_KEY, { ...load(), ...change });
+export const mockResults = () => mockList(storage.get(RESULTS_KEY) || {});
 const groupOf = (id) => host.ward().groups.get(id);
 const answered = () => run.items.filter((item) => item.choice !== null).length;
 
 export function initMockCard(callbacks) {
   host = callbacks;
+  moveOldResults();
   $('#study-mock-open').addEventListener('click', () => (view ? close() : openForm()));
   card().addEventListener('click', onClick);
   card().addEventListener('change', renderEstimate);
   card().addEventListener('submit', (e) => { e.preventDefault(); begin(); });
+}
+
+// Kết quả trước đây nằm chung khoá với bài đang làm nên không đồng bộ được.
+function moveOldResults() {
+  const { past, ...rest } = load();
+  if (!past) return;
+  storage.set(RESULTS_KEY, past.reduce((all, row) => addMockResult(all, row.at, row), storage.get(RESULTS_KEY) || {}));
+  storage.set(MOCK_KEY, rest);
 }
 
 // Mở lại bài đang làm dở. Đồng hồ là giờ thật nên vẫn chạy khi rời trang; hết giờ thì nộp luôn phần đã làm.
@@ -74,7 +85,8 @@ function openForm() {
   if (!host.lessons().size) return;
   view = 'form';
   show();
-  const { groups, size = MOCK_SIZES[1], past = [] } = load();
+  const { groups, size = MOCK_SIZES[1] } = load();
+  const past = mockResults();
   const all = [...host.ward().groups.values()];
   const chosen = groups || host.scope();
   const picked = chosen.length ? chosen : all.map((g) => g.id);
@@ -257,7 +269,8 @@ function submit(late = false) {
   run.usedMs = Math.min(Date.now(), run.endAt) - run.startAt;
   const { right, total } = scoreMock(run.items);
   // Xoá bài đang làm trước khi ghi lịch ôn, để tải lại trang không tính hai lần.
-  save({ run: null, past: [...(load().past || []), { at: Date.now(), right, total }].slice(-MOCK_KEEP) });
+  save({ run: null });
+  storage.set(RESULTS_KEY, addMockResult(storage.get(RESULTS_KEY) || {}, Date.now(), { right, total }));
   host.record(answersToRecord(run.items));
   show();
   renderDone();

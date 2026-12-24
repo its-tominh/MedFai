@@ -2,7 +2,7 @@
 
 export const MOCK_SIZES = [10, 20, 40, 60];
 export const MOCK_SECONDS = 60;                     // thời gian cho mỗi câu
-export const MOCK_KEEP = 10;                        // số kết quả gần nhất được giữ lại
+export const MOCK_KEEP = 20;                        // số kết quả gần nhất được giữ lại, khớp với backend/progressRules.js
 
 // Chia đều cho các khoa, trong mỗi khoa lại chia đều cho các bài. Bài chung nhiều khoa chỉ góp câu một lần cho khoa tới lượt trước.
 // queues: Map id bài -> hàng câu hỏi đã xáo; hàng cạn thì phần thiếu dồn cho bài và khoa còn câu.
@@ -43,6 +43,12 @@ export function scoreMock(items) {
 
 // Câu đã trả lời, câu sai xếp sau cùng: trả lời đúng một câu khác của cùng bài không được xoá dấu "cần ôn lại".
 export const answersToRecord = (items) => items.filter((item) => item.choice !== null).sort((a, b) => isRight(b) - isRight(a));
+
+// Kết quả các lần thi: { [mốc ms]: { right, total } }, cũ trước mới sau.
+export const mockList = (results) => Object.entries(results).map(([at, row]) => ({ at: Number(at), ...row })).sort((a, b) => a.at - b.at);
+
+export const addMockResult = (results, at, { right, total }) =>
+  Object.fromEntries(mockList({ ...results, [at]: { right, total } }).slice(-MOCK_KEEP).map((row) => [row.at, { right: row.right, total: row.total }]));
 
 export function clockText(ms) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));

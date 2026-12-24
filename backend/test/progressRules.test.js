@@ -77,7 +77,7 @@ test('ghi chú và thẻ nhớ lạ bị loại, bản cũ không có phần nà
   assert.deepEqual([out.notes.tim.hard, out.notes.tim.text.length, out.notes.tim.at], [false, 500, NOW]);
   assert.deepEqual(out.cards, { 'names:a': NOW });
   assert.equal(out.today, null);
-  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null, wrong: {}, log: {} });
+  assert.deepEqual(clean({}).study, { notes: {}, cards: {}, today: null, exam: null, wrong: {}, log: {}, mocks: {} });
 });
 
 test('sổ câu sai theo lần trả lời sau cùng, nhật ký ngày không bị cộng dồn khi gửi lại', () => {
@@ -91,6 +91,16 @@ test('sổ câu sai theo lần trả lời sau cùng, nhật ký ngày không b�
   const many = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { n: 1, right: 0 }]));
   assert.equal(Object.keys(study({ log: many }).study.log).length, 60);
   assert.ok(study({ log: many }).study.log['2026-03-31']);
+});
+
+test('kết quả thi thử: hợp hai máy, giữ 20 lần gần nhất, gửi lại không thêm', () => {
+  const a = study({ mocks: { 100: { right: 30, total: 20 }, 300: { right: 5, total: 10 }, x: { right: 1, total: 2 }, 400: { right: 0, total: 0 } } });
+  assert.deepEqual(a.study.mocks, { 100: { right: 20, total: 20 }, 300: { right: 5, total: 10 } });
+  const out = mergeProgress(a, study({ mocks: { 200: { right: 1, total: 10 } } }));
+  assert.deepEqual(Object.keys(out.study.mocks), ['100', '200', '300']);
+  assert.deepEqual(mergeProgress(a, out).study, out.study);
+  const many = study({ mocks: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, { right: 1, total: 10 }])) });
+  assert.deepEqual([Object.keys(many.study.mocks).length, Object.keys(many.study.mocks)[0]], [20, '11']);
 });
 
 test('lịch thi: lần sửa sau thắng, bỏ lịch ở một máy thì máy kia không đưa lịch cũ trở lại', () => {

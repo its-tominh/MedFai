@@ -13,6 +13,7 @@ const MAX_CARDS = 3000;
 const MAX_NOTE = 500;
 const MAX_EXAM_GROUPS = 50;
 const MAX_LOG_DAYS = 60;
+const MAX_MOCKS = 20;
 const WEEK = 7;
 const YEAR_MS = 365 * 86_400_000;
 const DAY_MS = 86_400_000;
@@ -88,9 +89,16 @@ const cleanLog = (value) => lastLogDays(Object.entries(isObject(value) ? value :
   .filter(([day, item]) => DAY_RE.test(day) && isObject(item) && int(item.n, 10_000))
   .map(([day, item]) => [day, { n: int(item.n, 10_000), right: int(item.right, int(item.n, 10_000)) }]));
 
-// Ghi chú, dấu bài khó, thẻ đã nhớ, mục tiêu ngày, lịch thi, sổ câu sai và nhật ký ngày của Study.
+// Kết quả thi thử: { [mốc nộp bài, ms]: { right, total } }. Mỗi lần nộp là một mốc riêng nên gộp chỉ là hợp hai bên.
+const lastMocks = (list) => Object.fromEntries(list.sort(([a], [b]) => a - b).slice(-MAX_MOCKS));
+
+const cleanMocks = (value, now) => lastMocks(Object.entries(isObject(value) ? value : {})
+  .filter(([at, item]) => /^\d{1,15}$/.test(at) && Number(at) <= now + DAY_MS && isObject(item) && int(item.total, 100))
+  .map(([at, item]) => [at, { right: int(item.right, int(item.total, 100)), total: int(item.total, 100) }]));
+
+// Ghi chú, dấu bài khó, thẻ đã nhớ, mục tiêu ngày, lịch thi, sổ câu sai, nhật ký ngày và kết quả thi thử của Study.
 function cleanStudy(value, now) {
-  const { notes, cards, today, exam, wrong, log } = isObject(value) ? value : {};
+  const { notes, cards, today, exam, wrong, log, mocks } = isObject(value) ? value : {};
   return {
     notes: Object.fromEntries(entries(notes, MAX_LESSONS).map(([id, item]) => [id, {
       hard: item.hard === true, text: typeof item.text === 'string' ? item.text.slice(0, MAX_NOTE) : '', at: pastTime(item.at, now),
@@ -100,6 +108,7 @@ function cleanStudy(value, now) {
     exam: cleanExam(exam, now),
     wrong: cleanMarks(wrong, now),
     log: cleanLog(log),
+    mocks: cleanMocks(mocks, now),
   };
 }
 
@@ -184,6 +193,7 @@ const mergeStudy = (mine, theirs, firstTime) => ({
   wrong: mergeKeys(mine.wrong, theirs.wrong, laterMark),
   // Cộng hai máy lại thì gửi lại lần nữa sẽ cộng tiếp, nên lấy bên làm nhiều hơn.
   log: lastLogDays(Object.entries(mergeKeys(mine.log, theirs.log, (a, b) => (a.n > b.n || (a.n === b.n && a.right > b.right) ? a : b)))),
+  mocks: lastMocks(Object.entries({ ...theirs.mocks, ...mine.mocks })),
 });
 
 export function mergeProgress(mine, theirs, { firstTime = false } = {}) {
