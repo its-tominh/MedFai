@@ -31,6 +31,8 @@ test('không đoán khi chủ đề không liên quan hoặc quá mơ hồ', () 
 test('passageQuality loại danh mục tham khảo, hạ bảng mục tiêu bài học', () => {
   assert.equal(passageQuality('TÀI LIỆU THAM KHẢO\n1. Bộ Y tế (2013)'), 0);
   assert.equal(passageQuality('(A) và (B) đúng. Nếu mệnh đề (A) sai thì chọn d'), 0);
+  assert.equal(passageQuality('138. Cơ nào dưới đây thuộc lớp cơ giữa của gan chân : a) Cơ vuông gan chân. b) Cơ dạng ngón cái.'), 0);
+  assert.equal(passageQuality('Trong các trường hợp sau đây, cần gọi cấp cứu ngay.'), 1);
   assert.ok(passageQuality('1. Mô tả được tim. 2. Vẽ được sơ đồ. 3. Nêu được các nhánh.') < 1);
   assert.equal(passageQuality('Động mạch vành phải tách từ cung động mạch chủ. Có thể xác định được vị trí.'), 1);
 

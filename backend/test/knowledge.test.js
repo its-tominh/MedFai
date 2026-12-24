@@ -259,6 +259,14 @@ describe('sách tiếng Việt đã quét', () => {
   });
 });
 
+test('dropQuizBlock bỏ câu hỏi kiểu Word và bảng Đúng/Sai, giữ đề mục A, B, C của bài', () => {
+  const lesson = 'Nạn nhân rắn cắn cần được bất động chi và đưa tới cơ sở y tế gần nhất.';
+  assert.equal(dropQuizBlock(`${lesson}\nD. Hỗ trợ tuần hoàn\nCâu 2: Khi bị rắn cắn cần:\nA. Đắp thuốc nam\nB. Garo thật chặt\nC. Rạch da`), lesson);
+  assert.equal(dropQuizBlock(`${lesson}\nCâu 5: Lựa chọn đáp án Đ/S\nKhi bị rắn cắn nên garo phía trên vết thương`), lesson);
+  const headings = `A. Đại cương\n${lesson}\nB. Xử trí\n${lesson}\nC. Theo dõi\n${lesson}\nXem lại câu 2 của bài trước.`;
+  assert.equal(dropQuizBlock(headings), headings);
+});
+
 test('dropQuizBlock bỏ câu hỏi điền khuyết theo hình ở cuối bài', () => {
   const lesson = 'Cơ hoành là cơ quan trọng nhất của sự hô hấp.\nCơ khép lớn bám vào đường ráp.';
   assert.equal(dropQuizBlock(`${lesson}\nDùng hình vẽ sau để trả lời các câu 109 - 113.\nCơ bán gân\n109. Chi tiết số (1) là :`), lesson);
