@@ -114,6 +114,17 @@ const WHOLE_TOPIC = new Map([
   ['động mạch cảnh', ['động mạch cảnh chung', 'động mạch cảnh ngoài', 'động mạch cảnh trong']],
   ['tư thế', ['mặt phẳng đứng dọc', 'mặt phẳng nằm ngang']],
   ['mặt phẳng', ['mặt phẳng đứng dọc', 'mặt phẳng nằm ngang', 'mặt phẳng đứng ngang']],
+  ['tuyến vú', ['quầng vú', 'đầu vú', 'tuyến sữa']],
+  ['mắt', ['nhãn cầu', 'võng mạc', 'cơ nhãn cầu']],
+  ['khuỷu tay', ['khớp khuỷu', 'rãnh nhị đầu', 'mỏm khuỷu']],
+  ['não', ['bán cầu đại não', 'gian não', 'trám não']],
+  // Hệ cơ quan: chữ "hệ" đã được bỏ khi so khớp
+  ['thần kinh', ['hệ thần kinh trung ương', 'hệ thần kinh ngoại biên', 'hệ thần kinh tự chủ']],
+  ['tim mạch', ['vòng tuần hoàn', 'hệ tuần hoàn', 'tâm nhĩ tâm thất']],
+  ['cơ', ['mô cơ', 'hệ thống cơ', 'cơ vân']],
+  ['xương', ['bộ xương', 'cốt hóa', 'màng xương']],
+  ['xương khớp', ['bộ xương', 'cốt hóa', 'khớp hoạt dịch']],
+  ['cơ xương khớp', ['mô cơ', 'bộ xương', 'khớp hoạt dịch']],
 ]);
 
 const CRANIAL_NERVES = ['khứu giác', 'thị giác', 'vận nhãn', 'ròng rọc', 'sinh ba', 'vận nhãn ngoài', 'mặt', 'tiền đình ốc tai',
