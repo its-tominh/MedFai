@@ -45,6 +45,19 @@ export function keywordPhrases(text) {
   return [...phrases].map(([phrase, weight]) => ({ phrase, weight }));
 }
 
+// Danh mục tài liệu tham khảo, bảng mục tiêu bài học và câu trắc nghiệm còn sót có nhiều từ khoá nhưng không có kiến thức.
+const REFERENCES_RE = /^\s*(?:\d+\.? *)?tài liệu tham khảo/iu;
+const CITATION_RE = /\bet al\b|\bdoi\b|https?:|\b10\.\d{4,}\//giu;
+const QUIZ_RE = /mệnh đề \([ab]\)/iu;
+const GOAL_RE = /(?<!\p{L})(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên)(?!\p{L})/giu;
+const MIN_GOALS = 3;
+const GOALS_FACTOR = 0.4;
+export function passageQuality(text) {
+  const value = String(text ?? '').normalize('NFC');
+  if (REFERENCES_RE.test(value) || QUIZ_RE.test(value) || (value.match(CITATION_RE) || []).length >= 3) return 0;
+  return (value.match(GOAL_RE) || []).length >= MIN_GOALS ? GOALS_FACTOR : 1;
+}
+
 // `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
 export function rankKeywordHits(hits, phrases, totalChunks) {
   const words = new Set(phrases.flatMap(({ phrase }) => phrase.split(' ')).filter((w) => !NUMERAL_RE.test(w)));
@@ -68,6 +81,8 @@ export function rankKeywordHits(hits, phrases, totalChunks) {
   return [...chunks.values()]
     .filter(({ covered }) => covered >= total * MIN_COVERAGE)
     .filter(hasWords)
+    .map((chunk) => ({ ...chunk, score: chunk.score * passageQuality(chunk.text) }))
+    .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
     .map(({ covered, ...chunk }) => chunk);
 }
