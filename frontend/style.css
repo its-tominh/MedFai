@@ -3675,6 +3675,22 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
 .case-marker::after { border: 2px solid var(--accent); animation: marker-ping 1.6s var(--ease) infinite; }
 .case-marker.is-found::before { background: var(--good); }
 .case-marker.is-found::after { display: none; }
+.part-pin { cursor: inherit; pointer-events: none; }
+.part-modes { margin-bottom: 12px; }
+.station-clock { font-variant-numeric: tabular-nums; }
+.station-clock.is-hurry { color: var(--bad); }
+.station-track { height: 6px; margin: 10px 0; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.station-track > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; }
+.station-meta { align-items: center; }
+.station-meta .btn { width: auto; margin-left: auto; }
+.station-options { margin: 10px 0 12px; gap: 8px; }
+.station-options .option { min-height: 48px; padding: 6px 12px; gap: 10px; border-radius: 16px; font-size: 14.5px; }
+.station-options .opt-letter { width: 28px; height: 28px; }
+#part-prompt { scroll-margin-top: 12px; }
+@media (max-width: 640px) {
+  .options.station-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .station-options .option { padding: 6px 8px; gap: 8px; font-size: 13.5px; }
+}
 @keyframes marker-ping {
   from { transform: scale(1); opacity: 0.9; }
   to { transform: scale(2.1); opacity: 0; }

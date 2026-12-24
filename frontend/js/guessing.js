@@ -239,6 +239,7 @@ async function boot3D(seq) {
       onFrame: () => {
         if (tab === 'cases') caseGame.placeMarkers();
         else if (tab === 'sim') simTab.onFrame();
+        else if (tab === 'parts') partGame.placePin();
       },
       onProgress: (loaded, total) => {
         const size = total > 0 ? `${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(loaded / 1048576).toFixed(1)} MB`;
