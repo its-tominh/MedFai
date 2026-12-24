@@ -20,6 +20,8 @@ const HEAD_FIELD = 0.24;            // bề rộng (mét) lấy vừa khung khi 
 const TRUNK_FIELD = 0.46;
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 8;
+const TAP_ZOOM = 2.5;               // bấm đúp, và khi chọn một bộ phận nhỏ hơn TINY_PX trên ảnh
+const TINY_PX = 18;
 const TAP_PX = 6;
 const VIEW_3D = { axial: [0.35, 1, 1], coronal: [0.42, 0.14, 1], sagittal: [1, 0.14, 0.42] };
 const SIDES = {
@@ -136,16 +138,23 @@ export function createSliceView(hooks) {
   function clearArea() {
     const mpp = scale();
     const side = (box.clientWidth / 2) * mpp * (labelsOn ? 1 - 2 * LABEL_SIDE : 0.9);
-    return { u: [-side, side], v: [(-box.clientHeight / 2) * mpp * 0.84, (box.clientHeight / 2 - TOOLBAR_PX) * mpp] };
+    const tall = (box.clientHeight / 2 - TOOLBAR_PX) * mpp;
+    return { u: [-side, side], v: [-tall, tall] };
   }
 
-  // Dời lát cắt tới bộ phận. Bộ phận nằm ngoài khung của đầu và thân (cẳng chân, bàn tay) thì dời cả khung ảnh tới nó.
+  const isTiny = ({ u, v }) => Math.max(u[1] - u[0], v[1] - v[0]) / baseScale() < TINY_PX;
+
+  // Dời lát cắt tới bộ phận. Nó nằm ngoài khung của đầu và thân (cẳng chân, bàn tay) thì dời cả khung ảnh tới nó, nó quá nhỏ thì phóng to sẵn.
   function aimAt(key) {
     const level = slicer.levelThrough(key, axis());
     if (level === null) return;
     moveTo(level);
     const view = frames[plane] = homeFrame();
     const span = spanOf(slicer.boundsOf(key));
+    if (isTiny(span)) {
+      Object.assign(view, { u: (span.u[0] + span.u[1]) / 2, v: (span.v[0] + span.v[1]) / 2, zoom: TAP_ZOOM });
+      return;
+    }
     const clear = clearArea();
     for (const side of ['u', 'v']) {
       const [low, high] = span[side];
@@ -160,11 +169,14 @@ export function createSliceView(hooks) {
     if (!bounds) return;
     const span = spanOf(bounds);
     const clear = clearArea();
+    const view = frames[plane];
+    // Người dùng đã tự phóng to thì chỉ cần thấy phần giữa của nó.
     const inView = ['u', 'v'].every((side) => {
-      const middle = (span[side][0] + span[side][1]) / 2 - frames[plane][side];
-      return middle > clear[side][0] * 0.8 && middle < clear[side][1];
+      const [low, high] = span[side].map((n) => n - view[side]);
+      const [first, last] = clear[side];
+      return view.zoom === 1 ? low >= first && high <= last : (low + high) / 2 > first && (low + high) / 2 < last;
     });
-    if (!inView || at[plane] <= bounds.min[axis()] || at[plane] >= bounds.max[axis()]) aimAt(picked);
+    if (!inView || (view.zoom === 1 && isTiny(span)) || at[plane] <= bounds.min[axis()] || at[plane] >= bounds.max[axis()]) aimAt(picked);
   }
 
   // Camera của khung 3D ôm phần cơ thể quanh mặt cắt, chỉ dời khi mặt cắt đi khỏi phần đang thấy.
@@ -468,7 +480,7 @@ export function createSliceView(hooks) {
   }, { passive: false });
   canvas.addEventListener('dblclick', (e) => {
     if (!slicer) return;
-    zoomAt(...local(e), frames[plane].zoom === 1 ? 2.5 : 1 / frames[plane].zoom);
+    zoomAt(...local(e), frames[plane].zoom === 1 ? TAP_ZOOM : 1 / frames[plane].zoom);
   });
   canvas.addEventListener('keydown', (e) => {
     const count = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: 10, PageUp: -10 }[e.key];
