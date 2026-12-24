@@ -116,6 +116,45 @@ test('phân bố cung lượng tim cộng đủ 100% và các kịch bản cục
   }
 });
 
+const cycle = await import(`data:text/javascript,${encodeURIComponent(read('js/simHeartCycle.js'))}`);
+const beat = json('sim-heart');
+
+test('nhịp tim: van chỉ mở khi áp lực đẩy máu đi đúng chiều, thể tích và áp lực nằm trong mức bình thường', () => {
+  const { CYCLE_SECONDS, EDV, ESV, PHASES, heartAt, phaseStart } = cycle;
+  assert.deepEqual(beat.phases.map((p) => p.id), PHASES.map((p) => p.id));
+  assert.ok(Math.abs(60 / CYCLE_SECONDS - 70) < 0.5);
+  assert.ok((EDV - ESV) / EDV > 0.52, 'phân suất tống máu');
+  const at = (id, part) => {
+    const i = PHASES.findIndex((p) => p.id === id);
+    return heartAt(phaseStart(i) + (PHASES[i].to - phaseStart(i)) * part);
+  };
+  for (const id of ['squeeze', 'relax']) {
+    for (const part of [0.15, 0.5, 0.9]) {
+      const s = at(id, part);
+      assert.ok(s.inlet < 0.02 && s.outlet < 0.02, `${id}: cả bốn van đóng`);
+      assert.ok(Math.abs(s.volume - at(id, 0.5).volume) < 0.5, `${id}: thể tích không đổi`);
+    }
+  }
+  assert.ok(at('eject', 0.5).outlet > 0.5 && at('eject', 0.5).inlet < 0.02);
+  assert.ok(at('fill', 0.5).inlet > 0.5 && at('fill', 0.5).outlet < 0.02);
+  assert.ok(at('fill', 0.5).lv < at('fill', 0.5).la, 'nhĩ đẩy máu xuống thất');
+  assert.ok(at('eject', 0.3).lv > at('eject', 0.3).aorta, 'thất đẩy máu ra động mạch');
+  const all = Array.from({ length: 400 }, (_, i) => heartAt((i / 400) * CYCLE_SECONDS));
+  assert.ok(all.every((s) => !(s.inlet > 0.02 && s.outlet > 0.02)), 'hai loại van không mở cùng lúc');
+  const top = (key) => Math.round(Math.max(...all.map((s) => s[key])));
+  const low = (key) => Math.round(Math.min(...all.map((s) => s[key])));
+  assert.deepEqual([top('volume'), low('volume'), top('lv'), low('aorta')], [EDV, ESV, 120, 80]);
+  for (const key of ['volume', 'lv', 'aorta', 'la', 'inlet', 'atria']) {
+    assert.ok(Math.abs(heartAt(0)[key] - heartAt(CYCLE_SECONDS - 1e-6)[key]) < 0.05, `${key} nối liền hai nhịp`);
+  }
+});
+
+test('nhịp tim: mô hình nam và nữ đều có đủ buồng tim và bốn van', () => {
+  const need = ['ventricle_wall', 'left_atrium', 'right_atrium', 'ascending_aorta', 'pulmonary_trunk', ...beat.valves.map((v) => v.key)];
+  for (const key of need) for (const [name, keys] of MODELS) assert.ok(keys.has(key), `${name} thiếu ${key}`);
+  for (const sex of ['male', 'female']) for (const { at } of beat.chambers) assert.equal(paths[sex].heart[at].length, 3);
+});
+
 test('nội dung chữ không để sót gạch ngang dài hay ký tự lạ', () => {
-  for (const text of [JSON.stringify(motions), JSON.stringify(blood)]) assert.ok(!/[—→]/.test(text));
+  for (const text of [JSON.stringify(motions), JSON.stringify(blood), JSON.stringify(beat)]) assert.ok(!/[—→]/.test(text));
 });

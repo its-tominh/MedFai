@@ -1,0 +1,60 @@
+{
+ "views": [
+  { "id": "cut", "name": "Bổ đôi", "hint": "Bổ dọc qua bốn buồng tim, nhìn từ phía trước. Van động mạch phổi nằm ở nửa đã cắt bỏ nên không thấy ở đây." },
+  { "id": "top", "name": "Bốn van từ trên", "hint": "Đã bỏ hai tâm nhĩ và gốc hai động mạch lớn, nhìn xuống mặt van. Phía trước ngực ở mép trên của hình." },
+  { "id": "whole", "name": "Nguyên khối", "hint": "Mặt ngoài quả tim, nhìn từ phía trước." }
+ ],
+ "phases": [
+  {
+   "id": "atrial",
+   "name": "Nhĩ thu",
+   "text": "Hai tâm nhĩ co, đẩy nốt khoảng 20 đến 30% lượng máu xuống thất. Van hai lá và van ba lá đã mở sẵn từ trước. Trong rung nhĩ, nhát bóp này mất đi."
+  },
+  {
+   "id": "squeeze",
+   "name": "Co đồng thể tích",
+   "sound": "T1",
+   "text": "Tâm thất bắt đầu co. Áp lực thất vượt áp lực nhĩ nên van hai lá và van ba lá đóng lại, tạo tiếng tim thứ nhất (T1). Lúc này cả bốn van đều đóng: thể tích thất đứng yên, áp lực tăng vọt."
+  },
+  {
+   "id": "eject",
+   "name": "Tống máu",
+   "text": "Áp lực thất vượt áp lực động mạch, van động mạch chủ và van động mạch phổi mở. Mỗi thất đẩy ra khoảng 70 ml. Thất không bao giờ bóp cạn: còn lại khoảng 50 ml. Mặt van nhĩ thất bị kéo về phía mỏm tim."
+  },
+  {
+   "id": "relax",
+   "name": "Giãn đồng thể tích",
+   "sound": "T2",
+   "text": "Tâm thất giãn, áp lực tụt xuống dưới áp lực động mạch nên hai van động mạch đóng lại, tạo tiếng tim thứ hai (T2). Bốn van lại cùng đóng, thể tích thất đứng yên ở mức thấp nhất."
+  },
+  {
+   "id": "fill",
+   "name": "Đổ đầy nhanh",
+   "text": "Áp lực thất xuống dưới áp lực nhĩ, van hai lá và van ba lá mở, máu dồn sẵn ở nhĩ ùa xuống thất. Phần lớn lượng máu về thất là ở pha này, khi tâm nhĩ chưa hề co."
+  },
+  {
+   "id": "rest",
+   "name": "Đổ đầy chậm",
+   "text": "Máu tiếp tục chảy từ tĩnh mạch qua nhĩ xuống thất, chậm dần. Khi tim đập nhanh, tâm trương ngắn lại nhiều hơn tâm thu, nên thất có ít thời gian để đổ đầy."
+  }
+ ],
+ "valves": [
+  { "key": "mitral_valve", "name": "Van hai lá", "kind": "inlet" },
+  { "key": "tricuspid_valve", "name": "Van ba lá", "kind": "inlet" },
+  { "key": "aortic_valve", "name": "Van động mạch chủ", "short": "Van ĐM chủ", "kind": "outlet" },
+  { "key": "pulmonary_valve", "name": "Van động mạch phổi", "short": "Van ĐM phổi", "kind": "outlet" }
+ ],
+ "chambers": [
+  { "at": "la", "name": "Nhĩ trái", "blood": "oxy" },
+  { "at": "ra", "name": "Nhĩ phải", "blood": "deoxy" },
+  { "at": "lv", "name": "Thất trái", "blood": "oxy" },
+  { "at": "rv", "name": "Thất phải", "blood": "deoxy" }
+ ],
+ "sources": [
+  { "name": "OpenStax Anatomy and Physiology 2e, 19.3 Cardiac Cycle (các pha, tỉ lệ đổ đầy, thể tích, tiếng tim)", "url": "https://openstax.org/books/anatomy-and-physiology/pages/19-3-cardiac-cycle" },
+  { "name": "StatPearls, Physiology, Cardiac Cycle (áp lực các buồng tim)", "url": "https://www.ncbi.nlm.nih.gov/books/NBK459327/" },
+  { "name": "Copenhagen City Heart Study (thời gian co đồng thể tích, tống máu, giãn đồng thể tích)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11946970/" },
+  { "name": "Merck Manual, áp lực bình thường trong tim và mạch lớn", "url": "https://www.merckmanuals.com/professional/multimedia/table/normal-pressures-in-the-heart-and-great-vessels" },
+  { "name": "Radiopaedia, MAPSE (mức hạ xuống bình thường của vòng van hai lá)", "url": "https://radiopaedia.org/articles/mitral-annular-plane-systolic-excursion-mapse" }
+ ]
+}

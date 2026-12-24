@@ -149,6 +149,7 @@
   --sim-muscle: #c81e3a;
   --sim-load: #2f7fd6;
   --sim-joint: #b07a00;
+  --sim-heart-cut: #c4604f;      /* mặt cắt cơ tim */
   --sim-heat-low: #ffd9cf;
   --sim-heat-high: #a50f26;
   --slice-film: #06080a;          /* nền phim CT, MRI của phần Lát cắt */
@@ -4550,6 +4551,23 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
 .sim-chart circle.is-muscle { fill: var(--sim-muscle); }
 .sim-chart circle.is-joint { fill: var(--sim-joint); }
 
+.sim-curve.is-load { stroke: var(--sim-load); }
+.sim-curve.is-volume { stroke: var(--text); }
+.sim-chart circle.is-load { fill: var(--sim-load); }
+.sim-chart circle.is-volume, .sim-dot.is-volume { fill: var(--text); background: var(--text); }
+.sim-grid { stroke: var(--line); }
+.sim-border { stroke: var(--line-strong); stroke-dasharray: 2 4; }
+.sim-band { fill: var(--surface-2); }
+.sim-phase { min-height: 224px; align-content: start; }
+.sim-valves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.sim-valves li { display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 14px; }
+.sim-valves b { font-size: 16px; color: var(--muted); }
+.sim-valves .is-open { border-color: var(--good); }
+.sim-valves .is-open b { color: var(--good); }
+.sim-reads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.sim-reads li { display: flex; align-items: center; gap: 7px; }
+.sim-reads b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sim-stations em { margin-left: 8px; font-size: 12.5px; font-style: normal; font-weight: 700; color: var(--accent-ink); }
 .sim-heat { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .sim-heat i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sim-heat-low), var(--sim-heat-high)); }
 .sim-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -4592,6 +4610,7 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
 @media (max-width: 640px) {
   .sim-choices { flex-wrap: nowrap; margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; }
   .sim-choices::-webkit-scrollbar { display: none; }
+  .sim-choices.is-wrap { flex-wrap: wrap; }
   .sim-bar-top .kb-modes { width: auto; }
   .sim-bar-top { gap: 6px; }
   .sim-bar-top .kb-mode { padding: 0 8px; font-size: 13px; }
