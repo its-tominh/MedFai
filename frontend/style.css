@@ -4124,7 +4124,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .study-today-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface-solid); border: 1px solid var(--line-strong); }
 .study-today-dots .is-on { background: var(--accent); border-color: var(--accent); }
 .study-today-dots .is-new { animation: pop 0.4s var(--ease-spring); }
-.study-detail-head .study-hard { margin-left: auto; padding: 0 14px; font-size: 13px; }
+.study-detail-head .study-hard { margin-left: auto; padding: 0 14px; font-size: 13px; white-space: nowrap; }
 .study-hard[aria-pressed="true"] { background: var(--sun-butter); border-color: var(--warn); }
 .study-node[data-hard] b::after { content: " · khó"; color: var(--warn); }
 .study-tabs { position: sticky; top: -18px; z-index: 2; display: flex; margin: 14px 0 0; background: var(--surface-solid); border-bottom: 1px solid var(--line-strong); }

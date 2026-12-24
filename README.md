@@ -251,7 +251,7 @@ VIBE-CODING-2026/
 │   │   ├── study-roadmap.json   # Nội dung 74 bài của trang Study, nguồn sách của từng câu (sửa hoặc thêm bài tại đây)
 │   │   ├── study-departments.json # Khoa bệnh viện của trang Study: 4 khối, 15 khoa và các bài trong từng khoa (đổi khoa của bài tại đây)
 │   │   ├── study-muscles.json   # Nguyên ủy, bám tận, thần kinh chi phối và động tác của từng cơ (khóa trùng MUSCLE_VI hoặc PART_VI trong anatomyVi.js)
-│   │   ├── study-joints.json    # Chỗ bám và vai trò của 46 dây chằng, sụn và bao khớp, kèm trang sách
+│   │   ├── study-joints.json    # Chỗ bám và vai trò của 46 dây chằng, sụn, bao khớp, đường đi của 13 dây thần kinh, kèm trang sách
 │   │   ├── study-compare.json   # 29 cặp cấu trúc dễ nhầm của trang Study: hai cột so sánh và mẹo nhớ
 │   │   ├── study-mesh-map.json  # Ánh xạ id bài <-> tên mesh, lớp hiển thị và góc nhìn trên mô hình 3D
 │   │   ├── guess-parts.json     # Bộ câu hỏi của trò Đoán bộ phận (sửa hoặc thêm câu tại đây)

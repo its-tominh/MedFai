@@ -68,7 +68,7 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
-  test('mỗi dây chằng, sụn, bao khớp có trong mô hình, có chỗ bám và trang sách', async () => {
+  test('mỗi dây chằng, sụn, bao khớp, dây thần kinh có trong mô hình, có chỗ bám và trang sách', async () => {
     const joints = JSON.parse(await read('data/study-joints.json'));
     const glb = await readFile(new URL('../../frontend/models/more-male-lite.glb', import.meta.url));
     const names = new Set(JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.map((node) => node.name));
