@@ -1078,7 +1078,11 @@
                 "Sườn 8–10"
               ],
               "answer": 1,
-              "explain": "Hai đôi sườn cuối không nối với xương ức nên đầu trước tự do."
+              "explain": "Hai đôi sườn cuối không nối với xương ức nên đầu trước tự do.",
+              "source": {
+                "book": "gy",
+                "page": 71
+              }
             },
             {
               "question": "Bó mạch thần kinh liên sườn chính chạy ở đâu?",
@@ -1439,7 +1443,11 @@
             "Tủy vàng"
           ],
           "answer": 1,
-          "explain": "Gãy qua sụn tiếp hợp ở trẻ em có thể ảnh hưởng tới sự phát triển chiều dài xương."
+          "explain": "Gãy qua sụn tiếp hợp ở trẻ em có thể ảnh hưởng tới sự phát triển chiều dài xương.",
+          "source": {
+            "book": "gy",
+            "page": 50
+          }
         },
         {
           "question": "Thân xương dài được cấu tạo chủ yếu bởi chất nào?",
@@ -1730,7 +1738,11 @@
                 "Thần kinh trụ"
               ],
               "answer": 3,
-              "explain": "Thần kinh trụ dễ bị chèn ở rãnh sau mỏm trên lồi cầu trong."
+              "explain": "Thần kinh trụ dễ bị chèn ở rãnh sau mỏm trên lồi cầu trong.",
+              "source": {
+                "book": "gy",
+                "page": 223
+              }
             },
             {
               "question": "Cấu trúc nào nằm giữa đầu dưới xương trụ và các xương cổ tay?",
@@ -1922,7 +1934,11 @@
               "Gân bánh chè"
             ],
             "answer": 0,
-            "explain": "Xương chày trượt ra trước quá mức gợi ý đứt dây chằng chéo trước."
+            "explain": "Xương chày trượt ra trước quá mức gợi ý đứt dây chằng chéo trước.",
+            "source": {
+              "book": "t1",
+              "page": 149
+            }
           },
           "clinical": "Nghiệm pháp Lachman được làm khi gối gấp khoảng 20 đến 30 độ và nhạy với đứt dây chằng chéo trước. Tổn thương này hay gặp khi đổi hướng đột ngột lúc chơi thể thao.",
           "clinicalQuiz": {
@@ -2579,7 +2595,11 @@
               "Thần kinh ngực lưng"
             ],
             "answer": 1,
-            "explain": "Các cơ lưng nội tại được chi phối bởi nhánh sau thần kinh gai sống."
+            "explain": "Các cơ lưng nội tại được chi phối bởi nhánh sau thần kinh gai sống.",
+            "source": {
+              "book": "t2",
+              "page": 42
+            }
           },
           "clinical": "Phần lớn đau thắt lưng cấp là do cơ học và tự cải thiện. Bí tiểu, tê vùng yên ngựa hoặc yếu hai chân gợi ý hội chứng đuôi ngựa và là cấp cứu.",
           "clinicalQuiz": {
@@ -2875,7 +2895,11 @@
               "T1–T4"
             ],
             "answer": 1,
-            "explain": "Thần kinh hoành nhận sợi từ C3, C4, C5."
+            "explain": "Thần kinh hoành nhận sợi từ C3, C4, C5.",
+            "source": {
+              "book": "t1",
+              "page": 346
+            }
           },
           "clinical": "Kích thích phúc mạc dưới cơ hoành có thể gây đau lan lên mỏm vai, vì thần kinh hoành và các thần kinh da vùng vai cùng xuất phát từ C3 đến C5.",
           "clinicalQuiz": {
@@ -3490,7 +3514,11 @@
               "Thần kinh nách"
             ],
             "answer": 2,
-            "explain": "Thần kinh giữa đi trong ống cổ tay cùng chín gân gấp."
+            "explain": "Thần kinh giữa đi trong ống cổ tay cùng chín gân gấp.",
+            "source": {
+              "book": "gy",
+              "page": 223
+            }
           },
           "clinical": "Liệt thần kinh quay gây bàn tay rủ. Tổn thương thần kinh trụ ở cổ tay có thể gây bàn tay vuốt trụ, rõ nhất ở ngón đeo nhẫn và ngón út.",
           "clinicalQuiz": {
@@ -3502,7 +3530,11 @@
               "Thần kinh cơ bì"
             ],
             "answer": 2,
-            "explain": "Thần kinh quay chi phối các cơ duỗi cổ tay và ngón tay."
+            "explain": "Thần kinh quay chi phối các cơ duỗi cổ tay và ngón tay.",
+            "source": {
+              "book": "gy",
+              "page": 223
+            }
           },
           "practice": "co-chi-tren",
           "moreQuiz": [
@@ -3651,7 +3683,11 @@
               "Niệu quản"
             ],
             "answer": 0,
-            "explain": "Thần kinh ngồi đi qua phần dưới và phía trong của vùng mông."
+            "explain": "Thần kinh ngồi đi qua phần dưới và phía trong của vùng mông.",
+            "source": {
+              "book": "t1",
+              "page": 167
+            }
           },
           "practice": "co-chi-duoi",
           "moreQuiz": [
@@ -3686,7 +3722,11 @@
                 "Thần kinh thẹn"
               ],
               "answer": 2,
-              "explain": "Thần kinh mông trên chi phối cơ mông nhỡ, mông bé và cơ căng mạc đùi."
+              "explain": "Thần kinh mông trên chi phối cơ mông nhỡ, mông bé và cơ căng mạc đùi.",
+              "source": {
+                "book": "t1",
+                "page": 166
+              }
             },
             {
               "question": "Cơ thắt lưng chậu bám tận ở đâu?",
@@ -3824,7 +3864,11 @@
                 "Cơ khép dài"
               ],
               "answer": 0,
-              "explain": "Trong bốn cơ của cơ tứ đầu, chỉ cơ thẳng đùi đi qua cả khớp háng và khớp gối."
+              "explain": "Trong bốn cơ của cơ tứ đầu, chỉ cơ thẳng đùi đi qua cả khớp háng và khớp gối.",
+              "source": {
+                "book": "t1",
+                "page": 176
+              }
             },
             {
               "question": "Cơ nào dài nhất cơ thể?",
@@ -4791,7 +4835,11 @@
                 "Đường huyết"
               ],
               "answer": 0,
-              "explain": "Xoang cảnh nhận cảm áp lực; tiểu thể cảnh nhận cảm oxy, CO₂ và pH."
+              "explain": "Xoang cảnh nhận cảm áp lực; tiểu thể cảnh nhận cảm oxy, CO₂ và pH.",
+              "source": {
+                "book": "t1",
+                "page": 315
+              }
             },
             {
               "question": "Dây thần kinh nào đi trong bao cảnh?",
@@ -5927,7 +5975,11 @@
           "Động mạch thận"
         ],
         "answer": 1,
-        "explain": "Động mạch mạc treo tràng trên nuôi ruột giữa, từ phần dưới tá tràng đến hai phần ba đầu đại tràng ngang."
+        "explain": "Động mạch mạc treo tràng trên nuôi ruột giữa, từ phần dưới tá tràng đến hai phần ba đầu đại tràng ngang.",
+        "source": {
+          "book": "gy",
+          "page": 290
+        }
       },
       "clinical": "Nôn ra máu hoặc đi ngoài phân đen thường do chảy máu đường tiêu hóa trên, tức phía trên góc tá hỗng tràng (góc Treitz).",
       "clinicalQuiz": {
@@ -6385,7 +6437,11 @@
                 "Không có mạc nối"
               ],
               "answer": 2,
-              "explain": "Đại tràng còn có các túi thừa mạc nối bám bên ngoài."
+              "explain": "Đại tràng còn có các túi thừa mạc nối bám bên ngoài.",
+              "source": {
+                "book": "gy",
+                "page": 293
+              }
             },
             {
               "question": "Ruột thừa gắn vào đoạn ruột nào?",
@@ -6727,7 +6783,11 @@
             "Động mạch thận"
           ],
           "answer": 0,
-          "explain": "Ruột sau gồm phần cuối đại tràng ngang, đại tràng xuống, xích ma và phần trên trực tràng."
+          "explain": "Ruột sau gồm phần cuối đại tràng ngang, đại tràng xuống, xích ma và phần trên trực tràng.",
+          "source": {
+            "book": "gy",
+            "page": 298
+          }
         },
         {
           "question": "Cơ quan nào sau đây là tuyến phụ của hệ tiêu hóa?",
@@ -6935,7 +6995,11 @@
                 "Mất nhiều nước"
               ],
               "answer": 0,
-              "explain": "Erythropoietin do thận tiết kích thích tủy xương tạo hồng cầu."
+              "explain": "Erythropoietin do thận tiết kích thích tủy xương tạo hồng cầu.",
+              "source": {
+                "book": "gy",
+                "page": 424
+              }
             },
             {
               "question": "Đơn vị chức năng của thận gọi là gì?",
@@ -7774,7 +7838,11 @@
                 "Thùy chẩm"
               ],
               "answer": 1,
-              "explain": "Thất điều là rối loạn phối hợp, không phải liệt."
+              "explain": "Thất điều là rối loạn phối hợp, không phải liệt.",
+              "source": {
+                "book": "gy",
+                "page": 202
+              }
             },
             {
               "question": "Run do tổn thương tiểu não rõ nhất khi nào?",
@@ -7876,7 +7944,11 @@
                 "Trung não, hành não, cầu não"
               ],
               "answer": 1,
-              "explain": "Hành não nối tiếp với tủy sống ở lỗ lớn xương chẩm."
+              "explain": "Hành não nối tiếp với tủy sống ở lỗ lớn xương chẩm.",
+              "source": {
+                "book": "t2",
+                "page": 321
+              }
             },
             {
               "question": "Nhân của dây thần kinh sọ nào nằm ở trung não?",
@@ -8699,7 +8771,11 @@
               "Calcitonin"
             ],
             "answer": 0,
-            "explain": "Prolactin tăng cao kích thích tạo sữa và ức chế trục sinh dục."
+            "explain": "Prolactin tăng cao kích thích tạo sữa và ức chế trục sinh dục.",
+            "source": {
+              "book": "gy",
+              "page": 413
+            }
           },
           "moreQuiz": [
             {
@@ -8741,7 +8817,11 @@
                 "ADH"
               ],
               "answer": 3,
-              "explain": "Thiếu ADH gây đái tháo nhạt trung ương vì thận không giữ lại được nước."
+              "explain": "Thiếu ADH gây đái tháo nhạt trung ương vì thận không giữ lại được nước.",
+              "source": {
+                "book": "t2",
+                "page": 462
+              }
             },
             {
               "question": "Hormone nào do thùy trước tuyến yên tiết ra?",
