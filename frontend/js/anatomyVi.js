@@ -9,7 +9,7 @@ export const SYSTEM_META = {
   organs: { label: 'Nội tạng', short: 'Cơ quan bên trong', defaultVisible: true, explodeRank: 0.25 },
   vessels: { label: 'Mạch máu', short: 'Động mạch & tĩnh mạch', defaultVisible: true, explodeRank: 0.65 },
   nerves: { label: 'Thần kinh', short: 'Tủy sống & dây thần kinh', defaultVisible: true, explodeRank: 0.35 },
-  joints: { label: 'Khớp', short: 'Điểm khớp vận động', defaultVisible: false, explodeRank: 0.55 },
+  joints: { label: 'Khớp', short: 'Dây chằng, sụn và bao khớp', defaultVisible: false, explodeRank: 0.55 },
 };
 
 export const CATEGORY_VI = {
@@ -29,7 +29,7 @@ export const CATEGORY_VI = {
 
 // Tên tiếng Việt chuẩn y khoa cho toàn bộ 147 khóa của open-anatomy-3d@0.1.0/catalog.json.
 export const PART_VI = {
-  // Khớp (12)
+  // Khớp và dây chằng (22)
   ankle_l: 'Khớp cổ chân (trái)',
   ankle_r: 'Khớp cổ chân (phải)',
   elbow_l: 'Khớp khuỷu tay (trái)',
@@ -42,6 +42,16 @@ export const PART_VI = {
   shoulder_r: 'Khớp vai (phải)',
   wrist_l: 'Khớp cổ tay (trái)',
   wrist_r: 'Khớp cổ tay (phải)',
+  sternoclavicular_l: 'Khớp ức đòn (trái)',
+  sternoclavicular_r: 'Khớp ức đòn (phải)',
+  hand_joints_l: 'Dây chằng bàn tay (trái)',
+  hand_joints_r: 'Dây chằng bàn tay (phải)',
+  foot_joints_l: 'Dây chằng bàn chân (trái)',
+  foot_joints_r: 'Dây chằng bàn chân (phải)',
+  jaw_joint_l: 'Khớp thái dương hàm (trái)',
+  jaw_joint_r: 'Khớp thái dương hàm (phải)',
+  pelvic_joints: 'Khớp và dây chằng chậu',
+  spine_ligaments: 'Dây chằng cột sống',
 
   // Hệ cơ (41)
   abdominal_muscles: 'Cơ thành bụng',
@@ -197,11 +207,20 @@ export const PART_VI = {
 };
 
 // Nhóm MedFai thêm ngoài catalog open-anatomy-3d, cùng dạng với một mục của catalog.
-export const EXTRA_GROUPS = Object.fromEntries([['l', 'Left'], ['r', 'Right']].map(([side, name]) => [`head_muscles_${side}`, {
-  key: `head_muscles_${side}`, label: `Head Muscles (${name})`, system: 'muscles', category: 'Musculoskeletal',
-}]).concat([['l', 'Left'], ['r', 'Right']].map(([side, name]) => [`neck_veins_${side}`, {
-  key: `neck_veins_${side}`, label: `Superficial Neck Veins (${name})`, system: 'vessels', category: 'Cardiovascular',
-}]), [['dural_sinuses', { key: 'dural_sinuses', label: 'Dural Venous Sinuses', system: 'vessels', category: 'Cardiovascular' }]]));
+const EXTRA = [
+  ['head_muscles', 'Head Muscles', 'muscles', 'Musculoskeletal', true],
+  ['neck_veins', 'Superficial Neck Veins', 'vessels', 'Cardiovascular', true],
+  ['dural_sinuses', 'Dural Venous Sinuses', 'vessels', 'Cardiovascular'],
+  ['sternoclavicular', 'Sternoclavicular Joint', 'joints', 'Musculoskeletal', true],
+  ['hand_joints', 'Hand Ligaments', 'joints', 'Musculoskeletal', true],
+  ['foot_joints', 'Foot Ligaments', 'joints', 'Musculoskeletal', true],
+  ['jaw_joint', 'Temporomandibular Joint', 'joints', 'Musculoskeletal', true],
+  ['pelvic_joints', 'Pelvic Ligaments', 'joints', 'Musculoskeletal'],
+  ['spine_ligaments', 'Spinal Ligaments', 'joints', 'Musculoskeletal'],
+];
+export const EXTRA_GROUPS = Object.fromEntries(EXTRA.flatMap(([base, name, system, category, paired]) => (
+  paired ? [[`${base}_l`, `${name} (Left)`], [`${base}_r`, `${name} (Right)`]] : [[base, name]]
+).map(([key, label]) => [key, { key, label, system, category }])));
 
 // Từng cơ riêng trong các nhóm cơ ở trên: [tên tiếng Việt, tên Latin]. Trong mô hình, khóa có thêm đuôi _l hoặc _r.
 export const MUSCLE_VI = {
@@ -722,6 +741,106 @@ pulmonary_artery|Động mạch phổi|Pulmonary artery
 pulmonary_veins|Các tĩnh mạch phổi|Pulmonary veins
 segmental_pulmonary_arteries|Các động mạch phân thùy phổi|Segmental pulmonary arteries
 segmental_pulmonary_veins|Các tĩnh mạch phân thùy phổi|Segmental pulmonary veins
+glenoid_labrum|Sụn viền ổ chảo|Glenoid labrum
+shoulder_capsule|Bao khớp vai|Capsule of shoulder joint
+superior_glenohumeral_ligament|Dây chằng ổ chảo cánh tay trên|Superior glenohumeral ligament
+middle_glenohumeral_ligament|Dây chằng ổ chảo cánh tay giữa|Middle glenohumeral ligament
+inferior_glenohumeral_ligament|Dây chằng ổ chảo cánh tay dưới|Inferior glenohumeral ligament
+coracohumeral_ligament|Dây chằng quạ cánh tay|Coracohumeral ligament
+transverse_humeral_ligament|Dây chằng ngang cánh tay|Transverse humeral ligament
+coracoacromial_ligament|Dây chằng cùng vai quạ|Coraco-acromial ligament
+acromioclavicular_ligament|Dây chằng cùng vai đòn|Acromioclavicular ligament
+conoid_ligament|Dây chằng nón (quạ đòn)|Conoid ligament
+trapezoid_ligament|Dây chằng thang (quạ đòn)|Trapezoid ligament
+superior_transverse_scapular_ligament|Dây chằng ngang vai trên|Superior transverse scapular ligament
+sternoclavicular_disc|Đĩa khớp ức đòn|Articular disc of sternoclavicular joint
+anterior_sternoclavicular_ligament|Dây chằng ức đòn trước|Anterior sternoclavicular ligament
+posterior_sternoclavicular_ligament|Dây chằng ức đòn sau|Posterior sternoclavicular ligament
+costoclavicular_ligament|Dây chằng sườn đòn|Costoclavicular ligament
+interclavicular_ligament|Dây chằng gian đòn|Interclavicular ligament
+elbow_capsule|Bao khớp khuỷu|Capsule of elbow joint
+annular_ligament_of_radius|Dây chằng vòng quay|Annular ligament of radius
+radial_collateral_ligament_of_elbow|Dây chằng bên quay khớp khuỷu|Radial collateral ligament of elbow
+ulnar_collateral_ligament_of_elbow|Dây chằng bên trụ khớp khuỷu|Ulnar collateral ligament of elbow
+extensor_retinaculum_of_wrist|Mạc giữ gân duỗi cổ tay|Extensor retinaculum of wrist
+wrist_capsule|Bao khớp cổ tay|Capsule of wrist joint
+wrist_disc|Đĩa khớp quay trụ dưới|Articular disc of distal radio-ulnar joint
+dorsal_radiocarpal_ligament|Dây chằng quay cổ tay mu tay|Dorsal radiocarpal ligament
+radial_collateral_ligament_of_wrist|Dây chằng bên quay cổ tay|Radial collateral ligament of wrist
+ulnar_collateral_ligament_of_wrist|Dây chằng bên trụ cổ tay|Ulnar collateral ligament of wrist
+palmar_radiocarpal_ligament|Dây chằng quay cổ tay gan tay|Palmar radiocarpal ligament
+palmar_ulnocarpal_ligament|Dây chằng trụ cổ tay gan tay|Palmar ulnocarpal ligament
+radiate_carpal_ligament|Dây chằng cổ tay tia|Radiate carpal ligament
+dorsal_intercarpal_ligaments|Dây chằng gian cổ tay mu tay|Dorsal intercarpal ligaments
+carpometacarpal_ligaments|Dây chằng cổ tay đốt bàn tay|Carpometacarpal ligaments
+deep_transverse_metacarpal_ligament|Dây chằng ngang sâu đốt bàn tay|Deep transverse metacarpal ligament
+collateral_metacarpophalangeal_ligaments|Dây chằng bên khớp đốt bàn ngón tay|Collateral metacarpophalangeal ligaments
+collateral_interphalangeal_ligaments_of_hand|Dây chằng bên khớp gian đốt ngón tay|Collateral interphalangeal ligaments of hand
+palmar_interphalangeal_ligaments|Dây chằng gan ngón tay|Palmar interphalangeal ligaments
+acetabular_labrum|Sụn viền ổ cối|Acetabular labrum
+hip_capsule|Bao khớp háng|Capsule of hip joint
+iliofemoral_ligament|Dây chằng chậu đùi|Iliofemoral ligament
+pubofemoral_ligament|Dây chằng mu đùi|Pubofemoral ligament
+ischiofemoral_ligament|Dây chằng ngồi đùi|Ischiofemoral ligament
+ligament_of_head_of_femur|Dây chằng chỏm đùi|Ligament of head of femur
+transverse_acetabular_ligament|Dây chằng ngang ổ cối|Transverse acetabular ligament
+sacrotuberous_ligament|Dây chằng cùng ụ ngồi|Sacrotuberous ligament
+sacrospinous_ligament|Dây chằng cùng gai ngồi|Sacrospinous ligament
+iliolumbar_ligament|Dây chằng chậu thắt lưng|Iliolumbar ligament
+anterior_sacroiliac_ligament|Dây chằng cùng chậu trước|Anterior sacro-iliac ligament
+posterior_sacroiliac_ligament|Dây chằng cùng chậu sau|Posterior sacro-iliac ligament
+interosseous_sacroiliac_ligament|Dây chằng cùng chậu gian cốt|Interosseous sacro-iliac ligament
+obturator_membrane|Màng bịt|Obturator membrane
+inguinal_ligament|Dây chằng bẹn|Inguinal ligament
+pubic_symphysis_disc|Đĩa gian mu|Interpubic disc
+superior_pubic_ligament|Dây chằng mu trên|Superior pubic ligament
+inferior_pubic_ligament|Dây chằng mu dưới|Inferior pubic ligament
+anterior_cruciate_ligament|Dây chằng chéo trước|Anterior cruciate ligament
+posterior_cruciate_ligament|Dây chằng chéo sau|Posterior cruciate ligament
+medial_meniscus|Sụn chêm trong|Medial meniscus
+lateral_meniscus|Sụn chêm ngoài|Lateral meniscus
+tibial_collateral_ligament|Dây chằng bên chày|Tibial collateral ligament
+fibular_collateral_ligament|Dây chằng bên mác|Fibular collateral ligament
+transverse_ligament_of_knee|Dây chằng ngang gối|Transverse ligament of knee
+oblique_popliteal_ligament|Dây chằng khoeo chéo|Oblique popliteal ligament
+arcuate_popliteal_ligament|Dây chằng khoeo cung|Arcuate popliteal ligament
+knee_capsule|Bao khớp gối|Capsule of knee joint
+infrapatellar_fat_pad|Đệm mỡ dưới bánh chè|Infrapatellar fat pad
+fibular_head_ligaments|Dây chằng chỏm mác|Ligaments of fibular head
+anterior_tibiofibular_ligament|Dây chằng chày mác trước|Anterior tibiofibular ligament
+posterior_tibiofibular_ligament|Dây chằng chày mác sau|Posterior tibiofibular ligament
+anterior_talofibular_ligament|Dây chằng sên mác trước|Anterior talofibular ligament
+calcaneofibular_ligament|Dây chằng gót mác|Calcaneofibular ligament
+posterior_talofibular_ligament|Dây chằng sên mác sau|Posterior talofibular ligament
+deltoid_ligament|Dây chằng delta (bên trong cổ chân)|Deltoid ligament
+talocalcaneal_interosseous_ligament|Dây chằng sên gót gian cốt|Talocalcaneal interosseous ligament
+superior_extensor_retinaculum_of_ankle|Mạc giữ gân duỗi trên|Superior extensor retinaculum of ankle
+inferior_extensor_retinaculum_of_ankle|Mạc giữ gân duỗi dưới|Inferior extensor retinaculum of ankle
+flexor_retinaculum_of_ankle|Mạc giữ gân gấp cổ chân|Flexor retinaculum of ankle
+superior_fibular_retinaculum|Mạc giữ gân mác trên|Superior fibular retinaculum
+plantar_calcaneonavicular_ligament|Dây chằng gót thuyền gan chân (lò xo)|Plantar calcaneonavicular ligament
+plantar_calcaneocuboid_ligament|Dây chằng gót hộp gan chân|Plantar calcaneocuboid ligament
+bifurcate_ligament|Dây chằng chẻ đôi|Bifurcate ligament
+talonavicular_ligament|Dây chằng sên thuyền|Talonavicular ligament
+tarsometatarsal_ligaments|Dây chằng cổ chân đốt bàn chân|Tarsometatarsal ligaments
+deep_transverse_metatarsal_ligament|Dây chằng ngang sâu đốt bàn chân|Deep transverse metatarsal ligament
+collateral_metatarsophalangeal_ligaments|Dây chằng bên khớp đốt bàn ngón chân|Collateral metatarsophalangeal ligaments
+collateral_interphalangeal_ligaments_of_foot|Dây chằng bên khớp gian đốt ngón chân|Collateral interphalangeal ligaments of foot
+temporomandibular_disc|Đĩa khớp thái dương hàm|Articular disc of temporomandibular joint
+temporomandibular_capsule|Bao khớp thái dương hàm|Capsule of temporomandibular joint
+lateral_temporomandibular_ligament|Dây chằng thái dương hàm ngoài|Lateral ligament of temporomandibular joint
+stylomandibular_ligament|Dây chằng trâm hàm|Stylomandibular ligament
+sphenomandibular_ligament|Dây chằng bướm hàm|Sphenomandibular ligament
+stylohyoid_ligament|Dây chằng trâm móng|Stylohyoid ligament
+anterior_longitudinal_ligament|Dây chằng dọc trước|Anterior longitudinal ligament
+posterior_longitudinal_ligament|Dây chằng dọc sau|Posterior longitudinal ligament
+ligamenta_flava|Dây chằng vàng|Ligamenta flava
+interspinous_ligaments|Dây chằng gian gai|Interspinous ligaments
+supraspinous_ligament|Dây chằng trên gai|Supraspinous ligament
+nuchal_ligament|Dây chằng gáy|Nuchal ligament
+intertransverse_ligaments|Dây chằng gian mỏm ngang|Intertransverse ligaments
+radiate_ligaments_of_rib_heads|Dây chằng tia chỏm sườn|Radiate ligaments of heads of ribs
+costotransverse_ligaments|Dây chằng sườn ngang|Costotransverse ligaments
 `);
 
 const SIDE_VI = { l: 'trái', r: 'phải' };

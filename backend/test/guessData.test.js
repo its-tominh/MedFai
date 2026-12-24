@@ -37,9 +37,6 @@ const named = (key) => Boolean(PART_VI[key]) || isUnitKey(key);
 const bodyKeys = async (name) => new Set([...await modelKeys(`body-${name}`), ...await modelKeys(`more-${name}`)]);
 const male = await bodyKeys('male');
 const female = await bodyKeys('female');
-// Khớp không nằm trong GLB: bodyViewer3d.js dựng quả cầu tại tọa độ khớp.
-const JOINT = /^(shoulder|elbow|wrist|hip|knee|ankle)_[lr]$/;
-const shown = (key, model) => model.has(key) || (JOINT.test(key) && Boolean(PART_VI[key]));
 
 const checkLayers = (item, id) => {
   for (const key of [...item.solid, ...Object.keys(item.ghost)]) assert.ok(SYSTEM_ORDER.includes(key), `${id}: lớp "${key}"`);
@@ -97,7 +94,7 @@ describe('Dữ liệu trò Đoán bệnh', () => {
       for (const clue of c.clues) {
         assert.ok(layerIds.includes(clue.layer), `${c.id}: lớp "${clue.layer}"`);
         assert.ok(clue.title && clue.text, c.id);
-        for (const key of [clue.anchor, ...clue.marks]) assert.ok(shown(key, c.sex === 'female' ? female : male), `${c.id}: mô hình không có "${key}"`);
+        for (const key of [clue.anchor, ...clue.marks]) assert.ok((c.sex === 'female' ? female : male).has(key), `${c.id}: mô hình không có "${key}"`);
       }
     }
   });
