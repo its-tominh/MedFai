@@ -504,7 +504,9 @@ function renderProgress() {
   $('#study-continue').classList.toggle('btn-primary', !due);
   $('#study-continue').classList.toggle('btn-ghost', due > 0);
   $('.study-hero').classList.toggle('is-started', known + learning > 0);
-  $('#study-stats-open').hidden = !Object.keys(reviews).length && !storage.get(LOG_KEY);
+  // Đang học dở mà nút hiện ra thì hàng nút xuống dòng, đẩy bài đang đọc đi: đợi đóng bài rồi mới hiện.
+  const stats = $('#study-stats-open');
+  stats.hidden = (stats.hidden && Boolean(selectedId || review)) || !Object.keys(reviews).length && !storage.get(LOG_KEY);
   renderPlan(due);
   renderToday();
   renderExamCard();
@@ -841,6 +843,7 @@ function closeLesson() {
   review = null;
   held = null;
   renderDetail();
+  renderProgress();
   // Đang lọc theo trạng thái thì bài vừa đổi trạng thái có thể không còn khớp bộ lọc.
   if (filter.status === 'all') document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   else renderMap();
@@ -1025,7 +1028,7 @@ function renderGuide(lesson) {
     <h2 class="panel-title" id="study-detail-title" tabindex="-1">${escapeHtml(lesson.title)}</h2>
     <div class="study-tab-panel">${step === 'look' ? summaryHtml(lesson)
     : '<p>Kéo thanh trên mô hình để tách các bộ phận, bấm từng bộ phận để xem tên. Bước sau tên sẽ bị che.</p><div id="study-parts"></div>'}</div>
-    <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-guide-next>Tiếp: ${GUIDE_STEPS[guide.steps[guide.at + 1]]}</button></div>`;
+    <div class="study-detail-links study-guide-next"><button type="button" class="btn btn-primary btn-small" data-guide-next>Tiếp: ${GUIDE_STEPS[guide.steps[guide.at + 1]]}</button></div>`;
   box.scrollTop = 0;
   if (step === 'parts') renderParts();
 }
