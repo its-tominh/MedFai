@@ -383,7 +383,7 @@ VIBE-CODING-2026/
 - Cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng, mu chân, các xoang tĩnh mạch màng cứng và một phần mạch máu vùng cổ, mặt (`more-*.glb`): [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (CC BY-SA 4.0). Được dùng cả khi ứng dụng có thu phí, nhưng phải ghi công và mọi bản chỉnh sửa của các tệp này cũng phải phát hành theo CC BY-SA 4.0; mã nguồn ứng dụng không bị ràng buộc. Chi tiết ở `frontend/models/ATTRIBUTION.md`.
 - Số liệu của tab Mô phỏng: danh sách nguồn (Merck Manual, AMBOSS, OpenStax, NIOSH và các bài trên PubMed Central) nằm trong `frontend/data/sim-blood.json`, `frontend/data/sim-heart.json`, `frontend/data/sim-forces.json` và hiện ngay trong từng kịch bản.
 - Cách tổ chức trang Study và Guessing tham khảo [AllRoadmap](https://allroadmap.com/) và [Astra Human Body Atlas](https://app.astra-ai.co/en-US/lab/human-body-3d); không dùng mã hay tài nguyên của hai trang này.
-- Câu tự kiểm tra có số trang và 5 bài về giác quan, phần phụ của da trong Study: *Giản yếu giải phẫu người* và *Bài giảng Giải phẫu học, Tập 1* (diễn đạt lại, không chép nguyên văn).
+- Câu tự kiểm tra có số trang và 5 bài về giác quan, phần phụ của da trong Study: *Giản yếu giải phẫu người*, *Bài giảng Giải phẫu học*, Tập 1 và Tập 2 (diễn đạt lại, không chép nguyên văn).
 - Tài liệu Google Gen AI SDK (`@google/genai`), Pinecone TypeScript SDK v9, Express 5, node-postgres, Neon.
 - Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (ô đồng ý lưu thông tin trong form).
 - Đề bài và tiêu chí chấm vòng loại Vibe Coding 2026.
