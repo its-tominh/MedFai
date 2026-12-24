@@ -29,12 +29,15 @@ const REGIONS = {
   'tim mạch': ['tim', 'tâm nhĩ', 'tâm thất', 'động mạch chủ', 'tĩnh mạch chủ'],
   tim: ['tim', 'tâm nhĩ', 'tâm thất'],
   'tiết niệu': ['thận', 'niệu quản', 'bàng quang', 'niệu đạo'],
+  'tủy sống': ['tủy sống', 'tủy gai'],
   'sinh dục': ['tử cung', 'buồng trứng', 'tinh hoàn', 'tuyến tiền liệt', 'âm đạo'],
 };
 
 const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
 const plain = (value) => lower(value).normalize('NFD').replace(/\p{M}+/gu, '').replace(/đ/g, 'd');
 const words = (value) => value.match(/[\p{L}\p{M}\d]+/gu) || [];
+// "Gan tay", "gan chân" là lòng bàn tay, bàn chân, không phải lá gan: ghép thành một từ để chủ đề "gan" không khớp nhầm.
+const searchText = (value, normalize) => ` ${words(normalize(value)).join(' ')} `.replace(/ gan (?=(?:ban |bàn )?(?:tay|chan|chân) )/g, ' gan_');
 
 // ---------- PNG 2 bit ----------
 
@@ -136,9 +139,9 @@ export function maskFigure(png, target, hidden = []) {
 
 // Chỉ xét chú thích và tên bài: nhãn lẻ như "động mạch chủ" có ở rất nhiều hình ngoài vùng.
 function findInRegion(figures, places, normalize) {
-  const spaced = (value) => ` ${words(normalize(value)).join(' ')} `;
+  const spots = places.map((place) => searchText(place, normalize));
   return figures.map((figure) => {
-    const has = (value) => places.some((place) => spaced(value).includes(` ${place} `));
+    const has = (value) => spots.some((spot) => searchText(value, normalize).includes(spot));
     return { figure, score: has(figure.caption) ? 2 : has(figure.context) ? 1 : 0 };
   }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ figure }) => figure);
 }
@@ -147,18 +150,20 @@ export function findFigures(figures, topic) {
   const marked = plain(topic) !== lower(topic);   // chủ đề gõ không dấu thì so không dấu
   const normalize = marked ? lower : plain;
   const stopwords = marked ? TOPIC_STOPWORDS : new Set([...TOPIC_STOPWORDS].map(plain));
-  const terms = [...new Set(words(normalize(topic)))].filter((w) => w.length > 1 && !stopwords.has(w));
+  const terms = [...new Set(searchText(topic, normalize).trim().split(' '))].filter((w) => w.length > 1 && !stopwords.has(w));
   if (!terms.length) return [];
   const topicText = ` ${words(normalize(topic)).join(' ').replaceAll(normalize('hoá'), normalize('hóa'))} `;
   const region = Object.keys(REGIONS).find((name) => topicText.includes(` ${normalize(name)} `));
   if (region) return findInRegion(figures, REGIONS[region].map(normalize), normalize);
-  const phrase = ` ${words(normalize(topic)).filter((w) => !stopwords.has(w)).join(' ')} `;
+  const phrase = ` ${searchText(topic, normalize).trim().split(' ').filter((w) => !stopwords.has(w)).join(' ')} `;
+  // "Tá tràng và tụy" là hai chủ đề nên hình chỉ có một trong hai vẫn hợp.
+  const severalTopics = /[,;]| và | va /.test(normalize(topic));
 
   const indexed = figures.map((figure) => {
-    const caption = ` ${words(normalize(figure.caption)).join(' ')} `;
-    const context = ` ${words(normalize(figure.context)).join(' ')} `;
-    const names = figure.labels.map((label) => ` ${words(normalize(label.name)).join(' ')} `);
-    return { figure, caption, names, all: caption + context + names.join('') };
+    const caption = searchText(figure.caption, normalize);
+    const context = searchText(figure.context, normalize);
+    const names = figure.labels.map((label) => searchText(label.name, normalize));
+    return { figure, caption, context, names, all: caption + context + names.join('') };
   });
   const weights = new Map(terms.map((term) => {
     const seen = indexed.filter(({ all }) => all.includes(` ${term} `)).length;
@@ -166,7 +171,7 @@ export function findFigures(figures, topic) {
   }));
   const total = [...weights.values()].reduce((sum, w) => sum + w, 0);
 
-  const scored = indexed.map(({ figure, caption, names, all }) => {
+  const matched = indexed.map(({ figure, caption, context, names, all }) => {
     let covered = 0;
     let score = 0;
     for (const [term, weight] of weights) {
@@ -178,9 +183,14 @@ export function findFigures(figures, topic) {
       if (caption.includes(phrase)) score += total;
       else if (names.some((name) => name.includes(phrase))) score += total * 0.6;
     }
-    return { figure, score, coverage: covered / total };
+    // Hình không có chú thích thì tên bài chứa nó cho biết hình nói về gì.
+    const inLesson = !figure.caption && context.includes(phrase);
+    return { figure, score, inLesson, coverage: covered / total };
   }).filter(({ coverage }) => coverage >= MIN_TOPIC_COVERAGE).sort((a, b) => b.score - a.score);
-  return scored.filter(({ score }) => score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
+  // Đã có hình khớp đủ chủ đề thì bỏ hình chỉ khớp một phần ("trung thất" không lấy hình "não thất").
+  const complete = matched.filter(({ coverage }) => coverage > 0.999);
+  const scored = complete.length && !severalTopics ? complete : matched;
+  return scored.filter(({ score, inLesson }) => inLesson || score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
 }
 
 // ---------- Chọn câu ----------

@@ -50,6 +50,19 @@ test('findFigures tìm theo chủ đề có dấu và không dấu', () => {
   assert.deepEqual(findFigures(all, 'giải phẫu học'), []);
 });
 
+test('findFigures không lẫn "gan tay" với gan, bỏ hình khớp nửa chủ đề, lấy hình không chú thích theo tên bài', () => {
+  const palm = figure('p', 'Cung động mạch gan tay nông', ['Động mạch trụ']);
+  const liver = figure('l', 'Mặt hoành của gan', ['Thùy phải']);
+  assert.deepEqual(findFigures([palm, liver], 'gan').map((f) => f.id), ['l']);
+  assert.deepEqual(findFigures([palm, liver], 'gan tay').map((f) => f.id), ['p']);
+  const ventricle = figure('v', 'Não thất bên', ['Sừng trán']);
+  const mediastinum = figure('m', 'Trung thất trên', ['Khí quản']);
+  assert.deepEqual(findFigures([ventricle, mediastinum], 'trung thất').map((f) => f.id), ['m']);
+  const knee = figure('k', 'Mạng mạch khớp gối', ['Động mạch khoeo']);
+  const uncaptioned = { ...figure('n', null, ['Dây chằng bánh chè']), context: 'CHI DƯỚI - KHỚP GỐI' };
+  assert.deepEqual(findFigures([uncaptioned, knee], 'khớp gối').map((f) => f.id), ['k', 'n']);
+});
+
 test('planFigureQuestions: 4 phương án khác nhau, không lồng nhau, không hỏi trùng tên', () => {
   for (let round = 0; round < 30; round += 1) {
     const plans = planFigureQuestions([shoulder, thigh], 6);
