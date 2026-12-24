@@ -38,6 +38,7 @@ const TABLE_MIN_SIZE = 0.065;    // bộ phận nhỏ hơn được phóng to tr
 const TABLE_MAX_ZOOM = 4;
 const CAPTION_PX = 34;          // chỗ cho tên dưới mỗi mẫu vật (hai dòng chữ) và bề rộng tối thiểu của một tên
 const CAPTION_MIN_PX = 78;
+const CAPTION_CHAR_PX = 6.4;    // bề rộng trung bình của một chữ: tên dài được chừa rộng hơn để đủ hai dòng, không bị cắt mất chữ cuối
 const CAPTION_MAX_SHRINK = 1.5; // chừa chỗ cho tên làm mẫu vật nhỏ đi quá mức này thì thôi không ghi tên
 const SPREAD_EASE_MS = 110;
 const SHARPEN_DELAY_MS = 180;
@@ -769,6 +770,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       pair.h = Math.max(pair.h, part.size.y * zoom + TABLE_GAP);
     }
     const cells = [...pairs.values()].sort((a, b) => b.h - a.h);
+    for (const cell of cells) {
+      const name = cell.items[0].part.info.viName.replace(/ \(.*\)$/, '');
+      cell.name = Math.max(CAPTION_MIN_PX, (name.length / 2 + 2) * CAPTION_CHAR_PX);
+    }
     for (const part of parts.values()) part.slot = null;
     tableBox.makeEmpty();
     tableNames = [];
@@ -778,7 +783,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       const rows = [];
       let row = null;
       for (const cell of cells) {
-        const w = Math.max(cell.w, CAPTION_MIN_PX * px);
+        const w = Math.max(cell.w, cell.name * px);
         if (!row || row.w + w > limit) rows.push(row = { w: 0, h: cell.h + CAPTION_PX * px, items: [] });
         row.items.push({ cell, w });
         row.w += w;
@@ -788,7 +793,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const aspect = camera.aspect / usableHeight();
     const best = (px) => {
       let low = Math.max(...cells.map((cell) => cell.w));
-      let high = cells.reduce((sum, cell) => sum + Math.max(cell.w, CAPTION_MIN_PX * px), 0);
+      let high = cells.reduce((sum, cell) => sum + Math.max(cell.w, cell.name * px), 0);
       for (let i = 0; i < 24; i += 1) {
         const mid = (low + high) / 2;
         const { width, height } = pack(mid, px);

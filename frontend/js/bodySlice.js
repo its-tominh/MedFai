@@ -12,6 +12,7 @@ export const PLANES = {
 export const LOOKS = ['atlas', 'ct', 'mri'];
 
 const CLUSTER = 64 * 3;                       // khớp với fastRaycast.js: hộp bao của từng cụm 64 tam giác
+const LEVELS = 60;                            // số mức dò từ giữa bộ phận ra mỗi đầu khi tìm chỗ cắt trúng nó
 const RANK = { skin: 0, muscles: 1, organs: 2, skeleton: 3, vessels: 4, nerves: 5 };
 const SKIN_MM = 1.7;
 const CSF_MM = 3.2;
@@ -136,6 +137,35 @@ export function createSlicer(units) {
       }
     }
     return box.min[0] < box.max[0] ? box : null;
+  };
+  // Tọa độ trên trục axis để lát cắt đi qua bộ phận: giữa hộp bao, hoặc mức gần giữa nhất có cắt trúng khi bộ phận gồm nhiều mảnh rời.
+  const levelThrough = (wanted, axis) => {
+    const box = boundsOf(wanted);
+    if (!box) return null;
+    const low = box.min[axis];
+    const step = (box.max[axis] - low) / (LEVELS * 2);
+    const crossed = new Int32Array(LEVELS * 2 + 1);     // số tam giác đi qua từng mức
+    for (const unit of units) {
+      if (!matches(unit, wanted)) continue;
+      for (const { array, stride, offset, index, count, unit: size, scale, move } of unit.meshes) {
+        const place = (i) => (array[index[i] * stride + offset + axis] * size * scale + move[axis] - low) / step;
+        for (let i = 0; i < count; i += 3) {
+          const [a, b, c] = [place(i), place(i + 1), place(i + 2)];
+          const last = Math.min(LEVELS * 2, Math.max(a, b, c));
+          for (let at = Math.max(0, Math.ceil(Math.min(a, b, c))); at <= last; at += 1) crossed[at] += 1;
+        }
+      }
+    }
+    if (crossed[LEVELS]) return low + LEVELS * step;
+    const enough = Math.max(1, Math.max(...crossed) * 0.3);     // bỏ qua đầu mút nhọn của một mảnh
+    for (let away = 1; away <= LEVELS; away += 1) {
+      for (const side of [-1, 1]) {
+        const at = LEVELS + side * away;
+        // Vào sâu thêm hai mức cho khỏi nằm đúng mép.
+        if (crossed[at] >= enough) return low + (crossed[at + side * 2] ? at + side * 2 : at) * step;
+      }
+    }
+    return low + LEVELS * step;
   };
   const throat = boundsOf(/^(pharynx|cricoid_cartilage)$/);
   const isHeart = units.map((unit) => unit.group === 'heart' || unit.system === 'vessels');
@@ -776,7 +806,7 @@ export function createSlicer(units) {
   // Bảng đánh dấu theo nhãn cho một bộ phận hoặc cả nhóm.
   const flagsOf = (key) => (key ? Uint8Array.from([0, ...units.map((unit) => Number(matches(unit, key))), ...extra.map(() => 0)]) : null);
 
-  return { cut, paint, regions, keyAt, tissueAt, boundsOf, flagsOf };
+  return { cut, paint, regions, keyAt, tissueAt, boundsOf, levelThrough, flagsOf };
 }
 
 // Vân ngẫu nhiên cố định 256 x 256, làm mượt một lần cho đỡ gắt.

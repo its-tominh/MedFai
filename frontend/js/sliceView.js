@@ -548,15 +548,15 @@ export function createSliceView(hooks) {
       viewer = null;
       slicer = null;            // giữ tham chiếu tới lưới của mô hình cũ thì bộ nhớ không được trả
     },
-    // Bộ phận đang chọn sáng lên trên ảnh. goTo: dời lát cắt tới giữa bộ phận đó.
+    // Bộ phận đang chọn sáng lên trên ảnh. goTo: dời lát cắt tới chỗ đi qua bộ phận đó.
     select(key, { goTo = false } = {}) {
       picked = key;
       if (!open || !slicer) return;
       if (goTo && key) {
-        const bounds = slicer.boundsOf(key);
-        if (bounds) {
+        const level = slicer.levelThrough(key, axis());
+        if (level !== null) {
           frames[plane] = homeFrame();
-          moveTo((bounds.min[axis()] + bounds.max[axis()]) / 2);
+          moveTo(level);
         }
       }
       requestDraw(true);
