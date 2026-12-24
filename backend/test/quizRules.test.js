@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { AppError } from '../errors.js';
 import { compressContextText, compressContexts, cleanExplanation, normalizeQuizShape } from '../aiAgent.js';
 import {
+  shuffleOptions,
   gracePeriodMs, pointsFor, streakBonusFor, computeScore, normalizePhone, normalizeName, normalizePlayId,
   validateQuestions, validateQuestionImage, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   maskPhone, toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
@@ -644,4 +645,31 @@ describe('Phân loại quiz công khai & lịch Daily Quiz (06:00 GMT+7 từ 24/
     }
     assert.deepEqual([1, 2, 3, 4].map(usesLibraryTopic), [true, true, false, true]);
   });
+});
+
+test('shuffleOptions rải đều vị trí đáp án đúng mà không đổi đáp án', () => {
+  const single = { questionType: 'single', question: 'Cơ nào khép tay?', options: ['Cơ ngực lớn', 'Cơ delta', 'Cơ thang', 'Cơ trên gai'], correctIndex: 0, explanation: 'Cơ ngực lớn khép cánh tay.' };
+  const multiple = { ...single, questionType: 'multiple', correctIndex: 103, correctIndices: [0, 1] };
+  const seen = [0, 0, 0, 0];
+  for (let i = 0; i < 400; i += 1) {
+    const [one, many] = shuffleOptions([single, multiple]);
+    assert.equal(one.options[one.correctIndex], 'Cơ ngực lớn');
+    assert.deepEqual(many.correctIndices.map((k) => many.options[k]).sort(), ['Cơ delta', 'Cơ ngực lớn']);
+    assert.equal(many.correctIndex, 100 + many.correctIndices.reduce((sum, k) => sum + 2 ** k, 0));
+    seen[one.correctIndex] += 1;
+  }
+  assert.ok(seen.every((n) => n > 50), String(seen));
+});
+
+test('shuffleOptions giữ thứ tự của Đúng/Sai, dãy số tăng dần và đáp án nhắc tới chữ cái', () => {
+  const last = () => 0;
+  const base = { questionType: 'single', question: 'Câu hỏi', correctIndex: 1, explanation: '' };
+  const kept = [
+    { ...base, questionType: 'boolean', options: ['Đúng', 'Sai'] },
+    { ...base, options: ['5 cm', '10 cm', '25 cm', '40 cm'] },
+    { ...base, options: ['Gan', 'Lách', 'Cả A và B', 'Thận'] },
+    { ...base, options: ['Gan', 'Lách', 'Tụy', 'Thận'], explanation: 'Đáp án B đúng vì lách nằm bên trái.' },
+  ];
+  assert.deepEqual(shuffleOptions(kept, last), kept);
+  assert.notDeepEqual(shuffleOptions([{ ...base, options: ['Dây V', 'Dây VII', 'Dây IX', 'Dây X'] }], last)[0].options[0], 'Dây V');
 });
