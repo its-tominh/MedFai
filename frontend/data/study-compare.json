@@ -896,5 +896,143 @@
    }
   ],
   "tip": "Tĩnh mạch hiển lớn hay được lấy làm cầu nối động mạch vành."
+ },
+ {
+  "id": "cheo-truoc-cheo-sau",
+  "lessons": [
+   "khop-goi"
+  ],
+  "layers": [
+   "skeleton",
+   "joints"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Dây chằng chéo trước",
+   "meshes": [
+    "anterior_cruciate_ligament_l"
+   ]
+  },
+  "b": {
+   "name": "Dây chằng chéo sau",
+   "meshes": [
+    "posterior_cruciate_ligament_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Bám ở xương chày",
+    "a": "Diện gian lồi cầu trước",
+    "b": "Diện gian lồi cầu sau"
+   },
+   {
+    "label": "Bám ở xương đùi",
+    "a": "Mặt trong của lồi cầu ngoài",
+    "b": "Mặt ngoài của lồi cầu trong"
+   },
+   {
+    "label": "Giữ xương chày không",
+    "a": "Trượt ra trước",
+    "b": "Trượt ra sau"
+   },
+   {
+    "label": "Khi đứt, dương tính với",
+    "a": "Ngăn kéo trước, Lachman",
+    "b": "Ngăn kéo sau"
+   }
+  ],
+  "tip": "Trước hay sau là gọi theo chỗ bám ở xương chày, và cũng là hướng mà dây chằng ngăn xương chày trượt."
+ },
+ {
+  "id": "sun-chem-trong-ngoai",
+  "lessons": [
+   "khop-goi"
+  ],
+  "layers": [
+   "skeleton",
+   "joints"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Sụn chêm trong",
+   "meshes": [
+    "medial_meniscus_l"
+   ]
+  },
+  "b": {
+   "name": "Sụn chêm ngoài",
+   "meshes": [
+    "lateral_meniscus_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Hình dạng",
+    "a": "Chữ C, hở rộng",
+    "b": "Gần như chữ O"
+   },
+   {
+    "label": "Dây chằng bên cùng phía",
+    "a": "Dính vào dây chằng bên chày",
+    "b": "Không dính vào dây chằng bên mác"
+   },
+   {
+    "label": "Độ di động",
+    "a": "Ít hơn",
+    "b": "Nhiều hơn"
+   },
+   {
+    "label": "Tổn thương",
+    "a": "Hay rách hơn",
+    "b": "Ít rách hơn"
+   }
+  ],
+  "tip": "Sụn chêm trong bị giữ chặt nên khó né khi gối vặn, vì vậy hay rách hơn."
+ },
+ {
+  "id": "ben-chay-ben-mac",
+  "lessons": [
+   "khop-goi"
+  ],
+  "layers": [
+   "skeleton",
+   "joints"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Dây chằng bên chày",
+   "meshes": [
+    "tibial_collateral_ligament_l"
+   ]
+  },
+  "b": {
+   "name": "Dây chằng bên mác",
+   "meshes": [
+    "fibular_collateral_ligament_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí",
+    "a": "Mặt trong khớp gối",
+    "b": "Mặt ngoài khớp gối"
+   },
+   {
+    "label": "Hình dạng",
+    "a": "Dải dẹt và rộng",
+    "b": "Dây tròn và gọn"
+   },
+   {
+    "label": "Đầu dưới bám vào",
+    "a": "Mặt trong xương chày",
+    "b": "Chỏm xương mác"
+   },
+   {
+    "label": "Sụn chêm",
+    "a": "Dính vào sụn chêm trong",
+    "b": "Không dính vào sụn chêm ngoài"
+   }
+  ],
+  "tip": "Tên dây chằng nói luôn xương mà đầu dưới bám vào: chày ở phía trong, mác ở phía ngoài."
  }
 ]

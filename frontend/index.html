@@ -73,7 +73,7 @@
     // Trang mở đầu là Study: tải sẵn nội dung bài học trong lúc các module còn đang về.
     (function () {
       if (/[?&]quiz=/.test(location.search) || (location.hash && location.hash !== '#study')) return;
-      ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare'].forEach(function (name) {
+      ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare', 'study-joints'].forEach(function (name) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';

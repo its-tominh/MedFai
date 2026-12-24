@@ -67,6 +67,17 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
+  test('mỗi dây chằng, sụn, bao khớp có trong mô hình, có chỗ bám và trang sách', async () => {
+    const joints = JSON.parse(await read('data/study-joints.json'));
+    const glb = await readFile(new URL('../../frontend/models/more-male-lite.glb', import.meta.url));
+    const names = new Set(JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.map((node) => node.name));
+    for (const [key, fact] of Object.entries(joints)) {
+      assert.ok(names.has(key) || names.has(`${key}_l`), `"${key}" không có trong mô hình`);
+      assert.ok(fact.place?.trim() && fact.role !== '', `${key}: thiếu chỗ bám hoặc vai trò rỗng`);
+      assert.ok(books[fact.source?.book] && Number.isInteger(fact.source.page), `${key}: nguồn`);
+    }
+  });
+
   test('mỗi cơ có đủ nguyên ủy, bám tận, thần kinh và động tác', async () => {
     const facts = JSON.parse(await read('data/study-muscles.json'));
     for (const [key, fact] of Object.entries(facts)) {
