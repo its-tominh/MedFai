@@ -7,7 +7,7 @@ import { fuseRankings, keywordPhrases, passageQuality, rankKeywordHits, takeTurn
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
   validateQuestions, validateTitle, normalizeQuestionType, encodeMultiChoice,
-  normalizeQuestionCount, questionTypeMix, missingQuestionTypes, DEFAULT_QUESTION_COUNT,
+  normalizeQuestionCount, questionTypeMix, missingQuestionTypes, shuffleOptions, DEFAULT_QUESTION_COUNT,
 } from './quizRules.js';
 
 const GENERATION_PROVIDER = String(
@@ -383,6 +383,7 @@ function buildPrompt(topic, contexts, count, { needImages = false } = {}) {
     + (hasContext
       ? 'Câu nào dựa trên tài liệu thì "sourceRefs" ghi [n] và "sourceQuote" chép NGUYÊN VĂN 8-20 từ liên tiếp trong tài liệu [n] chứng minh đáp án đúng, không sửa chữ, không dịch. Câu từ kiến thức chung để [] và "".\n'
       : '')
+    + 'Các đáp án của một câu dài ngang nhau, đáp án đúng không được dài hơn hẳn. Câu boolean có cả câu Đúng và câu Sai khi có từ 2 câu.\n'
     + `Trả về DUY NHẤT 1 JSON object theo mẫu (mảng "questions" đúng ${count} phần tử):\n`
     + buildCompactJsonShape({ hasContext, needImages });
 }
@@ -984,9 +985,10 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
       for (const s of suspects) {
         warnings.push(`Câu ${s.number}: câu trích trong tài liệu nhắc "${s.quoted}" nhưng đáp án đang là "${s.answer}". Hãy kiểm tra lại trước khi đăng.`);
       }
+      const shuffledQuestions = shuffleOptions(validatedQuestions);
       const questions = needImages
-        ? await attachUnsplashImages(validatedQuestions, data.questions, topic, warnings)
-        : validatedQuestions;
+        ? await attachUnsplashImages(shuffledQuestions, data.questions, topic, warnings)
+        : shuffledQuestions;
       // Chỉ tính là có nguồn khi câu hỏi thật sự dẫn tài liệu, không phải khi tài liệu chỉ được gửi kèm.
       const cited = questions.filter((q) => q.sources?.length).length;
       if (hasContext && cited < count) {
