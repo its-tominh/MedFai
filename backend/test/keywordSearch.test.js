@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fuseRankings, keywordPhrases, rankKeywordHits } from '../keywordSearch.js';
+import { fuseRankings, isGeneric, keywordPhrases, rankKeywordHits } from '../keywordSearch.js';
 import { findPassages } from '../aiAgent.js';
 
 const phrasesOf = (text) => keywordPhrases(text).map((p) => p.phrase);
@@ -12,6 +12,12 @@ test('keywordPhrases bỏ từ chung, ghép cụm 2 và 3 từ liền nhau', () 
   assert.deepEqual(phrasesOf('Các thành của hố nách'), ['thành', 'hố nách']);
   assert.deepEqual(phrasesOf('  ?! '), []);
   assert.ok(phrasesOf('một hai ba bốn năm sáu bảy tám chín mười '.repeat(20)).length < 60);
+});
+
+test('isGeneric nhận ra vế chỉ gồm từ chung, không tìm riêng vế đó', () => {
+  for (const part of ['biến chứng', 'tiêu chuẩn chẩn đoán', 'cơ chế tác dụng', 'dấu hiệu lâm sàng']) assert.ok(isGeneric(part), part);
+  for (const part of ['biến chứng gãy xương', 'tim', 'đề kháng insulin']) assert.equal(isGeneric(part), false, part);
+  assert.deepEqual(phrasesOf('Biến chứng gãy xương'), ['gãy xương']);
 });
 
 test('rankKeywordHits ưu tiên đoạn có nhiều cụm hiếm, bỏ đoạn chỉ khớp phần phụ', () => {
