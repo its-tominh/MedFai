@@ -189,6 +189,7 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
       else paint();
     },
     look: (view) => look(view),
+    keepView: body.keepView,
     setLabels(on) {
       labelsOn = on;
       labels.setOn(on);

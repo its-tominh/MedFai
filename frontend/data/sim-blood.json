@@ -1,0 +1,511 @@
+{
+ "sources": [
+  {
+   "name": "Merck Manual, áp lực bình thường trong tim và mạch lớn",
+   "url": "https://www.merckmanuals.com/professional/multimedia/table/normal-pressures-in-the-heart-and-great-vessels"
+  },
+  {
+   "name": "AMBOSS, Vascular physiology (vận tốc máu, phân bố cung lượng tim lúc nghỉ)",
+   "url": "https://www.amboss.com/us/knowledge/vascular-physiology"
+  },
+  {
+   "name": "Bài giảng Exercise circulation (phân bố khi gắng sức, 17,5 lít/phút)",
+   "url": "https://www.slideshare.net/slideshow/exercise-circulation-physiology-slides-ppt/271417642"
+  },
+  {
+   "name": "Joyner và Casey 2015, lưu lượng máu khi vận động",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4551211"
+  },
+  {
+   "name": "StatPearls, Acute Pulmonary Embolism",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK560551/"
+  }
+ ],
+ "states": [
+  {
+   "id": "rest",
+   "name": "Lúc nghỉ",
+   "output": 5000,
+   "rate": 70
+  },
+  {
+   "id": "exercise",
+   "name": "Gắng sức mạnh",
+   "output": 17500,
+   "rate": 180
+  }
+ ],
+ "organs": [
+  {
+   "id": "abdomen",
+   "name": "Gan, ruột, lách",
+   "rest": 24,
+   "exercise": 3,
+   "loops": {
+    "liver": 0.25,
+    "spleen": 0.2,
+    "gut": 0.4,
+    "colon": 0.15
+   }
+  },
+  {
+   "id": "muscle",
+   "name": "Cơ vân",
+   "rest": 20,
+   "exercise": 73,
+   "loops": {
+    "leg_l": 0.2,
+    "leg_r": 0.2,
+    "thigh_l": 0.18,
+    "thigh_r": 0.18,
+    "arm_l": 0.12,
+    "arm_r": 0.12
+   }
+  },
+  {
+   "id": "kidney",
+   "name": "Hai thận",
+   "rest": 20,
+   "exercise": 3,
+   "loops": {
+    "kidney_l": 0.5,
+    "kidney_r": 0.5
+   }
+  },
+  {
+   "id": "brain",
+   "name": "Não",
+   "rest": 13,
+   "exercise": 4,
+   "loops": {
+    "brain_l": 0.5,
+    "brain_r": 0.5
+   }
+  },
+  {
+   "id": "skin",
+   "name": "Da",
+   "rest": 9,
+   "exercise": 11,
+   "loops": {
+    "leg_l": 0.2,
+    "leg_r": 0.2,
+    "arm_l": 0.3,
+    "arm_r": 0.3
+   }
+  },
+  {
+   "id": "heart",
+   "name": "Cơ tim (mạch vành)",
+   "rest": 4,
+   "exercise": 4,
+   "loops": {
+    "heart_l": 0.6,
+    "heart_r": 0.4
+   }
+  },
+  {
+   "id": "other",
+   "name": "Phần còn lại",
+   "rest": 10,
+   "exercise": 2,
+   "loops": {
+    "thigh_l": 0.5,
+    "thigh_r": 0.5
+   }
+  }
+ ],
+ "routes": [
+  {
+   "id": "all",
+   "name": "Toàn thân",
+   "intro": "Hai vòng nối tiếp nhau: tim trái bơm máu giàu oxy đi khắp cơ thể, tim phải bơm máu nghèo oxy lên phổi. Chọn một tuyến để đi theo một giọt máu."
+  },
+  {
+   "id": "lung",
+   "name": "Phổi",
+   "loop": "leg_l",
+   "lung": "lung_low_r",
+   "only": "lung",
+   "show": [
+    "lung_l",
+    "lung_r"
+   ]
+  },
+  {
+   "id": "brain",
+   "name": "Não",
+   "loop": "brain_l",
+   "lung": "lung_up_r",
+   "show": [
+    "brain"
+   ]
+  },
+  {
+   "id": "heart",
+   "name": "Tim",
+   "loop": "heart_l",
+   "lung": "lung_up_l",
+   "show": []
+  },
+  {
+   "id": "arm",
+   "name": "Tay",
+   "loop": "arm_l",
+   "lung": "lung_up_l",
+   "show": []
+  },
+  {
+   "id": "gut",
+   "name": "Ruột và gan",
+   "loop": "gut",
+   "lung": "lung_low_r",
+   "show": [
+    "small_intestine",
+    "liver"
+   ]
+  },
+  {
+   "id": "kidney",
+   "name": "Thận",
+   "loop": "kidney_l",
+   "lung": "lung_low_l",
+   "show": [
+    "kidney_l",
+    "kidney_r"
+   ]
+  },
+  {
+   "id": "leg",
+   "name": "Chân",
+   "loop": "leg_l",
+   "lung": "lung_low_r",
+   "show": []
+  },
+  {
+   "id": "dvt",
+   "name": "Từ tĩnh mạch chân",
+   "clot": true,
+   "loop": "leg_l",
+   "lung": "lung_low_r",
+   "start": "popliteal_vein",
+   "stop": "segmental_pulmonary_arteries",
+   "stopAt": 0.45,
+   "hurt": [
+    "lung_inferior_lobe_r"
+   ],
+   "startText": "Máu ứ ở tĩnh mạch sâu khi nằm lâu, sau mổ hoặc ngồi yên nhiều giờ. Một mảnh huyết khối ở vùng khoeo bong ra và trôi theo dòng về tim.",
+   "end": {
+    "name": "Kẹt ở động mạch phổi",
+    "text": "Tĩnh mạch càng về tim càng rộng nên cục máu đông lọt qua được tim phải, rồi mắc lại khi động mạch phổi hẹp dần. Vùng phổi phía sau mất tưới máu: khó thở đột ngột, đau ngực, nhịp tim nhanh. Đây là thuyên tắc phổi, một cấp cứu."
+   },
+   "show": [
+    "lung_l",
+    "lung_r"
+   ]
+  },
+  {
+   "id": "af",
+   "name": "Từ nhĩ trái (rung nhĩ)",
+   "clot": true,
+   "loop": "brain_l",
+   "lung": "lung_up_r",
+   "start": "left_atrium",
+   "stop": "middle_cerebral_artery",
+   "stopAt": 0.3,
+   "hurt": [
+    "inferior_frontal_gyrus_l",
+    "precentral_gyrus_l",
+    "postcentral_gyrus_l",
+    "superior_temporal_gyrus_l",
+    "supramarginal_gyrus_l",
+    "insula_l"
+   ],
+   "startText": "Rung nhĩ làm nhĩ trái không co bóp hiệu quả, máu ứ trong tiểu nhĩ trái và dễ đông. Cục máu đông bong ra đi thẳng vào tuần hoàn hệ thống, không qua phổi.",
+   "end": {
+    "name": "Kẹt ở động mạch não giữa trái",
+    "text": "Vùng não do động mạch não giữa trái nuôi bị thiếu máu: yếu liệt nửa người bên phải, méo miệng, nói khó. Đây là nhồi máu não do thuyên tắc từ tim, cần đến bệnh viện ngay."
+   },
+   "show": [
+    "brain"
+   ],
+   "only": "left",
+   "endView": "left"
+  }
+ ],
+ "beds": {
+  "brain": {
+   "name": "Mao mạch não",
+   "o2": "Máu ra khỏi não còn khoảng 60 đến 70%",
+   "text": "Mao mạch não có hàng rào máu não. Não lấy khoảng 13% cung lượng tim dù chỉ nặng khoảng 2% cơ thể, và lưu lượng này gần như không đổi khi vận động."
+  },
+  "heart": {
+   "name": "Mao mạch cơ tim",
+   "o2": "Máu ra khỏi cơ tim chỉ còn khoảng 30%",
+   "text": "Cơ tim lấy phần lớn oxy ngay cả lúc nghỉ, nên khi cần thêm oxy phải tăng lưu lượng vành. Cơ thất trái được tưới máu chủ yếu trong thì tâm trương."
+  },
+  "arm": {
+   "name": "Mao mạch bàn tay",
+   "o2": "Giảm dần từ khoảng 98%",
+   "pressure": "Khoảng 35 xuống 15 mmHg",
+   "speed": "Khoảng 0,03 cm/giây",
+   "text": "Máu chảy chậm nhất ở mao mạch vì tổng diện tích cắt ngang lớn nhất, đủ thời gian trao đổi oxy, chất dinh dưỡng và nhiệt."
+  },
+  "leg": {
+   "name": "Mao mạch cẳng chân và bàn chân",
+   "o2": "Giảm dần từ khoảng 98%",
+   "pressure": "Khoảng 35 xuống 15 mmHg",
+   "speed": "Khoảng 0,03 cm/giây",
+   "text": "Máu nhả oxy cho cơ và da. Khi vận động, tiểu động mạch trong cơ giãn ra và cơ nhận tới khoảng 73% cung lượng tim."
+  },
+  "kidney": {
+   "name": "Cầu thận và mao mạch quanh ống thận",
+   "o2": "Máu ra khỏi thận còn khoảng 85 đến 90%",
+   "pressure": "Khoảng 55 mmHg ở cầu thận",
+   "text": "Hai thận nhận khoảng 20% cung lượng tim để lọc máu, không phải vì cần nhiều oxy. Máu qua hai lưới mao mạch: cầu thận rồi quanh ống thận."
+  },
+  "gut": {
+   "name": "Mao mạch ruột",
+   "o2": "Giảm dần từ khoảng 98%",
+   "text": "Máu nhận chất dinh dưỡng vừa hấp thu ở ruột, rồi chưa về tim ngay mà theo tĩnh mạch cửa sang gan."
+  },
+  "spleen": {
+   "name": "Xoang lách",
+   "text": "Lách lọc hồng cầu già rồi đưa máu vào hệ cửa."
+  },
+  "liver": {
+   "name": "Xoang gan",
+   "text": "Gan nhận máu từ hai nguồn: động mạch gan và tĩnh mạch cửa."
+  },
+  "portal": {
+   "name": "Xoang gan",
+   "o2": "Thấp hơn máu động mạch",
+   "text": "Lưới mao mạch thứ hai của tuyến này: gan xử lý chất dinh dưỡng, thuốc và độc tố trước khi máu về tim. Tĩnh mạch cửa đưa khoảng 3/4 lượng máu vào gan."
+  },
+  "lung": {
+   "name": "Mao mạch phổi",
+   "o2": "Từ khoảng 75% lên khoảng 98%",
+   "pressure": "Khoảng 7 đến 10 mmHg",
+   "speed": "Qua hết mao mạch phổi khoảng 0,75 giây lúc nghỉ",
+   "text": "Hồng cầu nhận oxy và nhả CO2 qua màng phế nang mao mạch. Từ đây máu đổi sang đỏ tươi."
+  }
+ },
+ "vessels": {
+  "left_ventricle": {
+   "name": "Tâm thất trái",
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "130/9 mmHg (tâm thu và cuối tâm trương)",
+   "text": "Thành cơ dày nhất trong bốn buồng tim. Mỗi nhịp đẩy khoảng 70 ml máu qua van động mạch chủ."
+  },
+  "ascending_aorta": {
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "Khoảng 120/80 mmHg",
+   "speed": "Trung bình khoảng 40 cm/giây, nhanh nhất trong hệ mạch",
+   "text": "Hai động mạch vành tách ra ngay trên van động mạch chủ, nuôi chính quả tim."
+  },
+  "aortic_arch": {
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "Trung bình khoảng 93 mmHg",
+   "text": "Cho ba nhánh lên đầu và tay: thân cánh tay đầu, động mạch cảnh chung trái, động mạch dưới đòn trái."
+  },
+  "thoracic_aorta": {
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "Trung bình khoảng 93 mmHg",
+   "text": "Đi sát cột sống ngực, cho các nhánh gian sườn, rồi chui qua cơ hoành ở mức T12."
+  },
+  "abdominal_aorta": {
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "Trung bình khoảng 90 mmHg",
+   "text": "Cho nhánh nuôi gan, ruột, thận rồi chia đôi ở mức L4. Phình động mạch chủ bụng hay nằm dưới chỗ tách động mạch thận."
+  },
+  "brachiocephalic_trunk": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Chỉ có bên phải, chia thành động mạch cảnh chung phải và dưới đòn phải."
+  },
+  "common_carotid": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Bắt mạch được ở bờ trước cơ ức đòn chũm. Xoang cảnh ở chỗ chia đôi là nơi cảm nhận huyết áp."
+  },
+  "internal_carotid": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Không cho nhánh nào ở cổ, chui vào sọ nuôi phần trước của não và mắt."
+  },
+  "middle_cerebral_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nhánh lớn nhất của động mạch cảnh trong, nuôi phần lớn mặt ngoài bán cầu. Đây là động mạch hay bị tắc nhất trong nhồi máu não."
+  },
+  "subclavian_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Đi giữa cơ bậc thang trước và giữa, vòng qua xương sườn 1."
+  },
+  "axillary_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Đoạn qua hố nách, được các bó của đám rối cánh tay bao quanh."
+  },
+  "brachial_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "130/70 mmHg, trung bình khoảng 85",
+   "text": "Nơi đo huyết áp thường quy và nghe tiếng mạch ở hố khuỷu."
+  },
+  "radial_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nơi bắt mạch ở cổ tay và lấy khí máu động mạch."
+  },
+  "palmar_arches": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nối động mạch quay với động mạch trụ, nên tắc một bên thì bàn tay thường vẫn có máu nuôi."
+  },
+  "anterior_interventricular_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nhánh xuống trước trái (LAD), nuôi thành trước thất trái và phần lớn vách liên thất. Tắc đoạn gần gây nhồi máu cơ tim rộng."
+  },
+  "cardiac_veins": {
+   "o2": "Khoảng 30%",
+   "text": "Gom phần lớn máu nghèo oxy của cơ tim vào xoang vành rồi đổ thẳng vào nhĩ phải."
+  },
+  "superior_mesenteric_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nuôi ruột non và nửa đầu đại tràng. Tắc cấp gây đau bụng dữ dội và hoại tử ruột nhanh."
+  },
+  "renal_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Tách ngang từ động mạch chủ bụng ở mức L1 đến L2. Hẹp động mạch thận gây tăng huyết áp."
+  },
+  "common_iliac_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Từ chỗ chia đôi động mạch chủ, đi xuống mỗi bên chậu."
+  },
+  "external_iliac_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Qua dưới dây chằng bẹn thì đổi tên thành động mạch đùi."
+  },
+  "femoral_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Bắt mạch ở giữa nếp bẹn. Là đường vào hay dùng để can thiệp mạch."
+  },
+  "popliteal_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Nằm sâu trong hố khoeo, sát mặt sau khớp gối nên dễ tổn thương khi trật gối."
+  },
+  "posterior_tibial_artery": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Bắt mạch ở sau mắt cá trong."
+  },
+  "posterior_tibial_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Tĩnh mạch sâu cẳng chân. Cơ bụng chân co bóp đẩy máu lên, van tĩnh mạch ngăn máu chảy ngược."
+  },
+  "popliteal_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Tĩnh mạch sâu hay có huyết khối, cùng với các tĩnh mạch cẳng chân."
+  },
+  "femoral_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Nằm phía trong động mạch đùi ở nếp bẹn. Là tĩnh mạch sâu dù từng được gọi là \"tĩnh mạch đùi nông\"."
+  },
+  "external_iliac_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Tiếp nối tĩnh mạch đùi khi qua dây chằng bẹn."
+  },
+  "common_iliac_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Hai bên hợp lại thành tĩnh mạch chủ dưới ở mức L5. Bên trái bị động mạch chậu chung phải bắt chéo phía trước."
+  },
+  "inferior_vena_cava": {
+   "o2": "Khoảng 75 đến 80%",
+   "pressure": "Khoảng 3 đến 8 mmHg",
+   "text": "Tĩnh mạch lớn nhất, nhận máu từ chân, thận và gan. Hít vào làm áp lực trong ngực giảm, hút máu về tim."
+  },
+  "hand_veins": {
+   "o2": "Khoảng 75%",
+   "text": "Lưới tĩnh mạch mu tay, nơi hay đặt đường truyền."
+  },
+  "basilic_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Đi mặt trong cẳng tay và cánh tay."
+  },
+  "axillary_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Tiếp nối tĩnh mạch nền ở hố nách."
+  },
+  "subclavian_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Đi trước cơ bậc thang trước, là một đường đặt ống thông trung tâm."
+  },
+  "brachiocephalic_vein": {
+   "o2": "Khoảng 75%",
+   "text": "Hợp lưu của tĩnh mạch dưới đòn và tĩnh mạch cảnh trong. Bên trái dài và nằm ngang hơn."
+  },
+  "~jugular": {
+   "name": "Xoang màng cứng và đoạn trên tĩnh mạch cảnh",
+   "o2": "Khoảng 60 đến 70%",
+   "text": "Máu não gom vào các xoang màng cứng rồi ra khỏi sọ ở lỗ tĩnh mạch cảnh. Mô hình 3D không có đoạn này nên đường đi được vẽ ước lượng."
+  },
+  "internal_jugular_vein": {
+   "o2": "Khoảng 60 đến 70%",
+   "text": "Nhìn độ nảy của tĩnh mạch cảnh có thể ước lượng áp lực nhĩ phải."
+  },
+  "vena_cava_superior": {
+   "o2": "Khoảng 70%",
+   "pressure": "Khoảng 3 đến 8 mmHg",
+   "text": "Gom máu của đầu, cổ và hai tay đổ vào nhĩ phải."
+  },
+  "superior_mesenteric_vein": {
+   "o2": "Thấp hơn máu động mạch",
+   "text": "Mang chất dinh dưỡng từ ruột, hợp với tĩnh mạch lách thành tĩnh mạch cửa ở sau cổ tuỵ."
+  },
+  "portal_vein": {
+   "o2": "Thấp hơn máu động mạch",
+   "pressure": "Khoảng 5 đến 10 mmHg",
+   "text": "Nối hai lưới mao mạch: ruột và gan. Xơ gan làm áp lực cửa tăng, gây cổ trướng và giãn tĩnh mạch thực quản."
+  },
+  "hepatic_veins": {
+   "o2": "Khoảng 65 đến 70%",
+   "text": "Đưa máu đã qua gan đổ vào tĩnh mạch chủ dưới ngay dưới cơ hoành."
+  },
+  "renal_vein": {
+   "o2": "Khoảng 85 đến 90%",
+   "text": "Bên trái dài hơn, đi trước động mạch chủ và dưới chỗ tách của động mạch mạc treo tràng trên."
+  },
+  "right_atrium": {
+   "name": "Tâm nhĩ phải",
+   "o2": "Khoảng 75%",
+   "pressure": "Trung bình 3 mmHg (0 đến 8)",
+   "text": "Nhận máu từ hai tĩnh mạch chủ và xoang vành. Nút xoang phát nhịp nằm ở đây."
+  },
+  "right_ventricle": {
+   "name": "Tâm thất phải",
+   "o2": "Khoảng 75%",
+   "pressure": "25/4 mmHg",
+   "text": "Bơm cùng lượng máu với thất trái nhưng áp lực chỉ bằng khoảng một phần năm, nên thành mỏng hơn."
+  },
+  "pulmonary_trunk": {
+   "o2": "Khoảng 75%",
+   "pressure": "25/9 mmHg, trung bình 15",
+   "text": "Thân và các nhánh động mạch phổi là động mạch mang máu nghèo oxy."
+  },
+  "pulmonary_artery": {
+   "o2": "Khoảng 75%",
+   "pressure": "Trung bình 15 mmHg",
+   "text": "Chia theo phế quản vào từng thuỳ, từng phân thuỳ phổi."
+  },
+  "segmental_pulmonary_arteries": {
+   "o2": "Khoảng 75%",
+   "text": "Mỗi nhánh nuôi một phân thuỳ phổi."
+  },
+  "segmental_pulmonary_veins": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Đi giữa các phân thuỳ, gom máu vừa nhận oxy."
+  },
+  "pulmonary_veins": {
+   "o2": "Khoảng 97 đến 99%",
+   "text": "Thường có bốn tĩnh mạch phổi đổ vào nhĩ trái, mang máu giàu oxy."
+  },
+  "left_atrium": {
+   "name": "Tâm nhĩ trái",
+   "o2": "Khoảng 97 đến 99%",
+   "pressure": "Trung bình 8 mmHg (2 đến 12)",
+   "text": "Nhận máu từ phổi rồi đưa qua van hai lá xuống thất trái."
+  }
+ }
+}

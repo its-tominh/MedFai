@@ -8,12 +8,13 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
 import * as db from './db.js';
-import { generateQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
+import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
 import { ingestDocument, deleteDocumentVectors, checkPinecone } from './vectorDb.js';
 import { extractFromFile, extractFromUrl, prepareText } from './knowledgeSources.js';
 import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
+  normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic,
   normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
 } from './quizRules.js';
 
@@ -45,6 +46,119 @@ const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử 
 const loginLimiter = limiter(60_000, 5, 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const registerLimiter = limiter(60_000, 3, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DAILY_QUIZ_ENABLED = String(process.env.DAILY_QUIZ_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
+const DAILY_QUIZ_EPOCH_CFG = process.env.DAILY_QUIZ_EPOCH || DAILY_QUIZ_EPOCH;
+const DAILY_QUIZ_HOUR_CFG = Number(process.env.DAILY_QUIZ_HOUR_VN ?? DAILY_QUIZ_ROLLOVER_HOUR_VN);
+const DAILY_RETRY_COOLDOWN_MS = 15 * 60 * 1000;
+let dailyInFlight = null;
+let dailyCooldownUntil = 0;
+let dailyBootTimer = null;
+let dailyRolloverTimer = null;
+
+function currentDailyWindow(now = new Date()) {
+  return dailyQuizWindow(now, { epoch: DAILY_QUIZ_EPOCH_CFG, rolloverHourVn: DAILY_QUIZ_HOUR_CFG });
+}
+
+function formatPublicListItem(q) {
+  const availability = getQuizAvailability(q);
+  const category = normalizeQuizCategory(q.category, { topic: q.topic, title: q.title });
+  return {
+    id: q.id,
+    title: q.title,
+    topic: q.topic || null,
+    hashtags: q.hashtags || null,
+    category,
+    categoryLabel: QUIZ_CATEGORIES[category] || QUIZ_CATEGORIES.khac,
+    source: q.source,
+    questionCount: Number(q.question_count) || 5,
+    playCount: Number(q.play_count) || 0,
+    leadCount: Number(q.lead_count) || 0,
+    authorName: q.author_name || (q.daily_date ? 'MedFai AI' : 'Cộng đồng'),
+    isDaily: Boolean(q.daily_date),
+    dailyDate: q.daily_date || null,
+    dailyNumber: q.daily_number ? Number(q.daily_number) : null,
+    playable: availability.playable,
+    availabilityState: availability.state,
+    startsAt: q.starts_at || null,
+    endsAt: q.ends_at || null,
+    createdAt: q.created_at,
+  };
+}
+
+// Đảm bảo hôm nay (theo mốc 06:00 GMT+7) đã có Daily Quiz; chống sinh trùng bằng in-flight promise + UNIQUE(daily_date).
+async function ensureTodayDailyQuiz({ force = false } = {}) {
+  const win = currentDailyWindow();
+  if (!db.isDbConfigured()) {
+    return { status: 'unavailable', date: win.dailyDate, number: win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: null };
+  }
+  const existing = await db.getDailyQuizByDate(win.dailyDate);
+  if (existing) {
+    return { status: 'ready', date: win.dailyDate, number: existing.daily_number || win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: formatPublicListItem(existing) };
+  }
+  if (!DAILY_QUIZ_ENABLED || !getAiGenerationStatus().ok) {
+    return { status: 'unavailable', date: win.dailyDate, number: win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: null };
+  }
+  if (!force && Date.now() < dailyCooldownUntil) {
+    return { status: 'unavailable', date: win.dailyDate, number: win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: null };
+  }
+  if (!dailyInFlight) {
+    dailyInFlight = (async () => {
+      try {
+        const recentTopics = await db.getRecentDailyTopics(14);
+        const picked = pickDailyTopic(recentTopics);
+        const generated = await generateDailyQuiz(picked, win.dailyNumber);
+        const saved = await db.createDailyQuiz({
+          dailyDate: win.dailyDate,
+          dailyNumber: win.dailyNumber,
+          title: generated.title,
+          topic: generated.topic,
+          category: generated.category,
+          hashtags: generated.hashtags,
+          questions: generated.questions,
+        });
+        console.log(`[dailyQuiz] Đã tạo ${saved?.title || `Daily Quiz ${win.dailyNumber}`} (${win.dailyDate}).`);
+        return saved;
+      } catch (err) {
+        dailyCooldownUntil = Date.now() + DAILY_RETRY_COOLDOWN_MS;
+        console.error('[dailyQuiz] Không tạo được Daily Quiz hôm nay:', err.message);
+        return null;
+      } finally {
+        dailyInFlight = null;
+      }
+    })();
+  }
+  const saved = await dailyInFlight;
+  return saved
+    ? { status: 'ready', date: win.dailyDate, number: saved.daily_number || win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: formatPublicListItem(saved) }
+    : { status: 'unavailable', date: win.dailyDate, number: win.dailyNumber, nextRolloverAt: win.nextRolloverAt.toISOString(), quiz: null };
+}
+
+function triggerDailyQuizBackground() {
+  if (!DAILY_QUIZ_ENABLED || !db.isDbConfigured() || !getAiGenerationStatus().ok) return false;
+  if (dailyInFlight) return true;
+  if (Date.now() < dailyCooldownUntil) return false;
+  ensureTodayDailyQuiz().catch(() => {});
+  return true;
+}
+
+// Lịch chạy nền hằng ngày đúng 06:00 GMT+7 (không phụ thuộc có người truy cập hay không).
+function scheduleNextDailyRollover() {
+  clearTimeout(dailyRolloverTimer);
+  if (!DAILY_QUIZ_ENABLED) return;
+  const win = currentDailyWindow();
+  // Cộng thêm 1,5 giây để chắc chắn đã bước qua mốc 06:00:00 GMT+7.
+  const delayMs = win.msUntilNextRollover + 1_500;
+  dailyRolloverTimer = setTimeout(async () => {
+    try {
+      await ensureTodayDailyQuiz({ force: true });
+    } catch (err) {
+      console.error('[dailyQuiz] Lỗi lịch tạo hằng ngày:', err.message);
+    } finally {
+      scheduleNextDailyRollover();
+    }
+  }, delayMs);
+  dailyRolloverTimer.unref?.();
+}
 
 // ---------- Middleware ----------
 
@@ -201,11 +315,17 @@ app.get('/api/quizzes', requireAdmin, async (req, res) => {
   res.json({
     quizzes: quizzes.map((q) => ({
       ...q,
+      questionCount: Number(q.question_count) || 5,
       playCount: q.play_count,
       leadCount: q.lead_count,
       startsAt: q.starts_at,
       endsAt: q.ends_at,
       hashtags: q.hashtags || null,
+      category: normalizeQuizCategory(q.category, { topic: q.topic, title: q.title }),
+      isPublic: q.is_public !== false,
+      isDaily: Boolean(q.daily_date),
+      dailyDate: q.daily_date || null,
+      dailyNumber: q.daily_number || null,
       streakBonus: Boolean(q.streak_bonus ?? true),
       boostsEnabled: Boolean(q.boosts_enabled ?? true),
     })),
@@ -218,6 +338,8 @@ app.post('/api/quizzes', requireAdmin, jsonQuiz, async (req, res) => {
   const status = validateQuizStatus(req.body?.status, 'draft');
   const streakBonus = req.body?.streakBonus !== undefined ? Boolean(req.body.streakBonus) : true;
   const boostsEnabled = req.body?.boostsEnabled !== undefined ? Boolean(req.body.boostsEnabled) : true;
+  const isPublic = req.body?.isPublic !== undefined ? Boolean(req.body.isPublic) : true;
+  const category = normalizeQuizCategory(req.body?.category, { topic: req.body?.topic, title });
   const hashtags = normalizeHashtags(req.body?.hashtags);
   const { startsAt, endsAt } = validateSchedule(req.body);
   const quiz = await db.createQuiz({
@@ -225,6 +347,8 @@ app.post('/api/quizzes', requireAdmin, jsonQuiz, async (req, res) => {
     title,
     topic: req.body?.topic,
     hashtags,
+    category,
+    isPublic,
     source: 'manual',
     questions,
     streakBonus,
@@ -243,6 +367,7 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   const status = validateQuizStatus(req.body?.status, 'draft');
   const streakBonus = req.body?.streakBonus !== undefined ? Boolean(req.body.streakBonus) : true;
   const boostsEnabled = req.body?.boostsEnabled !== undefined ? Boolean(req.body.boostsEnabled) : true;
+  const isPublic = req.body?.isPublic !== undefined ? Boolean(req.body.isPublic) : true;
   const hashtags = normalizeHashtags(req.body?.hashtags);
   const autoImages = req.body?.autoImages !== false;
   // 3–10 câu, mặc định 5 khi không truyền hoặc không hợp lệ.
@@ -250,11 +375,14 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   const documentCount = await db.countKnowledgeDocuments(req.admin.id);
   const generated = await generateQuiz(topic, { ownerId: req.admin.id, documentCount, questionCount, autoImages });
   const title = req.body?.title ? validateTitle(req.body.title) : generated.title;
+  const category = normalizeQuizCategory(req.body?.category, { topic, title });
   const quiz = await db.createQuiz({
     ownerId: req.admin.id,
     title,
     topic,
     hashtags,
+    category,
+    isPublic,
     source: 'ai',
     questions: generated.questions,
     ragUsed: generated.ragUsed,
@@ -266,6 +394,58 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   });
   res.status(201).json({ quiz, sources: generated.sources, warnings: generated.warnings });
 });
+
+// Danh sách quiz công khai kiểu VNOI + thông tin Daily Quiz hôm nay (không cần đăng nhập).
+// Đặt trước các route /api/quizzes/:id để "public" không bị bắt vào :id.
+app.get('/api/quizzes/public', playLimiter, async (req, res) => {
+  const rawCat = String(req.query?.category || '').trim().toLowerCase();
+  const category = rawCat && Object.prototype.hasOwnProperty.call(QUIZ_CATEGORIES, rawCat) ? rawCat : null;
+  const onlyDaily = req.query?.daily === '1' || req.query?.daily === 'true';
+  const search = String(req.query?.q || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const sort = ['newest', 'popular', 'questions'].includes(req.query?.sort) ? req.query.sort : 'newest';
+  const limit = Math.min(50, Math.max(5, Number(req.query?.limit) || 15));
+  const page = Math.max(1, Math.floor(Number(req.query?.page) || 1));
+  const offset = (page - 1) * limit;
+
+  const win = currentDailyWindow();
+  const [{ items, total, categoryCounts }, todayDaily] = await Promise.all([
+    db.listPublicQuizzes({ category, onlyDaily, search, sort, limit, offset }),
+    db.getDailyQuizByDate(win.dailyDate),
+  ]);
+
+  let dailyStatus = 'ready';
+  if (!todayDaily) {
+    dailyStatus = triggerDailyQuizBackground() ? 'generating' : 'unavailable';
+  }
+
+  res.json({
+    quizzes: items.map(formatPublicListItem),
+    total,
+    page,
+    limit,
+    categoryCounts,
+    daily: {
+      date: win.dailyDate,
+      number: todayDaily?.daily_number || win.dailyNumber,
+      nextRolloverAt: win.nextRolloverAt.toISOString(),
+      status: dailyStatus,
+      quiz: todayDaily ? formatPublicListItem(todayDaily) : null,
+    },
+  });
+});
+
+async function cronDailyQuizHandler(req, res) {
+  const secret = String(process.env.CRON_SECRET || '').trim();
+  if (secret) {
+    const auth = String(req.headers.authorization || '');
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : String(req.query?.secret || '').trim();
+    if (token !== secret) throw new AppError(401, 'Thiếu hoặc sai mã xác thực CRON_SECRET.');
+  }
+  const daily = await ensureTodayDailyQuiz({ force: true });
+  res.json({ daily });
+}
+app.get('/api/cron/daily-quiz', cronDailyQuizHandler);
+app.post('/api/cron/daily-quiz', cronDailyQuizHandler);
 
 app.get('/api/quizzes/:id/detail', requireAdmin, loadQuiz, (req, res) => {
   if (req.quiz.owner_id && req.quiz.owner_id !== req.admin.id) {
@@ -294,6 +474,12 @@ async function updateQuizHandler(req, res) {
   const hashtags = req.body?.hashtags !== undefined
     ? normalizeHashtags(req.body.hashtags)
     : (req.quiz.hashtags || null);
+  const category = req.body?.category !== undefined
+    ? normalizeQuizCategory(req.body.category, { topic, title })
+    : normalizeQuizCategory(req.quiz.category, { topic, title });
+  const isPublic = req.body?.isPublic !== undefined
+    ? Boolean(req.body.isPublic)
+    : (req.quiz.is_public !== false);
   const questions = !isPublished && req.body?.questions !== undefined
     ? validateQuestions(req.body.questions)
     : req.quiz.questions;
@@ -311,6 +497,8 @@ async function updateQuizHandler(req, res) {
     title,
     topic,
     hashtags,
+    category,
+    isPublic,
     questions,
     streakBonus,
     boostsEnabled,
@@ -609,10 +797,16 @@ const server = app.listen(PORT, () => {
     console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
   }
   if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
-
+  if (DAILY_QUIZ_ENABLED && db.isDbConfigured() && aiStatus.ok) {
+    dailyBootTimer = setTimeout(() => { ensureTodayDailyQuiz().catch(() => {}); }, 3_000);
+    dailyBootTimer.unref?.();
+    scheduleNextDailyRollover();
+  }
 });
 
 async function shutdown() {
+  clearTimeout(dailyBootTimer);
+  clearTimeout(dailyRolloverTimer);
   server.close();
   await db.closeDb();
   process.exit(0);

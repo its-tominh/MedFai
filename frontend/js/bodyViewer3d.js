@@ -29,6 +29,9 @@ const TABLE_MIN_SIZE = 0.065;    // bộ phận nhỏ hơn được phóng to tr
 const TABLE_MAX_ZOOM = 4;
 const SPREAD_EASE_MS = 110;
 const SHARPEN_DELAY_MS = 180;
+// Trần số điểm ảnh của canvas: khung phóng to trên màn lớn vẫn mượt và không cạn bộ nhớ đồ họa.
+const SHARP_PIXELS = 6e6;
+const MOVING_PIXELS = 3.2e6;
 const VIEW_DIR = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
 const GLOW_MS = 160;
 // line: viền quanh bộ phận, để dấu đỏ vẫn thấy rõ trên cơ vốn cũng màu đỏ.
@@ -225,8 +228,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   });
   // Đứng yên thì vẽ ở tỉ lệ 2 rồi thu nhỏ để cạnh không bị răng cưa.
   const dpr = window.devicePixelRatio || 1;
-  const sharpRatio = lowPower ? Math.min(dpr, 1.5) : 2;
-  const movingRatio = lowPower ? 1 : Math.min(Math.max(dpr, 1.5), 2);
+  const bestSharp = lowPower ? Math.min(dpr, 1.5) : 2;
+  const bestMoving = lowPower ? 1 : Math.min(Math.max(dpr, 1.5), 2);
+  const capRatio = (best, pixels) => Math.min(best, Math.max(1, Math.sqrt(pixels / Math.max(1, host.clientWidth * host.clientHeight))));
+  let sharpRatio = capRatio(bestSharp, SHARP_PIXELS);
+  let movingRatio = capRatio(bestMoving, MOVING_PIXELS);
   renderer.setPixelRatio(sharpRatio);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -286,12 +292,16 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let coarse = false;
   let shownStamp = 0;
   let glide = null;
+  let framed = null;              // hộp vừa đóng khung gần nhất: { size, across, margin }
+  let heldDistance = 0;           // khoảng cách vừa khung trước khi khung đổi cỡ (keepView)
   let frame = 0;
   let hoverFrame = 0;
   let sharpTimer = 0;
   let warmTimer = 0;
   let loadSeq = 0;
   let dragging = false;
+  let live = false;               // mô phỏng đang chạy: vẽ liên tục ở mức thưa
+  let posed = false;              // cơ thể đang tạo dáng (simPose.js): không dò bộ phận dưới con trỏ
   let disposed = false;
 
   const expand = (keys) => [...keys].flatMap((key) => groups.get(key)?.keys || [key]);
@@ -328,10 +338,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (trace && !glide && !dragging && !spreading) drawTrace();
     renderer.render(scene, camera);
     callbacks.onFrame?.();
-    const moving = glide || glowing || tinting || spreading || dragging || coarse || frame;
+    const moving = glide || glowing || tinting || spreading || dragging || coarse || frame || live;
     if (still && parts.size) still.afterRender(stillStamp(), controls.target, !moving, !liteLoaded);
     if (glide || glowing || tinting || spreading) invalidate();
-    else if (coarse && !dragging && !sharpTimer) sharpenSoon();
+    else if (coarse && !dragging && !live && !sharpTimer) sharpenSoon();
   }
 
   // Mỗi lưới của bản nét có sẵn hai mức chi tiết dùng chung đỉnh: xoay hoặc bay thì vẽ mức thưa cho mượt,
@@ -350,7 +360,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     clearTimeout(sharpTimer);
     sharpTimer = setTimeout(() => {
       sharpTimer = 0;
-      if (glide || dragging) return;
+      if (glide || dragging || live) return;
       setCoarse(false);
       setRatio(sharpRatio);
     }, SHARPEN_DELAY_MS);
@@ -369,11 +379,18 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (barHeight()) camera.setViewOffset(width, height, 0, barHeight() / 2, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    const held = heldDistance;
+    heldDistance = 0;
+    if (held && !spreadTo.table) rescaleView(fitDistance() / held);
+    sharpRatio = capRatio(bestSharp, SHARP_PIXELS);
+    movingRatio = capRatio(bestMoving, MOVING_PIXELS);
+    renderer.setPixelRatio(dragging ? movingRatio : sharpRatio);
     renderer.setSize(width, height, false);
     outlineSize.value.set(width, height);
     if (spreadTo.table) {
       layTable();
       applySpread();
+      if (held) frameSpread('front', true);   // bảng vừa xếp lại theo tỉ lệ khung mới
     }
     invalidate();
   }
@@ -398,6 +415,27 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     invalidate();
   }
 
+  // Khoảng cách để hộp đang đóng khung vừa với cỡ khung hiện tại.
+  function fitDistance() {
+    const { size, across, margin } = framed;
+    // Đo thẳng từ khung: camera.aspect còn là tỉ lệ cũ khi bảng bên vừa mở mà resize() chưa chạy.
+    const aspect = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
+    const usableX = Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
+    return Math.max(size.y / (2 * tan * usable), across / (2 * tan * aspect * usableX)) * margin + Math.min(size.x, size.z) / 2;
+  }
+
+  // Giữ hướng nhìn và mức phóng người dùng đang chọn, chỉ bù phần khung vừa to ra hoặc nhỏ lại.
+  function rescaleView(ratio) {
+    const pull = (position, target) => position.sub(target).multiplyScalar(ratio).add(target);
+    pull(camera.position, controls.target);
+    if (glide) {
+      pull(glide.fromPos, glide.fromTarget);
+      pull(glide.toPos, glide.toTarget);
+    }
+  }
+
   function frameBox(box, view, immediate, margin = 1.1) {
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
@@ -406,11 +444,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       ? new THREE.Vector3(...VIEW_DIR[view])
       : camera.position.clone().sub(controls.target).normalize();
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
-    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const usable = Math.max(0.5, 1 - barHeight() / Math.max(1, host.clientHeight));
-    const usableX = Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
-    const dist = Math.max(size.y / (2 * tan * usable), across / (2 * tan * camera.aspect * usableX)) * margin + Math.min(size.x, size.z) / 2;
-    moveCamera(center.clone().addScaledVector(dir, Math.max(0.5, dist)), center, immediate);
+    framed = { size, across, margin };
+    moveCamera(center.clone().addScaledVector(dir, Math.max(0.5, fitDistance())), center, immediate);
+    if (heldDistance) heldDistance = fitDistance();
   }
 
   function boxOf(keys) {
@@ -1010,7 +1046,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const projected = new THREE.Vector3();
   function hitAt(clientX, clientY, reach = 0) {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height || !parts.size) return null;
+    if (posed || !rect.width || !rect.height || !parts.size) return null;
     const targets = [];
     for (const [key, part] of parts) {
       const opacity = opacityOf(key, part.info.systemKey);
@@ -1267,6 +1303,13 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     setExplode,
     get inTable() { return spreadTo.table > 0; },
     refit: resize,
+    // Gọi ngay trước khi khung đổi cỡ: lần đo lại kế tiếp giữ nguyên phần mô hình đang thấy (modelFocus.js).
+    keepView() {
+      if (!framed) return;
+      heldDistance = fitDistance();
+      // Khung rốt cuộc không đổi cỡ thì bỏ, để lần đổi cỡ cửa sổ sau này không bị tính nhầm.
+      requestAnimationFrame(() => requestAnimationFrame(() => { heldDistance = 0; }));
+    },
     look(view, immediate = false) {
       frameSpread(view === 'reset' ? 'front' : view, immediate);
     },
@@ -1279,6 +1322,29 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (part) placePart(part);
       const center = part ? placed : groups.get(key)?.center;
       return center ? toScreen(center) : null;
+    },
+    // Móc nối cho tab Mô phỏng (simPose.js, simFlow.js): đọc lưới, góc nhìn và báo hình đã đổi.
+    rig: {
+      get model() { return model; },
+      get parts() { return parts; },
+      camera,
+      frame: frameBox,
+      setLive(on) {
+        live = on;
+        if (on) {
+          setCoarse(true);
+          setRatio(movingRatio);
+        }
+        invalidate();
+      },
+      setPosed(on) {
+        posed = on;
+        if (on) setHover(null);
+      },
+      changed() {
+        shownStamp += 1;
+        invalidate();
+      },
     },
     dispose() {
       disposed = true;

@@ -807,3 +807,21 @@ export async function generateQuiz(topic, { ownerId, documentCount = 0, question
   }
   throw new AppError(502, `AI tạo bộ câu hỏi chưa hợp lệ (${lastError?.message || 'lỗi định dạng'}). Vui lòng thử lại hoặc đổi chủ đề.`);
 }
+
+// Sinh bộ Daily Quiz công khai hằng ngày: 5 câu chuẩn y khoa, không dùng tài liệu riêng của tài khoản nào, không tốn lượt Unsplash.
+export async function generateDailyQuiz(topicObj, dailyNumber) {
+  const generated = await generateQuiz(topicObj.topic, {
+    ownerId: null,
+    documentCount: 0,
+    questionCount: DEFAULT_QUESTION_COUNT,
+    autoImages: false,
+  });
+  const suffix = topicObj.shortTitle ? ` — ${topicObj.shortTitle}` : '';
+  return {
+    title: validateTitle(`Daily Quiz ${dailyNumber}${suffix}`),
+    topic: topicObj.topic,
+    category: topicObj.category || 'khac',
+    hashtags: '#DailyQuiz',
+    questions: generated.questions,
+  };
+}

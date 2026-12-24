@@ -10,6 +10,7 @@ import {
   maskPhone, toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
   pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
+  normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, DAILY_QUIZ_TOPICS,
 } from '../quizRules.js';
 
 // Kiểm tra lỗi là AppError đúng mã HTTP, kèm thông điệp (nếu truyền) để chắc chắn người dùng thấy câu tiếng Việt đúng.
@@ -578,5 +579,48 @@ describe('normalizeHashtags & validateImageCredit — Hashtag chia sẻ và ghi 
     assert.equal(compactValidated[0].correctIndex, 2);
     assert.deepEqual(compactValidated[1].options, ['Đúng', 'Sai']);
     assert.deepEqual(compactValidated[2].correctIndices, [0, 1]);
+  });
+});
+
+describe('Phân loại quiz công khai & lịch Daily Quiz (06:00 GMT+7 từ 24/10/2024)', () => {
+  test('normalizeQuizCategory nhận mã chuẩn, nhãn tiếng Việt và tự suy luận theo từ khóa y khoa', () => {
+    assert.equal(normalizeQuizCategory('giai-phau'), 'giai-phau');
+    assert.equal(normalizeQuizCategory('Dược lý'), 'duoc-ly');
+    assert.equal(normalizeQuizCategory('', { topic: 'Giải phẫu các nhóm cơ chi trên' }), 'giai-phau');
+    assert.equal(normalizeQuizCategory('', { topic: 'Sinh lý tuần hoàn và chu kỳ tim' }), 'sinh-ly');
+    assert.equal(normalizeQuizCategory('', { title: 'Bệnh học tăng huyết áp' }), 'benh-hoc');
+    assert.equal(normalizeQuizCategory('', { topic: 'Kháng sinh Beta-lactam và liều dùng' }), 'duoc-ly');
+    assert.equal(normalizeQuizCategory('', { topic: 'Tiếp cận lâm sàng đau ngực cấp' }), 'lam-sang');
+    assert.equal(normalizeQuizCategory('', { topic: 'Kiến thức tổng quát' }), 'khac');
+  });
+
+  test('dailyQuizWindow tính đúng ngày và số thứ tự từ 24/10/2024 với mốc chuyển ngày 06:00 GMT+7', () => {
+    // 24/10/2024 06:00:00 GMT+7 = 23/10/2024 23:00:00 UTC → Daily Quiz 1
+    const d1 = dailyQuizWindow(new Date('2024-10-23T23:00:00.000Z'));
+    assert.equal(d1.dailyDate, '2024-10-24');
+    assert.equal(d1.dailyNumber, 1);
+    assert.equal(d1.nextRolloverAt.toISOString(), '2024-10-24T23:00:00.000Z');
+    assert.equal(d1.msUntilNextRollover, 86_400_000);
+
+    // 25/10/2024 05:59:00 GMT+7 = 24/10/2024 22:59:00 UTC → vẫn thuộc ngày 24/10/2024 (Daily Quiz 1)
+    const beforeRollover = dailyQuizWindow(new Date('2024-10-24T22:59:00.000Z'));
+    assert.equal(beforeRollover.dailyDate, '2024-10-24');
+    assert.equal(beforeRollover.dailyNumber, 1);
+    assert.equal(beforeRollover.msUntilNextRollover, 60_000);
+
+    // 25/10/2024 06:00:00 GMT+7 = 24/10/2024 23:00:00 UTC → chuyển sang Daily Quiz 2
+    const d2 = dailyQuizWindow(new Date('2024-10-24T23:00:00.000Z'));
+    assert.equal(d2.dailyDate, '2024-10-25');
+    assert.equal(d2.dailyNumber, 2);
+  });
+
+  test('pickDailyTopic ưu tiên chủ đề chưa dùng gần đây và không lỗi khi đã dùng hết vòng', () => {
+    const allButOne = DAILY_QUIZ_TOPICS.slice(0, -1).map((t) => t.topic);
+    const picked = pickDailyTopic(allButOne, () => 0.5);
+    assert.equal(picked.topic, DAILY_QUIZ_TOPICS[DAILY_QUIZ_TOPICS.length - 1].topic);
+
+    const allUsed = DAILY_QUIZ_TOPICS.map((t) => t.topic);
+    const fallback = pickDailyTopic(allUsed, () => 0);
+    assert.equal(fallback.topic, DAILY_QUIZ_TOPICS[0].topic);
   });
 });

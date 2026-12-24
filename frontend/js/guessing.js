@@ -1,16 +1,18 @@
-// Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh) và phần Khám phá.
-// File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; luật từng trò nằm ở partGame.js và caseGame.js.
+// Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh), phần Khám phá và phần Mô phỏng.
+// File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; ba tab còn lại nằm ở partGame.js, caseGame.js và simTab.js.
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
 import { $, debounce, escapeHtml } from './app.js';
 import { closeCelebration } from './celebrate.js';
+import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
+import * as simTab from './simTab.js';
 
 const PAGE_TITLE = 'Guessing — MedFai';
 const SKIN_DEFAULT = 0.35;
 const CAMERA_BAR_PX = 60;
-const EXPLODE_BAR_PX = 56;      // thanh tách rời ở đáy khung, chỉ có trong Khám phá
+const EXPLODE_BAR_PX = 56;      // thanh ở đáy khung: Tách rời của Khám phá, nút chạy của Mô phỏng
 const FOCUS_MARGIN = 2.2;
 const MIN_VISIBLE = 0.012;      // nhìn thấy ít hơn mức này thì coi như bị che
 const REVEAL_GHOST = 0.16;
@@ -21,7 +23,8 @@ const LAYER_PRESETS = {
   skeleton: ['skeleton', 'joints'],
 };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const TABS = { parts: partGame, cases: caseGame, explore: null };
+const FOCUS_SIDE = { parts: 'Danh sách câu', cases: 'Dấu hiệu', explore: 'Lớp và tìm kiếm', sim: 'Kịch bản' };   // tên nút cột bên khi phóng to
+const TABS = { parts: partGame, cases: caseGame, explore: null, sim: simTab };
 
 let libs = null;               // module 3D giữ lại sau lần nạp đầu
 let viewer = null;
@@ -44,6 +47,15 @@ let layerVisible = { skin: true, muscles: true, skeleton: true, organs: true, ve
 const stage = {
   get viewer() { return modelReady ? viewer : null; },
   isActive: (name) => active && tab === name,
+  get sex() { return sex; },
+  // Mô phỏng đổi nam nữ: before() chạy trước khi mô hình cũ bị gỡ.
+  setSex(next, before) {
+    if (next === sex) return;
+    before?.();
+    sex = next;
+    $(`#anatomy-sex-switch [value="${next}"]`).checked = true;
+    if (active) loadModel(sessionSeq);
+  },
   // Gọi khi ca bệnh vừa đổi: chỉ tải lại khi người bệnh khác giới với mô hình đang có hoặc đang tải.
   syncBody() { if (viewer && bodySex() !== requestedSex) loadModel(sessionSeq); },
 };
@@ -53,6 +65,14 @@ const stage = {
 export function init() {
   partGame.init(stage);
   caseGame.init(stage);
+  simTab.init(stage);
+  registerModelFocus('guessing', {
+    frame: '.guessing-layout', main: '.anatomy-stage-panel', stage: '#anatomy-stage', sides: '.anatomy-sidebar',
+    title: () => $('#guess-tabs [aria-current]').textContent,
+    sideLabel: () => FOCUS_SIDE[tab] || 'Bảng bên',
+    sideFirst: () => tab === 'cases' || tab === 'sim',
+    viewer: () => viewer,
+  });
 
   $('#guess-tabs').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-guess-tab]');
@@ -68,7 +88,7 @@ export function init() {
   });
   $('.anatomy-camera-bar').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-cam]');
-    if (btn) stage.viewer?.look(btn.dataset.cam);
+    if (btn && !(tab === 'sim' && simTab.look(btn.dataset.cam))) stage.viewer?.look(btn.dataset.cam);
   });
   $('#anatomy-retry-btn').addEventListener('click', () => { if (active) boot3D(++sessionSeq); });
 
@@ -131,6 +151,7 @@ export function enter({ guessSet } = {}) {
 }
 
 export function leave() {
+  closeModelFocus({ instant: true });
   active = false;
   sessionSeq += 1;
   onSearchInput.cancel();
@@ -208,7 +229,10 @@ async function boot3D(seq) {
   try {
     viewer = libs.body.createBodyViewer($('#anatomy-canvas-host'), {
       onPick, onHover,
-      onFrame: () => { if (tab === 'cases') caseGame.placeMarkers(); },
+      onFrame: () => {
+        if (tab === 'cases') caseGame.placeMarkers();
+        else if (tab === 'sim') simTab.onFrame();
+      },
       onProgress: (loaded, total) => {
         const size = total > 0 ? `${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(loaded / 1048576).toFixed(1)} MB`;
         setLoading(true, `Đang tải mô hình 3D (${size})...`, 0.12 + (total > 0 ? loaded / total : 0.4) * 0.8);
@@ -221,7 +245,7 @@ async function boot3D(seq) {
       },
     }, {
       // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
-      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (tab === 'explore' ? EXPLODE_BAR_PX : 0),
+      barHeight: () => (window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (tab === 'explore' || tab === 'sim' ? EXPLODE_BAR_PX : 0),
     });
   } catch {
     showError('Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.');
@@ -230,7 +254,7 @@ async function boot3D(seq) {
   await loadModel(seq);
 }
 
-// Đoán bộ phận luôn dùng mô hình nam (bản gốc, không co giãn), Đoán bệnh theo giới tính người bệnh, các tab khác theo nút chọn.
+// Đoán bộ phận luôn dùng mô hình nam (bản gốc, không co giãn), Đoán bệnh theo giới tính người bệnh, Khám phá và Mô phỏng theo nút chọn.
 const bodySex = () => (tab === 'cases' ? caseGame.patientSex() : tab === 'parts' ? 'male' : sex);
 
 async function loadModel(seq) {
@@ -279,6 +303,10 @@ function onPick(key, x, y, pointerType) {
     partGame.onPick(key, x, y);
     return;
   }
+  if (tab === 'sim') {
+    simTab.onPick(key, x, y);
+    return;
+  }
   if (tab === 'cases') return;
   // Bấm một bộ phận trong bảng: ghép cơ thể lại và chỉ ra chỗ của nó.
   if (key && viewer.inTable) {
@@ -296,9 +324,10 @@ function onPick(key, x, y, pointerType) {
 
 // Trong hai trò chơi không hiện tên khi rê chuột, để không lộ đáp án.
 function onHover(info, x, y) {
-  if (tab !== 'explore' || !modelReady) return;
+  if (!modelReady || !(tab === 'explore' || (tab === 'sim' && simTab.showsNames()))) return;
   if (info) showTooltip(info, x, y);
   else hideTooltip();
+  if (tab === 'sim') return;
   updatePartCard(info?.key || selectedKey);
 }
 

@@ -2,6 +2,7 @@
 // Đoán đúng lần đầu +200, lần hai +100, mỗi dấu hiệu +50. Bệnh đã tìm ra được lưu thành thẻ (qlv_guess_cases).
 import { $, api, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
+import { showModelFocusSide } from './modelFocus.js';
 
 const DATA_URL = '/data/guess-cases.json';
 const SAVE_KEY = 'qlv_guess_cases';
@@ -212,6 +213,7 @@ function collect(index) {
     const hadFocus = $('#case-markers').contains(document.activeElement);
     showLayer();
     render();
+    showModelFocusSide();
     if (hadFocus) $(`#case-markers [data-clue="${index}"]`)?.focus({ preventScroll: true });
   }
   // Màn hẹp: dấu hiệu đã hiện ngay dưới mô hình, cuộn xuống danh sách sẽ làm mất mô hình đang xem.
