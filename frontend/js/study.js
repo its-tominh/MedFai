@@ -11,6 +11,8 @@ import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamRevi
 import { QUESTIONS_PER_REVIEW } from './studyExam.js';
 import { initMockCard, leaveMock, resumeMock } from './studyMockCard.js';
 import { MOCK_SIZES } from './studyMock.js';
+import { closeStats, initStatsCard, renderStats } from './studyStatsCard.js';
+import { addToLog, markWrong } from './studyStats.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
@@ -27,6 +29,8 @@ const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system' | 'map': xem t
 const NOTES_KEY = 'qlv_study_notes';         // { [nodeId]: { hard, text, at } }: đánh dấu bài khó và ghi chú riêng
 const CARDS_KEY = 'qlv_study_cards';         // { ['names:' | 'facts:' + bộ phận]: mốc ms, âm là chưa nhớ }, lượt sau hỏi thẻ khác trước
 const TODAY_KEY = 'qlv_study_today';         // { day: 'YYYY-MM-DD', count }: số câu và thẻ đã làm hôm nay
+const WRONG_KEY = 'qlv_study_wrong';         // { ['bài:câu']: mốc ms }, âm là đang sai, dương là đã làm đúng lại
+const LOG_KEY = 'qlv_study_log';             // { ['YYYY-MM-DD']: { n, right } }: số câu và thẻ mỗi ngày
 const DAILY_GOAL = 10;
 const RUN_MARKS = [3, 5, 10];                // đúng liên tiếp chừng này câu thì hiện lời khen
 const GUIDE_CARDS = 5;
@@ -106,18 +110,31 @@ export function init() {
     startReview: (ids) => openReview({ items: roundOf(ids, ids.length * QUESTIONS_PER_REVIEW), at: 0, repeat: true, exam: true }),
     onChange: renderProgress,
   });
+  const reviewItems = (items) => {
+    openReview({ items: items.map((it) => ({ id: it.id, qid: it.qid, quiz: it.quiz, order: shuffledOrder(it.quiz), choice: null })), at: 0, repeat: true });
+    $('#study-side').scrollIntoView({ block: 'start' });
+  };
+  const quizOf = (id, qid) => quizById(lessons.get(id), muscles, qid);
+  const source = (quiz) => sourceText(quiz.source, 'Nguồn');
+  initStatsCard({
+    today, isDue, quizOf, source, review: reviewItems,
+    log: () => storage.get(LOG_KEY) || {}, wrong: () => storage.get(WRONG_KEY) || {},
+    ward: () => lists.ward, lessons: () => lessons,
+    firmCount: () => [...lessons.keys()].filter((id) => memoryOf(reviews[id]).startsWith('good')).length,
+    openWard: (id) => {
+      groupBy = 'ward';
+      storage.set(GROUP_KEY, groupBy);
+      clearFilter();
+      openWard(id);
+    },
+  });
   initMockCard({
     ward: () => lists.ward, lessons: () => lessons,
     scope: () => { const exam = storage.get('qlv_study_exam'); return exam?.date >= today() ? exam.groups : []; },
-    pick: (id) => pickQuestions(id, Math.max(...MOCK_SIZES)), quizOf: (id, qid) => quizById(lessons.get(id), muscles, qid),
-    source: (quiz) => sourceText(quiz.source, 'Nguồn'),
+    pick: (id) => pickQuestions(id, Math.max(...MOCK_SIZES)), quizOf, source, review: reviewItems,
     record: (items) => {
       items.forEach((it) => recordAnswer(it.id, it.choice === it.quiz.answer, it.qid));
-      countToday(items.length);
-    },
-    review: (items) => {
-      openReview({ items: items.map((it) => ({ id: it.id, qid: it.qid, quiz: it.quiz, order: shuffledOrder(it.quiz), choice: null })), at: 0, repeat: true });
-      $('#study-side').scrollIntoView({ block: 'start' });
+      countToday(items.length, items.filter((it) => it.choice === it.quiz.answer).length);
     },
     openLesson: (id) => openLesson(id, { scrollToNode: true }),
     onClose: () => showOnBody(),
@@ -241,6 +258,7 @@ export function leave() {
   fx.clearFx();
   closeExamForm();
   leaveMock();
+  closeStats();
   dropCards();
   guide = null;
   compare = null;
@@ -368,8 +386,10 @@ const today = () => new Date().toLocaleDateString('sv');
 const doneToday = () => { const t = storage.get(TODAY_KEY); return t?.day === today() ? t.count : 0; };
 
 // Mỗi câu trả lời hoặc thẻ đã tự chấm tính một lần, đúng hay sai đều tính: mục tiêu là đều đặn, không phải điểm.
-function countToday(added = 1) {
+function countToday(added, right) {
   if (!added) return;
+  storage.set(LOG_KEY, addToLog(storage.get(LOG_KEY) || {}, today(), added, right));
+  renderStats();
   const before = doneToday();
   const count = before + added;
   storage.set(TODAY_KEY, { day: today(), count });
@@ -409,7 +429,7 @@ function cheerAnswer(correct, originEl) {
   run = correct ? run + 1 : 0;
   playSound(correct ? 'right' : 'wrong', run);
   if (originEl && RUN_MARKS.includes(run)) fx.floatText(`${run} câu đúng liên tiếp!`, originEl);
-  countToday();
+  countToday(1, Number(correct));
 }
 
 function saveNote(id, change) {
@@ -425,8 +445,10 @@ function syncSound() {
   btn.textContent = on ? 'Âm thanh: bật' : 'Âm thanh: tắt';
 }
 
-function recordAnswer(id, correct, qid) {
+// again: hỏi lại ngay trong cùng lượt, trả lời đúng lúc này chưa đủ để xoá khỏi sổ câu sai.
+function recordAnswer(id, correct, qid, again = false) {
   if (qid !== undefined) markSeen(id, qid, correct);
+  if (qid !== undefined && !(again && correct)) storage.set(WRONG_KEY, markWrong(storage.get(WRONG_KEY) || {}, id, qid, correct));
   reviews[id] = nextReview(reviews[id], correct);
   storage.set(REVIEW_KEY, reviews);
   if (statusOf(id) === 'none') setStatus(id, 'learning');
@@ -469,6 +491,7 @@ function renderProgress() {
   renderPlan(due);
   renderToday();
   renderExamCard();
+  renderStats();
   renderMemoryBar();
 }
 
@@ -1685,7 +1708,7 @@ function answerQuiz(btn) {
     item.choice = choice;
     const correct = choice === item.quiz.answer;
     if (!correct && review.repeat) review.items.push({ ...item, order: shuffledOrder(item.quiz), choice: null, again: true });
-    recordAnswer(item.id, correct, item.qid);
+    recordAnswer(item.id, correct, item.qid, item.again);
     renderReview();
     cheerAnswer(correct, $('#study-detail .is-right'));
     $('[data-review-next]').focus({ preventScroll: true });

@@ -12,6 +12,7 @@ const MAX_SEEN = 200;
 const MAX_CARDS = 3000;
 const MAX_NOTE = 500;
 const MAX_EXAM_GROUPS = 50;
+const MAX_LOG_DAYS = 60;
 const WEEK = 7;
 const YEAR_MS = 365 * 86_400_000;
 const DAY_MS = 86_400_000;
@@ -73,19 +74,32 @@ function cleanExam(value, now) {
   };
 }
 
-// Ghi chú, dấu bài khó, thẻ đã nhớ và mục tiêu ngày của Study. Thẻ: { [thẻ]: mốc ms }, số âm là lần cuối tự chấm "chưa nhớ".
+// { [mã]: mốc ms }, số âm là lần cuối chưa nhớ (thẻ) hoặc đang sai (câu hỏi).
+function cleanMarks(value, now) {
+  const list = Object.entries(isObject(value) ? value : {});
+  if (list.length > MAX_CARDS) throw new AppError(400, 'Dữ liệu tiến độ quá lớn.');
+  return Object.fromEntries(list.filter(([id, at]) => QUESTION_RE.test(id) && Number.isFinite(at) && at !== 0)
+    .map(([id, at]) => [id, Math.sign(at) * pastTime(Math.abs(at), now)]));
+}
+
+const lastLogDays = (list) => Object.fromEntries(list.sort(([a], [b]) => (a < b ? -1 : 1)).slice(-MAX_LOG_DAYS));
+
+const cleanLog = (value) => lastLogDays(Object.entries(isObject(value) ? value : {})
+  .filter(([day, item]) => DAY_RE.test(day) && isObject(item) && int(item.n, 10_000))
+  .map(([day, item]) => [day, { n: int(item.n, 10_000), right: int(item.right, int(item.n, 10_000)) }]));
+
+// Ghi chú, dấu bài khó, thẻ đã nhớ, mục tiêu ngày, lịch thi, sổ câu sai và nhật ký ngày của Study.
 function cleanStudy(value, now) {
-  const { notes, cards, today, exam } = isObject(value) ? value : {};
-  if (isObject(cards) && Object.keys(cards).length > MAX_CARDS) throw new AppError(400, 'Dữ liệu tiến độ quá lớn.');
+  const { notes, cards, today, exam, wrong, log } = isObject(value) ? value : {};
   return {
     notes: Object.fromEntries(entries(notes, MAX_LESSONS).map(([id, item]) => [id, {
       hard: item.hard === true, text: typeof item.text === 'string' ? item.text.slice(0, MAX_NOTE) : '', at: pastTime(item.at, now),
     }])),
-    cards: Object.fromEntries(Object.entries(isObject(cards) ? cards : {})
-      .filter(([id, at]) => QUESTION_RE.test(id) && Number.isFinite(at) && at !== 0)
-      .map(([id, at]) => [id, Math.sign(at) * pastTime(Math.abs(at), now)])),
+    cards: cleanMarks(cards, now),
     today: isObject(today) && DAY_RE.test(today.day) ? { day: today.day, count: int(today.count, 10_000) } : null,
     exam: cleanExam(exam, now),
+    wrong: cleanMarks(wrong, now),
+    log: cleanLog(log),
   };
 }
 
@@ -160,11 +174,16 @@ function mergeToday(mine, theirs) {
 
 const mergeExam = (mine, theirs) => (mine && theirs ? (mine.at > theirs.at ? mine : theirs) : mine || theirs || null);
 
+const laterMark = (a, b) => (Math.abs(a) > Math.abs(b) ? a : b);
+
 const mergeStudy = (mine, theirs, firstTime) => ({
   notes: mergeKeys(mine.notes, theirs.notes, (a, b) => mergeNote(a, b, firstTime)),
-  cards: mergeKeys(mine.cards, theirs.cards, (a, b) => (Math.abs(a) > Math.abs(b) ? a : b)),
+  cards: mergeKeys(mine.cards, theirs.cards, laterMark),
   today: mergeToday(mine.today, theirs.today),
   exam: mergeExam(mine.exam, theirs.exam),
+  wrong: mergeKeys(mine.wrong, theirs.wrong, laterMark),
+  // Cộng hai máy lại thì gửi lại lần nữa sẽ cộng tiếp, nên lấy bên làm nhiều hơn.
+  log: lastLogDays(Object.entries(mergeKeys(mine.log, theirs.log, (a, b) => (a.n > b.n || (a.n === b.n && a.right > b.right) ? a : b)))),
 });
 
 export function mergeProgress(mine, theirs, { firstTime = false } = {}) {
