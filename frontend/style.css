@@ -4614,3 +4614,15 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
   .slice-bar .kb-mode { position: relative; flex: 1 1 auto; justify-content: center; width: auto; height: auto; padding: 0 8px; overflow: visible; clip-path: none; }
   .slice-bar input[type="range"] { flex: 1 1 0; }
 }
+
+/* ==========================================================================
+   19. TỔN THƯƠNG MINH HOẠ (lesionStage.js): nút so sánh trên khung 3D của Đoán bệnh và Ca trực
+   ========================================================================== */
+.lesion-bar { position: absolute; top: 8px; left: 8px; z-index: 6; display: flex; flex-wrap: wrap; gap: 4px; max-width: 260px; }
+.lesion-bar[hidden] { display: none; }
+.lesion-bar .preset-pill { flex: none; padding: 0 14px; font-size: 13.5px; }
+.lesion-bar .preset-pill[aria-pressed="true"] { background: var(--accent); color: var(--on-ink); border-color: var(--accent); }
+.lesion-bar small { padding: 4px 12px; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--text); background: var(--surface-solid); border: 1px solid var(--line); border-radius: 999px; }
+/* Phóng gần chỗ bệnh thì cơ quan nằm ngay sau vòng chọn lớp, nên nền phải đặc để đọc được chữ. */
+.lesion-bar:not([hidden]) ~ .layer-picker .layer-roller { background: var(--surface-solid); }
+.lesion-bar:not([hidden]) ~ .layer-picker .layer-picker-label { visibility: hidden; }

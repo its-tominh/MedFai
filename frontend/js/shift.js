@@ -3,6 +3,7 @@
 // Nội dung: /data/shift-cases.json. Chuỗi ngày: shiftLog.js, lưu ở qlv_shift. Câu sai đi vào lịch ôn của Study.
 import { $, api, escapeHtml, isPlayerMode, showScreen, state, storage, toastError } from './app.js';
 import { closeCelebration, openCelebration } from './celebrate.js';
+import { createLesionStage } from './lesionStage.js';
 import { closeModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { closeShift, dayKey, emptyLog, isDone, lastWeek, pickCase, streakOf } from './shiftLog.js';
@@ -29,6 +30,7 @@ let resumedAt = 0;
 let active = false;
 let session = 0;
 let viewer = null;
+let lesion = null;         // tổn thương trên mô hình, chỉ hiện khi đã có đáp án
 let viewerReady = false;
 let viewerFailed = false;
 let libFailed = false;
@@ -38,9 +40,17 @@ export function init() {
   $('#shift-open').addEventListener('click', () => showScreen('shift'));
   $('#shift-exit').addEventListener('click', () => showScreen('study'));
   $('#shift-panel').addEventListener('click', onPanelClick);
+  lesion = createLesionStage($('#shift-lesion'), {
+    viewer: () => (viewerReady ? viewer : null),
+    onReady: () => {
+      if (!run || !isLocated()) return;
+      paint();
+      if (run.step === 'locate') render();
+    },
+  });
   $('#shift-views').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-view]');
-    if (btn && viewerReady) viewer.look(btn.dataset.view);
+    if (btn && viewerReady && !lesion.look(btn.dataset.view)) viewer.look(btn.dataset.view);
   });
   registerModelFocus('shift', {
     frame: '#shift-body', main: '.shift-model', stage: '#shift-stage', sides: '#shift-panel',
@@ -350,6 +360,9 @@ function finish() {
   });
 }
 
+// Đã có đáp án về chỗ tổn thương, từ đây mô hình mới được hiện nó.
+const isLocated = () => run.step !== 'read' && (run.step !== 'locate' || Boolean(run.located));
+
 // ---------- Hiển thị ----------
 
 const focusTitle = () => $('#shift-title')?.focus({ preventScroll: true });
@@ -384,6 +397,11 @@ function readView() {
     <p class="hint">Ca bệnh giả định để ôn tập, không dùng để tự chẩn đoán.</p>`;
 }
 
+function lesionHtml() {
+  const text = viewerFailed ? null : lesion.textOf(run.info.id);
+  return text ? `<p><b>${escapeHtml(text.title)}.</b> ${escapeHtml(text.note)} Bấm "Bình thường" trên khung 3D để so sánh.</p>` : '';
+}
+
 const partName = (key) => viewer?.info(key)?.viName || 'bộ phận khác';
 // Tên đứng giữa câu thì viết thường chữ đầu, trừ ký hiệu như "T10".
 const inSentence = (name) => (/^.\p{Ll}/u.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
@@ -397,6 +415,7 @@ function locateView() {
     return `${heading('Chẩn đoán', info.disease)}
       ${verdict ? `<p class="feedback ${located === 'good' ? 'good' : 'bad'}">${escapeHtml(verdict)}</p>` : ''}
       <p>${escapeHtml(target.why)}</p>
+      ${lesionHtml()}
       <div class="shift-actions">${button('quiz', 'Trả lời 3 câu hỏi')}</div>`;
   }
   const note = viewerFailed
@@ -434,6 +453,7 @@ function doneView() {
     <div class="guess-meta"><span class="chip">${escapeHtml(`Đúng ${summary.right}/${summary.total} câu`)}</span><span class="chip">Chuỗi ${streak} ngày</span></div>
     <ol class="shift-week" aria-label="7 ngày gần đây">${weekHtml(readLog(), dayKey())}</ol>
     <p>${escapeHtml(info.target.why)}</p>
+    ${lesionHtml()}
     <details class="shift-recap"><summary>Xem lại câu hỏi và đáp án</summary>${info.questions.map((q) =>
     `<p><strong>${escapeHtml(q.question)}</strong><br>${escapeHtml(q.options[q.answer])}. ${escapeHtml(q.explain)}</p>`).join('')}</details>
     <h2 class="shift-subtitle">Học tiếp bài liên quan</h2>
@@ -453,7 +473,10 @@ function markParts() {
 
 function paint(immediate = false) {
   if (!viewerReady) return;
-  const { step, located, info } = run;
+  const { step, info } = run;
+  const found = isLocated();
+  if (found && lesion.open(info.id, { immediate })) return;
+  lesion.close();
   if (step === 'read') {
     viewer.show({ solid: ['muscles', 'skeleton'] });
     viewer.mark({});
@@ -461,7 +484,6 @@ function paint(immediate = false) {
     return;
   }
   const { solid, ghost, extra, frame, view, keys } = info.target;
-  const found = step !== 'locate' || located;
   // Đã có đáp án: làm mờ các bộ phận xung quanh để chỗ tổn thương không bị che.
   if (found && solid.length) viewer.show({ ghost: { ...ghost, ...Object.fromEntries(solid.map((name) => [name, FOUND_GHOST])) }, extra: keys });
   else viewer.show({ solid, ghost, extra });
@@ -471,6 +493,7 @@ function paint(immediate = false) {
 }
 
 function stopViewer() {
+  lesion.clear();
   viewerReady = false;
   viewer?.dispose();
   viewer = null;
@@ -536,4 +559,5 @@ async function startViewer() {
   paint(true);
   // Chữ của bước khám nhắc tới khung 3D và tên bộ phận nên vẽ lại khi mô hình đã sẵn sàng.
   if (run.step === 'locate') render();
+  lesion.prepare(run.info.id);
 }

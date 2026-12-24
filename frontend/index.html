@@ -254,6 +254,11 @@
               <button type="button" class="preset-pill" id="sim-speed">1x</button>
             </div>
             <div id="case-markers" class="case-markers" data-guess-for="cases" hidden></div>
+            <div class="lesion-bar" id="case-lesion" role="group" aria-label="So sánh tổn thương với bình thường" hidden>
+              <button type="button" class="preset-pill" data-lesion="on" aria-pressed="true">Tổn thương</button>
+              <button type="button" class="preset-pill" data-lesion="off" aria-pressed="false">Bình thường</button>
+              <small>Hình minh hoạ, cần giảng viên duyệt</small>
+            </div>
             <div class="layer-picker" data-guess-for="cases" hidden>
               <span class="layer-picker-label" id="layer-roller-label">Lăn để đổi lớp</span>
               <div class="layer-roller" id="layer-roller" role="group" aria-labelledby="layer-roller-label" tabindex="0"></div>
@@ -481,6 +486,11 @@
               <button type="button" class="preset-pill" data-view="left">Trái</button>
               <button type="button" class="preset-pill" data-view="right">Phải</button>
               <button type="button" class="preset-pill" data-view="reset">Đặt lại</button>
+            </div>
+            <div class="lesion-bar" id="shift-lesion" role="group" aria-label="So sánh tổn thương với bình thường" hidden>
+              <button type="button" class="preset-pill" data-lesion="on" aria-pressed="true">Tổn thương</button>
+              <button type="button" class="preset-pill" data-lesion="off" aria-pressed="false">Bình thường</button>
+              <small>Hình minh hoạ, cần giảng viên duyệt</small>
             </div>
             <div id="shift-3d-loading" class="anatomy-overlay">
               <span class="spinner"></span>

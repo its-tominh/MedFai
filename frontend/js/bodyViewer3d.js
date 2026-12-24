@@ -284,7 +284,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reduceMotion.matches;
   controls.dampingFactor = 0.1;
-  controls.minDistance = 0.25;
+  controls.minDistance = 0.14;
   controls.maxDistance = 14;
   controls.zoomToCursor = true;
 
@@ -451,12 +451,12 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const usableHeight = () => Math.max(0.5, 1 - (barHeight() + (spreadTo.table ? tableTop() : 0)) / Math.max(1, host.clientHeight));
 
   // Khoảng cách để hộp đang đóng khung vừa với cỡ khung hiện tại.
-  function fitDistance({ size, across, margin } = framed) {
+  function fitDistance({ size, across, margin, nearest } = framed) {
     // Đo thẳng từ khung: camera.aspect còn là tỉ lệ cũ khi bảng bên vừa mở mà resize() chưa chạy.
     const aspect = Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const usableX = spreadTo.table ? 1 : Math.max(0.4, 1 - (2 * sideWidth()) / Math.max(1, host.clientWidth));
-    return Math.max(MIN_FRAME_DISTANCE, Math.max(size.y / (2 * tan * usableHeight()), across / (2 * tan * aspect * usableX)) * margin + Math.min(size.x, size.z) / 2);
+    return Math.max(nearest, Math.max(size.y / (2 * tan * usableHeight()), across / (2 * tan * aspect * usableX)) * margin + Math.min(size.x, size.z) / 2);
   }
 
   // Giữ hướng nhìn và mức phóng người dùng đang chọn, chỉ bù phần khung vừa to ra hoặc nhỏ lại.
@@ -469,7 +469,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }
   }
 
-  function frameBox(box, view, immediate, margin = 1.1) {
+  function frameBox(box, view, immediate, margin = 1.1, nearest = MIN_FRAME_DISTANCE) {
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
@@ -477,7 +477,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       ? new THREE.Vector3(...(VIEW_DIR[view] || view)).normalize()
       : camera.position.clone().sub(controls.target).normalize();
     const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
-    framed = { size, across, margin };
+    framed = { size, across, margin, nearest };
     moveCamera(center.clone().addScaledVector(dir, fitDistance()), center, immediate);
     if (heldDistance) heldDistance = fitDistance();
   }

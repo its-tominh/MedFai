@@ -90,7 +90,8 @@ export function init() {
   });
   $('.anatomy-camera-bar').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-cam]');
-    if (btn && !(tab === 'sim' && simTab.look(btn.dataset.cam))) stage.viewer?.look(btn.dataset.cam);
+    // Mô phỏng và Đoán bệnh có góc nhìn riêng khi đang chạy kịch bản hay đang xem tổn thương.
+    if (btn && !TABS[tab]?.look?.(btn.dataset.cam)) stage.viewer?.look(btn.dataset.cam);
   });
   $('#anatomy-retry-btn').addEventListener('click', () => { if (active) boot3D(++sessionSeq); });
 

@@ -1,7 +1,9 @@
 // Trò "Đoán bệnh": lăn vòng chọn để đổi lớp cơ thể, bấm điểm sáng để thu dấu hiệu, rồi chọn chẩn đoán.
+// Dấu hiệu nhìn thấy được thì mô hình hiện luôn chỗ tổn thương (lesionStage.js).
 // Đoán đúng lần đầu +200, lần hai +100, mỗi dấu hiệu +50. Bệnh đã tìm ra được lưu thành thẻ (qlv_guess_cases).
 import { $, api, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
+import { createLesionStage } from './lesionStage.js';
 import { showModelFocusSide } from './modelFocus.js';
 
 const DATA_URL = '/data/guess-cases.json';
@@ -14,6 +16,7 @@ const WHEEL_STEP_MS = 160;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = window.matchMedia('(max-width: 920px)');
 let stage = null;
+let lesion = null;
 let data = null;
 let layerIndex = 0;
 let play = null;       // { info, options, found: Set, wrong: [], status: 'open' | 'good' | 'bad', startedAt, pausedAt }
@@ -23,6 +26,11 @@ let drag = null;
 
 export function init(sharedStage) {
   stage = sharedStage;
+  lesion = createLesionStage($('#case-lesion'), {
+    viewer: () => (stage.isActive('cases') ? stage.viewer : null),
+    onReady: () => { if (lesionHere()) showLayer(); },
+    covered: () => $('.layer-picker').offsetWidth / $('#anatomy-stage').offsetWidth,
+  });
   $('#case-side').addEventListener('click', (e) => {
     const option = e.target.closest('button[data-option]');
     if (option) return guess(option.dataset.option);
@@ -68,15 +76,20 @@ export function leave() {
   cancelAnimationFrame(scrollFrame);
   scrollFrame = 0;
   drag = null;
+  lesion.clear();
   if (play && !play.pausedAt) play.pausedAt = performance.now();
 }
 
 export const patientSex = () => play?.info.sex;
 
+// Nút góc nhìn: đang xem tổn thương thì xoay quanh chỗ đó.
+export const look = (side) => lesion.look(side);
+
 export function onModelReady() {
   if (!data || !play) return;
   stage.viewer.look(play.info.view, true);
   showLayer();
+  lesion.prepare(play.info.id);
 }
 
 // ---------- Vòng chọn lớp ----------
@@ -150,6 +163,14 @@ function setLayer(index) {
   showLayer();
 }
 
+const clueAt = (layer) => play.info.clues.findIndex((c) => c.layer === layer.id);
+
+// Chỉ hiện tổn thương ở lớp có dấu hiệu đó và sau khi đã tìm ra dấu hiệu (hoặc ca đã xong), để không lộ trước.
+function lesionHere() {
+  const layer = data.layers[layerIndex];
+  return lesion.layersOf(play.info.id).includes(layer.id) && (play.status !== 'open' || play.found.has(clueAt(layer)));
+}
+
 function showLayer() {
   if (!data || !play) return;
   const layer = data.layers[layerIndex];
@@ -158,6 +179,13 @@ function showLayer() {
     btn.classList.toggle('active', i === layerIndex);
     btn.setAttribute('aria-pressed', String(i === layerIndex));
   }
+  if (lesionHere() && lesion.open(play.info.id)) {
+    // Điểm sáng nằm ngay trên chỗ tổn thương nên cất đi.
+    $('#case-markers').innerHTML = '';
+    $('#layer-status').textContent = layerNote();
+    return;
+  }
+  if (lesion.close()) stage.viewer?.look(play.info.view);
   $('#layer-status').textContent = layerNote();
   const marks = play.info.clues.filter((c, i) => c.layer === layer.id && play.found.has(i)).flatMap((c) => c.marks);
   stage.viewer?.show({ solid: layer.solid, ghost: layer.ghost, extra: layer.extra });
@@ -170,7 +198,13 @@ function showLayer() {
 
 function layerNote() {
   const layer = data.layers[layerIndex];
-  const clue = play.info.clues.findIndex((c) => c.layer === layer.id);
+  const clue = clueAt(layer);
+  if (lesion.isOpen) {
+    // Tên và mô tả tổn thương gần như nói thẳng đáp án nên chỉ hiện khi ca đã xong.
+    if (play.status === 'open') return `${play.info.clues[clue].title}. ${play.info.clues[clue].text} Bấm "Bình thường" để so sánh.`;
+    const { title, note } = lesion.textOf(play.info.id);
+    return `${title}. ${note}`;
+  }
   if (clue < 0) return `Lớp ${layer.label}: không thấy bất thường.`;
   return play.found.has(clue) ? `${play.info.clues[clue].title}. ${play.info.clues[clue].text}` : `Lớp ${layer.label}: có điểm bất thường, hãy bấm vào.`;
 }
@@ -200,11 +234,13 @@ function startCase(id) {
   const options = info.options.map((text) => ({ text, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map((o) => o.text);
   play = { info, options, found: new Set(), wrong: [], status: 'open', startedAt: performance.now(), pausedAt: 0 };
   layerIndex = 0;
+  lesion.close();
   stage.syncBody();
   rollTo(0, true);
   stage.viewer?.look(info.view);
   showLayer();
   render();
+  if (stage.viewer) lesion.prepare(id);
 }
 
 function collect(index) {
@@ -214,7 +250,7 @@ function collect(index) {
     showLayer();
     render();
     showModelFocusSide();
-    if (hadFocus) $(`#case-markers [data-clue="${index}"]`)?.focus({ preventScroll: true });
+    if (hadFocus) (lesion.isOpen ? $('#case-lesion button') : $(`#case-markers [data-clue="${index}"]`))?.focus({ preventScroll: true });
   }
   // Màn hẹp: dấu hiệu đã hiện ngay dưới mô hình, cuộn xuống danh sách sẽ làm mất mô hình đang xem.
   if (narrow.matches) return;
@@ -249,6 +285,10 @@ function finish() {
   const done = solved();
   if (right && score > (done[info.id]?.score ?? 0)) storage.set(SAVE_KEY, { ...done, [info.id]: { score, stars } });
   render();
+  // Đóng hộp chúc mừng là thấy ngay chỗ tổn thương kèm lời giải thích.
+  const lesionLayer = data.layers.findIndex((layer) => layer.id === lesion.layersOf(info.id).at(-1));
+  if (lesionLayer >= 0) rollTo(lesionLayer);
+  showLayer();
   const caseId = info.id;
   openCelebration({
     correctCount: right ? MAX_GUESSES - wrong.length : 0, total: MAX_GUESSES, score,
