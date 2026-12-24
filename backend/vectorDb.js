@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Pinecone } from '@pinecone-database/pinecone';
 import { GoogleGenAI } from '@google/genai';
 import { AppError } from './errors.js';
@@ -11,9 +10,7 @@ const MIN_SCORE = Number(process.env.RAG_MIN_SCORE || 0.55);
 const CHUNK_SIZE = 900;
 const CHUNK_OVERLAP = 150;
 const EMBED_BATCH = 50;
-const QUERY_TOP_K = 8;          // số đoạn lấy cho mỗi câu truy vấn con
-const MAX_CONTEXTS = 6;         // số đoạn tối đa đưa vào prompt
-const MAX_CHUNKS_PER_DOC = 2;   // tránh một tài liệu chiếm hết ngữ cảnh
+const MIN_QUERY_TOP_K = 8;      // số đoạn tối thiểu lấy cho mỗi câu truy vấn
 
 let pinecone = null;
 let genai = null;
@@ -30,17 +27,27 @@ export function getPinecone() {
   return pinecone;
 }
 
-// Mỗi tài khoản admin (mỗi fanpage) có namespace riêng để AI chỉ dùng tài liệu của chính fanpage đó.
+// Mỗi tài khoản có namespace riêng để AI chỉ dùng tài liệu của chính tài khoản đó; kho y khoa chung nằm ở namespace riêng.
 export function namespaceFor(ownerId) {
   return `${NAMESPACE}--${ownerId}`;
 }
 
-function getIndex(ownerId) {
+export const SHARED_NAMESPACE = `${NAMESPACE}--shared`;
+
+// Báo thiếu cấu hình ngay từ đầu, trước khi nhận và đọc một file lớn.
+export function assertIngestReady() {
   if (!isPineconeConfigured()) {
     throw new AppError(503, 'Máy chủ chưa cấu hình Pinecone (thiếu PINECONE_API_KEY hoặc PINECONE_INDEX).');
   }
-  if (!ownerId) throw new AppError(500, 'Thiếu tài khoản sở hữu kho tri thức.');
-  return getPinecone().index({ name: process.env.PINECONE_INDEX, namespace: namespaceFor(ownerId) });
+  getGenAI();
+}
+
+function getIndex(namespace) {
+  if (!isPineconeConfigured()) {
+    throw new AppError(503, 'Máy chủ chưa cấu hình Pinecone (thiếu PINECONE_API_KEY hoặc PINECONE_INDEX).');
+  }
+  if (!namespace) throw new AppError(500, 'Thiếu ngăn lưu của kho tri thức.');
+  return getPinecone().index({ name: process.env.PINECONE_INDEX, namespace });
 }
 
 function getGenAI() {
@@ -51,15 +58,28 @@ function getGenAI() {
   return genai;
 }
 
+function toEmbedError(err) {
+  if (err instanceof AppError) return err;
+  console.error('[vectorDb] Tạo embedding thất bại:', err.status || '', err.message);
+  if (err.status === 429) return new AppError(429, 'Gemini đã hết lượt đọc tài liệu trong lúc này. Vui lòng đợi khoảng 1 phút rồi thử lại.');
+  if ([400, 401, 403, 404].includes(err.status)) return new AppError(502, 'Gemini từ chối tạo vector. Kiểm tra lại GEMINI_API_KEY và GEMINI_EMBEDDING_MODEL.');
+  return new AppError(502, 'Gemini đang quá tải nên chưa đọc được tài liệu. Vui lòng thử lại sau ít phút.');
+}
+
 async function embed(texts, taskType) {
   const vectors = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const batch = texts.slice(i, i + EMBED_BATCH);
-    const res = await getGenAI().models.embedContent({
-      model: EMBEDDING_MODEL,
-      contents: batch,
-      config: { taskType, outputDimensionality: EMBEDDING_DIMENSION },
-    });
+    let res;
+    try {
+      res = await getGenAI().models.embedContent({
+        model: EMBEDDING_MODEL,
+        contents: batch,
+        config: { taskType, outputDimensionality: EMBEDDING_DIMENSION },
+      });
+    } catch (err) {
+      throw toEmbedError(err);
+    }
     if (!res.embeddings || res.embeddings.length !== batch.length) {
       throw new AppError(502, 'Gemini trả về số lượng vector không khớp khi tạo embedding.');
     }
@@ -68,66 +88,159 @@ async function embed(texts, taskType) {
   return vectors;
 }
 
-// Cắt văn bản thành các đoạn ~900 ký tự, ưu tiên cắt ở ranh giới câu/đoạn.
-export function chunkText(text) {
-  const clean = text.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
-  if (clean.length <= CHUNK_SIZE) return clean ? [clean] : [];
-  const chunks = [];
-  let start = 0;
-  while (start < clean.length) {
-    let end = Math.min(start + CHUNK_SIZE, clean.length);
-    if (end < clean.length) {
-      const window = clean.slice(start, end);
-      const cut = Math.max(window.lastIndexOf('\n'), window.lastIndexOf('. '), window.lastIndexOf('! '), window.lastIndexOf('? '));
-      if (cut > CHUNK_SIZE * 0.5) end = start + cut + 1;
-    }
-    chunks.push(clean.slice(start, end).trim());
-    if (end >= clean.length) break;
-    start = end - CHUNK_OVERLAP;
+// ---------- Cắt đoạn ----------
+
+// Dòng tiêu đề: "Chương 3: ...", "Bài IV. ...", "Phần 2 ..." hoặc tiêu đề Markdown. Dòng mục lục (kết thúc bằng số trang) không tính.
+const HEADING_RE = /^(?:#{1,3} +\S.{0,110}|(?:chương|bài|phần) +(?:\d{1,3}|[ivxlc]{1,7})(?![\p{L}\d]).{0,110})$/gimu;
+const NOT_HEADING_RE = /(?:\.{3,}|…|[.,;]$| \d{1,4}$)/;
+const MIN_SECTION_CHARS = 200;
+
+function findSections(text) {
+  const sections = [{ start: 0, name: null }];
+  for (const m of text.matchAll(HEADING_RE)) {
+    const line = m[0].trim();
+    if (NOT_HEADING_RE.test(line)) continue;
+    const name = line.replace(/^#+ */, '').slice(0, 120);
+    const last = sections.at(-1);
+    // Tiêu đề liền nhau (Chương rồi Bài) thuộc cùng một phần, giữ tên cụ thể nhất.
+    if (m.index - last.start < MIN_SECTION_CHARS && (last.name || m.index === 0)) last.name = name;
+    else sections.push({ start: m.index, name });
   }
-  return chunks.filter(Boolean);
+  return sections.map((s, i) => ({ ...s, end: sections[i + 1]?.start ?? text.length }));
 }
 
-export async function ingestDocument({ ownerId, title, text, sourceType }) {
-  const chunks = chunkText(text);
-  if (chunks.length === 0) throw new AppError(400, 'Nội dung tài liệu đang trống.');
-  const vectors = await embed(chunks, 'RETRIEVAL_DOCUMENT');
-  const docId = randomUUID();
-  const createdAt = new Date().toISOString();
-  const records = chunks.map((chunk, i) => ({
-    id: `${docId}#${i}`,
+// Cắt tài liệu thành các đoạn ~900 ký tự, không vắt qua hai chương/bài, ưu tiên cắt ở ranh giới câu.
+// Mỗi đoạn nhớ trang đầu, trang cuối (nếu nguồn chia trang) và tên chương/bài để trích dẫn.
+export function buildChunks(pages) {
+  const starts = [];
+  let text = '';
+  for (const p of pages) {
+    if (text) text += '\n';
+    starts.push({ offset: text.length, page: p.page ?? null });
+    text += p.text;
+  }
+  const pageAt = (offset) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (starts[mid].offset <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return starts[lo]?.page ?? null;
+  };
+
+  const chunks = [];
+  for (const section of findSections(text)) {
+    let start = section.start;
+    while (start < section.end) {
+      let end = Math.min(start + CHUNK_SIZE, section.end);
+      if (end < section.end) {
+        const window = text.slice(start, end);
+        const cut = Math.max(...['\n', '. ', '! ', '? '].map((mark) => window.lastIndexOf(mark)));
+        if (cut > CHUNK_SIZE * 0.5) end = start + cut + 1;
+      }
+      const raw = text.slice(start, end);
+      const body = raw.trim();
+      if (body) {
+        const first = start + raw.indexOf(body);
+        chunks.push({ text: body, pageFrom: pageAt(first), pageTo: pageAt(first + body.length - 1), section: section.name });
+      }
+      if (end >= section.end) break;
+      // Đoạn sau gối lên tối đa ~150 ký tự của đoạn trước, bắt đầu ở đầu câu; câu quá dài thì ở đầu một từ.
+      const tail = text.slice(end - CHUNK_OVERLAP, end);
+      const boundary = tail.match(/[.!?]\s|\n/) || tail.match(/\s/);
+      start = boundary ? end - CHUNK_OVERLAP + boundary.index + boundary[0].length : end;
+    }
+  }
+  return chunks;
+}
+
+// Đoạn mở đầu chương đã có sẵn dòng tiêu đề nên không ghi lặp.
+export const textWithSection = ({ section, text }) => (section && !text.startsWith(section) ? `${section}\n${text}` : text);
+
+// ---------- Nạp, xoá, tìm ----------
+
+// Nạp một loạt đoạn liên tiếp, bắt đầu từ đoạn số `startIndex`. Gọi lại cùng loạt thì ghi đè, không tạo bản trùng.
+export async function ingestChunks({ namespace, docId, title, sourceType, startIndex, chunks }) {
+  // Kèm tên chương/bài khi tạo vector để đoạn nằm giữa chương vẫn tìm được theo chủ đề của chương.
+  const vectors = await embed(chunks.map(textWithSection), 'RETRIEVAL_DOCUMENT');
+  const records = chunks.map((c, i) => ({
+    id: `${docId}#${startIndex + i}`,
     values: vectors[i],
-    metadata: { docId, title, sourceType, chunkIndex: i, text: chunk, createdAt },
+    // Pinecone không nhận giá trị null trong metadata nên chỉ ghi trường có thật.
+    metadata: {
+      docId, title, sourceType, chunkIndex: startIndex + i, text: c.text, createdAt: new Date().toISOString(),
+      ...(c.pageFrom ? { pageFrom: c.pageFrom, pageTo: c.pageTo } : {}),
+      ...(c.section ? { section: c.section } : {}),
+    },
   }));
-  const index = getIndex(ownerId);
   try {
     for (let i = 0; i < records.length; i += 100) {
-      await index.upsert({ records: records.slice(i, i + 100) });
+      await getIndex(namespace).upsert({ records: records.slice(i, i + 100) });
     }
   } catch (err) {
-    // Nạp dở dang thì dọn phần đã ghi để không còn vector "mồ côi" không có trong danh mục.
-    await deleteDocumentVectors({ ownerId, docId, chunkCount: records.length }).catch(() => {});
-    throw err;
+    if (err instanceof AppError) throw err;
+    console.error('[vectorDb] Ghi Pinecone thất bại:', err.message);
+    throw new AppError(502, 'Không lưu được tài liệu vào Pinecone. Vui lòng thử lại sau ít phút.');
   }
-  return { docId, chunkCount: records.length };
 }
 
-export async function deleteDocumentVectors({ ownerId, docId, chunkCount }) {
+export async function deleteDocumentVectors({ namespace, docId, chunkCount }) {
   const ids = Array.from({ length: chunkCount }, (_, i) => `${docId}#${i}`);
-  const index = getIndex(ownerId);
-  for (let i = 0; i < ids.length; i += 1000) {
-    await index.deleteMany({ ids: ids.slice(i, i + 1000) });
+  const index = getIndex(namespace);
+  try {
+    for (let i = 0; i < ids.length; i += 1000) {
+      await index.deleteMany({ ids: ids.slice(i, i + 1000) });
+    }
+  } catch (err) {
+    // Ngăn lưu chưa từng có vector nào thì không có gì để xoá.
+    if (err.name !== 'PineconeNotFoundError') throw err;
   }
 }
 
-// Truy vấn bằng nhiều câu hỏi con, gộp kết quả theo điểm cao nhất, giữ tối đa MAX_CHUNKS_PER_DOC đoạn
-// mỗi tài liệu để ngữ cảnh đa dạng; mảng rỗng nếu không có đoạn nào đủ gần.
-export async function searchContext(ownerId, queries) {
+// Chọn đoạn đưa vào prompt: vòng đầu chia đều cho các tài liệu để ngữ cảnh đa dạng, vòng sau lấp chỗ còn trống
+// theo điểm, nên kho chỉ có một giáo trình vẫn dùng đủ số đoạn.
+export function pickContexts(matches, maxContexts) {
+  const sorted = [...matches].sort((a, b) => b.score - a.score);
+  const perDocLimit = Math.max(2, Math.ceil(maxContexts / 3));
+  const perDoc = new Map();
+  const picked = new Set();
+  for (const m of sorted) {
+    if (picked.size >= maxContexts) break;
+    const used = perDoc.get(m.metadata.docId) || 0;
+    if (used >= perDocLimit) continue;
+    perDoc.set(m.metadata.docId, used + 1);
+    picked.add(m);
+  }
+  for (const m of sorted) {
+    if (picked.size >= maxContexts) break;
+    picked.add(m);
+  }
+  return sorted.filter((m) => picked.has(m)).map((m) => ({
+    docId: m.metadata.docId,
+    title: m.metadata.title,
+    text: m.metadata.text,
+    pageFrom: m.metadata.pageFrom ?? null,
+    pageTo: m.metadata.pageTo ?? null,
+    section: m.metadata.section ?? null,
+    score: Number(m.score.toFixed(3)),
+  }));
+}
+
+// Tìm bằng nhiều câu truy vấn trong đúng các tài liệu được phép (`documents`: [{ id, namespace }]), mỗi tài liệu ở ngăn
+// lưu đã ghi lúc nạp, nên đổi PINECONE_NAMESPACE không làm mất tài liệu cũ. Mảng rỗng nếu không có đoạn nào đủ gần.
+export async function searchContext(documents, queries, { maxContexts }) {
   const unique = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
-  if (unique.length === 0) return [];
+  if (unique.length === 0 || documents.length === 0) return [];
+  const byNamespace = new Map();
+  for (const d of documents) byNamespace.set(d.namespace, [...(byNamespace.get(d.namespace) || []), d.id]);
+
   const vectors = await embed(unique, 'RETRIEVAL_QUERY');
-  const index = getIndex(ownerId);
-  const results = await Promise.all(vectors.map((vector) => index.query({ vector, topK: QUERY_TOP_K, includeMetadata: true })));
+  const topK = Math.max(MIN_QUERY_TOP_K, maxContexts * 2);
+  const results = await Promise.all([...byNamespace].flatMap(([namespace, ids]) => vectors.map((vector) => (
+    getIndex(namespace).query({ vector, topK, includeMetadata: true, filter: { docId: { $in: ids } } })
+  ))));
 
   const best = new Map();
   for (const res of results) {
@@ -136,17 +249,7 @@ export async function searchContext(ownerId, queries) {
       if (!best.has(m.id) || best.get(m.id).score < m.score) best.set(m.id, m);
     }
   }
-
-  const perDoc = new Map();
-  const picked = [];
-  for (const m of [...best.values()].sort((a, b) => b.score - a.score)) {
-    const docId = m.metadata.docId;
-    if ((perDoc.get(docId) || 0) >= MAX_CHUNKS_PER_DOC) continue;
-    perDoc.set(docId, (perDoc.get(docId) || 0) + 1);
-    picked.push({ docId, title: m.metadata.title, text: m.metadata.text, score: Number(m.score.toFixed(3)) });
-    if (picked.length >= MAX_CONTEXTS) break;
-  }
-  return picked;
+  return pickContexts([...best.values()], maxContexts);
 }
 
 export async function checkPinecone() {

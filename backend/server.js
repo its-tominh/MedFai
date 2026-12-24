@@ -8,9 +8,13 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
 import * as db from './db.js';
+import { readAiPolicy, withAiUsage } from './aiUsage.js';
+import { normalizeProgress } from './progressRules.js';
 import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
-import { ingestDocument, deleteDocumentVectors, checkPinecone } from './vectorDb.js';
-import { extractFromFile, extractFromUrl, prepareText } from './knowledgeSources.js';
+import {
+  assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
+} from './vectorDb.js';
+import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages, MAX_TEXT_CHARS } from './knowledgeSources.js';
 import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
@@ -30,19 +34,24 @@ const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
 app.disable('x-powered-by');
 if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
-// Nạp tài liệu gửi file dạng base64 (tối đa 8 MB ≈ 11 MB sau mã hoá) nên route này có giới hạn riêng.
+// Tài liệu dán hoặc file nhỏ gửi thẳng trong một yêu cầu; file lớn được trình duyệt chia thành từng phần.
 const KNOWLEDGE_UPLOAD_PATH = '/api/knowledge';
+const UPLOAD_PART_PATH_RE = /^\/api\/knowledge\/uploads\/[0-9a-f-]{36}\/parts\/\d+$/i;
+const UPLOAD_PART_BYTES = 3 * 1024 * 1024;   // 3 MB thành 4 MB base64, vừa giới hạn 4,5 MB mỗi yêu cầu của Vercel
 const jsonDefault = express.json({ limit: '200kb' });
 const jsonKnowledge = express.json({ limit: '12mb' });
+const jsonUploadPart = express.json({ limit: '5mb' });
 const jsonQuiz = express.json({ limit: '4mb' });
 const isLargeQuizWrite = (req) => (req.method === 'POST' || req.method === 'PUT') && /^\/api\/quizzes(?:\/[0-9a-f-]{36})?$/i.test(req.path);
-app.use((req, res, next) => ((req.method === 'POST' && req.path === KNOWLEDGE_UPLOAD_PATH) || isLargeQuizWrite(req) ? next() : jsonDefault(req, res, next)));
+app.use((req, res, next) => ((req.method === 'POST' && req.path === KNOWLEDGE_UPLOAD_PATH) || (req.method === 'PUT' && UPLOAD_PART_PATH_RE.test(req.path)) || isLargeQuizWrite(req) ? next() : jsonDefault(req, res, next)));
 
 const limiter = (windowMs, limit, message) =>
   rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: message } });
 const aiLimiter = limiter(60_000, 6, 'Bạn gọi AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.');
+const ingestLimiter = limiter(60_000, 60, 'Đang nạp tài liệu quá nhanh. Vui lòng đợi ít phút rồi thử lại.');
 const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
 const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
+const syncLimiter = limiter(60_000, 60, 'Đồng bộ tiến độ quá nhanh. Vui lòng thử lại sau.');
 const loginLimiter = limiter(60_000, 5, 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const registerLimiter = limiter(60_000, 3, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -106,7 +115,8 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
       try {
         const recentTopics = await db.getRecentDailyTopics(14);
         const picked = pickDailyTopic(recentTopics);
-        const generated = await generateDailyQuiz(picked, win.dailyNumber);
+        const sharedDocuments = await searchableDocuments(null);
+        const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,
           dailyNumber: win.dailyNumber,
@@ -115,6 +125,7 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
           category: generated.category,
           hashtags: generated.hashtags,
           questions: generated.questions,
+          ragUsed: generated.ragUsed,
         });
         console.log(`[dailyQuiz] Đã tạo ${saved?.title || `Daily Quiz ${win.dailyNumber}`} (${win.dailyDate}).`);
         return saved;
@@ -300,6 +311,14 @@ app.post('/api/admin/logout', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
+// Trình duyệt gửi toàn bộ tiến độ đang có, máy chủ gộp với bản đã lưu rồi trả về bản đã gộp.
+app.post('/api/progress/sync', requireAdmin, syncLimiter, async (req, res) => {
+  // Tab cũ còn giữ dữ liệu của tài khoản khác thì không được gộp vào tài khoản đang đăng nhập.
+  if (req.body?.accountId !== req.admin.id) throw new AppError(409, 'Tài khoản đã đổi. Vui lòng tải lại trang.');
+  const incoming = normalizeProgress(req.body?.progress);
+  res.json({ progress: await db.syncProgress(req.admin.id, incoming, { firstTime: req.body?.firstTime === true }) });
+});
+
 app.get('/api/unsplash/search', requireAdmin, playLimiter, async (req, res) => {
   const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
   if (q.length < 2) {
@@ -372,8 +391,9 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   const autoImages = req.body?.autoImages !== false;
   // 3–10 câu, mặc định 5 khi không truyền hoặc không hợp lệ.
   const questionCount = normalizeQuestionCount(req.body?.questionCount);
-  const documentCount = await db.countKnowledgeDocuments(req.admin.id);
-  const generated = await generateQuiz(topic, { ownerId: req.admin.id, documentCount, questionCount, autoImages });
+  const documents = await searchableDocuments(req.admin.id);
+  const generated = await withAiUsage({ accountId: req.admin.id, kind: 'generate_quiz' },
+    () => generateQuiz(topic, { documents, questionCount, autoImages }));
   const title = req.body?.title ? validateTitle(req.body.title) : generated.title;
   const category = normalizeQuizCategory(req.body?.category, { topic, title });
   const quiz = await db.createQuiz({
@@ -519,58 +539,147 @@ app.delete('/api/quizzes/:id', requireAdmin, loadQuiz, async (req, res) => {
   res.json({ quiz: { id: req.quiz.id } });
 });
 
+const SHARED_LIBRARY_ADMINS = new Set(
+  String(process.env.SHARED_LIBRARY_ADMINS || '').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean)
+);
+const MAX_CHARS_PER_ACCOUNT = Number(process.env.KNOWLEDGE_MAX_CHARS_PER_ACCOUNT || 5_000_000);
+const INGEST_STEP_CHUNKS = 100;   // mỗi yêu cầu nạp 100 đoạn (~75.000 ký tự) để không quá thời gian chạy của Vercel
+
+const canManageShared = (admin) => SHARED_LIBRARY_ADMINS.has(admin.username.toLowerCase());
+// Tài liệu nạp trước khi có cột vector_namespace thì nằm ở ngăn riêng hiện tại của chủ tài liệu.
+const documentNamespace = (d) => d.vector_namespace || namespaceFor(d.owner_id);
+
+async function searchableDocuments(ownerId) {
+  const rows = await db.listSearchableDocuments(ownerId);
+  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d) }));
+}
+
 const toPublicDocument = (d) => ({
   id: d.id,
   title: d.title,
   sourceType: d.source_type,
   sourceName: d.source_name,
   charCount: d.char_count,
+  pageCount: d.page_count,
   chunkCount: d.chunk_count,
+  embeddedCount: d.embedded_count,
+  ready: d.embedded_count >= d.chunk_count,
+  shared: d.scope === 'shared',
   createdAt: d.created_at,
 });
 
+const removeVectors = (doc) => deleteDocumentVectors({ namespace: documentNamespace(doc), docId: doc.id, chunkCount: doc.chunk_count });
+
+// Tạo vector cho loạt đoạn tiếp theo của một tài liệu rồi ghi lại tiến độ.
+async function ingestNextStep(doc) {
+  if (doc.embedded_count >= doc.chunk_count) return doc;
+  const chunks = await db.getKnowledgeChunks(doc.id, doc.embedded_count, INGEST_STEP_CHUNKS);
+  await ingestChunks({
+    namespace: documentNamespace(doc), docId: doc.id, title: doc.title, sourceType: doc.source_type, startIndex: doc.embedded_count, chunks,
+  });
+  const updated = await db.advanceKnowledgeDocument(doc.id, doc.embedded_count + chunks.length);
+  if (!updated) {
+    await removeVectors(doc).catch(() => {});
+    throw new AppError(404, 'Tài liệu đã bị xoá trong lúc đang nạp.');
+  }
+  return updated;
+}
+
+async function loadOwnUpload(req, id) {
+  const upload = UUID_RE.test(id) ? await db.getKnowledgeUpload(id, req.admin.id) : null;
+  if (!upload) throw new AppError(404, 'Không tìm thấy file đang tải lên. Vui lòng chọn lại file.');
+  return upload;
+}
+
 app.get('/api/knowledge', requireAdmin, async (req, res) => {
-  const documents = await db.listKnowledgeDocuments(req.admin.id);
-  res.json({ documents: documents.map(toPublicDocument) });
+  const [documents, shared] = await Promise.all([db.listKnowledgeDocuments(req.admin.id), db.listSharedKnowledgeDocuments()]);
+  res.json({ documents: documents.map(toPublicDocument), shared: shared.map(toPublicDocument), canManageShared: canManageShared(req.admin) });
 });
 
-// Body: { title?, text } | { title?, url } | { title?, file: { name, dataBase64 } } — đúng một nguồn.
+app.post('/api/knowledge/uploads', requireAdmin, ingestLimiter, async (req, res) => {
+  assertIngestReady();
+  const size = Number(req.body?.size);
+  const { name } = checkFile(req.body?.name, size);
+  const uploadId = await db.createKnowledgeUpload({ ownerId: req.admin.id, fileName: name, byteSize: size });
+  res.status(201).json({ uploadId, partBytes: UPLOAD_PART_BYTES });
+});
+
+app.put('/api/knowledge/uploads/:id/parts/:index', requireAdmin, ingestLimiter, jsonUploadPart, async (req, res) => {
+  const upload = await loadOwnUpload(req, req.params.id);
+  const index = Number(req.params.index);
+  const expected = Math.min(UPLOAD_PART_BYTES, upload.byte_size - index * UPLOAD_PART_BYTES);
+  const data = decodeBase64(req.body?.dataBase64);
+  if (!Number.isInteger(index) || expected <= 0 || data.length !== expected) throw new AppError(400, 'Phần file tải lên không hợp lệ.');
+  await db.saveKnowledgeUploadPart(upload.id, index, data);
+  res.json({ ok: true });
+});
+
+async function readSource(req, body) {
+  if (body.url) return { sourceType: 'url', ...(await extractFromUrl(body.url)) };
+  if (body.file) return { sourceType: 'file', ...(await extractFromFile(body.file.name, decodeBase64(body.file.dataBase64))) };
+  if (body.text) return { sourceType: 'text', title: '', pages: [{ text: String(body.text) }], sourceName: null };
+  const upload = await loadOwnUpload(req, String(body.uploadId));
+  const buffer = await db.readKnowledgeUpload(upload.id);
+  if (buffer.length !== upload.byte_size) throw new AppError(400, 'File chưa tải lên đủ. Vui lòng thử lại.');
+  const source = await extractFromFile(upload.file_name, buffer).finally(() => db.deleteKnowledgeUpload(upload.id));
+  return { sourceType: 'file', ...source };
+}
+
+// Body: { title?, shared?, và đúng một nguồn: text | url | file: { name, dataBase64 } | uploadId }.
+// Tài liệu dài chỉ nạp loạt đoạn đầu ở đây (`ready: false`), trình duyệt gọi /continue tới khi xong.
 app.post(KNOWLEDGE_UPLOAD_PATH, requireAdmin, aiLimiter, jsonKnowledge, async (req, res) => {
   const body = req.body || {};
-  const given = ['text', 'url', 'file'].filter((k) => body[k]);
+  const given = ['text', 'url', 'file', 'uploadId'].filter((k) => body[k]);
   if (given.length !== 1) throw new AppError(400, 'Hãy chọn đúng một nguồn: dán văn bản, tải file hoặc nhập link.');
+  const shared = body.shared === true;
+  if (shared && !canManageShared(req.admin)) throw new AppError(403, 'Tài khoản này không được nạp vào kho y khoa chung.');
+  assertIngestReady();
 
-  let source;
-  if (body.file) source = { sourceType: 'file', ...(await extractFromFile(body.file)) };
-  else if (body.url) source = { sourceType: 'url', ...(await extractFromUrl(body.url)) };
-  else source = { sourceType: 'text', title: '', text: String(body.text), sourceName: null };
-
+  const source = await readSource(req, body);
   const title = String(body.title || '').replace(/\s+/g, ' ').trim() || String(source.title || '').replace(/\s+/g, ' ').trim().slice(0, 150);
   if (title.length < 2 || title.length > 150) throw new AppError(400, 'Tiêu đề tài liệu phải dài từ 2 đến 150 ký tự.');
-  const { text, truncated } = prepareText(source.text);
-  if (text.length < 50) throw new AppError(400, 'Nội dung lấy được quá ngắn (tối thiểu 50 ký tự).');
+  const { pages, charCount, truncated, emptyPages, pageCount } = preparePages(source.pages);
+  if (charCount < 50) throw new AppError(400, 'Nội dung lấy được quá ngắn (tối thiểu 50 ký tự).');
+  if (!shared && await db.sumKnowledgeChars(req.admin.id) + charCount > MAX_CHARS_PER_ACCOUNT) {
+    throw new AppError(413, `Kho tài liệu của bạn đã đầy (tối đa ${MAX_CHARS_PER_ACCOUNT.toLocaleString('vi-VN')} ký tự). Hãy xoá bớt tài liệu cũ.`);
+  }
 
-  const { docId, chunkCount } = await ingestDocument({ ownerId: req.admin.id, title, text, sourceType: source.sourceType });
+  const created = await db.createKnowledgeDocument({
+    id: randomUUID(), ownerId: req.admin.id, scope: shared ? 'shared' : 'private', title, sourceType: source.sourceType,
+    sourceName: source.sourceName, charCount, pageCount, chunks: buildChunks(pages),
+    vectorNamespace: shared ? SHARED_NAMESPACE : namespaceFor(req.admin.id),
+  });
   let document;
   try {
-    document = await db.createKnowledgeDocument({
-      id: docId, ownerId: req.admin.id, title, sourceType: source.sourceType,
-      sourceName: source.sourceName, charCount: text.length, chunkCount,
-    });
+    // Chỉ bọc loạt đầu: mỗi tài liệu tính là một lượt, các lần /continue không tính thêm.
+    document = await withAiUsage({ accountId: req.admin.id, kind: 'ingest_document' }, () => ingestNextStep(created));
   } catch (err) {
-    await deleteDocumentVectors({ ownerId: req.admin.id, docId, chunkCount }).catch(() => {});
+    // Loạt đầu đã lỗi thì coi như chưa nạp, không để lại tài liệu trống trong danh sách.
+    await removeVectors(created).catch(() => {});
+    await db.deleteKnowledgeDocument(created.id);
     throw err;
   }
-  const warnings = truncated ? ['Tài liệu quá dài nên chỉ nạp 100.000 ký tự đầu tiên.'] : [];
+  const warnings = [];
+  if (truncated) warnings.push(`Tài liệu quá dài nên chỉ nạp ${MAX_TEXT_CHARS.toLocaleString('vi-VN')} ký tự đầu tiên. Hãy tách phần sau thành file khác.`);
+  if (emptyPages) warnings.push(`${emptyPages}/${pageCount} trang không có chữ đọc được (thường là ảnh scan) nên chưa được nạp.`);
   res.status(201).json({ document: toPublicDocument(document), warnings });
 });
 
-app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
-  if (!UUID_RE.test(req.params.id)) throw new AppError(404, 'Không tìm thấy tài liệu.');
-  const doc = await db.getKnowledgeDocument(req.params.id, req.admin.id);
+async function loadManagedDocument(req) {
+  const doc = UUID_RE.test(req.params.id) ? await db.getKnowledgeDocument(req.params.id, req.admin.id, canManageShared(req.admin)) : null;
   if (!doc) throw new AppError(404, 'Không tìm thấy tài liệu trong kho của tài khoản này.');
-  await deleteDocumentVectors({ ownerId: req.admin.id, docId: doc.id, chunkCount: doc.chunk_count });
-  await db.deleteKnowledgeDocument(doc.id, req.admin.id);
+  return doc;
+}
+
+app.post('/api/knowledge/:id/continue', requireAdmin, ingestLimiter, async (req, res) => {
+  const document = await ingestNextStep(await loadManagedDocument(req));
+  res.json({ document: toPublicDocument(document) });
+});
+
+app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
+  const doc = await loadManagedDocument(req);
+  await removeVectors(doc);
+  await db.deleteKnowledgeDocument(doc.id);
   res.json({ ok: true });
 });
 
@@ -797,6 +906,14 @@ const server = app.listen(PORT, () => {
     console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
   }
   if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
+  try {
+    const policy = readAiPolicy();
+    if (policy.dailyBudgetVnd !== null && (policy.inputPrice === null || policy.outputPrice === null)) {
+      console.warn('  ⚠ Đã đặt AI_DAILY_BUDGET_VND nhưng thiếu AI_PRICE_INPUT_VND / AI_PRICE_OUTPUT_VND — chưa tính được chi phí nên trần chi tiêu không có tác dụng.');
+    }
+  } catch (err) {
+    console.warn(`  ⚠ ${err.message}`);
+  }
   if (DAILY_QUIZ_ENABLED && db.isDbConfigured() && aiStatus.ok) {
     dailyBootTimer = setTimeout(() => { ensureTodayDailyQuiz().catch(() => {}); }, 3_000);
     dailyBootTimer.unref?.();

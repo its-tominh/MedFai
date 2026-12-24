@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { AppError } from './errors.js';
+import { mergeProgress } from './progressRules.js';
 
 const { Pool } = pg;
 
@@ -26,19 +27,41 @@ function getPool() {
   return pool;
 }
 
-async function query(text, params) {
+async function query(text, params, client = getPool()) {
   try {
-    return await getPool().query(text, params);
+    return await client.query(text, params);
   } catch (err) {
     if (err instanceof AppError) throw err;
     console.error('[db] Truy vấn thất bại:', err.code, err.message);
     if (err.code === '42P01' || err.code === '42703') {
-      throw new AppError(503, 'Chưa tạo hoặc cập nhật bảng dữ liệu. Hãy chạy "npm run db:init" trong thư mục backend.');
+      throw Object.assign(new AppError(503, 'Chưa tạo hoặc cập nhật bảng dữ liệu. Hãy chạy "npm run db:init" trong thư mục backend.'), { missingSchema: true });
     }
     if (['ECONNREFUSED', 'ENOTFOUND', '28P01', '3D000', 'ETIMEDOUT'].includes(err.code)) {
       throw new AppError(503, 'Không kết nối được tới PostgreSQL. Kiểm tra DATABASE_URL và trạng thái máy chủ CSDL.');
     }
     throw new AppError(500, 'Lỗi cơ sở dữ liệu. Vui lòng thử lại sau.');
+  }
+}
+
+function toConnectError(err) {
+  if (err instanceof AppError) return err;
+  console.error('[db] Không mở được kết nối PostgreSQL:', err.code, err.message);
+  return new AppError(503, 'Không kết nối được tới PostgreSQL. Kiểm tra DATABASE_URL và trạng thái máy chủ CSDL.');
+}
+
+async function transaction(run) {
+  const client = await getPool().connect().catch((err) => { throw toConnectError(err); });
+  let broken;
+  try {
+    await query('BEGIN', [], client);
+    const result = await run((text, params) => query(text, params, client));
+    await query('COMMIT', [], client);
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK').catch((rollbackErr) => { broken = rollbackErr; });
+    throw err;
+  } finally {
+    client.release(broken);
   }
 }
 
@@ -132,7 +155,7 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
 export async function listQuizzes(ownerId, limit = 200) {
   await ensureQuizSchema();
   const { rows } = await query(
-    `SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.is_public, q.daily_date, q.daily_number, q.source,
+    `SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.is_public, q.daily_date, q.daily_number, q.source, q.rag_used,
             jsonb_array_length(q.questions)::int AS question_count,
             q.streak_bonus, q.boosts_enabled, q.status, q.starts_at, q.ends_at, q.created_at, q.updated_at,
             COUNT(l.id)::int AS lead_count,
@@ -255,14 +278,14 @@ export async function getRecentDailyTopics(limit = 14) {
   return rows.map((r) => r.topic);
 }
 
-export async function createDailyQuiz({ dailyDate, dailyNumber, title, topic, category, hashtags = '#DailyQuiz', questions }) {
+export async function createDailyQuiz({ dailyDate, dailyNumber, title, topic, category, hashtags = '#DailyQuiz', questions, ragUsed = false }) {
   await ensureQuizSchema();
   const { rows } = await query(
     `INSERT INTO quizzes (owner_id, title, topic, hashtags, category, is_public, daily_date, daily_number, source, questions, rag_used, streak_bonus, boosts_enabled, status)
-     VALUES (NULL, $1, $2, $3, $4, TRUE, $5::date, $6, 'ai', $7::jsonb, FALSE, TRUE, TRUE, 'published')
+     VALUES (NULL, $1, $2, $3, $4, TRUE, $5::date, $6, 'ai', $7::jsonb, $8, TRUE, TRUE, 'published')
      ON CONFLICT (daily_date) WHERE daily_date IS NOT NULL DO NOTHING
      RETURNING id`,
-    [title, topic || null, hashtags || '#DailyQuiz', category || 'khac', dailyDate, dailyNumber, JSON.stringify(questions)]
+    [title, topic || null, hashtags || '#DailyQuiz', category || 'khac', dailyDate, dailyNumber, JSON.stringify(questions), ragUsed]
   );
   return getDailyQuizByDate(dailyDate) || rows[0] || null;
 }
@@ -426,32 +449,129 @@ export async function deleteExpiredAdminSessions() {
   await query('DELETE FROM admin_sessions WHERE expires_at <= NOW()');
 }
 
-const KNOWLEDGE_COLUMNS = `id, title, source_type, source_name, char_count, chunk_count, created_at`;
+// embedded_count để trống ở tài liệu nạp trước khi có cột này: khi đó mọi đoạn đều đã nằm trong Pinecone.
+const KNOWLEDGE_COLUMNS = `id, owner_id, title, source_type, source_name, char_count, chunk_count, created_at, scope,
+  page_count, vector_namespace, COALESCE(embedded_count, chunk_count) AS embedded_count`;
 
-export async function createKnowledgeDocument({ id, ownerId, title, sourceType, sourceName, charCount, chunkCount }) {
+// Ghi tài liệu cùng toàn bộ các đoạn trong một câu lệnh, chưa đoạn nào có vector.
+export async function createKnowledgeDocument({ id, ownerId, scope, title, sourceType, sourceName, charCount, pageCount, vectorNamespace, chunks }) {
   const { rows } = await query(
-    `INSERT INTO knowledge_documents (id, owner_id, title, source_type, source_name, char_count, chunk_count)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING ${KNOWLEDGE_COLUMNS}`,
-    [id, ownerId, title, sourceType, sourceName || null, charCount, chunkCount]
+    `WITH doc AS (
+       INSERT INTO knowledge_documents
+         (id, owner_id, scope, title, source_type, source_name, char_count, page_count, vector_namespace, chunk_count, embedded_count)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0)
+       RETURNING *
+     ), saved AS (
+       INSERT INTO knowledge_chunks (document_id, chunk_index, page_from, page_to, section, content)
+       SELECT $1, c.ordinality - 1, (c.value->>'pageFrom')::int, (c.value->>'pageTo')::int, c.value->>'section', c.value->>'text'
+         FROM jsonb_array_elements($11::jsonb) WITH ORDINALITY AS c(value, ordinality)
+     )
+     SELECT ${KNOWLEDGE_COLUMNS} FROM doc`,
+    [id, ownerId, scope, title, sourceType, sourceName || null, charCount, pageCount, vectorNamespace, chunks.length, JSON.stringify(chunks)]
   );
   return rows[0];
 }
 
+export async function getKnowledgeChunks(documentId, from, limit) {
+  const { rows } = await query(
+    `SELECT content AS text, page_from AS "pageFrom", page_to AS "pageTo", section
+       FROM knowledge_chunks WHERE document_id = $1 AND chunk_index >= $2 ORDER BY chunk_index LIMIT $3`,
+    [documentId, from, limit]
+  );
+  return rows;
+}
+
+// Trả null khi tài liệu đã bị xoá. GREATEST để hai yêu cầu nạp tiếp chạy cùng lúc không kéo lùi tiến độ của nhau.
+export async function advanceKnowledgeDocument(id, embeddedCount) {
+  const { rows } = await query(
+    `UPDATE knowledge_documents SET embedded_count = GREATEST(embedded_count, $2) WHERE id = $1 RETURNING ${KNOWLEDGE_COLUMNS}`,
+    [id, embeddedCount]
+  );
+  return rows[0] || null;
+}
+
 export async function listKnowledgeDocuments(ownerId) {
   const { rows } = await query(
-    `SELECT ${KNOWLEDGE_COLUMNS} FROM knowledge_documents WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 200`,
+    `SELECT ${KNOWLEDGE_COLUMNS} FROM knowledge_documents
+      WHERE scope = 'private' AND owner_id = $1 ORDER BY created_at DESC LIMIT 200`,
     [ownerId]
   );
   return rows;
 }
 
-export async function getKnowledgeDocument(id, ownerId) {
+export async function listSharedKnowledgeDocuments() {
   const { rows } = await query(
-    `SELECT ${KNOWLEDGE_COLUMNS} FROM knowledge_documents WHERE id = $1 AND owner_id = $2`,
+    `SELECT ${KNOWLEDGE_COLUMNS} FROM knowledge_documents WHERE scope = 'shared' ORDER BY title LIMIT 500`
+  );
+  return rows;
+}
+
+// Tài liệu AI được dùng khi tạo quiz: của chính tài khoản và của kho chung; ownerId null thì chỉ kho chung.
+export async function listSearchableDocuments(ownerId) {
+  const { rows } = await query(
+    `SELECT id, owner_id, vector_namespace FROM knowledge_documents
+      WHERE (scope = 'shared' OR owner_id = $1) AND COALESCE(embedded_count, chunk_count) > 0
+      ORDER BY created_at DESC LIMIT 1000`,
+    [ownerId]
+  );
+  return rows;
+}
+
+// Tài liệu mà tài khoản được nạp tiếp hoặc xoá: của mình, hoặc của kho chung nếu là người quản lý kho chung.
+export async function getKnowledgeDocument(id, ownerId, canManageShared = false) {
+  const { rows } = await query(
+    `SELECT ${KNOWLEDGE_COLUMNS} FROM knowledge_documents
+      WHERE id = $1 AND ((scope = 'private' AND owner_id = $2) OR (scope = 'shared' AND $3))`,
+    [id, ownerId, canManageShared]
+  );
+  return rows[0] || null;
+}
+
+export async function deleteKnowledgeDocument(id) {
+  await query('DELETE FROM knowledge_documents WHERE id = $1', [id]);
+}
+
+export async function sumKnowledgeChars(ownerId) {
+  const { rows } = await query(
+    `SELECT COALESCE(SUM(char_count), 0)::int AS n FROM knowledge_documents WHERE scope = 'private' AND owner_id = $1`,
+    [ownerId]
+  );
+  return rows[0].n;
+}
+
+// File đang tải lên theo từng phần. Mỗi tài khoản chỉ giữ một file dở; file bỏ dở quá một ngày bị dọn ở lần tải sau.
+export async function createKnowledgeUpload({ ownerId, fileName, byteSize }) {
+  await query(`DELETE FROM knowledge_uploads WHERE owner_id = $1 OR created_at < NOW() - INTERVAL '1 day'`, [ownerId]);
+  const { rows } = await query(
+    'INSERT INTO knowledge_uploads (owner_id, file_name, byte_size) VALUES ($1, $2, $3) RETURNING id',
+    [ownerId, fileName, byteSize]
+  );
+  return rows[0].id;
+}
+
+export async function getKnowledgeUpload(id, ownerId) {
+  const { rows } = await query(
+    'SELECT id, file_name, byte_size FROM knowledge_uploads WHERE id = $1 AND owner_id = $2',
     [id, ownerId]
   );
   return rows[0] || null;
+}
+
+export async function saveKnowledgeUploadPart(uploadId, partIndex, data) {
+  await query(
+    `INSERT INTO knowledge_upload_parts (upload_id, part_index, data) VALUES ($1, $2, $3)
+     ON CONFLICT (upload_id, part_index) DO UPDATE SET data = EXCLUDED.data`,
+    [uploadId, partIndex, data]
+  );
+}
+
+export async function readKnowledgeUpload(uploadId) {
+  const { rows } = await query('SELECT data FROM knowledge_upload_parts WHERE upload_id = $1 ORDER BY part_index', [uploadId]);
+  return Buffer.concat(rows.map((r) => r.data));
+}
+
+export async function deleteKnowledgeUpload(uploadId) {
+  await query('DELETE FROM knowledge_uploads WHERE id = $1', [uploadId]);
 }
 
 // Xoá quiz của đúng chủ sở hữu; lượt chơi, attempt và lead của quiz bị xoá theo (ON DELETE CASCADE).
@@ -460,17 +580,119 @@ export async function deleteQuiz(id, ownerId) {
   return rowCount > 0;
 }
 
-export async function deleteKnowledgeDocument(id, ownerId) {
-  await query('DELETE FROM knowledge_documents WHERE id = $1 AND owner_id = $2', [id, ownerId]);
-}
-
-export async function countKnowledgeDocuments(ownerId) {
-  const { rows } = await query('SELECT COUNT(*)::int AS n FROM knowledge_documents WHERE owner_id = $1', [ownerId]);
-  return rows[0].n;
-}
-
 export async function claimLegacyQuizzes(ownerId) {
   await query('UPDATE quizzes SET owner_id = $1 WHERE owner_id IS NULL', [ownerId]);
+}
+
+// ---------- Tiến độ học theo tài khoản ----------
+
+const toMs = (date) => (date ? date.getTime() : 0);
+const toDate = (ms) => (ms ? new Date(ms) : null);
+
+async function readProgress(run, accountId) {
+  const { rows: lessons } = await run(
+    `SELECT node_id, status, status_at, review_step, due_at, last_answered_at, seen_questions
+       FROM study_progress WHERE account_id = $1`, [accountId]);
+  const { rows: activities } = await run('SELECT activity, data FROM activity_progress WHERE account_id = $1', [accountId]);
+  const activity = (name) => activities.find((row) => row.activity === name)?.data;
+  return {
+    lessons: Object.fromEntries(lessons.map((row) => [row.node_id, {
+      status: row.status, statusAt: toMs(row.status_at), step: row.review_step,
+      due: toMs(row.due_at), last: toMs(row.last_answered_at), seen: row.seen_questions,
+    }])),
+    guessBest: activity('guess_best') || {},
+    guessCases: activity('guess_cases') || {},
+    shift: activity('shift') || null,
+  };
+}
+
+// Gộp dữ liệu trình duyệt gửi lên với bản đã lưu, trong một giao dịch có khoá theo tài khoản: hai máy gửi cùng lúc không ghi đè nhau.
+export async function syncProgress(accountId, incoming, { firstTime = false } = {}) {
+  return transaction(async (run) => {
+    await run("SELECT pg_advisory_xact_lock(hashtext('progress:' || $1::text))", [accountId]);
+    const merged = mergeProgress(incoming, await readProgress(run, accountId), { firstTime });
+    const lessons = Object.entries(merged.lessons).map(([nodeId, item]) => ({
+      node_id: nodeId, status: item.status, status_at: toDate(item.statusAt), review_step: item.step,
+      due_at: toDate(item.due), last_answered_at: toDate(item.last), seen_questions: item.seen,
+    }));
+    await run(
+      `INSERT INTO study_progress (account_id, node_id, status, status_at, review_step, due_at, last_answered_at, seen_questions)
+       SELECT $1, node_id, status, status_at, review_step, due_at, last_answered_at, seen_questions
+         FROM jsonb_to_recordset($2::jsonb) AS t(node_id text, status text, status_at timestamptz, review_step int,
+              due_at timestamptz, last_answered_at timestamptz, seen_questions jsonb)
+       ON CONFLICT (account_id, node_id) DO UPDATE
+          SET status = EXCLUDED.status, status_at = EXCLUDED.status_at, review_step = EXCLUDED.review_step,
+              due_at = EXCLUDED.due_at, last_answered_at = EXCLUDED.last_answered_at,
+              seen_questions = EXCLUDED.seen_questions, updated_at = NOW()
+        WHERE (study_progress.status, study_progress.status_at, study_progress.review_step, study_progress.due_at,
+               study_progress.last_answered_at, study_progress.seen_questions)
+          IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.status_at, EXCLUDED.review_step, EXCLUDED.due_at,
+               EXCLUDED.last_answered_at, EXCLUDED.seen_questions)`,
+      [accountId, JSON.stringify(lessons)]);
+    const activities = { guess_best: merged.guessBest, guess_cases: merged.guessCases, shift: merged.shift };
+    for (const [name, data] of Object.entries(activities)) {
+      if (!data || !Object.keys(data).length) continue;
+      await run(
+        `INSERT INTO activity_progress (account_id, activity, data) VALUES ($1, $2, $3::jsonb)
+         ON CONFLICT (account_id, activity) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+          WHERE activity_progress.data IS DISTINCT FROM EXCLUDED.data`, [accountId, name, JSON.stringify(data)]);
+    }
+    return merged;
+  });
+}
+
+// ---------- Lượt gọi AI ----------
+
+// Lượt "đang chạy" quá lâu là do máy chủ tắt giữa chừng: không giữ chỗ nữa.
+const AI_RUNNING_TTL = '10 minutes';
+
+// Kiểm tra và ghi lượt trong cùng một giao dịch có khoá, nên bấm liên tục cũng không lọt quá hạn mức.
+export async function startAiUsage({ accountId, kind, policy, since }) {
+  return transaction(async (run) => {
+    if (accountId) await run("SELECT pg_advisory_xact_lock(hashtext('ai:' || $1::text))", [accountId]);
+    const { rows: [{ spent }] } = await run('SELECT COALESCE(SUM(cost_vnd), 0)::float8 AS spent FROM ai_usage WHERE created_at >= $1', [since.day]);
+    if (policy.dailyBudgetVnd !== null && spent >= policy.dailyBudgetVnd) {
+      throw new AppError(429, 'AI đã dùng hết ngân sách hôm nay. Vui lòng thử lại vào ngày mai hoặc tự soạn quiz.');
+    }
+    if (accountId) {
+      const { rows: [used] } = await run(
+        `SELECT COUNT(*) FILTER (WHERE status = 'running')::int AS running,
+                COUNT(*) FILTER (WHERE created_at >= $3)::int AS today,
+                COUNT(*)::int AS month
+           FROM ai_usage
+          WHERE account_id = $1 AND kind = $2 AND created_at >= $4
+            AND (status = 'ok' OR (status = 'running' AND created_at > NOW() - $5::interval))`,
+        [accountId, kind, since.day, since.month, AI_RUNNING_TTL]);
+      if (kind === 'generate_quiz') {
+        if (policy.blockParallel && used.running > 0) {
+          throw new AppError(409, 'AI đang soạn một quiz khác cho tài khoản này. Vui lòng đợi quiz đó xong rồi tạo tiếp.');
+        }
+        if (policy.limitsEnabled) await checkQuizLimits(run, accountId, used, policy);
+      }
+    }
+    const { rows: [row] } = await run("INSERT INTO ai_usage (account_id, kind, status) VALUES ($1, $2, 'running') RETURNING id", [accountId, kind]);
+    return { id: row.id, spentToday: spent };
+  });
+}
+
+async function checkQuizLimits(run, accountId, used, policy) {
+  const { rows: [plan] } = await run(
+    `SELECT p.ai_daily_limit AS daily, p.ai_monthly_limit AS monthly
+       FROM subscriptions s JOIN plans p ON p.code = s.plan_code
+      WHERE s.account_id = $1 AND s.status = 'active' AND (s.ends_at IS NULL OR s.ends_at > NOW())`, [accountId]);
+  const limits = plan || { daily: policy.dailyLimit, monthly: policy.monthlyLimit };
+  if (limits.daily !== null && used.today >= limits.daily) {
+    throw new AppError(429, `Bạn đã dùng hết ${limits.daily} lượt tạo quiz bằng AI hôm nay. Bạn vẫn có thể tự soạn quiz.`);
+  }
+  if (limits.monthly !== null && used.month >= limits.monthly) {
+    throw new AppError(429, `Bạn đã dùng hết ${limits.monthly} lượt tạo quiz bằng AI tháng này. Bạn vẫn có thể tự soạn quiz.`);
+  }
+}
+
+export async function finishAiUsage({ id, status, model, inputTokens, outputTokens, costVnd }) {
+  await query(
+    `UPDATE ai_usage SET status = $2, model = $3, input_tokens = $4, output_tokens = $5, cost_vnd = $6, finished_at = NOW() WHERE id = $1`,
+    [id, status, model, inputTokens, outputTokens, costVnd]);
 }
 
 export async function closeDb() {

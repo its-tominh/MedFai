@@ -7,12 +7,17 @@ import * as playQuiz from './playQuiz.js';
 import * as leaderboard from './leaderboard.js';
 import { normalizeQuestionType, encodeMultiChoice, decodeMultiChoice } from './playQuiz.js';
 import { formatShareHashtags } from './resultLead.js';
+import { startProgressSync, stopProgressSync } from './progressSync.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const MIN_QUESTIONS = 3;
 const MAX_QUESTIONS = 10;
 const DEFAULT_QUESTIONS = 5;
-const MAX_KB_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_KB_FILE_BYTES = 25 * 1024 * 1024;
+const KB_DIRECT_FILE_BYTES = 3 * 1024 * 1024;   // file lớn hơn thì tải lên theo từng phần
+const KB_STEP_TIMEOUT_MS = 60_000;
+const KB_QUOTA_WAIT_MS = 60_000;
+const KB_QUOTA_RETRIES = 5;
 const MAX_IMAGE_FILE_BYTES = 4 * 1024 * 1024;
 const KB_SOURCE_LABELS = { text: 'Văn bản', file: 'File', url: 'Link' };
 const QUIZ_CATEGORY_OPTIONS = [
@@ -29,6 +34,8 @@ const AI_STEP_MS = 3_500;
 const unsplashClientCache = new Map();
 const MINE_SEARCH_DEBOUNCE_MS = 150;
 let aiStepTimer = 0;
+let kbDocs = [];
+let kbIngestingId = null;  // tài liệu dài đang được nạp tiếp trong trang này
 let closeConfirm = null;   // hộp xác nhận xoá đang mở: gọi để đóng (coi như Huỷ)
 let adminSession = null;
 let lastCreated = null;
@@ -464,6 +471,7 @@ async function refreshAdminSession() {
 
 function showAdminSession(account) {
   adminSession = account;
+  startProgressSync(account.id);
   $('#admin-form').hidden = true;
   $('#admin-logout').hidden = false;
   $('#show-account-form').hidden = true;
@@ -474,10 +482,12 @@ function showAdminSession(account) {
   $('#account-btn').textContent = name;
   $('#account-btn').classList.replace('btn-primary', 'btn-ghost');
   loadMyQuizzes();
+  if (activeTab === 'knowledge') loadKnowledgeDocs();
 }
 
 function showAdminLogin() {
   adminSession = null;
+  $('#kb-shared-row').hidden = true;
   myQuizzes = [];
   renderPlayQuickPicks();
   renderLeaderboardQuickPicks();
@@ -518,6 +528,7 @@ async function onLoginAdmin(e) {
 async function onLogoutAdmin() {
   try { await api('/api/admin/logout', { method: 'POST', admin: true }); }
   finally {
+    stopProgressSync();
     showAdminLogin();
     toggleAccountMenu(false);
     $('#my-quizzes').innerHTML = '<p class="hint">Đăng nhập để xem danh sách quiz.</p>';
@@ -829,6 +840,12 @@ function onQuestionEditorClick(e) {
 
 // ---------- Soạn thủ công & Khung chỉnh sửa đa dạng câu hỏi ----------
 
+// Dòng nguồn dưới mỗi câu; câu AI soạn mà không dẫn tài liệu thì nói rõ để người tạo quiz đối chiếu.
+function renderQuestionSources(q) {
+  if (q?.sources?.length) return `<small class="q-sources">Nguồn: ${q.sources.map(escapeHtml).join(', ')}</small>`;
+  return q?.missingSource ? '<small class="hint">Chưa có nguồn: AI soạn từ kiến thức chung, hãy đối chiếu giáo trình.</small>' : '';
+}
+
 function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFAULT_QUESTIONS) {
   const { qType, correctList } = detectSmartQuestionMeta(q);
   const isBool = qType === 'boolean';
@@ -909,7 +926,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
             ? 'Đang ở chế độ Đúng / Sai: Chỉ cần 2 đáp án A và B, chọn nút tròn ở đáp án đúng.'
             : 'Bấm vào nút tròn bên cạnh 1 đáp án đúng duy nhất.'
       }</p>
-      ${q?.sources?.length ? `<small class="q-sources">Nguồn: ${q.sources.map(escapeHtml).join(', ')}</small>` : ''}
+      ${renderQuestionSources(q)}
     </fieldset>`;
 }
 
@@ -1438,7 +1455,20 @@ function readFileBase64(file) {
   });
 }
 
-async function buildKnowledgeBody() {
+async function uploadInParts(file, onProgress) {
+  const { uploadId, partBytes } = await api('/api/knowledge/uploads', { method: 'POST', admin: true, body: { name: file.name, size: file.size } });
+  const total = Math.ceil(file.size / partBytes);
+  for (let i = 0; i < total; i += 1) {
+    onProgress(`Đang tải file lên ${Math.round((i / total) * 100)}%...`);
+    await api(`/api/knowledge/uploads/${uploadId}/parts/${i}`, {
+      method: 'PUT', admin: true, timeoutMs: KB_STEP_TIMEOUT_MS,
+      body: { dataBase64: await readFileBase64(file.slice(i * partBytes, (i + 1) * partBytes)) },
+    });
+  }
+  return uploadId;
+}
+
+async function buildKnowledgeBody(onProgress) {
   const mode = knowledgeMode();
   const title = $('#kb-title').value.trim();
   if (mode === 'text') {
@@ -1450,7 +1480,8 @@ async function buildKnowledgeBody() {
   if (mode === 'file') {
     const file = $('#kb-file').files[0];
     if (!file) throw new Error('Vui lòng chọn file cần nạp.');
-    if (file.size > MAX_KB_FILE_BYTES) throw new Error('File quá lớn (tối đa 8 MB).');
+    if (file.size > MAX_KB_FILE_BYTES) throw new Error('File quá lớn (tối đa 25 MB).');
+    if (file.size > KB_DIRECT_FILE_BYTES) return { title: title || undefined, uploadId: await uploadInParts(file, onProgress) };
     return { title: title || undefined, file: { name: file.name, dataBase64: await readFileBase64(file) } };
   }
   const url = $('#kb-url').value.trim();
@@ -1463,14 +1494,18 @@ async function onIngest(e) {
   if (!requireToken()) return;
   const btn = e.submitter;
   setBusy(btn, true, 'Đang đọc & nạp tài liệu...');
+  const onProgress = (label) => { btn.innerHTML = `<span class="spinner"></span>${escapeHtml(label)}`; };
   try {
-    const body = await buildKnowledgeBody();
+    const body = await buildKnowledgeBody(onProgress);
+    onProgress('Đang đọc & nạp tài liệu...');
+    if (!$('#kb-shared-row').hidden && $('#kb-shared').checked) body.shared = true;
     const { document, warnings } = await api('/api/knowledge', { method: 'POST', admin: true, body });
-    toast(`Đã lưu "${document.title}" vào tài liệu ôn tập.`, 'success');
+    if (document.ready) toast(`Đã lưu "${document.title}" vào tài liệu ôn tập.`, 'success');
     warnings.forEach((w) => toast(w, 'info', 7000));
     e.target.reset();
     showKnowledgeMode();
-    loadKnowledgeDocs();
+    await loadKnowledgeDocs();
+    if (!document.ready) continueIngest(document);
   } catch (err) {
     if (err.timeout) err.message += ' Tài liệu có thể vẫn đang được lưu: hãy xem danh sách bên dưới trước khi thử lại.';
     toastError(err, () => e.target.requestSubmit(btn), 7000);
@@ -1483,28 +1518,95 @@ function readableSource(name) {
   try { return decodeURI(name); } catch { return name; }
 }
 
+const ingestPercent = (d) => Math.floor((d.embeddedCount / d.chunkCount) * 100);
+
+const ingestStatusText = (d) => (kbIngestingId === d.id
+  ? `Đang nạp ${ingestPercent(d)}%, hãy giữ trang này mở`
+  : `Mới nạp ${ingestPercent(d)}%, bấm "Nạp tiếp" để dùng cả tài liệu`);
+
+// Tài liệu dài được nạp thành nhiều lượt nối tiếp. Đóng trang giữa chừng thì phần đã nạp vẫn dùng được và bấm "Nạp tiếp" sau.
+async function continueIngest(doc) {
+  if (kbIngestingId) {
+    toast('Đang nạp một tài liệu khác. Vui lòng đợi nạp xong rồi bấm "Nạp tiếp".', 'info');
+    return;
+  }
+  kbIngestingId = doc.id;
+  const show = (text) => {
+    const line = document.querySelector(`[data-kb-status="${doc.id}"]`);
+    if (line) line.textContent = text;
+    const btn = document.querySelector(`[data-action="kb-continue"][data-id="${doc.id}"]`);
+    if (btn) btn.hidden = true;
+  };
+  let current = doc;
+  let quotaWaits = 0;
+  try {
+    while (!current.ready) {
+      show(ingestStatusText(current));
+      try {
+        ({ document: current } = await api(`/api/knowledge/${doc.id}/continue`, { method: 'POST', admin: true, timeoutMs: KB_STEP_TIMEOUT_MS }));
+        quotaWaits = 0;
+      } catch (err) {
+        // Hết lượt gọi trong phút này thì đợi rồi tự nạp tiếp.
+        if (err.status !== 429 || quotaWaits >= KB_QUOTA_RETRIES) throw err;
+        quotaWaits += 1;
+        show(`Đã nạp ${ingestPercent(current)}%, đang đợi 1 phút vì hết lượt gọi AI`);
+        await new Promise((resolve) => { setTimeout(resolve, KB_QUOTA_WAIT_MS); });
+      }
+    }
+    toast(`Đã nạp xong "${current.title}".`, 'success');
+  } catch (err) {
+    // 404: tài liệu vừa bị xoá trong lúc nạp, không cần báo lỗi.
+    if (err.status !== 404) toast(`Chưa nạp hết "${doc.title}": ${err.message}`, 'error', 7000);
+  } finally {
+    kbIngestingId = null;
+    loadKnowledgeDocs();
+  }
+}
+
+function renderKnowledgeDoc(d, canManage) {
+  const source = `${KB_SOURCE_LABELS[d.sourceType] || ''}${d.sourceName ? `: ${escapeHtml(readableSource(d.sourceName))}` : ''}`;
+  const size = `${d.pageCount ? `${d.pageCount} trang · ` : ''}${d.chunkCount} đoạn · ${d.charCount.toLocaleString('vi-VN')} ký tự`;
+  const resumable = canManage && !d.ready && kbIngestingId !== d.id;
+  return `
+        <div class="quiz-item">
+          <div>
+            <b>${escapeHtml(d.title)}</b>
+            <small>${source} · ${size} · ${new Date(d.createdAt).toLocaleString('vi-VN')}</small>
+            ${canManage && !d.ready ? `<small data-kb-status="${d.id}" role="status">${escapeHtml(ingestStatusText(d))}</small>` : ''}
+          </div>
+          ${canManage ? `<div class="row">
+            ${resumable ? `<button class="btn btn-primary btn-small" type="button" data-action="kb-continue" data-id="${d.id}">Nạp tiếp</button>` : ''}
+            <button class="btn btn-ghost btn-small" type="button" data-action="kb-delete" data-id="${d.id}" data-title="${escapeHtml(d.title)}">Xoá</button>
+          </div>` : ''}
+        </div>`;
+}
+
 async function loadKnowledgeDocs() {
   const box = $('#kb-docs');
   if (!adminSession) return;
   box.innerHTML = '<p class="hint"><span class="spinner"></span>Đang tải...</p>';
   try {
-    const { documents } = await api('/api/knowledge', { admin: true });
-    box.innerHTML = documents.length
-      ? documents.map((d) => `
-        <div class="quiz-item">
-          <div>
-            <b>${escapeHtml(d.title)}</b>
-            <small>${KB_SOURCE_LABELS[d.sourceType] || ''}${d.sourceName ? `: ${escapeHtml(readableSource(d.sourceName))}` : ''} · ${d.chunkCount} đoạn · ${d.charCount.toLocaleString('vi-VN')} ký tự · ${new Date(d.createdAt).toLocaleString('vi-VN')}</small>
-          </div>
-          <button class="btn btn-ghost btn-small" data-action="kb-delete" data-id="${d.id}" data-title="${escapeHtml(d.title)}">Xoá</button>
-        </div>`).join('')
+    const { documents, shared, canManageShared } = await api('/api/knowledge', { admin: true });
+    kbDocs = [...documents, ...shared];
+    $('#kb-shared-row').hidden = !canManageShared;
+    const own = documents.length
+      ? documents.map((d) => renderKnowledgeDoc(d, true)).join('')
       : '<p class="hint">Chưa có tài liệu nào. Nạp bài giảng hoặc giáo trình đầu tiên để câu hỏi sát với nội dung bạn học.</p>';
+    box.innerHTML = own + (shared.length
+      ? `<h3 class="panel-title kb-list-title">Kho y khoa chung</h3>${shared.map((d) => renderKnowledgeDoc(d, canManageShared)).join('')}`
+      : '');
   } catch (err) {
     box.innerHTML = `<p class="form-error">${escapeHtml(err.message)}</p>`;
   }
 }
 
 async function onKnowledgeListClick(e) {
+  const resume = e.target.closest('button[data-action="kb-continue"]');
+  if (resume) {
+    const doc = kbDocs.find((d) => d.id === resume.dataset.id);
+    if (doc) continueIngest(doc);
+    return;
+  }
   const btn = e.target.closest('button[data-action="kb-delete"]');
   if (!btn) return;
   if (!window.confirm(`Xoá "${btn.dataset.title}" khỏi tài liệu ôn tập? Quiz mới sẽ không dùng nội dung này nữa.`)) return;
@@ -1580,6 +1682,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
     .map(([k, label]) => `<option value="${k}" ${currentCat === k ? 'selected' : ''}>${escapeHtml(label)}</option>`)
     .join('');
   const qCount = Array.isArray(quiz.questions) ? quiz.questions.length : DEFAULT_QUESTIONS;
+  const questions = quiz.questions.map((q) => ({ ...q, missingSource: quiz.source === 'ai' && !q.sources?.length }));
 
   if (isDraft) {
     box.innerHTML = `
@@ -1632,7 +1735,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       </div>
 
       <div id="review-editors" class="stack">
-        ${quiz.questions.map((q, i) => renderEditorFieldset(i, 'review-correct', q, qCount)).join('')}
+        ${questions.map((q, i) => renderEditorFieldset(i, 'review-correct', q, qCount)).join('')}
       </div>
       <div class="row manual-question-bar">
         <button class="btn btn-ghost" type="button" id="review-add-question-btn" data-action="review-add-question" ${qCount >= MAX_QUESTIONS ? 'disabled' : ''}>${qCount >= MAX_QUESTIONS ? `Đã đạt tối đa (${MAX_QUESTIONS} câu)` : '+ Thêm câu hỏi'}</button>
@@ -1693,7 +1796,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
         </div>
       </div>
 
-      ${quiz.questions.map((q, i) => {
+      ${questions.map((q, i) => {
         const { correctList } = detectSmartQuestionMeta(q);
         const correctSet = new Set(correctList);
         return `
@@ -1702,7 +1805,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
           ${q.imageUrl ? `<div class="q-image-preview-wrap"><img class="q-image-preview" src="${escapeHtml(q.imageUrl)}" alt="Ảnh minh họa câu ${i + 1}" loading="lazy" decoding="async"></div>${q.imageCredit?.name ? renderImageCreditHtml(q.imageCredit) : ''}` : ''}
           <ol type="A">${q.options.map((o, j) => `<li class="${correctSet.has(j) ? 'correct' : ''}">${escapeHtml(o)}${correctSet.has(j) ? ' (đáp án đúng)' : ''}</li>`).join('')}</ol>
           ${q.explanation ? `<small class="hint">${escapeHtml(q.explanation)}</small>` : ''}
-          ${q.sources?.length ? `<small class="q-sources">Nguồn: ${q.sources.map(escapeHtml).join(', ')}</small>` : ''}
+          ${renderQuestionSources(q)}
         </div>`;
       }).join('')}`;
   }
@@ -1916,7 +2019,7 @@ function renderMyQuizzes() {
             <span class="status-badge">${escapeHtml(catLabel)}</span>
             ${!isDraft ? `<span class="status-badge">${isPublic ? 'Công khai' : 'Chỉ qua link'}</span>` : ''}
           </div>
-          <small>${q.source === 'ai' ? 'Tạo bằng AI' : 'Tự soạn'} · ${q.questionCount || 5} câu · Tạo lúc ${new Date(q.created_at).toLocaleString('vi-VN')}</small>
+          <small>${q.source === 'ai' ? `Tạo bằng AI · ${q.rag_used ? 'Có nguồn từ tài liệu' : 'Chưa có nguồn'}` : 'Tự soạn'} · ${q.questionCount || 5} câu · Tạo lúc ${new Date(q.created_at).toLocaleString('vi-VN')}</small>
           <small>${escapeHtml(formatScheduleSummary(q))}</small>
           <dl class="quiz-stats">
             <div><dt>Lượt chơi</dt><dd>${Number(q.playCount).toLocaleString('vi-VN')}</dd></div>
