@@ -107,6 +107,10 @@ const QUIZ_CUE_RE = /[Cc]họn câu|[Cc]âu nào|nào sau đây|mệnh đề|đ�
 const QUESTION_LINE_RE = /^\s*\d{1,4}\s?[.)/]|^\s*câu \d+/iu;
 // Câu hỏi điền khuyết theo hình ở cuối bài: từ dòng này tới hết trang là phần ôn tập.
 const QUIZ_TAIL_RE = /^\s*Dùng (?:các|hình|bảng)\s.*(?:trả l[ờồ]i|bảng trả)|^\s*\S{2,4}[./]\s*Chi tiết (?:số )?\S{0,2}\s*(?:\(\d\)|trên hình)|^\s*Câu \d+ (?:đến|và) \d+\. Chọn/u;
+// Kiểu Word phổ biến: "Câu 2: ..." rồi "A. ... B. ...", hoặc bảng đánh dấu Đúng/Sai.
+const NUMBERED_QUESTION_RE = /^\s*Câu \d{1,3}\s?[:.]/u;
+const TRUE_FALSE_TABLE_RE = /đáp án Đ\s?\/\s?S|đánh dấu x vào/iu;
+const MIN_NUMBERED_QUESTIONS = 3;
 const MIN_OPTION_LINES = 3;
 const MANY_OPTION_LINES = 8;
 
@@ -121,7 +125,11 @@ export function dropQuizBlock(text) {
   const linesLike = (re) => lines.map((line, i) => (re.test(line) ? i : -1)).filter((i) => i >= 0);
   let options = linesLike(OPTION_RE);
   if (options.length < MIN_OPTION_LINES && DOT_CUE_RE.test(text)) options = linesLike(DOT_OPTION_RE);
+  const questions = linesLike(NUMBERED_QUESTION_RE);
+  const upperOptions = linesLike(/^\s*[A-DĐ]\s?\.\s?\S/u);
+  const isWordQuiz = questions.length >= MIN_NUMBERED_QUESTIONS || (questions.length > 0 && upperOptions.length >= MIN_OPTION_LINES) || TRUE_FALSE_TABLE_RE.test(text);
   let start = title;
+  if (start < 0 && isWordQuiz) start = Math.min(...[questions[0], upperOptions[0], lines.findIndex((line) => TRUE_FALSE_TABLE_RE.test(line))].filter((i) => i >= 0));
   if (start < 0) {
     if (options.length < MIN_OPTION_LINES || (options.length < MANY_OPTION_LINES && !QUIZ_CUE_RE.test(text) && !DOT_CUE_RE.test(text))) return text;
     start = options[0];
