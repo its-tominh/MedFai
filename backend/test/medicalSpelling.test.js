@@ -20,6 +20,14 @@ test('repairMedicalText giữ nguyên câu đúng', () => {
   ]) assert.equal(repairMedicalText(text), text);
 });
 
+test('repairMedicalText sửa đơn vị đo bị đọc sai, không đụng số trẻ em và góc đúng', () => {
+  assert.equal(repairMedicalText('Tụy dài 15 em, cao 6em, dày 3cem. Ống phóng tỉnh dài 2,5 em.'), 'Tụy dài 15 cm, cao 6 cm, dày 3 cm. Ống phóng tinh dài 2,5 cm.');
+  assert.equal(repairMedicalText('gấp 1309), dạng 45”, khép 30", góc khoảng 909.'), 'gấp 130°), dạng 45°, khép 30°, góc khoảng 90°.');
+  for (const text of ['Khảo sát 120 em ở hai trường', 'khoảng 30 em bé được tiêm', 'trung bình 12 em bị sốt', 'gấp 9 lần', 'dạng 45° và 19 trường hợp', 'gấp 109 lần', 'khớp dạng 2']) {
+    assert.equal(repairMedicalText(text), text);
+  }
+});
+
 test('chỉ sửa tài liệu theo trang có nhiều cụm sai khác nhau', () => {
   assert.equal(hasScanTypos('Dây thân kinh giữa. Thân kinh trụ. Thân kinh quay.'), false);
   const scanned = 'Thân kinh giữa đi cùng tỉnh mạch. Các chỉ tiết ở thất lưng, dạ dầy và bán câu đại não được mô tả sau đây.';

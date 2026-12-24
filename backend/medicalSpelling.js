@@ -13,6 +13,10 @@ tinh trùng: tỉnh/tính/tình trùng
 thừng tinh: thừng tỉnh/tính/tình/tĩnh
 dẫn tinh: dẫn tỉnh/tính/tình/tĩnh
 túi tinh: túi tỉnh/tính/tình/tĩnh
+mào tinh: mào tỉnh/tính/tình/tĩnh
+ống phóng tinh: ống phóng tỉnh/tính/tình/tĩnh
+xuất tinh: xuất tỉnh/tĩnh
+tinh dịch: tỉnh/tĩnh dịch
 phúc tinh mạc: phúc tỉnh/tính/tình/tĩnh mạc
 buồng trứng: buông/buổng/buống trứng
 tuyến tiền liệt: tuyến tiển/tiên/tiễn/tiến liệt
@@ -212,8 +216,18 @@ function likeCase(word, sample) {
   return sample[0] === sample[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
 }
 
+// Máy quét đọc "cm" thành "em" và dấu độ thành ngoặc kép hoặc số 9 ("gấp 909"). Chỉ sửa khi ngay trước đó có từ chỉ
+// kích thước hoặc động tác, vì "120 em" có thể là 120 trẻ em.
+const LENGTH_RE = /((?<!\p{L})(?:dài|rộng|cao|dày|sâu|ngang|cách|đường kính|chu vi|kích thước|bề|khoảng|trung bình)(?!\p{L})[^.;\n]{0,20}?\d ?)c?em(?!\p{L})(?! (?:bé|nhỏ|trai|gái|học|bị|có|được))/giu;
+const ANGLE_RE = /((?<!\p{L})(?:gấp|duỗi|dạng|khép|xoay|xoay trong|xoay ngoài|góc|ra trước|ra sau)(?: một góc)?(?: khoảng| độ| là)? ?)(\d{2,3})(["”“]|9)(?![\d,.%]\d|\d|\s?\p{L})/giu;
+
+function repairMeasures(text) {
+  return text.replace(LENGTH_RE, (_, before) => `${before.trimEnd()} cm`)
+    .replace(ANGLE_RE, (found, before, degrees) => (degrees % 5 === 0 && degrees <= 180 ? `${before}${degrees}°` : found));
+}
+
 export function repairMedicalText(text) {
-  return text.normalize('NFC').replace(WRONG_RE, (found, offset, whole) => {
+  return repairMeasures(text.normalize('NFC')).replace(WRONG_RE, (found, offset, whole) => {
     if (/^chỉ\s+(?:trên|dưới|tiết)$/iu.test(found) && REAL_ONLY_RE.test(whole.slice(offset + found.length, offset + found.length + 12))) return found;
     const right = RULES.get(keyOf(found));
     let i = 0;
