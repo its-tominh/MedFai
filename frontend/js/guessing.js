@@ -376,7 +376,10 @@ function startExplore() {
   updatePartCard(null);
   renderSearchResults($('#anatomy-search').value);
   paintExplore();
-  if (sliceOn) sliceView.attach(viewer);
+  if (sliceOn) {
+    sliceView.select(null);
+    sliceView.attach(viewer);
+  }
 }
 
 // ---------- Lát cắt ----------

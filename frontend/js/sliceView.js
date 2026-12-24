@@ -13,7 +13,9 @@ const LABEL_SIDE = 0.2;             // phần bề rộng ảnh chừa cho mỗi
 const LABEL_ROW_PX = 58;
 const LABEL_MIN_WIDTH = 420;        // khung hẹp hơn thì mặc định tắt nhãn
 const LABEL_MIN_MM2 = 45;
+const TOOLBAR_PX = 62;              // hàng nút đè lên mép ảnh: không đặt tên cho chỗ bị che, không để bộ phận đang chọn nằm dưới nó
 const TRUNK_HEIGHT = 0.98;          // cắt dọc thì mở vừa đầu và thân, chân kéo xuống xem sau
+const FOOT_ROOM = 0.16;             // cắt dọc ở chân: chừa chỗ trống dưới bàn chân cho dòng chữ hoặc hàng nút ở đáy ảnh
 const HEAD_FIELD = 0.24;            // bề rộng (mét) lấy vừa khung khi cắt ngang đầu và cổ, rồi rộng dần xuống thân
 const TRUNK_FIELD = 0.46;
 const MIN_ZOOM = 0.6;
@@ -123,12 +125,53 @@ export function createSliceView(hooks) {
     return { u: frames[plane].u + (x - box.clientWidth / 2) * mpp, v: frames[plane].v + (y - box.clientHeight / 2) * mpp };
   }
 
+  // Bộ phận nằm ở đâu trên ảnh: { u: [đầu, cuối], v: [đầu, cuối] }, cùng đơn vị với frames.
+  function spanOf(bounds) {
+    const { u, uSign, v, vSign } = PLANES[plane];
+    const span = (index, sign) => [bounds.min[index] * sign, bounds.max[index] * sign].sort((a, b) => a - b);
+    return { u: span(u, uSign), v: span(v, vSign) };
+  }
+
+  // Phần ảnh không bị nhãn tên và các nút che: [đầu, cuối] theo mỗi chiều, tính bằng mét từ tâm ảnh.
+  function clearArea() {
+    const mpp = scale();
+    const side = (box.clientWidth / 2) * mpp * (labelsOn ? 1 - 2 * LABEL_SIDE : 0.9);
+    return { u: [-side, side], v: [(-box.clientHeight / 2) * mpp * 0.84, (box.clientHeight / 2 - TOOLBAR_PX) * mpp] };
+  }
+
+  // Dời lát cắt tới bộ phận. Bộ phận nằm ngoài khung của đầu và thân (cẳng chân, bàn tay) thì dời cả khung ảnh tới nó.
+  function aimAt(key) {
+    const level = slicer.levelThrough(key, axis());
+    if (level === null) return;
+    moveTo(level);
+    const view = frames[plane] = homeFrame();
+    const span = spanOf(slicer.boundsOf(key));
+    const clear = clearArea();
+    for (const side of ['u', 'v']) {
+      const [low, high] = span[side];
+      if (low < view[side] + clear[side][0] || high > view[side] + clear[side][1]) view[side] = (low + high) / 2;
+    }
+    if (plane !== 'axial') view.v = Math.min(view.v, extent().v2 - TRUNK_HEIGHT / 2 + FOOT_ROOM);
+  }
+
+  // Đổi hướng cắt hoặc mở lát cắt khi đang chọn một bộ phận: lát cắt không đi qua nó hay khung ảnh không thấy nó thì dời tới nó.
+  function meetPicked() {
+    const bounds = picked && slicer.boundsOf(picked);
+    if (!bounds) return;
+    const span = spanOf(bounds);
+    const clear = clearArea();
+    const inView = ['u', 'v'].every((side) => {
+      const middle = (span[side][0] + span[side][1]) / 2 - frames[plane][side];
+      return middle > clear[side][0] * 0.8 && middle < clear[side][1];
+    });
+    if (!inView || at[plane] <= bounds.min[axis()] || at[plane] >= bounds.max[axis()]) aimAt(picked);
+  }
+
   // Camera của khung 3D ôm phần cơ thể quanh mặt cắt, chỉ dời khi mặt cắt đi khỏi phần đang thấy.
   function frameBody(force = false) {
     const { min, max } = viewer.bodyBox;
-    const level = plane === 'axial' ? at.axial : max.y - 0.3;
-    if (!force && plane === 'axial' && Math.abs(level - framedLevel) < 0.22) return;
-    if (!force && plane !== 'axial') return;
+    const level = plane === 'axial' ? at.axial : Math.min(max.y - 0.3, TRUNK_HEIGHT / 2 - 0.3 - frames[plane].v);
+    if (!force && Math.abs(level - framedLevel) < 0.22) return;
     framedLevel = level;
     const part = viewer.bodyBox.clone();
     part.max.y = Math.min(max.y, level + 0.3);
@@ -257,7 +300,7 @@ export function createSliceView(hooks) {
     for (const region of slicer.regions(sheet)) {
       const { unit, area, depth } = region;
       const mine = unit.key === picked;
-      if (!mine && (area * mm2 < LABEL_MIN_MM2 || depth / ratio < 1.6 || unit.key.endsWith('_other'))) continue;
+      if (!mine && (area * mm2 < LABEL_MIN_MM2 || depth / ratio < 1.6 || region.y / ratio < TOOLBAR_PX || unit.key.endsWith('_other'))) continue;
       // Tên gộp nhiều nhánh nhỏ ("Các tĩnh mạch...") nhường chỗ cho từng cấu trúc rõ ràng.
       const vague = /^(Các|Cây) /.test(viewer.info(unit.key).viName) ? 0.3 : 1;
       const score = mine ? Infinity : Math.sqrt(area * mm2) * (weight[unit.system] || 1) * vague;
@@ -394,6 +437,7 @@ export function createSliceView(hooks) {
   function setPlane(next) {
     if (next === plane) return;
     plane = next;
+    meetPicked();
     renderControls();
     frameBody(true);
     requestDraw(true);
@@ -530,6 +574,7 @@ export function createSliceView(hooks) {
       plane = before;
       hovered = null;
       mouse = null;
+      meetPicked();
       renderControls();
       frameBody(true);
       requestDraw(true);
@@ -552,13 +597,7 @@ export function createSliceView(hooks) {
     select(key, { goTo = false } = {}) {
       picked = key;
       if (!open || !slicer) return;
-      if (goTo && key) {
-        const level = slicer.levelThrough(key, axis());
-        if (level !== null) {
-          frames[plane] = homeFrame();
-          moveTo(level);
-        }
-      }
+      if (goTo && key) aimAt(key);
       requestDraw(true);
     },
   };
