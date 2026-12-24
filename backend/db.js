@@ -278,6 +278,20 @@ export async function getRecentDailyTopics(limit = 14) {
   return rows.map((r) => r.topic);
 }
 
+// Câu AI đã soạn trước đây cho đúng chủ đề này (`ownerId` null = Daily Quiz), mới nhất trước, để lần sau hỏi ý khác.
+export async function listAskedQuestions({ ownerId = null, topic, limit = 20 }) {
+  await ensureQuizSchema();
+  const { rows } = await query(
+    `SELECT item->>'question' AS question
+       FROM quizzes q, jsonb_array_elements(q.questions) WITH ORDINALITY AS e(item, position)
+      WHERE q.source = 'ai' AND q.owner_id IS NOT DISTINCT FROM $1::uuid AND lower(q.topic) = lower($2)
+      ORDER BY q.created_at DESC, e.position
+      LIMIT $3`,
+    [ownerId, topic, limit]
+  );
+  return rows.map((r) => r.question).filter(Boolean);
+}
+
 export async function createDailyQuiz({ dailyDate, dailyNumber, title, topic, category, hashtags = '#DailyQuiz', questions, ragUsed = false }) {
   await ensureQuizSchema();
   const { rows } = await query(
