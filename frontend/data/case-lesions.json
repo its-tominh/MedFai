@@ -1,1907 +1,424 @@
 {
- "ruot-thua": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Ruột thừa viêm, sưng to",
-  "note": "Thành ruột thừa dày và đỏ sẫm, đầu ruột thừa có mủ và giả mạc màu vàng. Manh tràng sát gốc cũng đỏ lên.",
-  "show": [
-   "colon",
-   "appendix"
-  ],
-  "camera": {
-   "of": "appendix",
-   "at": [
-    0.4,
-    0.6,
-    0.5
-   ],
-   "mm": 58,
-   "view": [
-    0,
-    0,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "appendix",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 2.6
-     },
-     {
-      "do": "stain",
-      "color": "#8e1f1c",
-      "color2": "#b8493d",
-      "amount": 0.92,
-      "grain": 9
-     },
-     {
-      "do": "stain",
-      "color": "#d2b878",
-      "color2": "#b98f4e",
-      "at": [
-       0.93,
-       0.5,
-       0.5
-      ],
-      "mm": 11,
-      "soft": 0.8,
-      "patchy": 0.45,
-      "grain": 5
-     }
-    ]
-   },
-   {
-    "key": "ascending_colon",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#a93a30",
-      "color2": "#8e2a26",
-      "of": "appendix",
-      "at": [
-       0,
-       0.5,
-       0.5
-      ],
-      "mm": [
-       34,
-       30,
-       34
-      ],
-      "soft": 0.95,
-      "amount": 0.75
-     }
-    ]
-   }
-  ]
- },
- "nhoi-mau-co-tim": {
-  "layers": [
-   "vessels",
-   "organs"
-  ],
-  "title": "Vùng cơ tim thiếu máu",
-  "note": "Cục huyết khối bít đoạn đầu động mạch gian thất trước. Vùng sẫm màu ở thành trước và mỏm tim mất máu nuôi. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu.",
-  "show": [
-   "heart",
-   "coronary_arteries",
-   "right_coronary_artery"
-  ],
-  "camera": {
-   "of": "heart",
-   "at": [
-    0.55,
-    0.42,
-    0.5
-   ],
-   "mm": 66,
-   "view": [
-    0.42,
-    0.05,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "ventricle_wall",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#3a2030",
-      "color2": "#5a3a42",
-      "of": "anterior_interventricular_artery",
-      "at": [
-       0.62,
-       0.3,
-       0.8
-      ],
-      "mm": [
-       34,
-       40,
-       34
-      ],
-      "soft": 0.6,
-      "rag": 0.35,
-      "amount": 0.92
-     }
-    ]
-   },
-   {
-    "key": "anterior_interventricular_artery",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#8a3531",
-      "at": [
-       0.66,
-       0.2,
-       0.6
-      ],
-      "mm": [
-       90,
-       46,
-       90
-      ],
-      "soft": 0.1,
-      "amount": 0.85
-     },
-     {
-      "do": "swell",
-      "by": 1.5,
-      "at": [
-       0.655,
-       0.78,
-       0.55
-      ],
-      "mm": [
-       6,
-       7,
-       6
-      ],
-      "soft": 0.6
-     },
-     {
-      "do": "stain",
-      "color": "#1f0609",
-      "at": [
-       0.655,
-       0.78,
-       0.55
-      ],
-      "mm": [
-       6,
-       7,
-       6
-      ],
-      "soft": 0.25
-     }
-    ]
-   }
-  ]
- },
- "viem-phoi": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Thùy dưới phổi phải đông đặc",
-  "note": "Dịch viêm lấp đầy phế nang nên thùy dưới phổi phải đỏ sẫm, đặc và căng hơn các thùy còn lại. Hình mở ra ở góc nhìn từ bên phải.",
-  "show": [
-   "lung_l",
-   "lung_r",
-   "trachea"
-  ],
-  "camera": {
-   "of": "lung_r",
-   "at": [
-    0.5,
-    0.45,
-    0.5
-   ],
-   "mm": 135,
-   "view": [
-    -1,
-    0.1,
-    -0.5
-   ]
-  },
-  "shapes": [
-   {
-    "key": "lung_inferior_lobe_r",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 2
-     },
-     {
-      "do": "stain",
-      "color": "#8a3f3c",
-      "color2": "#a8685f",
-      "amount": 0.95,
-      "grain": 26
-     }
-    ]
-   }
-  ]
- },
- "soi-nieu-quan": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Sỏi kẹt trong niệu quản trái",
-  "note": "Viên sỏi chặn dòng nước tiểu nên niệu quản phía trên giãn, thận trái ứ nước và to hơn. Thành niệu quản được mở một ô để thấy viên sỏi. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "kidney_l",
-   "kidney_r",
-   "ureter_l",
-   "ureter_r",
-   "bladder"
-  ],
-  "camera": {
-   "of": "ureter_l",
-   "at": [
-    0.4,
-    0.66,
-    0.5
-   ],
-   "mm": 80,
-   "view": [
-    0.15,
-    0,
-    -1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "kidney_l",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 4
-     },
-     {
-      "do": "stain",
-      "color": "#a86a5c",
-      "amount": 0.45
-     }
-    ]
-   },
-   {
-    "key": "ureter_l",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 3.6,
-      "at": [
-       0.5,
-       1.12,
-       0.5
-      ],
-      "mm": [
-       90,
-       185,
-       90
-      ],
-      "soft": 0.1
-     },
-     {
-      "do": "window",
-      "at": [
-       0.11,
-       0.505,
-       0.75
-      ],
-      "mm": [
-       5.2,
-       10,
-       5.6
-      ],
-      "soft": 0,
-      "wall": 0.9,
-      "lining": "#c98f7a",
-      "lining2": "#b87a68"
-     }
-    ]
-   }
-  ],
-  "masses": [
-   {
-    "of": "ureter_l",
-    "at": [
-     0.11,
-     0.495,
-     0.885
-    ],
-    "mm": [
-     4.4,
-     5.8,
-     4.4
-    ],
-    "color": "#cdb98f",
-    "color2": "#7f6a45",
-    "bumps": 0.12,
-    "grain": 1.7,
-    "gloss": 0.8
-   }
-  ]
- },
- "tui-mat": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Túi mật viêm, có sỏi",
-  "note": "Thành túi mật dày, đỏ và phù nề. Thành trước được mở một ô để thấy sỏi trong lòng túi.",
-  "show": [
-   "gallbladder",
-   "liver"
-  ],
-  "camera": {
-   "of": "gallbladder_body",
-   "at": [
-    0.5,
-    0.45,
-    0.5
-   ],
-   "mm": 31,
-   "view": [
-    0.1,
-    -0.5,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "gallbladder_body",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 4
-     },
-     {
-      "do": "stain",
-      "color": "#a8382a",
-      "color2": "#84291f",
-      "amount": 0.92,
-      "grain": 10
-     },
-     {
-      "do": "window",
-      "at": [
-       0.45,
-       0.28,
-       1
-      ],
-      "snap": true,
-      "mm": [
-       12,
-       10,
-       12
-      ],
-      "soft": 0,
-      "wall": 3,
-      "lining": "#8a4326",
-      "lining2": "#6b2f1c"
-     }
-    ]
-   },
-   {
-    "key": "cystic_duct",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#a8382a",
-      "amount": 0.75
-     }
-    ]
-   }
-  ],
-  "masses": [
-   {
-    "of": "gallbladder_body",
-    "at": [
-     0.4,
-     0.27,
-     0.62
-    ],
-    "mm": 6,
-    "color": "#c8ab5e",
-    "color2": "#8d7236",
-    "bumps": 0.07,
-    "grain": 1.2
-   },
-   {
-    "of": "gallbladder_body",
-    "at": [
-     0.62,
-     0.45,
-     0.6
-    ],
-    "mm": 5,
-    "color": "#bfa257",
-    "color2": "#86692f",
-    "bumps": 0.07,
-    "grain": 1.2,
-    "seed": 4
-   },
-   {
-    "of": "gallbladder_body",
-    "at": [
-     0.62,
-     0.18,
-     0.74
-    ],
-    "mm": 4.2,
-    "color": "#d0b469",
-    "color2": "#97793c",
-    "bumps": 0.07,
-    "grain": 1.2,
-    "seed": 9
-   },
-   {
-    "of": "gallbladder_body",
-    "at": [
-     0.3,
-     0.5,
-     0.72
-    ],
-    "mm": 3.8,
-    "color": "#b99a4d",
-    "color2": "#7e622c",
-    "bumps": 0.07,
-    "grain": 1.2,
-    "seed": 14
-   }
-  ]
- },
- "dot-quy": {
-  "layers": [
-   "vessels",
-   "nerves"
-  ],
-  "title": "Vùng não trái mất máu nuôi",
-  "note": "Động mạch não giữa trái bị tắc. Vùng sẫm màu ở mặt ngoài bán cầu trái là phần não mất máu nuôi. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu. Hình mở ra ở góc nhìn từ bên trái.",
-  "show": [
-   "brain",
-   "cerebellum",
-   "brainstem",
-   "middle_cerebral_artery_l"
-  ],
-  "camera": {
-   "of": "brain",
-   "at": [
-    0.5,
-    0.5,
-    0.55
-   ],
-   "mm": 84,
-   "view": [
-    1,
-    0.12,
-    0.3
-   ]
-  },
-  "shapes": [
-   {
-    "key": "inferior_frontal_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "middle_frontal_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "precentral_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "postcentral_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "superior_temporal_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "supramarginal_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "angular_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "middle_temporal_gyrus_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "insula_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#6a4656",
-      "color2": "#86606d",
-      "of": "insula_l",
-      "at": [
-       1.6,
-       0.62,
-       0.72
-      ],
-      "mm": [
-       42,
-       36,
-       58
-      ],
-      "soft": 0.4,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   },
-   {
-    "key": "middle_cerebral_artery_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#4b1a22",
-      "amount": 0.85
-     }
-    ]
-   }
-  ]
- },
- "gay-co-xuong-dui": {
-  "layers": [
-   "skeleton"
-  ],
-  "title": "Gãy cổ xương đùi phải",
-  "note": "Đường gãy chạy qua cổ xương đùi. Phần xương phía dưới bị cơ kéo lên và xoay ra ngoài, nên chân phải ngắn hơn và bàn chân đổ ra ngoài.",
-  "show": [
-   "pelvis",
-   "femur_r",
-   "femur_l",
-   "patella_r",
-   "patella_l",
-   "lower_leg_r",
-   "lower_leg_l",
-   "spine_lumbar"
-  ],
-  "camera": {
-   "of": "femur_r",
-   "at": [
-    0.5,
-    0.91,
-    0.5
-   ],
-   "mm": 62,
-   "view": [
-    -0.1,
-    0.05,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "femur_r",
-    "effects": [
-     {
-      "do": "cut",
-      "of": "femur_r",
-      "at": [
-       0.62,
-       0.905,
-       0.52
-      ],
-      "normal": [
-       -0.62,
-       -0.72,
-       0.05
-      ],
-      "gap": 1.2,
-      "jag": 1.5,
-      "dome": 0,
-      "rim": "#e8dcc0",
-      "inside": "#a34a38",
-      "inside2": "#cf9870",
-      "move": {
-       "mm": [
-        -10,
-        10,
-        5
-       ],
-       "turn": -28,
-       "axis": [
-        0,
-        1,
-        0
-       ]
+  "ruot-thua": {
+    "layers": ["organs"],
+    "title": "Ruột thừa viêm, sưng to",
+    "note": "Thành ruột thừa dày và đỏ sẫm, đầu ruột thừa có mủ và giả mạc màu vàng. Manh tràng sát gốc cũng đỏ lên.",
+    "show": ["colon", "appendix"],
+    "camera": { "of": "appendix", "at": [0.4, 0.6, 0.5], "mm": 58, "view": [0, 0, 1] },
+    "shapes": [
+      {
+        "key": "appendix",
+        "effects": [
+          { "do": "swell", "by": 2.6 },
+          { "do": "stain", "color": "#8e1f1c", "color2": "#b8493d", "amount": 0.92, "grain": 9 },
+          { "do": "stain", "color": "#d2b878", "color2": "#b98f4e", "at": [0.93, 0.5, 0.5], "mm": 11, "soft": 0.8, "patchy": 0.45, "grain": 5 }
+        ]
+      },
+      {
+        "key": "ascending_colon",
+        "effects": [
+          { "do": "stain", "color": "#a93a30", "color2": "#8e2a26", "of": "appendix", "at": [0, 0.5, 0.5], "mm": [34, 30, 34], "soft": 0.95, "amount": 0.75 }
+        ]
       }
-     }
     ]
-   },
-   {
-    "key": "patella_r",
-    "effects": [
-     {
-      "do": "move",
-      "of": "femur_r",
-      "at": [
-       0.62,
-       0.905,
-       0.52
-      ],
-      "mm": [
-       -10,
-       10,
-       5
-      ],
-      "turn": -28,
-      "axis": [
-       0,
-       1,
-       0
-      ]
-     }
-    ]
-   },
-   {
-    "key": "lower_leg_r",
-    "effects": [
-     {
-      "do": "move",
-      "of": "femur_r",
-      "at": [
-       0.62,
-       0.905,
-       0.52
-      ],
-      "mm": [
-       -10,
-       10,
-       5
-      ],
-      "turn": -28,
-      "axis": [
-       0,
-       1,
-       0
-      ]
-     }
-    ]
-   },
-   {
-    "key": "foot_r",
-    "effects": [
-     {
-      "do": "move",
-      "of": "femur_r",
-      "at": [
-       0.62,
-       0.905,
-       0.52
-      ],
-      "mm": [
-       -10,
-       10,
-       5
-      ],
-      "turn": -28,
-      "axis": [
-       0,
-       1,
-       0
-      ]
-     }
-    ]
-   }
-  ]
- },
- "chop-xoay": {
-  "layers": [
-   "muscles"
-  ],
-  "title": "Gân cơ trên gai bị đứt",
-  "note": "Gân đứt gần chỗ bám vào củ lớn xương cánh tay. Đầu gân tơi ra và co về phía trong, để lại một khoảng trống.",
-  "show": [
-   "rotator_cuff_r",
-   "scapula_r",
-   "humerus_r",
-   "clavicle_r"
-  ],
-  "camera": {
-   "of": "supraspinatus_r",
-   "at": [
-    0.2,
-    0.5,
-    0.7
-   ],
-   "mm": 52,
-   "view": [
-    -0.6,
-    0.8,
-    -0.25
-   ]
   },
-  "shapes": [
-   {
-    "key": "supraspinatus_r",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#e2cdb0",
-      "color2": "#cfae90",
-      "at": [
-       0.1,
-       0.74,
-       0.86
-      ],
-      "mm": [
-       33,
-       26,
-       33
-      ],
-      "soft": 0.6,
-      "amount": 0.92
-     },
-     {
-      "do": "stain",
-      "color": "#b8453a",
-      "at": [
-       0.14,
-       0.78,
-       0.82
-      ],
-      "mm": 12,
-      "soft": 0.8,
-      "amount": 0.55
-     },
-     {
-      "do": "cut",
-      "at": [
-       0.14,
-       0.78,
-       0.82
-      ],
-      "normal": [
-       0.81,
-       0.19,
-       -0.55
-      ],
-      "gap": 11,
-      "jag": 0.6,
-      "fray": 3,
-      "dome": 1.5,
-      "rim": "#ecd8c0",
-      "inside": "#c4584a",
-      "inside2": "#ecd3bd"
-     }
-    ]
-   }
-  ]
- },
- "huyet-khoi": {
-  "layers": [
-   "vessels"
-  ],
-  "title": "Huyết khối trong tĩnh mạch khoeo trái",
-  "note": "Cục máu đông lấp kín tĩnh mạch khoeo làm tĩnh mạch căng phồng, đè không xẹp. Thành mạch được mở một ô để thấy cục máu đông. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "veins_leg_l",
-   "arteries_leg_l"
-  ],
-  "camera": {
-   "of": "popliteal_vein_l",
-   "at": [
-    0.5,
-    0.66,
-    0.3
-   ],
-   "mm": 62,
-   "view": [
-    0.1,
-    0,
-    -1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "popliteal_vein_l",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 3.2,
-      "at": [
-       0.5,
-       0.72,
-       0.3
-      ],
-      "mm": [
-       60,
-       52,
-       60
-      ],
-      "soft": 0.5
-     },
-     {
-      "do": "stain",
-      "color": "#3f3560",
-      "color2": "#4d4270",
-      "at": [
-       0.5,
-       0.72,
-       0.3
-      ],
-      "mm": [
-       60,
-       52,
-       60
-      ],
-      "soft": 0.5,
-      "amount": 0.85
-     },
-     {
-      "do": "window",
-      "at": [
-       0.52,
-       0.77,
-       0.17
-      ],
-      "mm": [
-       9,
-       17,
-       9
-      ],
-      "soft": 0,
-      "wall": 1,
-      "lining": "#5a1216",
-      "lining2": "#430b0f"
-     }
-    ]
-   }
-  ],
-  "masses": [
-   {
-    "of": "popliteal_vein_l",
-    "at": [
-     0.525,
-     0.77,
-     0.27
-    ],
-    "mm": [
-     6.6,
-     22,
-     6.6
-    ],
-    "color": "#5e1015",
-    "color2": "#3a070b",
-    "bumps": 0.12,
-    "grain": 2.2,
-    "gloss": 0.3,
-    "detail": 5
-   }
-  ]
- },
- "thoat-vi": {
-  "layers": [
-   "skeleton"
-  ],
-  "title": "Đĩa đệm L5–S1 thoát vị",
-  "note": "Nhân đĩa đệm lồi ra sau và lệch sang phải, ngay chỗ rễ thần kinh S1 bên phải đi qua. Đốt sống L5 được làm mờ để thấy đĩa đệm. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "sacrum",
-   "disc_l5"
-  ],
-  "ghost": {
-   "skin": 0.1,
-   "skeleton": 0.2
-  },
-  "camera": {
-   "of": "disc_l5",
-   "at": [
-    0.45,
-    0.7,
-    0.15
-   ],
-   "mm": 44,
-   "view": [
-    -0.35,
-    0.95,
-    -0.75
-   ]
-  },
-  "shapes": [
-   {
-    "key": "disc_l5",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#c9d1d3",
-      "amount": 0.8
-     },
-     {
-      "do": "push",
-      "by": [
-       -3,
-       3,
-       -12
-      ],
-      "at": [
-       0.28,
-       0.76,
-       0.08
-      ],
-      "mm": [
-       10,
-       11,
-       11
-      ],
-      "soft": 0.85
-     },
-     {
-      "do": "stain",
-      "color": "#b5433a",
-      "color2": "#d59a80",
-      "at": [
-       0.25,
-       0.87,
-       -0.1
-      ],
-      "mm": [
-       13,
-       15,
-       15
-      ],
-      "soft": 0.7,
-      "amount": 0.92
-     }
-    ]
-   }
-  ]
- },
- "loet-da-day": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Ổ loét ở bờ cong nhỏ dạ dày",
-  "note": "Thành trước dạ dày được mở ra để thấy mặt trong. Ổ loét là chỗ lõm tròn, bờ rõ, đáy nhạt màu, niêm mạc quanh bờ đỏ và hơi nề. Chấm sẫm ở đáy là chỗ đã chảy máu.",
-  "show": [
-   "stomach",
-   "duodenum"
-  ],
-  "camera": {
-   "of": "stomach",
-   "at": [
-    0.42,
-    0.5,
-    0.6
-   ],
-   "mm": 62,
-   "view": [
-    0.05,
-    0.12,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "stomach",
-    "effects": [
-     {
-      "do": "window",
-      "at": [
-       0.47,
-       0.48,
-       1
-      ],
-      "snap": true,
-      "mm": [
-       40,
-       32,
-       40
-      ],
-      "soft": 0,
-      "rag": 0.08,
-      "wall": 3.5,
-      "lining": "#c9786a",
-      "lining2": "#ad5647"
-     },
-     {
-      "do": "swell",
-      "by": 0.9,
-      "layer": "inner",
-      "at": [
-       0.49,
-       0.5,
-       0.05
-      ],
-      "snap": true,
-      "mm": 14,
-      "soft": 0.7
-     },
-     {
-      "do": "swell",
-      "by": -5,
-      "layer": "inner",
-      "at": [
-       0.49,
-       0.5,
-       0.05
-      ],
-      "snap": true,
-      "mm": 9,
-      "soft": 0.45
-     },
-     {
-      "do": "stain",
-      "color": "#8f2721",
-      "layer": "inner",
-      "at": [
-       0.49,
-       0.5,
-       0.05
-      ],
-      "snap": true,
-      "mm": 15,
-      "soft": 0.6,
-      "amount": 0.9
-     },
-     {
-      "do": "stain",
-      "color": "#e6d3a6",
-      "color2": "#d3b783",
-      "layer": "inner",
-      "at": [
-       0.49,
-       0.5,
-       0.05
-      ],
-      "snap": true,
-      "mm": 8,
-      "soft": 0.35,
-      "grain": 3
-     },
-     {
-      "do": "stain",
-      "color": "#3a0b0d",
-      "layer": "inner",
-      "at": [
-       0.5,
-       0.505,
-       0.05
-      ],
-      "snap": true,
-      "mm": 4.4,
-      "soft": 0.5
-     }
-    ]
-   }
-  ]
- },
- "xo-gan": {
-  "layers": [
-   "organs"
-  ],
-  "title": "Gan xơ, bề mặt nổi cục",
-  "note": "Các cục tái tạo nhỏ nổi khắp bề mặt gan, gan nhạt màu và teo bớt. Lách to do tăng áp lực tĩnh mạch cửa.",
-  "show": [
-   "liver",
-   "spleen",
-   "stomach",
-   "gallbladder"
-  ],
-  "camera": {
-   "of": "liver",
-   "at": [
-    0.62,
-    0.5,
-    0.5
-   ],
-   "mm": 125,
-   "view": [
-    0,
-    0.1,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "liver",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#a86a42",
-      "color2": "#8a4c30",
-      "amount": 0.85,
-      "grain": 22
-     },
-     {
-      "do": "lumps",
-      "size": 9.5,
-      "by": 2.4,
-      "dark": 0.45
-     }
-    ]
-   },
-   {
-    "key": "spleen",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 9
-     }
-    ]
-   }
-  ]
- },
- "gan-got": {
-  "title": "Gân gót phải đứt rời",
-  "note": "Gân đứt phía trên xương gót vài cm. Hai đầu gân tơi ra, khoảng hở ở giữa chính là chỗ lõm sờ thấy khi khám. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "calf_r",
-   "lower_leg_r",
-   "foot_r"
-  ],
-  "camera": {
-   "of": "calcaneal_tendon_r",
-   "at": [
-    0.6,
-    0.26,
-    0.4
-   ],
-   "mm": 62,
-   "view": [
-    -0.45,
-    0.05,
-    -1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "calcaneal_tendon_r",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#b0453a",
-      "color2": "#d08a74",
-      "at": [
-       0.68,
-       0.29,
-       0.46
-      ],
-      "mm": [
-       20,
-       17,
-       20
-      ],
-      "soft": 0.8,
-      "amount": 0.8
-     },
-     {
-      "do": "swell",
-      "by": 1.6,
-      "at": [
-       0.68,
-       0.36,
-       0.48
-      ],
-      "mm": [
-       20,
-       9,
-       20
-      ],
-      "soft": 0.8
-     },
-     {
-      "do": "cut",
-      "at": [
-       0.68,
-       0.28,
-       0.45
-      ],
-      "normal": [
-       0,
-       1,
-       0
-      ],
-      "gap": 18,
-      "jag": 0.6,
-      "fray": 4,
-      "dome": 2,
-      "rim": "#e0c8ac",
-      "inside": "#a83c30",
-      "inside2": "#e6ccb2"
-     }
-    ]
-   }
-  ]
- },
- "viem-tuy": {
-  "title": "Tụy viêm, sưng nề",
-  "note": "Tụy to và phù, chỗ sung huyết đỏ sẫm, xen các đốm vàng nhạt là mỡ bị hoại tử.",
-  "show": [
-   "pancreas",
-   "duodenum",
-   "spleen"
-  ],
-  "camera": {
-   "of": "pancreas",
-   "at": [
-    0.5,
-    0.5,
-    0.5
-   ],
-   "mm": 72,
-   "view": [
-    0,
-    0.1,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "pancreas",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 4
-     },
-     {
-      "do": "stain",
-      "color": "#b04a34",
-      "color2": "#8a2a22",
-      "amount": 0.88,
-      "grain": 16,
-      "patchy": 0.3
-     },
-     {
-      "do": "lumps",
-      "size": 9,
-      "by": 1,
-      "dark": 0.2
-     },
-     {
-      "do": "stain",
-      "color": "#ecd9a0",
-      "amount": 0.9,
-      "grain": 7,
-      "patchy": 1,
-      "rare": 0.24
-     }
-    ]
-   }
-  ]
- },
- "xuong-thuyen": {
-  "title": "Đường gãy ở eo xương thuyền",
-  "note": "Khe gãy cắt ngang phần giữa xương thuyền. Khe được vẽ rộng hơn thực tế, vì phim chụp ngay sau ngã thường chưa thấy.",
-  "show": [
-   "hand_r",
-   "forearm_r"
-  ],
-  "camera": {
-   "of": "scaphoid_r",
-   "at": [
-    0.5,
-    0.4,
-    0.5
-   ],
-   "mm": 21,
-   "view": [
-    -0.35,
-    -0.1,
-    1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "scaphoid_r",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#c46a50",
-      "at": [
-       0.5,
-       0.5,
-       0.5
-      ],
-      "mm": [
-       7,
-       9,
-       12
-      ],
-      "soft": 0.8,
-      "amount": 0.55
-     },
-     {
-      "do": "cut",
-      "at": [
-       0.5,
-       0.5,
-       0.5
-      ],
-      "normal": [
-       -0.75,
-       -0.6,
-       0.1
-      ],
-      "gap": 0.9,
-      "jag": 0.35,
-      "dome": 0,
-      "rim": "#d9b596",
-      "inside": "#8e3a2c",
-      "inside2": "#b8745a",
-      "move": {
-       "mm": [
-        -0.6,
-        -0.4,
-        0.6
-       ],
-       "turn": 7,
-       "axis": [
-        0,
-        0,
-        1
-       ]
+  "nhoi-mau-co-tim": {
+    "layers": ["vessels", "organs"],
+    "title": "Vùng cơ tim thiếu máu",
+    "note": "Cục huyết khối bít đoạn đầu động mạch gian thất trước. Vùng sẫm màu ở thành trước và mỏm tim mất máu nuôi. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu.",
+    "show": ["heart", "coronary_arteries", "right_coronary_artery"],
+    "camera": { "of": "heart", "at": [0.55, 0.42, 0.5], "mm": 66, "view": [0.42, 0.05, 1] },
+    "shapes": [
+      {
+        "key": "ventricle_wall",
+        "effects": [
+          { "do": "stain", "color": "#3a2030", "color2": "#5a3a42", "of": "anterior_interventricular_artery", "at": [0.62, 0.3, 0.8], "mm": [34, 40, 34], "soft": 0.6, "rag": 0.35, "amount": 0.92 }
+        ]
+      },
+      {
+        "key": "anterior_interventricular_artery",
+        "effects": [
+          { "do": "stain", "color": "#8a3531", "at": [0.66, 0.2, 0.6], "mm": [90, 46, 90], "soft": 0.1, "amount": 0.85 },
+          { "do": "swell", "by": 1.5, "at": [0.655, 0.78, 0.55], "mm": [6, 7, 6], "soft": 0.6 },
+          { "do": "stain", "color": "#1f0609", "at": [0.655, 0.78, 0.55], "mm": [6, 7, 6], "soft": 0.25 }
+        ]
       }
-     }
     ]
-   }
-  ]
- },
- "nhuoc-co": {
-  "title": "Tuyến ức to bất thường",
-  "note": "Ở người lớn, tuyến ức thường đã teo nhỏ. Ở đây tuyến to và nổi thùy rõ, gợi ý tăng sản tuyến ức.",
-  "show": [
-   "thymus",
-   "heart",
-   "trachea"
-  ],
-  "camera": {
-   "of": "thymus",
-   "at": [
-    0.5,
-    0.4,
-    0.5
-   ],
-   "mm": 85,
-   "view": [
-    0,
-    0,
-    1
-   ]
   },
-  "shapes": [
-   {
-    "key": "thymus_lobe_l",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 6
-     },
-     {
-      "do": "lumps",
-      "size": 16,
-      "by": 2.4,
-      "dark": 0.3
-     },
-     {
-      "do": "stain",
-      "color": "#cf9079",
-      "color2": "#bb7663",
-      "amount": 0.75
-     }
+  "viem-phoi": {
+    "layers": ["organs"],
+    "title": "Thùy dưới phổi phải đông đặc",
+    "note": "Dịch viêm lấp đầy phế nang nên thùy dưới phổi phải đỏ sẫm, đặc và căng hơn các thùy còn lại. Hình mở ra ở góc nhìn từ bên phải.",
+    "show": ["lung_l", "lung_r", "trachea"],
+    "camera": { "of": "lung_r", "at": [0.5, 0.45, 0.5], "mm": 135, "view": [-1, 0.1, -0.5] },
+    "shapes": [
+      {
+        "key": "lung_inferior_lobe_r",
+        "effects": [{ "do": "swell", "by": 2 }, { "do": "stain", "color": "#8a3f3c", "color2": "#a8685f", "amount": 0.95, "grain": 26 }]
+      }
     ]
-   },
-   {
-    "key": "thymus_lobe_r",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 6
-     },
-     {
-      "do": "lumps",
-      "size": 16,
-      "by": 2.4,
-      "dark": 0.3
-     },
-     {
-      "do": "stain",
-      "color": "#cf9079",
-      "color2": "#bb7663",
-      "amount": 0.75
-     }
-    ]
-   }
-  ]
- },
- "vo-lach": {
-  "title": "Lách vỡ, có máu tụ quanh lách",
-  "note": "Các đường rách chạy ngang mặt ngoài lách, máu chảy ra đọng thành khối quanh lách. Hình mở ra ở góc nhìn từ bên trái.",
-  "show": [
-   "spleen",
-   "stomach",
-   "kidney_l"
-  ],
-  "camera": {
-   "of": "spleen",
-   "at": [
-    0.6,
-    0.5,
-    0.5
-   ],
-   "mm": 62,
-   "view": [
-    1,
-    0.1,
-    -0.1
-   ]
   },
-  "shapes": [
-   {
-    "key": "spleen",
-    "effects": [
-     {
-      "do": "groove",
-      "at": [
-       1,
-       0.6,
-       0.5
-      ],
-      "mm": [
-       60,
-       40,
-       40
-      ],
-      "soft": 0.5,
-      "normal": [
-       0.1,
-       1,
-       0.35
-      ],
-      "width": 2.2,
-      "depth": 6,
-      "wave": 5,
-      "color": "#3a0708"
-     },
-     {
-      "do": "groove",
-      "at": [
-       1,
-       0.35,
-       0.4
-      ],
-      "mm": [
-       60,
-       30,
-       26
-      ],
-      "soft": 0.5,
-      "normal": [
-       0.1,
-       0.9,
-       -0.6
-      ],
-      "width": 1.8,
-      "depth": 5,
-      "wave": 5,
-      "color": "#3a0708"
-     }
+  "soi-nieu-quan": {
+    "layers": ["organs"],
+    "title": "Sỏi kẹt trong niệu quản trái",
+    "note": "Viên sỏi chặn dòng nước tiểu nên niệu quản phía trên giãn, thận trái ứ nước và to hơn. Thành niệu quản được mở một ô để thấy viên sỏi. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["kidney_l", "kidney_r", "ureter_l", "ureter_r", "bladder"],
+    "camera": { "of": "ureter_l", "at": [0.4, 0.66, 0.5], "mm": 80, "view": [0.15, 0, -1] },
+    "shapes": [
+      { "key": "kidney_l", "effects": [{ "do": "swell", "by": 4 }, { "do": "stain", "color": "#a86a5c", "amount": 0.45 }] },
+      {
+        "key": "ureter_l",
+        "effects": [
+          { "do": "swell", "by": 3.6, "at": [0.5, 1.12, 0.5], "mm": [90, 185, 90], "soft": 0.1 },
+          { "do": "window", "at": [0.11, 0.505, 0.75], "mm": [5.2, 10, 5.6], "soft": 0, "wall": 0.9, "lining": "#c98f7a", "lining2": "#b87a68" }
+        ]
+      }
+    ],
+    "masses": [
+      { "of": "ureter_l", "at": [0.11, 0.495, 0.885], "mm": [4.4, 5.8, 4.4], "color": "#cdb98f", "color2": "#7f6a45", "bumps": 0.12, "grain": 1.7, "gloss": 0.8 }
     ]
-   }
-  ],
-  "masses": [
-   {
-    "of": "spleen",
-    "at": [
-     0.8,
-     -0.02,
-     0.42
-    ],
-    "mm": [
-     15,
-     10,
-     22
-    ],
-    "color": "#4a0a0d",
-    "color2": "#701419",
-    "bumps": 0.11,
-    "grain": 1.5,
-    "gloss": 0.25
-   },
-   {
-    "of": "spleen",
-    "at": [
-     1.0,
-     0.17,
-     0.5
-    ],
-    "mm": [
-     7,
-     12,
-     15
-    ],
-    "color": "#430a0d",
-    "color2": "#651217",
-    "bumps": 0.12,
-    "grain": 1.5,
-    "seed": 5,
-    "gloss": 0.25
-   }
-  ]
- },
- "phinh-dmc": {
-  "title": "Túi phình động mạch chủ bụng",
-  "note": "Đoạn động mạch chủ dưới hai động mạch thận phình rộng khoảng 5 cm, trong khi bình thường chỉ khoảng 2 cm.",
-  "show": [
-   "aorta",
-   "vena_cava_inferior",
-   "kidney_l",
-   "kidney_r",
-   "arteries_abdomen",
-   "arteries_pelvis"
-  ],
-  "camera": {
-   "of": "abdominal_aorta",
-   "at": [
-    0.5,
-    0.38,
-    0.5
-   ],
-   "mm": 100,
-   "view": [
-    0.15,
-    0,
-    1
-   ]
   },
-  "shapes": [
-   {
-    "key": "abdominal_aorta",
-    "effects": [
-     {
-      "do": "swell",
-      "by": 20.5,
-      "at": [
-       0.5,
-       0.26,
-       0.5
-      ],
-      "mm": [
-       64,
-       54,
-       64
-      ],
-      "soft": 0.95
-     },
-     {
-      "do": "push",
-      "by": [
-       3,
-       0,
-       11
-      ],
-      "at": [
-       0.5,
-       0.26,
-       0.5
-      ],
-      "mm": [
-       70,
-       58,
-       70
-      ],
-      "soft": 0.95
-     },
-     {
-      "do": "stain",
-      "color": "#a8433a",
-      "color2": "#c0685a",
-      "at": [
-       0.5,
-       0.26,
-       0.5
-      ],
-      "mm": [
-       60,
-       50,
-       60
-      ],
-      "soft": 0.6,
-      "amount": 0.6
-     }
-    ]
-   },
-   {
-    "key": "inferior_vena_cava",
-    "effects": [
-     {
-      "do": "push",
-      "by": [
-       -12,
-       0,
-       -2
-      ],
-      "of": "abdominal_aorta",
-      "at": [
-       0.1,
-       0.26,
-       0.5
-      ],
-      "mm": [
-       62,
-       58,
-       62
-      ],
-      "soft": 0.95
-     }
-    ]
-   }
-  ]
- },
- "tieu-nao": {
-  "title": "Vùng tiểu não phải mất máu nuôi",
-  "note": "Vùng sẫm màu ở bán cầu tiểu não phải mất máu nuôi, cùng bên với tay bị run và chệch đích. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "cerebellum",
-   "brainstem"
-  ],
-  "camera": {
-   "of": "cerebellum",
-   "at": [
-    0.5,
-    0.5,
-    0.5
-   ],
-   "mm": 68,
-   "view": [
-    -0.5,
-    0.05,
-    -1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "cerebellum",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#5f3f4c",
-      "color2": "#7d5762",
-      "at": [
-       0.1,
-       0.42,
-       0.35
-      ],
-      "mm": [
-       36,
-       24,
-       30
-      ],
-      "soft": 0.45,
-      "rag": 0.35,
-      "amount": 0.94
-     }
-    ]
-   }
-  ]
- },
- "u-thuong-than": {
-  "title": "Khối u tuyến thượng thận trái",
-  "note": "Khối u khoảng 4 cm nằm ngay trên thận trái, giàu mạch máu nên có màu đỏ nâu. Hình mở ra ở góc nhìn từ phía sau.",
-  "show": [
-   "kidney_l",
-   "kidney_r",
-   "adrenal_l",
-   "adrenal_r"
-  ],
-  "camera": {
-   "of": "adrenal_l",
-   "at": [
-    0.5,
-    0.4,
-    0.5
-   ],
-   "mm": 80,
-   "view": [
-    0.2,
-    0.05,
-    -1
-   ]
-  },
-  "shapes": [
-   {
-    "key": "adrenal_l",
-    "effects": [
-     {
-      "do": "stain",
-      "color": "#a8623c",
-      "amount": 0.4
-     }
-    ]
-   }
-  ],
-  "masses": [
-   {
-    "of": "adrenal_l",
-    "at": [
-     0.55,
-     0.75,
-     0.4
+  "tui-mat": {
+    "layers": ["organs"],
+    "title": "Túi mật viêm, có sỏi",
+    "note": "Thành túi mật dày, đỏ và phù nề. Thành trước được mở một ô để thấy sỏi trong lòng túi.",
+    "show": ["gallbladder", "liver"],
+    "camera": { "of": "gallbladder_body", "at": [0.5, 0.45, 0.5], "mm": 31, "view": [0.1, -0.5, 1] },
+    "shapes": [
+      {
+        "key": "gallbladder_body",
+        "effects": [
+          { "do": "swell", "by": 4 },
+          { "do": "stain", "color": "#a8382a", "color2": "#84291f", "amount": 0.92, "grain": 10 },
+          { "do": "window", "at": [0.45, 0.28, 1], "snap": true, "mm": [12, 10, 12], "soft": 0, "wall": 3, "lining": "#8a4326", "lining2": "#6b2f1c" }
+        ]
+      },
+      { "key": "cystic_duct", "effects": [{ "do": "stain", "color": "#a8382a", "amount": 0.75 }] }
     ],
-    "mm": [
-     20,
-     18.5,
-     18
+    "masses": [
+      { "of": "gallbladder_body", "at": [0.4, 0.27, 0.62], "mm": 6, "color": "#c8ab5e", "color2": "#8d7236", "bumps": 0.07, "grain": 1.2 },
+      { "of": "gallbladder_body", "at": [0.62, 0.45, 0.6], "mm": 5, "color": "#bfa257", "color2": "#86692f", "bumps": 0.07, "grain": 1.2, "seed": 4 },
+      { "of": "gallbladder_body", "at": [0.62, 0.18, 0.74], "mm": 4.2, "color": "#d0b469", "color2": "#97793c", "bumps": 0.07, "grain": 1.2, "seed": 9 },
+      { "of": "gallbladder_body", "at": [0.3, 0.5, 0.72], "mm": 3.8, "color": "#b99a4d", "color2": "#7e622c", "bumps": 0.07, "grain": 1.2, "seed": 14 }
+    ]
+  },
+  "dot-quy": {
+    "layers": ["vessels", "nerves"],
+    "title": "Vùng não trái mất máu nuôi",
+    "note": "Động mạch não giữa trái bị tắc. Vùng sẫm màu ở mặt ngoài bán cầu trái là phần não mất máu nuôi. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu. Hình mở ra ở góc nhìn từ bên trái.",
+    "show": ["brain", "cerebellum", "brainstem", "middle_cerebral_artery_l"],
+    "camera": { "of": "brain", "at": [0.5, 0.5, 0.55], "mm": 84, "view": [1, 0.12, 0.3] },
+    "shapes": [
+      {
+        "key": "inferior_frontal_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "middle_frontal_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "precentral_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "postcentral_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "superior_temporal_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "supramarginal_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "angular_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "middle_temporal_gyrus_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      {
+        "key": "insula_l",
+        "effects": [
+          { "do": "stain", "color": "#6a4656", "color2": "#86606d", "of": "insula_l", "at": [1.6, 0.62, 0.72], "mm": [42, 36, 58], "soft": 0.4, "rag": 0.35, "amount": 0.94 }
+        ]
+      },
+      { "key": "middle_cerebral_artery_l", "effects": [{ "do": "stain", "color": "#4b1a22", "amount": 0.85 }] }
+    ]
+  },
+  "gay-co-xuong-dui": {
+    "layers": ["skeleton"],
+    "title": "Gãy cổ xương đùi phải",
+    "note": "Đường gãy chạy qua cổ xương đùi. Phần xương phía dưới bị cơ kéo lên và xoay ra ngoài, nên chân phải ngắn hơn và bàn chân đổ ra ngoài.",
+    "show": ["pelvis", "femur_r", "femur_l", "patella_r", "patella_l", "lower_leg_r", "lower_leg_l", "spine_lumbar"],
+    "camera": { "of": "femur_r", "at": [0.5, 0.91, 0.5], "mm": 62, "view": [-0.1, 0.05, 1] },
+    "shapes": [
+      {
+        "key": "femur_r",
+        "effects": [
+          { "do": "cut", "of": "femur_r", "at": [0.62, 0.905, 0.52], "normal": [-0.62, -0.72, 0.05], "gap": 1.2, "jag": 1.5, "dome": 0, "rim": "#e8dcc0", "inside": "#a34a38", "inside2": "#cf9870", "move": { "mm": [-10, 10, 5], "turn": -28, "axis": [0, 1, 0] } }
+        ]
+      },
+      {
+        "key": "patella_r",
+        "effects": [{ "do": "move", "of": "femur_r", "at": [0.62, 0.905, 0.52], "mm": [-10, 10, 5], "turn": -28, "axis": [0, 1, 0] }]
+      },
+      {
+        "key": "lower_leg_r",
+        "effects": [{ "do": "move", "of": "femur_r", "at": [0.62, 0.905, 0.52], "mm": [-10, 10, 5], "turn": -28, "axis": [0, 1, 0] }]
+      },
+      {
+        "key": "foot_r",
+        "effects": [{ "do": "move", "of": "femur_r", "at": [0.62, 0.905, 0.52], "mm": [-10, 10, 5], "turn": -28, "axis": [0, 1, 0] }]
+      }
+    ]
+  },
+  "chop-xoay": {
+    "layers": ["muscles"],
+    "title": "Gân cơ trên gai bị đứt",
+    "note": "Gân đứt gần chỗ bám vào củ lớn xương cánh tay. Đầu gân tơi ra và co về phía trong, để lại một khoảng trống.",
+    "show": ["rotator_cuff_r", "scapula_r", "humerus_r", "clavicle_r"],
+    "camera": { "of": "supraspinatus_r", "at": [0.2, 0.5, 0.7], "mm": 52, "view": [-0.6, 0.8, -0.25] },
+    "shapes": [
+      {
+        "key": "supraspinatus_r",
+        "effects": [
+          { "do": "stain", "color": "#e2cdb0", "color2": "#cfae90", "at": [0.1, 0.74, 0.86], "mm": [33, 26, 33], "soft": 0.6, "amount": 0.92 },
+          { "do": "stain", "color": "#b8453a", "at": [0.14, 0.78, 0.82], "mm": 12, "soft": 0.8, "amount": 0.55 },
+          { "do": "cut", "at": [0.14, 0.78, 0.82], "normal": [0.81, 0.19, -0.55], "gap": 11, "jag": 0.6, "fray": 3, "dome": 1.5, "rim": "#ecd8c0", "inside": "#c4584a", "inside2": "#ecd3bd" }
+        ]
+      }
+    ]
+  },
+  "huyet-khoi": {
+    "layers": ["vessels"],
+    "title": "Huyết khối trong tĩnh mạch khoeo trái",
+    "note": "Cục máu đông lấp kín tĩnh mạch khoeo làm tĩnh mạch căng phồng, đè không xẹp. Thành mạch được mở một ô để thấy cục máu đông. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["veins_leg_l", "arteries_leg_l"],
+    "camera": { "of": "popliteal_vein_l", "at": [0.5, 0.66, 0.3], "mm": 62, "view": [0.1, 0, -1] },
+    "shapes": [
+      {
+        "key": "popliteal_vein_l",
+        "effects": [
+          { "do": "swell", "by": 3.2, "at": [0.5, 0.72, 0.3], "mm": [60, 52, 60], "soft": 0.5 },
+          { "do": "stain", "color": "#3f3560", "color2": "#4d4270", "at": [0.5, 0.72, 0.3], "mm": [60, 52, 60], "soft": 0.5, "amount": 0.85 },
+          { "do": "window", "at": [0.52, 0.77, 0.17], "mm": [9, 17, 9], "soft": 0, "wall": 1, "lining": "#5a1216", "lining2": "#430b0f" }
+        ]
+      }
     ],
-    "color": "#8a3a2a",
-    "color2": "#a8553a",
-    "bumps": 0.13,
-    "grain": 1.6,
-    "gloss": 0.35
-   }
-  ]
- }
+    "masses": [
+      { "of": "popliteal_vein_l", "at": [0.525, 0.77, 0.27], "mm": [6.6, 22, 6.6], "color": "#5e1015", "color2": "#3a070b", "bumps": 0.12, "grain": 2.2, "gloss": 0.3, "detail": 5 }
+    ]
+  },
+  "thoat-vi": {
+    "layers": ["skeleton"],
+    "title": "Đĩa đệm L5–S1 thoát vị",
+    "note": "Nhân đĩa đệm lồi ra sau và lệch sang phải, ngay chỗ rễ thần kinh S1 bên phải đi qua. Đốt sống L5 được làm mờ để thấy đĩa đệm. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["sacrum", "disc_l5"],
+    "ghost": { "skin": 0.1, "skeleton": 0.2 },
+    "camera": { "of": "disc_l5", "at": [0.45, 0.7, 0.15], "mm": 44, "view": [-0.35, 0.95, -0.75] },
+    "shapes": [
+      {
+        "key": "disc_l5",
+        "effects": [
+          { "do": "stain", "color": "#c9d1d3", "amount": 0.8 },
+          { "do": "push", "by": [-3, 3, -12], "at": [0.28, 0.76, 0.08], "mm": [10, 11, 11], "soft": 0.85 },
+          { "do": "stain", "color": "#b5433a", "color2": "#d59a80", "at": [0.25, 0.87, -0.1], "mm": [13, 15, 15], "soft": 0.7, "amount": 0.92 }
+        ]
+      }
+    ]
+  },
+  "loet-da-day": {
+    "layers": ["organs"],
+    "title": "Ổ loét ở bờ cong nhỏ dạ dày",
+    "note": "Thành trước dạ dày được mở ra để thấy mặt trong. Ổ loét là chỗ lõm tròn, bờ rõ, đáy nhạt màu, niêm mạc quanh bờ đỏ và hơi nề. Chấm sẫm ở đáy là chỗ đã chảy máu.",
+    "show": ["stomach", "duodenum"],
+    "camera": { "of": "stomach", "at": [0.42, 0.5, 0.6], "mm": 62, "view": [0.05, 0.12, 1] },
+    "shapes": [
+      {
+        "key": "stomach",
+        "effects": [
+          { "do": "window", "at": [0.47, 0.48, 1], "snap": true, "mm": [40, 32, 40], "soft": 0, "rag": 0.08, "wall": 3.5, "lining": "#c9786a", "lining2": "#ad5647" },
+          { "do": "swell", "by": 0.9, "layer": "inner", "at": [0.49, 0.5, 0.05], "snap": true, "mm": 14, "soft": 0.7 },
+          { "do": "swell", "by": -5, "layer": "inner", "at": [0.49, 0.5, 0.05], "snap": true, "mm": 9, "soft": 0.45 },
+          { "do": "stain", "color": "#8f2721", "layer": "inner", "at": [0.49, 0.5, 0.05], "snap": true, "mm": 15, "soft": 0.6, "amount": 0.9 },
+          { "do": "stain", "color": "#e6d3a6", "color2": "#d3b783", "layer": "inner", "at": [0.49, 0.5, 0.05], "snap": true, "mm": 8, "soft": 0.35, "grain": 3 },
+          { "do": "stain", "color": "#3a0b0d", "layer": "inner", "at": [0.5, 0.505, 0.05], "snap": true, "mm": 4.4, "soft": 0.5 }
+        ]
+      }
+    ]
+  },
+  "xo-gan": {
+    "layers": ["organs"],
+    "title": "Gan xơ, bề mặt nổi cục",
+    "note": "Các cục tái tạo nhỏ nổi khắp bề mặt gan, gan nhạt màu và teo bớt. Lách to do tăng áp lực tĩnh mạch cửa.",
+    "show": ["liver", "spleen", "stomach", "gallbladder"],
+    "camera": { "of": "liver", "at": [0.62, 0.5, 0.5], "mm": 125, "view": [0, 0.1, 1] },
+    "shapes": [
+      {
+        "key": "liver",
+        "effects": [
+          { "do": "move", "at": [0.6, 0.42, 0.45], "scale": 0.9 },
+          { "do": "stain", "color": "#a86a42", "color2": "#8a4c30", "amount": 0.85, "grain": 22 },
+          { "do": "lumps", "size": 9.5, "by": 2.4, "dark": 0.45 }
+        ]
+      },
+      { "key": "spleen", "effects": [{ "do": "swell", "by": 11 }] }
+    ]
+  },
+  "gan-got": {
+    "title": "Gân gót phải đứt rời",
+    "note": "Gân đứt phía trên xương gót vài cm. Hai đầu gân tơi ra, khoảng hở ở giữa chính là chỗ lõm sờ thấy khi khám. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["calf_r", "lower_leg_r", "foot_r"],
+    "camera": { "of": "calcaneal_tendon_r", "at": [0.6, 0.26, 0.4], "mm": 62, "view": [-0.45, 0.05, -1] },
+    "shapes": [
+      {
+        "key": "calcaneal_tendon_r",
+        "effects": [
+          { "do": "stain", "color": "#b0453a", "color2": "#d08a74", "at": [0.68, 0.29, 0.46], "mm": [20, 17, 20], "soft": 0.8, "amount": 0.8 },
+          { "do": "swell", "by": 1.6, "at": [0.68, 0.36, 0.48], "mm": [20, 9, 20], "soft": 0.8 },
+          { "do": "cut", "at": [0.68, 0.28, 0.45], "normal": [0, 1, 0], "gap": 18, "jag": 0.6, "fray": 4, "dome": 2, "rim": "#e0c8ac", "inside": "#a83c30", "inside2": "#e6ccb2" }
+        ]
+      }
+    ]
+  },
+  "viem-tuy": {
+    "title": "Tụy viêm, sưng nề",
+    "note": "Tụy to và phù, chỗ sung huyết đỏ sẫm, xen các đốm vàng nhạt là mỡ bị hoại tử.",
+    "show": ["pancreas", "duodenum", "spleen"],
+    "camera": { "of": "pancreas", "at": [0.5, 0.5, 0.5], "mm": 72, "view": [0, 0.1, 1] },
+    "shapes": [
+      {
+        "key": "pancreas",
+        "effects": [
+          { "do": "swell", "by": 4 },
+          { "do": "stain", "color": "#b04a34", "color2": "#8a2a22", "amount": 0.88, "grain": 16, "patchy": 0.3 },
+          { "do": "lumps", "size": 9, "by": 1, "dark": 0.2 },
+          { "do": "stain", "color": "#ecd9a0", "amount": 0.9, "grain": 7, "patchy": 1, "rare": 0.24 }
+        ]
+      }
+    ]
+  },
+  "xuong-thuyen": {
+    "title": "Đường gãy ở eo xương thuyền",
+    "note": "Khe gãy cắt ngang phần giữa xương thuyền. Khe được vẽ rộng hơn thực tế, vì phim chụp ngay sau ngã thường chưa thấy.",
+    "show": ["hand_r", "forearm_r"],
+    "camera": { "of": "scaphoid_r", "at": [0.5, 0.4, 0.5], "mm": 21, "view": [-0.35, -0.1, 1] },
+    "shapes": [
+      {
+        "key": "scaphoid_r",
+        "effects": [
+          { "do": "stain", "color": "#c46a50", "at": [0.5, 0.5, 0.5], "mm": [7, 9, 12], "soft": 0.8, "amount": 0.55 },
+          { "do": "cut", "at": [0.5, 0.5, 0.5], "normal": [-0.75, -0.6, 0.1], "gap": 0.9, "jag": 0.35, "dome": 0, "rim": "#d9b596", "inside": "#8e3a2c", "inside2": "#b8745a", "move": { "mm": [-0.6, -0.4, 0.6], "turn": 7, "axis": [0, 0, 1] } }
+        ]
+      }
+    ]
+  },
+  "nhuoc-co": {
+    "title": "Tuyến ức to bất thường",
+    "note": "Ở người lớn, tuyến ức thường đã teo nhỏ. Ở đây tuyến to và nổi thùy rõ, gợi ý tăng sản tuyến ức.",
+    "show": ["thymus", "heart", "trachea"],
+    "camera": { "of": "thymus", "at": [0.5, 0.4, 0.5], "mm": 85, "view": [0, 0, 1] },
+    "shapes": [
+      {
+        "key": "thymus_lobe_l",
+        "effects": [
+          { "do": "swell", "by": 6 },
+          { "do": "lumps", "size": 16, "by": 2.4, "dark": 0.3 },
+          { "do": "stain", "color": "#cf9079", "color2": "#bb7663", "amount": 0.75 }
+        ]
+      },
+      {
+        "key": "thymus_lobe_r",
+        "effects": [
+          { "do": "swell", "by": 6 },
+          { "do": "lumps", "size": 16, "by": 2.4, "dark": 0.3 },
+          { "do": "stain", "color": "#cf9079", "color2": "#bb7663", "amount": 0.75 }
+        ]
+      }
+    ]
+  },
+  "vo-lach": {
+    "title": "Lách vỡ, có máu tụ quanh lách",
+    "note": "Các đường rách chạy ngang mặt ngoài lách, máu chảy ra đọng thành khối quanh lách. Hình mở ra ở góc nhìn từ bên trái.",
+    "show": ["spleen", "stomach", "kidney_l"],
+    "camera": { "of": "spleen", "at": [0.6, 0.5, 0.5], "mm": 62, "view": [1, 0.1, -0.1] },
+    "shapes": [
+      {
+        "key": "spleen",
+        "effects": [
+          { "do": "groove", "at": [1, 0.6, 0.5], "mm": [60, 40, 40], "soft": 0.5, "normal": [0.1, 1, 0.35], "width": 2.2, "depth": 6, "wave": 5, "color": "#3a0708" },
+          { "do": "groove", "at": [1, 0.35, 0.4], "mm": [60, 30, 26], "soft": 0.5, "normal": [0.1, 0.9, -0.6], "width": 1.8, "depth": 5, "wave": 5, "color": "#3a0708" }
+        ]
+      }
+    ],
+    "masses": [
+      { "of": "spleen", "at": [0.8, -0.02, 0.42], "mm": [15, 10, 22], "color": "#4a0a0d", "color2": "#701419", "bumps": 0.11, "grain": 1.5, "gloss": 0.25 },
+      { "of": "spleen", "at": [1.0, 0.17, 0.5], "mm": [7, 12, 15], "color": "#430a0d", "color2": "#651217", "bumps": 0.12, "grain": 1.5, "seed": 5, "gloss": 0.25 }
+    ]
+  },
+  "phinh-dmc": {
+    "title": "Túi phình động mạch chủ bụng",
+    "note": "Đoạn động mạch chủ dưới hai động mạch thận phình rộng khoảng 5 cm, trong khi bình thường chỉ khoảng 2 cm.",
+    "show": ["aorta", "vena_cava_inferior", "kidney_l", "kidney_r", "arteries_abdomen", "arteries_pelvis"],
+    "camera": { "of": "abdominal_aorta", "at": [0.5, 0.38, 0.5], "mm": 100, "view": [0.15, 0, 1] },
+    "shapes": [
+      {
+        "key": "abdominal_aorta",
+        "effects": [
+          { "do": "swell", "by": 20.5, "at": [0.5, 0.26, 0.5], "mm": [64, 54, 64], "soft": 0.95 },
+          { "do": "push", "by": [3, 0, 11], "at": [0.5, 0.26, 0.5], "mm": [70, 58, 70], "soft": 0.95 },
+          { "do": "stain", "color": "#a8433a", "color2": "#c0685a", "at": [0.5, 0.26, 0.5], "mm": [60, 50, 60], "soft": 0.6, "amount": 0.6 }
+        ]
+      },
+      {
+        "key": "inferior_vena_cava",
+        "effects": [{ "do": "push", "by": [-12, 0, -2], "of": "abdominal_aorta", "at": [0.1, 0.26, 0.5], "mm": [62, 58, 62], "soft": 0.95 }]
+      }
+    ]
+  },
+  "tieu-nao": {
+    "title": "Vùng tiểu não phải mất máu nuôi",
+    "note": "Vùng sẫm màu ở bán cầu tiểu não phải mất máu nuôi, cùng bên với tay bị run và chệch đích. Ngoài thực tế, những giờ đầu mắt thường chưa thấy đổi màu. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["cerebellum", "brainstem"],
+    "camera": { "of": "cerebellum", "at": [0.5, 0.5, 0.5], "mm": 68, "view": [-0.5, 0.05, -1] },
+    "shapes": [
+      {
+        "key": "cerebellum",
+        "effects": [
+          { "do": "stain", "color": "#5f3f4c", "color2": "#7d5762", "at": [0.1, 0.42, 0.35], "mm": [36, 24, 30], "soft": 0.45, "rag": 0.35, "amount": 0.94 }
+        ]
+      }
+    ]
+  },
+  "u-thuong-than": {
+    "title": "Khối u tuyến thượng thận trái",
+    "note": "Khối u khoảng 4 cm nằm ngay trên thận trái, giàu mạch máu nên có màu đỏ nâu. Hình mở ra ở góc nhìn từ phía sau.",
+    "show": ["kidney_l", "kidney_r", "adrenal_l", "adrenal_r"],
+    "camera": { "of": "adrenal_l", "at": [0.5, 0.4, 0.5], "mm": 80, "view": [0.2, 0.05, -1] },
+    "shapes": [{ "key": "adrenal_l", "effects": [{ "do": "stain", "color": "#a8623c", "amount": 0.4 }] }],
+    "masses": [
+      { "of": "adrenal_l", "at": [0.55, 0.75, 0.4], "mm": [20, 18.5, 18], "color": "#8a3a2a", "color2": "#a8553a", "bumps": 0.13, "grain": 1.6, "gloss": 0.35 }
+    ]
+  }
 }

@@ -772,7 +772,7 @@
   "extensor_digitorum_longus": {
     "group": "shin_muscles",
     "origin": "Lồi cầu ngoài xương chày, mặt trong xương mác và màng gian cốt",
-    "insertion": "Đốt giữa và đốt xa các ngón chân 2–5",
+    "insertion": "Đốt giữa và đốt xa các ngón chân 2–5, qua mũ gân duỗi",
     "nerve": "Mác sâu",
     "action": "Duỗi các ngón chân 2–5"
   },
@@ -863,7 +863,7 @@
   "plantar_interossei": {
     "group": "foot_muscles",
     "origin": "Mặt trong các xương đốt bàn chân III–V",
-    "insertion": "Mặt trong nền đốt gần các ngón chân 3–5",
+    "insertion": "Mặt trong nền đốt gần và mũ gân duỗi các ngón chân 3–5",
     "nerve": "Gan chân ngoài",
     "action": "Khép các ngón chân 3–5"
   },
@@ -873,6 +873,20 @@
     "insertion": "Mặt mu nền đốt gần ngón chân cái",
     "nerve": "Mác sâu",
     "action": "Duỗi đốt gần ngón chân cái"
+  },
+  "extensor_digitorum_brevis": {
+    "group": "foot_muscles",
+    "origin": "Mặt trên ngoài xương gót",
+    "insertion": "Gân cơ duỗi các ngón chân dài đi tới ngón 2–4",
+    "nerve": "Mác sâu",
+    "action": "Duỗi các ngón chân 2–4"
+  },
+  "dorsal_interossei_foot": {
+    "group": "foot_muscles",
+    "origin": "Mặt kề nhau của hai xương đốt bàn chân liền kề (mỗi cơ hai đầu)",
+    "insertion": "Nền đốt gần và mũ gân duỗi: cơ thứ nhất vào mặt trong ngón chân 2, cơ 2–4 vào mặt ngoài ngón chân 2–4",
+    "nerve": "Gan chân ngoài",
+    "action": "Dạng các ngón chân 2–4, gấp khớp bàn đốt"
   },
   "trapezius": {
     "group": "trapezius",
@@ -929,6 +943,13 @@
     "insertion": "Mỏm gai của đốt sống nằm cao hơn 2–4 đốt",
     "nerve": "Nhánh sau thần kinh gai sống",
     "action": "Giữ vững từng đoạn cột sống, duỗi cột sống, xoay thân sang bên đối diện"
+  },
+  "interspinales": {
+    "group": "back_muscles",
+    "origin": "Mỏm gai của một đốt sống ngực hoặc thắt lưng",
+    "insertion": "Mỏm gai đốt sống kế trên",
+    "nerve": "Nhánh sau thần kinh gai sống",
+    "action": "Giữ vững cột sống, hỗ trợ duỗi"
   },
   "rectus_abdominis": {
     "group": "abdominal_muscles",

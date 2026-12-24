@@ -394,14 +394,14 @@ const EFFECTS = {
     shape.faces = faces;
   },
 
-  // Dời nguyên cả bộ phận (xương phía dưới chỗ gãy đi theo mảnh gãy).
+  // Dời nguyên cả bộ phận (xương phía dưới chỗ gãy đi theo mảnh gãy) hoặc thu nhỏ quanh điểm at (cơ quan bị teo).
   move(shape, { at, ...move }) {
     rigid(shape, Array.from({ length: shape.points.length / 3 }, (_, v) => v), rigidOf(move, at));
   },
 };
 
-// { mm, turn, axis } quanh điểm pivot -> hàm đổi [điểm, là hướng hay không].
-function rigidOf({ mm = [0, 0, 0], turn = 0, axis = [0, 1, 0] }, pivot) {
+// { mm, turn, axis, scale } quanh điểm pivot -> hàm đổi [điểm, là hướng hay không].
+function rigidOf({ mm = [0, 0, 0], turn = 0, axis = [0, 1, 0], scale = 1 }, pivot) {
   const [x, y, z] = unit(axis);
   const angle = (turn * Math.PI) / 180;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
@@ -412,7 +412,7 @@ function rigidOf({ mm = [0, 0, 0], turn = 0, axis = [0, 1, 0] }, pivot) {
     [t * x * z - s * y, t * y * z + s * x, t * z * z + c],
   ];
   return (p, isDirection) => {
-    const from = isDirection ? p : p.map((n, k) => n - pivot[k]);
+    const from = isDirection ? p : p.map((n, k) => (n - pivot[k]) * scale);
     return rows.map((row, k) => row[0] * from[0] + row[1] * from[1] + row[2] * from[2] + (isDirection ? 0 : pivot[k] + mm[k] * MM));
   };
 }
