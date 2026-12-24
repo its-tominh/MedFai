@@ -13,6 +13,7 @@ const PAIR_WEIGHT = 1;
 const TRIPLE_WEIGHT = 1.5;
 const MIN_COVERAGE = 0.22;    // phần của chủ đề (tính theo cụm 2 từ) phải có trong đoạn
 const MIN_WORDS = 0.7;        // phần số từ của chủ đề phải có trong đoạn: "chu kỳ kinh nguyệt" không được trả lời cho "chu kỳ tim"
+const WINDOW_WORDS = 25;       // các từ của chủ đề phải nằm gần nhau trong khoảng này (chủ đề dài thì nới theo số từ)
 const MIN_FREQUENCY = 5;      // không để cụm chỉ gặp một hai lần lấn át mọi cụm khác
 const RRF_K = 20;
 
@@ -72,12 +73,24 @@ export function passageQuality(text, section) {
   return isCaption ? CAPTION_FACTOR : 1;
 }
 
+const normalizedWords = (text) => String(text ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\d]+/gu) || [];
+
 // `hits`: [{ phrase, rank, documentId, chunkIndex, ... }] mỗi cụm khớp một dòng. Cụm càng hiếm trong kho càng có giá trị.
 export function rankKeywordHits(hits, phrases, totalChunks) {
   const words = new Set(phrases.flatMap(({ phrase }) => phrase.split(' ')).filter((w) => !NUMERAL_RE.test(w)));
+  const needed = Math.ceil(words.size * MIN_WORDS);
+  const reach = Math.max(WINDOW_WORDS, needed * 4);
+  // Đủ từ nhưng nằm rải rác thì là đoạn về chuyện khác: "thuốc ... hạ sốt ... huyết áp" không nói về thuốc hạ huyết áp.
   const hasWords = (chunk) => {
-    const inChunk = new Set(`${chunk.section || ''} ${chunk.text || ''}`.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\d]+/gu));
-    return [...words].filter((w) => inChunk.has(w)).length >= words.size * MIN_WORDS;
+    const section = normalizedWords(chunk.section);
+    const inSection = new Set(section.filter((w) => words.has(w)));
+    if (inSection.size >= needed) return true;
+    const last = new Map([...inSection].map((w) => [w, Infinity]));
+    return normalizedWords(chunk.text).some((word, i) => {
+      if (!words.has(word)) return false;
+      if (last.get(word) !== Infinity) last.set(word, i);
+      return [...last.values()].filter((at) => i - at < reach).length >= needed;
+    });
   };
   const frequency = new Map();
   for (const { phrase } of hits) frequency.set(phrase, (frequency.get(phrase) || 0) + 1);

@@ -29,6 +29,18 @@ test('rankKeywordHits bỏ đoạn chỉ khớp một nửa chủ đề', () => 
   assert.deepEqual(rankKeywordHits([hit(1, 'Chu kỳ kinh nguyệt của tử cung'), hit(2, 'Một chu kỳ của tim')], phrases, 1000).map((c) => c.id), ['d#2']);
 });
 
+test('rankKeywordHits bỏ đoạn có đủ từ nhưng nằm rải rác', () => {
+  const phrases = keywordPhrases('Điện thế hoạt động');
+  const hit = (chunkIndex, text, extra) => ({ documentId: 'd', chunkIndex, phrase: 'hoạt động', rank: 0.1, inSection: false, text, ...extra });
+  const gap = 'máy sốc tim báo cho người sơ cứu lùi lại rồi mới bấm nút, sau đó ép tim tiếp ngay lập tức '.repeat(3);
+  const ranked = rankKeywordHits([
+    hit(1, `Máy phóng điện, có pin thay thế. ${gap} Hoạt động của nhóm cần nhịp nhàng.`),
+    hit(2, 'Khi nơron bị kích thích, điện thế hoạt động chạy dọc sợi trục.'),
+    hit(3, gap, { section: 'Điện thế hoạt động', inSection: true }),
+  ], phrases, 1000);
+  assert.deepEqual(ranked.map((c) => c.id).sort(), ['d#2', 'd#3']);
+});
+
 test('fuseRankings đưa đoạn được cả hai cách tìm thấy lên đầu', () => {
   assert.deepEqual(fuseRankings([[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }, { id: 'b' }]]).map((m) => m.id), ['b', 'a', 'c']);
 });
