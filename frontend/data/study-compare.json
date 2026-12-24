@@ -1034,5 +1034,240 @@
    }
   ],
   "tip": "Tên dây chằng nói luôn xương mà đầu dưới bám vào: chày ở phía trong, mác ở phía ngoài."
+ },
+ {
+  "id": "cheo-bung-ngoai-trong",
+  "lessons": [
+   "co-thanh-bung"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ chéo bụng ngoài",
+   "meshes": [
+    "external_oblique"
+   ]
+  },
+  "b": {
+   "name": "Cơ chéo bụng trong",
+   "meshes": [
+    "internal_oblique"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Độ sâu",
+    "a": "Lớp nông nhất của thành bụng bên",
+    "b": "Nằm ngay dưới cơ chéo bụng ngoài"
+   },
+   {
+    "label": "Nguyên ủy",
+    "a": "Mặt ngoài tám xương sườn dưới",
+    "b": "Cân ngực thắt lưng, mào chậu, dây chằng bẹn"
+   },
+   {
+    "label": "Hướng thớ cơ",
+    "a": "Chếch từ trên xuống dưới và vào trong",
+    "b": "Tỏa ra trước như nan quạt, thớ trên chếch lên"
+   },
+   {
+    "label": "Ở vùng bẹn",
+    "a": "Bờ dưới của cân tạo nên dây chằng bẹn",
+    "b": "Thớ dưới góp phần tạo liềm bẹn và cơ bìu"
+   }
+  ],
+  "tip": "Đút tay vào túi quần: ngón tay chỉ đúng hướng thớ của cơ chéo bụng ngoài.",
+  "source": {
+   "book": "t2",
+   "page": 34
+  }
+ },
+ {
+  "id": "can-thai-duong",
+  "lessons": [
+   "co-nhai-co-mat"
+  ],
+  "layers": [
+   "muscles",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Cơ cắn",
+   "meshes": [
+    "masseter"
+   ]
+  },
+  "b": {
+   "name": "Cơ thái dương",
+   "meshes": [
+    "temporalis"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nguyên ủy",
+    "a": "Cung gò má",
+    "b": "Hố thái dương và mạc thái dương"
+   },
+   {
+    "label": "Bám tận",
+    "a": "Mặt ngoài ngành và góc hàm dưới",
+    "b": "Bờ trước mỏm vẹt và bờ trước ngành hàm dưới"
+   },
+   {
+    "label": "Thần kinh",
+    "a": "Thần kinh cắn",
+    "b": "Các nhánh thái dương sâu"
+   }
+  ],
+  "tip": "Nghiến răng rồi sờ: khối nổi ở góc hàm là cơ cắn, khối nổi ở thái dương là cơ thái dương.",
+  "source": {
+   "book": "t1",
+   "page": "280, 281"
+  }
+ },
+ {
+  "id": "canh-ngoai-trong",
+  "lessons": [
+   "dong-mach-dau-co"
+  ],
+  "layers": [
+   "vessels",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Động mạch cảnh ngoài",
+   "meshes": [
+    "external_carotid_artery"
+   ]
+  },
+  "b": {
+   "name": "Động mạch cảnh trong",
+   "meshes": [
+    "internal_carotid"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Nhánh bên ở cổ",
+    "a": "Có nhiều nhánh",
+    "b": "Không có nhánh"
+   },
+   {
+    "label": "Nuôi",
+    "a": "Hầu hết đầu, mặt, cổ",
+    "b": "Não và mắt"
+   },
+   {
+    "label": "Vị trí ở chỗ xuất phát",
+    "a": "Ở trước và ở trong hơn",
+    "b": "Ở sau và ở ngoài hơn"
+   },
+   {
+    "label": "Khi phải thắt",
+    "a": "Thắt được nhờ các nhánh nối",
+    "b": "Rất nguy hiểm cho não"
+   }
+  ],
+  "tip": "Tên gọi theo nơi được nuôi, ngoài sọ hay trong sọ. Ở cổ, động mạch nào có nhánh bên thì đó là cảnh ngoài.",
+  "source": {
+   "book": "t1",
+   "page": "314, 316"
+  }
+ },
+ {
+  "id": "giap-nhan",
+  "lessons": [
+   "hau-thanh-quan"
+  ],
+  "layers": [
+   "organs",
+   "skeleton"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Sụn giáp",
+   "meshes": [
+    "thyroid_cartilage"
+   ]
+  },
+  "b": {
+   "name": "Sụn nhẫn",
+   "meshes": [
+    "cricoid_cartilage"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Hình dạng",
+    "a": "Hai mảnh nối nhau ở phía trước",
+    "b": "Chiếc nhẫn khép kín"
+   },
+   {
+    "label": "Vị trí",
+    "a": "Ở trên, dưới xương móng",
+    "b": "Ngay dưới sụn giáp, trên vòng sụn 1 của khí quản"
+   },
+   {
+    "label": "Điểm dễ nhớ",
+    "a": "Có lồi thanh quản sờ được dưới da cổ",
+    "b": "Ngang đốt sống cổ C6, chỗ hầu nối với thực quản"
+   }
+  ],
+  "tip": "Lần ngón tay từ lồi thanh quản xuống, vòng cứng đầu tiên chạm phải là sụn nhẫn.",
+  "source": {
+   "book": "t1",
+   "page": "382, 383"
+  }
+ },
+ {
+  "id": "chau-dui-ngoi-dui",
+  "lessons": [
+   "khop-hang"
+  ],
+  "layers": [
+   "skeleton",
+   "joints"
+  ],
+  "view": "front",
+  "a": {
+   "name": "Dây chằng chậu đùi",
+   "meshes": [
+    "iliofemoral_ligament_l"
+   ]
+  },
+  "b": {
+   "name": "Dây chằng ngồi đùi",
+   "meshes": [
+    "ischiofemoral_ligament_l"
+   ]
+  },
+  "rows": [
+   {
+    "label": "Vị trí",
+    "a": "Mặt trên và mặt trước khớp",
+    "b": "Mặt sau khớp"
+   },
+   {
+    "label": "Bám ở chậu hông",
+    "a": "Gai chậu trước dưới",
+    "b": "Xương ngồi"
+   },
+   {
+    "label": "Bám ở xương đùi",
+    "a": "Đường gian mấu",
+    "b": "Mấu chuyển to"
+   }
+  ],
+  "tip": "Hai chữ trong tên là hai xương mà dây chằng nối. Dây chằng chậu đùi dài, rộng và khỏe nhất của khớp hông.",
+  "source": {
+   "book": "t1",
+   "page": 145
+  }
  }
 ]

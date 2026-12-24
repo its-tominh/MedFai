@@ -1268,7 +1268,8 @@ function renderCompare() {
         ${pair.rows.map((row) => `<tbody><tr><th colspan="2" scope="rowgroup">${escapeHtml(row.label)}</th></tr>
           <tr>${['a', 'b'].map((name) => `<td${side === name ? ' class="is-on"' : ''}>${escapeHtml(row[name])}</td>`).join('')}</tr></tbody>`).join('')}
       </table>
-      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>
+      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>${pair.source ? `
+      <p class="hint">${escapeHtml(sourceText(pair.source, 'Nguồn'))}</p>` : ''}
       <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-compare-quiz>${quiz ? 'Làm lại' : 'Tự phân biệt'}</button></div>`;
   }
   box.scrollTop = 0;
