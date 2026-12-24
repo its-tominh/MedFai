@@ -67,6 +67,8 @@
     "mat": {"layers": ["organs", "skeleton"], "meshes": ["eye_l", "eye_r"], "view": "front"},
     "tai": {"layers": ["skeleton"], "meshes": ["temporal_bone_l", "temporal_bone_r"], "view": "right"},
     "than-kinh-so-mat": {"layers": ["nerves", "organs", "skeleton"], "meshes": ["cranial_nerves", "eye_l", "eye_r"], "view": "front"},
+    "than-kinh-tay": {"layers": ["nerves", "skeleton"], "meshes": ["brachial_plexus_l", "brachial_plexus_r", "nerves_arm_l", "nerves_arm_r"], "view": "front"},
+    "than-kinh-chan": {"layers": ["nerves", "skeleton"], "meshes": ["nerves_leg_l", "nerves_leg_r"], "view": "back"},
     "noi-tiet-mien-dich": {"layers": ["organs", "skeleton"], "meshes": ["pituitary", "thymus", "spleen", "pancreas", "adrenal_l", "adrenal_r"], "view": "front"},
     "tuyen-yen": {"layers": ["organs", "skeleton"], "meshes": ["pituitary"], "view": "left"},
     "tuyen-thuong-than": {"layers": ["organs", "skeleton"], "meshes": ["adrenal_l", "adrenal_r"], "view": "front"},

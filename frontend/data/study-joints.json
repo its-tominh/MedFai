@@ -357,5 +357,109 @@
       "book": "t2",
       "page": 25
     }
+  },
+  "axillary_nerve": {
+    "place": "Vòng quanh cổ phẫu thuật xương cánh tay",
+    "role": "Vận động cơ delta, cảm giác vùng vai",
+    "source": {
+      "book": "gy",
+      "page": 223
+    }
+  },
+  "musculocutaneous_nerve": {
+    "place": "Xuyên qua cơ quạ cánh tay rồi đi giữa cơ cánh tay và cơ nhị đầu",
+    "role": "Vận động các cơ vùng cánh tay trước, cảm giác mặt ngoài cẳng tay",
+    "source": {
+      "book": "t1",
+      "page": 75
+    }
+  },
+  "median_nerve": {
+    "place": "Phía trong cánh tay, giữa cẳng tay, rồi qua ống cổ tay",
+    "role": "Vận động phần lớn cơ cẳng tay trước và mô cái, cảm giác ba ngón rưỡi ngoài ở mặt gan tay",
+    "source": {
+      "book": "gy",
+      "page": 223
+    }
+  },
+  "ulnar_nerve": {
+    "place": "Qua rãnh sau mỏm trên lồi cầu trong ở khuỷu, xuống phía trong cẳng tay cùng động mạch trụ",
+    "role": "Vận động hầu hết các cơ ở bàn tay, cảm giác da gan tay một ngón rưỡi trong",
+    "source": {
+      "book": "gy",
+      "page": 223
+    }
+  },
+  "radial_nerve": {
+    "place": "Áp sát mặt sau xương cánh tay, qua rãnh nhị đầu ngoài rồi chia hai nhánh nông và sâu",
+    "role": "Vận động các cơ cánh tay sau và cẳng tay sau",
+    "source": {
+      "book": "gy",
+      "page": 223
+    }
+  },
+  "femoral_nerve": {
+    "place": "Dưới dây chằng bẹn, ở phía ngoài động mạch đùi",
+    "role": "Vận động cơ tứ đầu đùi, cơ may, cơ lược; cảm giác vùng đùi trước",
+    "source": {
+      "book": "t1",
+      "page": 184
+    }
+  },
+  "obturator_nerve": {
+    "place": "Qua rãnh bịt, chia hai nhánh kẹp lấy bờ trên cơ khép ngắn",
+    "role": "Vận động ba cơ khép, cơ thon, cơ bịt ngoài; cảm giác mặt trong đùi",
+    "source": {
+      "book": "t1",
+      "page": 184
+    }
+  },
+  "saphenous_nerve": {
+    "place": "Nhánh của thần kinh đùi, qua ống cơ khép rồi xuống cẳng chân cùng tĩnh mạch hiển lớn",
+    "role": "Chỉ cảm giác, cho da phía trong cẳng chân và bàn chân",
+    "source": {
+      "book": "t1",
+      "page": 184
+    }
+  },
+  "sciatic_nerve": {
+    "place": "Thường ra vùng mông ở bờ dưới cơ hình lê, trước cơ mông lớn, rồi xuống đùi sau",
+    "role": "Dây lớn nhất cơ thể, chi phối cảm giác và vận động phần lớn chi dưới",
+    "source": {
+      "book": "t1",
+      "page": 166
+    }
+  },
+  "tibial_nerve": {
+    "place": "Từ hố kheo xuống giữa hai lớp cơ cẳng chân sau, tới dưới mạc giữ gân gấp thì chia hai thần kinh gan chân",
+    "role": "Vận động các cơ vùng cẳng chân sau, cảm giác vùng cẳng chân sau và gót",
+    "source": {
+      "book": "t1",
+      "page": 219
+    }
+  },
+  "common_fibular_nerve": {
+    "place": "Dọc bờ trong cơ nhị đầu đùi, rồi vòng quanh cổ xương mác",
+    "role": "Cho hai nhánh vận động vùng cẳng chân trước và khu ngoài",
+    "source": {
+      "book": "gy",
+      "page": 226
+    }
+  },
+  "deep_fibular_nerve": {
+    "place": "Đi ở khu trước cẳng chân cùng động mạch chày trước",
+    "role": "Vận động các cơ khu trước, cảm giác kẽ giữa ngón chân I và II",
+    "source": {
+      "book": "t1",
+      "page": 211
+    }
+  },
+  "superficial_fibular_nerve": {
+    "place": "Đi ở khu ngoài cẳng chân rồi ra nông",
+    "role": "Vận động hai cơ mác, cảm giác da mu chân",
+    "source": {
+      "book": "t1",
+      "page": 211
+    }
   }
 }

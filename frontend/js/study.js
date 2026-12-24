@@ -1,5 +1,5 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Chỗ bám và vai trò của dây chằng, sụn, bao khớp: /data/study-joints.json. Các cặp dễ nhầm: /data/study-compare.json.
+// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Chỗ bám và vai trò của dây chằng, sụn, bao khớp, dây thần kinh lớn: /data/study-joints.json. Các cặp dễ nhầm: /data/study-compare.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
@@ -63,7 +63,7 @@ let lessons = new Map();       // id -> { ...bài học, stage }
 const searchDocs = new Map();    // id -> chữ để tìm bài
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
 let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
-let joints = {};               // { [dây chằng, sụn hoặc bao khớp, không kèm bên]: { place, role?, source } }
+let joints = {};               // { [dây chằng, sụn, bao khớp hoặc dây thần kinh, không kèm bên]: { place, role?, source } }
 let progress = {};
 let reviews = {};
 let seen = {};
@@ -1328,12 +1328,13 @@ const partButton = (p) =>
 
 const FACT_ROWS = [['origin', 'Nguyên ủy'], ['insertion', 'Bám tận'], ['nerve', 'Thần kinh chi phối'], ['action', 'Động tác']];
 const JOINT_ROWS = [['place', 'Vị trí, chỗ bám'], ['role', 'Vai trò']];
+const NERVE_ROWS = [['place', 'Đường đi'], ['role', 'Chi phối']];
 
 // brief: chỉ hiện dòng nói bộ phận dùng để làm gì (mặt sau của thẻ nhớ tên).
 function factsHtml(base, brief = false) {
   const facts = muscles[base] || joints[base];
   if (!facts) return '';
-  const all = muscles[base] ? FACT_ROWS : JOINT_ROWS;
+  const all = muscles[base] ? FACT_ROWS : base.endsWith('_nerve') ? NERVE_ROWS : JOINT_ROWS;
   const rows = (brief ? all.slice(-1) : all).filter(([field]) => facts[field]);
   return rows.map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('')
     + (rows.length && facts.source ? `<p class="hint">${escapeHtml(sourceText(facts.source, 'Nguồn'))}</p>` : '');
