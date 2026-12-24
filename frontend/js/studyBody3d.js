@@ -27,15 +27,19 @@ export { ATTRIBUTION };
 export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   let labels = null;
   let labelsOn = true;
+  let apart = 0;                   // thanh "Tách rời": 0 = còn nguyên, 1 = xếp hết thành bảng
   const body = createViewer(host, {
     ...callbacks,
     onPick: (key) => { if (key) callbacks.onPick?.(key); },
     onFrame: () => { labels?.follow(); followPulse(); },
-  }, { barHeight: () => VIEW_BAR_PX, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0), tableTop: () => VIEW_BAR_PX });
+  }, { barHeight, sideWidth: () => (labelsOn ? host.clientWidth * LABEL_SIDE : 0), tableTop: () => VIEW_BAR_PX });
+  // Màn thấp cất hàng nút góc nhìn khi đang mở bài (style.css), lúc đó đáy khung trống trừ khi đang Tách rời.
+  function barHeight() {
+    return apart > 0 || document.getElementById('study-views')?.offsetHeight ? VIEW_BAR_PX : 0;
+  }
   let layers = new Set();
   let focusKeys = [];
   let picked = [];
-  let apart = 0;                   // thanh "Tách rời": 0 = còn nguyên, 1 = xếp hết thành bảng
   let homeView = 'front';          // góc nhìn của bài đang mở, để quay về khi ghép lại
   let memory = null;               // xem showMemory; khác null khi đang ở chế độ Trí nhớ
   let flipTimer = 0;

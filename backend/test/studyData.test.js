@@ -62,8 +62,20 @@ describe('Dữ liệu trang Study', () => {
       assert.ok(pair.lessons.length && pair.lessons.every((id) => lessons.some((l) => l.id === id)), `${pair.id}: bài`);
       assert.ok(pair.layers.every((name) => SYSTEM_ORDER.includes(name)), `${pair.id}: lớp`);
       assert.ok(pair.tip?.trim() && pair.rows.length >= 3, `${pair.id}: thiếu mẹo hoặc hàng`);
+      if (pair.source) assert.ok(books[pair.source.book] && /^\d+(, \d+)*$/.test(pair.source.page), `${pair.id}: trang sách`);
       for (const key of [...pair.a.meshes, ...pair.b.meshes]) assert.ok(names.has(key) || names.has(`${key}_l`), `${pair.id}: "${key}"`);
       for (const row of pair.rows) assert.ok(row.label && row.a && row.b && row.a !== row.b, `${pair.id}: ${row.label}`);
+    }
+  });
+
+  test('mỗi dây chằng, sụn, bao khớp có trong mô hình, có chỗ bám và trang sách', async () => {
+    const joints = JSON.parse(await read('data/study-joints.json'));
+    const glb = await readFile(new URL('../../frontend/models/more-male-lite.glb', import.meta.url));
+    const names = new Set(JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.map((node) => node.name));
+    for (const [key, fact] of Object.entries(joints)) {
+      assert.ok(names.has(key) || names.has(`${key}_l`), `"${key}" không có trong mô hình`);
+      assert.ok(fact.place?.trim() && fact.role !== '', `${key}: thiếu chỗ bám hoặc vai trò rỗng`);
+      assert.ok(books[fact.source?.book] && Number.isInteger(fact.source.page), `${key}: nguồn`);
     }
   });
 

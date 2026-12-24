@@ -1,0 +1,361 @@
+{
+  "glenoid_labrum": {
+    "place": "Vành sụn bám quanh ổ chảo xương vai",
+    "role": "Làm ổ chảo sâu và rộng thêm, tăng diện tiếp xúc với chỏm xương cánh tay",
+    "source": {
+      "book": "t1",
+      "page": 44
+    }
+  },
+  "shoulder_capsule": {
+    "place": "Ở trên bọc quanh ổ chảo, ở dưới bọc đầu trên xương cánh tay từ cổ giải phẫu tới cổ phẫu thuật",
+    "role": "Nối hai đầu xương; có các dây chằng ổ chảo cánh tay và các cơ quanh khớp tăng cường",
+    "source": {
+      "book": "t1",
+      "page": 45
+    }
+  },
+  "coracohumeral_ligament": {
+    "place": "Từ mỏm quạ tới củ lớn và củ nhỏ xương cánh tay",
+    "role": "Dây chằng khỏe nhất của khớp vai; đầu dài gân cơ nhị đầu đi giữa hai chẽ",
+    "source": {
+      "book": "t1",
+      "page": 45
+    }
+  },
+  "superior_glenohumeral_ligament": {
+    "place": "Từ vành trên ổ chảo tới đầu trên củ nhỏ",
+    "role": "Là phần dày lên của bao khớp",
+    "source": {
+      "book": "t1",
+      "page": 46
+    }
+  },
+  "middle_glenohumeral_ligament": {
+    "place": "Từ vành trên ổ chảo tới nền củ nhỏ",
+    "role": "Là phần dày lên của bao khớp; ngay dưới dây chằng này là chỗ yếu nhất, chỏm xương cánh tay hay trật ra ở đây",
+    "source": {
+      "book": "t1",
+      "page": 46
+    }
+  },
+  "inferior_glenohumeral_ligament": {
+    "place": "Từ vành trước ổ chảo tới cổ phẫu thuật xương cánh tay",
+    "role": "Là phần dày lên của bao khớp",
+    "source": {
+      "book": "t1",
+      "page": 46
+    }
+  },
+  "costoclavicular_ligament": {
+    "place": "Bám vào vết ấn ở phần trong mặt dưới xương đòn",
+    "source": {
+      "book": "t1",
+      "page": 30
+    }
+  },
+  "conoid_ligament": {
+    "place": "Bám vào củ nón ở phần ngoài mặt dưới xương đòn",
+    "source": {
+      "book": "t1",
+      "page": 31
+    }
+  },
+  "trapezoid_ligament": {
+    "place": "Bám vào đường thang ở phần ngoài mặt dưới xương đòn",
+    "source": {
+      "book": "t1",
+      "page": 31
+    }
+  },
+  "elbow_capsule": {
+    "place": "Ở trên bám đầu dưới xương cánh tay; ở dưới bám mép sụn khớp xương trụ và cổ xương quay",
+    "role": "Bám thấp ở cổ xương quay nên chỏm xương quay xoay tự do trong bao khớp",
+    "source": {
+      "book": "t1",
+      "page": 47
+    }
+  },
+  "ulnar_collateral_ligament_of_elbow": {
+    "place": "Ba bó từ mỏm trên lồi cầu trong tới mỏm vẹt, bờ trong xương trụ và mỏm khuỷu",
+    "role": "Giữ chắc mặt trong khớp khuỷu, vì khớp chỉ gấp và duỗi",
+    "source": {
+      "book": "t1",
+      "page": 47
+    }
+  },
+  "radial_collateral_ligament_of_elbow": {
+    "place": "Ba bó từ mỏm trên lồi cầu ngoài tới bờ trước và bờ sau khuyết quay, mỏm khuỷu",
+    "role": "Giữ chắc mặt ngoài khớp khuỷu",
+    "source": {
+      "book": "t1",
+      "page": 48
+    }
+  },
+  "annular_ligament_of_radius": {
+    "place": "Vòng quanh cổ xương quay, bám vào bờ trước và bờ sau khuyết quay của xương trụ",
+    "role": "Có sụn bọc ở trong nên được coi như một diện khớp của khớp quay trụ trên",
+    "source": {
+      "book": "t1",
+      "page": 48
+    }
+  },
+  "wrist_disc": {
+    "place": "Tấm sụn sợi hình tam giác từ mỏm trâm trụ tới bờ dưới khuyết trụ xương quay",
+    "role": "Nối chắc nhất khớp quay trụ dưới, chêm giữa chỏm xương trụ với xương nguyệt và xương tháp",
+    "source": {
+      "book": "t1",
+      "page": 49
+    }
+  },
+  "wrist_capsule": {
+    "place": "Bọc quanh khớp quay cổ tay",
+    "role": "Dày ở trước, mỏng ở sau và rất chắc ở hai bên",
+    "source": {
+      "book": "t1",
+      "page": 50
+    }
+  },
+  "radial_collateral_ligament_of_wrist": {
+    "place": "Từ mỏm trâm quay tới xương thuyền",
+    "source": {
+      "book": "t1",
+      "page": 51
+    }
+  },
+  "ulnar_collateral_ligament_of_wrist": {
+    "place": "Từ mỏm trâm trụ tới xương tháp và xương đậu",
+    "source": {
+      "book": "t1",
+      "page": 51
+    }
+  },
+  "palmar_radiocarpal_ligament": {
+    "place": "Từ xương cẳng tay xuống mặt gan cổ tay, phần lớn các thớ chụm vào xương cả",
+    "source": {
+      "book": "t1",
+      "page": 51
+    }
+  },
+  "dorsal_radiocarpal_ligament": {
+    "place": "Chỉ có một bó, từ xương quay xuống mặt mu cổ tay tới xương tháp",
+    "source": {
+      "book": "t1",
+      "page": 51
+    }
+  },
+  "acetabular_labrum": {
+    "place": "Vành sụn sợi bám vào chu vi ổ cối",
+    "role": "Làm ổ cối sâu thêm, ôm gần hết chỏm xương đùi",
+    "source": {
+      "book": "t1",
+      "page": 144
+    }
+  },
+  "transverse_acetabular_ligament": {
+    "place": "Phần sụn viền ổ cối bắc ngang qua khuyết ổ cối",
+    "source": {
+      "book": "t1",
+      "page": 144
+    }
+  },
+  "hip_capsule": {
+    "place": "Từ chu vi ổ cối tới đường gian mấu ở phía trước; ở phía sau bám cách mào gian mấu 1 cm",
+    "role": "Bao sợi dày chắc; 1/3 ngoài mặt sau cổ xương đùi nằm ngoài bao khớp",
+    "source": {
+      "book": "t1",
+      "page": 145
+    }
+  },
+  "iliofemoral_ligament": {
+    "place": "Mặt trên và trước bao khớp, từ gai chậu trước dưới tới đường gian mấu",
+    "role": "Dây chằng rộng, dài và khỏe nhất của khớp háng",
+    "source": {
+      "book": "t1",
+      "page": 145
+    }
+  },
+  "pubofemoral_ligament": {
+    "place": "Mặt dưới bao khớp, từ cành trên xương mu và khuyết ổ cối tới đoạn dưới đường gian mấu",
+    "role": "Mảnh; cùng hai thớ dày của dây chằng chậu đùi tạo thành hình chữ Z",
+    "source": {
+      "book": "t1",
+      "page": 145
+    }
+  },
+  "ischiofemoral_ligament": {
+    "place": "Mặt sau khớp, từ xương ngồi tới mấu chuyển lớn",
+    "role": "Các thớ lớp sâu vòng quanh mặt sau cổ xương đùi",
+    "source": {
+      "book": "t1",
+      "page": 145
+    }
+  },
+  "ligament_of_head_of_femur": {
+    "place": "Từ hố chỏm đùi tới khuyết ổ cối, nằm trong bao khớp",
+    "role": "Ít quan trọng trong việc giữ chỏm đùi vào ổ cối",
+    "source": {
+      "book": "t1",
+      "page": 146
+    }
+  },
+  "inguinal_ligament": {
+    "place": "Từ gai chậu trước trên tới củ mu",
+    "role": "Phần dày lên của bờ dưới cân cơ chéo bụng ngoài, tạo thành dưới của ống bẹn",
+    "source": {
+      "book": "t2",
+      "page": 51
+    }
+  },
+  "anterior_cruciate_ligament": {
+    "place": "Trong khớp gối, bắt chéo dây chằng chéo sau thành hình chữ X",
+    "role": "Giữ khớp gối khỏi trật theo chiều trước sau; đứt thì khám có dấu hiệu ngăn kéo",
+    "source": {
+      "book": "t1",
+      "page": 149
+    }
+  },
+  "posterior_cruciate_ligament": {
+    "place": "Trong khớp gối, bắt chéo dây chằng chéo trước thành hình chữ X",
+    "role": "Giữ khớp gối khỏi trật theo chiều trước sau; đứt thì khám có dấu hiệu ngăn kéo",
+    "source": {
+      "book": "t1",
+      "page": 149
+    }
+  },
+  "tibial_collateral_ligament": {
+    "place": "Mặt trong khớp gối",
+    "role": "Rất chắc, giữ khớp gối khỏi trật sang bên",
+    "source": {
+      "book": "t1",
+      "page": 149
+    }
+  },
+  "fibular_collateral_ligament": {
+    "place": "Mặt ngoài khớp gối",
+    "role": "Rất chắc, giữ khớp gối khỏi trật sang bên",
+    "source": {
+      "book": "t1",
+      "page": 149
+    }
+  },
+  "medial_meniscus": {
+    "place": "Sụn sợi hình chữ C ở phía trong diện khớp trên xương chày",
+    "role": "Làm diện khớp sâu, rộng và trơn; trượt ra sau khi gấp gối, ra trước khi duỗi gối",
+    "source": {
+      "book": "t1",
+      "page": 147
+    }
+  },
+  "lateral_meniscus": {
+    "place": "Sụn sợi hình chữ O ở phía ngoài diện khớp trên xương chày",
+    "role": "Làm diện khớp sâu, rộng và trơn; trượt ra sau khi gấp gối, ra trước khi duỗi gối",
+    "source": {
+      "book": "t1",
+      "page": 147
+    }
+  },
+  "transverse_ligament_of_knee": {
+    "place": "Nối sụn chêm trong với sụn chêm ngoài",
+    "source": {
+      "book": "t1",
+      "page": 147
+    }
+  },
+  "oblique_popliteal_ligament": {
+    "place": "Mặt sau khớp gối",
+    "role": "Thuộc hệ thống dây chằng sau của khớp gối",
+    "source": {
+      "book": "t1",
+      "page": 148
+    }
+  },
+  "arcuate_popliteal_ligament": {
+    "place": "Mặt sau khớp gối",
+    "role": "Thuộc hệ thống dây chằng sau của khớp gối",
+    "source": {
+      "book": "t1",
+      "page": 148
+    }
+  },
+  "knee_capsule": {
+    "place": "Từ trên diện ròng rọc và hai lồi cầu xương đùi tới dưới hai diện khớp xương chày; phía trước bám bờ xương bánh chè",
+    "role": "Bao mỏng, phía trước được gân bánh chè tăng cường",
+    "source": {
+      "book": "t1",
+      "page": 148
+    }
+  },
+  "fibular_head_ligaments": {
+    "place": "Từ chỏm xương mác tới xương chày, ở phía trước và phía sau",
+    "role": "Là phần dày lên của bao khớp chày mác trên",
+    "source": {
+      "book": "t1",
+      "page": 150
+    }
+  },
+  "anterior_tibiofibular_ligament": {
+    "place": "Nối đầu dưới xương chày và xương mác ở phía trước",
+    "role": "Gắn chặt khớp sợi chày mác, khớp này rất ít di động",
+    "source": {
+      "book": "t1",
+      "page": 150
+    }
+  },
+  "posterior_tibiofibular_ligament": {
+    "place": "Nối đầu dưới xương chày và xương mác ở phía sau",
+    "role": "Gắn chặt khớp sợi chày mác, khớp này rất ít di động",
+    "source": {
+      "book": "t1",
+      "page": 150
+    }
+  },
+  "anterior_talofibular_ligament": {
+    "place": "Mặt ngoài cổ chân, từ xương mác tới xương sên ở phía trước",
+    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "source": {
+      "book": "t1",
+      "page": 151
+    }
+  },
+  "posterior_talofibular_ligament": {
+    "place": "Mặt ngoài cổ chân, từ xương mác tới xương sên ở phía sau",
+    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "source": {
+      "book": "t1",
+      "page": 151
+    }
+  },
+  "calcaneofibular_ligament": {
+    "place": "Mặt ngoài cổ chân, từ xương mác tới xương gót",
+    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "source": {
+      "book": "t1",
+      "page": 151
+    }
+  },
+  "deltoid_ligament": {
+    "place": "Mặt trong cổ chân",
+    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "source": {
+      "book": "t1",
+      "page": 151
+    }
+  },
+  "anterior_longitudinal_ligament": {
+    "place": "Từ nền xương chẩm tới xương cùng, dính vào mặt trước thân đốt sống và đĩa gian đốt sống",
+    "role": "Hẹp ở trên, rộng dần ở đoạn ngực và thắt lưng",
+    "source": {
+      "book": "t2",
+      "page": 25
+    }
+  },
+  "posterior_longitudinal_ligament": {
+    "place": "Từ xương chẩm tới xương cụt, ở mặt sau thân các đốt sống",
+    "role": "Nằm ở thành trước ống sống",
+    "source": {
+      "book": "t2",
+      "page": 25
+    }
+  }
+}
