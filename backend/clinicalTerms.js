@@ -98,6 +98,24 @@ const CLINICAL = [
   ['cơ vận nhãn', ['các cơ nhãn cầu', 'cơ thẳng cơ chéo']],
 ];
 
+// Chủ đề chỉ có đúng tên cơ quan: chữ đó gặp ở khắp sách ("tim" trong bài hồi sinh tim phổi), nên tìm bằng tên các phần của nó.
+// Chỉ dùng khi cả chủ đề (hoặc cả vế) trùng khớp, "nhồi máu cơ tim" không bị ảnh hưởng.
+const WHOLE_TOPIC = new Map([
+  ['tim', ['tâm nhĩ tâm thất', 'đáy tim', 'vách gian thất']],
+  ['phổi', ['đỉnh phổi', 'rốn phổi', 'thùy phổi']],
+  ['thận', ['bể thận đài thận', 'mạc thận', 'động mạch thận']],
+  ['da', ['lớp thượng bì', 'lớp bì', 'tổ chức dưới da']],
+  ['lớp bề mặt', ['lớp thượng bì', 'lớp bì', 'tổ chức dưới da']],
+  ['tuyến da', ['tuyến mồ hôi', 'tuyến bã']],
+  ['hô hấp', ['khí quản phế quản', 'rốn phổi', 'thanh quản']],
+  ['động mạch chủ', ['động mạch chủ ngực', 'động mạch chủ bụng', 'cung động mạch chủ']],
+  ['tĩnh mạch chủ', ['tĩnh mạch chủ trên', 'tĩnh mạch chủ dưới']],
+  ['mạch máu phổi', ['động mạch phổi', 'tĩnh mạch phổi']],
+  ['động mạch cảnh', ['động mạch cảnh chung', 'động mạch cảnh ngoài', 'động mạch cảnh trong']],
+  ['tư thế', ['mặt phẳng đứng dọc', 'mặt phẳng nằm ngang']],
+  ['mặt phẳng', ['mặt phẳng đứng dọc', 'mặt phẳng nằm ngang', 'mặt phẳng đứng ngang']],
+]);
+
 const CRANIAL_NERVES = ['khứu giác', 'thị giác', 'vận nhãn', 'ròng rọc', 'sinh ba', 'vận nhãn ngoài', 'mặt', 'tiền đình ốc tai',
   'thiệt hầu', 'lang thang', 'phụ', 'hạ thiệt'];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
@@ -126,6 +144,8 @@ export function relatedQueries(topic) {
   const found = [];
   for (const [term, structures] of CLINICAL) if (holds(text, term)) found.push(...structures);
 
+  found.push(...(WHOLE_TOPIC.get(text.replace(PART_HEAD_RE, '').replace(/ giải phẫu$/u, '')) || []));
+
   let named = text.replace(CRANIAL_RE, (whole, number) => {
     const index = /\d/.test(number) ? Number(number) - 1 : ROMAN.indexOf(number);
     return CRANIAL_NERVES[index] ? `thần kinh ${CRANIAL_NERVES[index]}` : whole;
@@ -143,7 +163,9 @@ const REGION_RE = /(?<!\p{L})(chi trên|chi dưới|ổ bụng|lồng ngực|đ�
 // Từ chỉ dạng nội dung hoặc từ gom nhóm đứng đầu một vế, không giúp tìm đoạn.
 const PART_HEAD_RE = /^(?:(?:và|về|các|những|giải phẫu|sinh lý|cấu tạo|đặc điểm|chức năng|hình thể|đường đi|cơ quan|hệ|của|cơ bản)(?!\p{L})\s*)+/u;
 // Từ một tiếng đứng riêng thường quá mơ hồ ("cổ", "ngực"); chỉ giữ tên cơ quan.
-const ONE_WORD_ORGANS = new Set(['tim', 'phổi', 'gan', 'thận', 'tụy', 'lách', 'hầu', 'lưỡi', 'mắt', 'tai']);
+const ONE_WORD_ORGANS = new Set(['tim', 'phổi', 'gan', 'thận', 'tụy', 'lách', 'hầu', 'lưỡi', 'mắt', 'tai', 'da']);
+// Vế chỉ nêu vùng rộng hoặc gom chung, tìm riêng thì ra đoạn lạc ("đầu cổ" ra đầu và cổ của xương sườn).
+const VAGUE_PARTS = new Set(['đầu cổ', 'đầu mặt cổ', 'động mạch lớn', 'tĩnh mạch lớn', 'mạch máu lớn']);
 const MAX_PARTS = 5;
 
 // "Giải phẫu xương, khớp gối và các nhóm cơ chi dưới" -> ["xương chi dưới", "khớp gối", "nhóm cơ chi dưới"].
@@ -156,6 +178,6 @@ export function topicParts(topic) {
   const parts = raw.map((part) => {
     const isShort = part.split(' ').length === 1;
     return region && isShort && !ONE_WORD_ORGANS.has(part) ? `${part} ${region}` : part;
-  }).filter((part) => part.includes(' ') || ONE_WORD_ORGANS.has(part));
+  }).filter((part) => part.includes(' ') || ONE_WORD_ORGANS.has(part)).filter((part) => !VAGUE_PARTS.has(part));
   return [...new Set(parts)].slice(0, MAX_PARTS);
 }
