@@ -99,9 +99,12 @@ export function repairSpacing(texts) {
 
 // "©)", "€)", "q)" là chữ c, e, a bị nhận dạng sai.
 const OPTION_RE = /^\s*[a-eđq©€]\s?\)/i;
+// Kiểu "a. " còn dùng cho đề mục thường, nên phải có câu hỏi trắc nghiệm rõ ràng trong cùng trang mới tính.
+const DOT_OPTION_RE = /^\s*[a-eđœ©€]\s?[._]{1,2}(?:\s|_|$)/i;
+const DOT_CUE_RE = /nào sau đây|câu\s?:?nào|dùng (?:các )?(?:chi|chỉ) ti[eêế]t|chọn (?:câu|tập hợp)/iu;
 const QUIZ_TITLE_RE = /^[^\p{L}]*(?:CÂU H[ỎỒ]I (?:TRẮC NGHIỆM|LƯỢNG GIÁ|TỰ LƯỢNG GIÁ|ÔN TẬP)|Chọn câu (?:trả lời )?đúng)/u;
 const QUIZ_CUE_RE = /[Cc]họn câu|[Cc]âu nào|nào sau đây|mệnh đề|đúng hay sai|đánh dấu|chi tiết nào|A (?:đúng|sai), B (?:đúng|sai)|[a-c], ?[b-d](?:, ?[c-e])? (?:đều )?(?:đúng|sai)|[a-d] và [b-e]\.|(?<!\p{L})(?:SAI|ĐÚNG)(?!\p{L})/u;
-const QUESTION_LINE_RE = /^\s*\d{1,3}\s?[.)/]|^\s*câu \d+/iu;
+const QUESTION_LINE_RE = /^\s*\d{1,4}\s?[.)/]|^\s*câu \d+/iu;
 const MIN_OPTION_LINES = 3;
 const MANY_OPTION_LINES = 8;
 
@@ -110,10 +113,12 @@ const MANY_OPTION_LINES = 8;
 export function dropQuizBlock(text) {
   const lines = text.split('\n');
   const title = lines.findIndex((line) => QUIZ_TITLE_RE.test(line));
-  const options = lines.map((line, i) => (OPTION_RE.test(line) ? i : -1)).filter((i) => i >= 0);
+  const linesLike = (re) => lines.map((line, i) => (re.test(line) ? i : -1)).filter((i) => i >= 0);
+  let options = linesLike(OPTION_RE);
+  if (options.length < MIN_OPTION_LINES && DOT_CUE_RE.test(text)) options = linesLike(DOT_OPTION_RE);
   let start = title;
   if (start < 0) {
-    if (options.length < MIN_OPTION_LINES || (options.length < MANY_OPTION_LINES && !QUIZ_CUE_RE.test(text))) return text;
+    if (options.length < MIN_OPTION_LINES || (options.length < MANY_OPTION_LINES && !QUIZ_CUE_RE.test(text) && !DOT_CUE_RE.test(text))) return text;
     start = options[0];
     while (start > 0 && !QUESTION_LINE_RE.test(lines[start])) start -= 1;
   }
@@ -128,6 +133,11 @@ const MIN_INDEX_LINES = 12;
 const MIN_LIST_LINES = 60;
 const GOALS_RE = /^(?:[A-D]\.\s*)?MỤC TIÊU/;
 const GOAL_LINE_RE = /^\d{1,2}\s?[.)]\s*(?:Nêu|Vẽ|Mô tả|Kể|Trình bày|Chỉ|Giải thích|Thấy|Nói|Biết|Hiểu|Phân biệt|Liệt kê|Xác định)(?!\p{L})/u;
+
+// Đáp án trắc nghiệm: "1/c 2/d 3/e", "12. a 13. b".
+const ANSWER_KEY_RE = /(?:^|\s)\S{1,3}\s?[/.]\s?[a-eđ](?=\s|$)/giu;
+const MIN_ANSWERS = 4;
+const isAnswerKey = (line) => /^\W*ĐÁP ÁN(?!\p{L})/u.test(line) || (line.match(ANSWER_KEY_RE) || []).length >= MIN_ANSWERS;
 
 // Bảng tra cuối sách ("Cơ căng mạc đùi 159, 161"): phần lớn dòng trong trang kết thúc bằng số trang.
 function isIndexPage(lines) {
@@ -146,7 +156,7 @@ export function dropOutlineLines(text) {
   const hasGoals = lines.some((line) => GOALS_RE.test(line.trim()));
   return lines.filter((line) => {
     const t = line.trim();
-    return !TOC_LINE_RE.test(t) && !(hasGoals && (GOALS_RE.test(t) || GOAL_LINE_RE.test(t)));
+    return !TOC_LINE_RE.test(t) && !isAnswerKey(t) && !(hasGoals && (GOALS_RE.test(t) || GOAL_LINE_RE.test(t)));
   }).join('\n');
 }
 
