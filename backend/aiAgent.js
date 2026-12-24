@@ -628,6 +628,28 @@ export function attachSources(questions, contexts) {
   });
 }
 
+const NEGATIVE_QUESTION_RE = /(?<!\p{L})(không|ngoại trừ|trừ|sai|chưa)(?!\p{L})/iu;
+
+// Câu một đáp án mà câu trích nhắc nguyên văn một lựa chọn SAI, còn đáp án đúng thì không: nhiều khả năng AI đánh dấu nhầm.
+// Chỉ là dấu hiệu nghi ngờ nên bỏ qua câu hỏi phủ định và lựa chọn đã có sẵn trong câu hỏi hoặc trong đáp án đúng.
+export function suspectAnswers(questions) {
+  const suspects = [];
+  for (const [index, q] of questions.entries()) {
+    if (q.questionType !== 'single' || !q.sourceQuote || NEGATIVE_QUESTION_RE.test(q.question)) continue;
+    const quote = ` ${plainWords(q.sourceQuote)} `;
+    const has = (text, words) => ` ${text} `.includes(` ${words} `);
+    const options = q.options.map(plainWords);
+    const answer = options[q.correctIndex];
+    const asked = plainWords(q.question);
+    const answerWords = answer.split(' ').filter((word) => !options.every((option) => has(option, word)));
+    if (answerWords.every((word) => quote.includes(` ${word} `))) continue;
+    const wrong = options.findIndex((option, i) => i !== q.correctIndex && option
+      && has(quote.trim(), option) && !has(asked, option) && !has(answer, option));
+    if (wrong >= 0) suspects.push({ number: index + 1, answer: q.options[q.correctIndex], quoted: q.options[wrong] });
+  }
+  return suspects;
+}
+
 // Loại bỏ câu dẫn rườm rà thường gặp của AI ở đầu giải thích để câu súc tích và tự nhiên hơn.
 export function cleanExplanation(raw) {
   const text = String(raw || '').replace(/\s+/g, ' ').trim();
@@ -860,7 +882,7 @@ async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {
 }
 
 // `documents`: các tài liệu được phép dùng, [{ id, namespace }] — của tài khoản đang tạo quiz và của kho y khoa chung.
-export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true } = {}) {
+export async function generateQuiz(topic, { documents = [], questionCount, autoImages = true, strictAnswers = false } = {}) {
   const count = normalizeQuestionCount(questionCount);
   const warnings = [];
   const contexts = await retrieveContexts(topic, documents, count, warnings);
@@ -901,6 +923,14 @@ export async function generateQuiz(topic, { documents = [], questionCount, autoI
         const names = { single: 'trắc nghiệm 1 đáp án', boolean: 'Đúng/Sai', multiple: 'chọn nhiều đáp án' };
         throw new Error(`Bộ đề thiếu dạng câu hỏi ${missing.map((m) => names[m]).join(', ')}.`);
       }
+      const suspects = suspectAnswers(validatedQuestions);
+      // Bộ đăng thẳng không ai duyệt thì soạn lại một lần; lần cuối vẫn nhận vì đây chỉ là nghi ngờ.
+      if (strictAnswers && suspects.length && attempt < MAX_ATTEMPTS) {
+        throw new Error(`Câu ${suspects.map((s) => s.number).join(', ')} có đáp án không khớp câu trích`);
+      }
+      for (const s of suspects) {
+        warnings.push(`Câu ${s.number}: câu trích trong tài liệu nhắc "${s.quoted}" nhưng đáp án đang là "${s.answer}". Hãy kiểm tra lại trước khi đăng.`);
+      }
       const questions = needImages
         ? await attachUnsplashImages(validatedQuestions, data.questions, topic, warnings)
         : validatedQuestions;
@@ -930,6 +960,7 @@ export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments =
     documents: sharedDocuments,
     questionCount: DEFAULT_QUESTION_COUNT,
     autoImages: false,
+    strictAnswers: true,
   });
   const suffix = topicObj.shortTitle ? ` — ${topicObj.shortTitle}` : '';
   return {

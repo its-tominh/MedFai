@@ -6,7 +6,7 @@ import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
   dropFigureLabels, dropOutlineLines, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
 } from '../vietnameseText.js';
-import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel } from '../aiAgent.js';
+import { attachSources, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
 const sentence = (n) => `Câu số ${n} mô tả cấu trúc và chức năng của tim người.`;
 const paragraph = (from, count) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ');
@@ -150,6 +150,26 @@ describe('sourceLabel & attachSources — trích dẫn nguồn', () => {
       assert.deepEqual(q.sources, []);
       assert.equal('sourceQuote' in q, false);
     }
+  });
+
+  test('nghi ngờ đáp án khi câu trích nhắc lựa chọn sai mà không nhắc đáp án đúng', () => {
+    const q = {
+      questionType: 'single',
+      question: 'Dây thần kinh nào chi phối cơ khép ngón cái?',
+      options: ['Thần kinh giữa', 'Thần kinh trụ', 'Thần kinh quay', 'Thần kinh nách'],
+      correctIndex: 0,
+      sourceQuote: 'Cơ khép ngón cái do nhánh sâu của thần kinh trụ chi phối',
+    };
+    assert.deepEqual(suspectAnswers([{ ...q, correctIndex: 1 }]), []);
+    assert.deepEqual(suspectAnswers([q]), [{ number: 1, answer: 'Thần kinh giữa', quoted: 'Thần kinh trụ' }]);
+    const skipped = [
+      { ...q, question: 'Dây nào KHÔNG chi phối cơ khép ngón cái?' },
+      { ...q, question: 'Ngoài thần kinh trụ, dây nào chi phối bàn tay?' },
+      { ...q, options: ['Nhánh sâu của thần kinh trụ và thần kinh giữa', ...q.options.slice(1)] },
+      { ...q, sourceQuote: undefined },
+      { ...q, questionType: 'multiple', correctIndex: 101 },
+    ];
+    assert.deepEqual(suspectAnswers(skipped), []);
   });
 
   test('normalizeQuizShape giữ câu trích của AI', () => {
