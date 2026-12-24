@@ -1,5 +1,5 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
-// Nội dung: /data/study-roadmap.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json.
+// Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json.
 import { $, api, debounce, escapeHtml, showScreen, storage, toastError } from './app.js';
 import { closeModelFocus, refreshModelFocus, registerModelFocus } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
@@ -15,6 +15,8 @@ const REVIEW_KEY = 'qlv_study_review';       // { [nodeId]: { step, due, last } 
 const SEEN_KEY = 'qlv_study_seen';           // { [nodeId]: [mã câu đã trả lời đúng] }: lượt ôn sau hỏi câu khác trước
 const LAST_KEY = 'qlv_study_last';           // id bài mở gần nhất
 const MEMORY_KEY = 'qlv_study_memory';       // true khi đã mở hoặc đã bỏ qua gợi ý bản đồ trí nhớ
+const GROUP_KEY = 'qlv_study_group';         // 'ward' | 'system': xem bài theo khoa (mặc định) hay theo hệ cơ quan
+const WARD_TEST_SIZE = 10;                   // số câu của một lượt "Kiểm tra khoa"
 const MEMORY_HINT_FROM = 3;                  // có lịch ôn của chừng này bài mới gợi ý, để bản đồ không toàn màu xám
 const REVIEW_SIZE = 10;
 const ZONE_SIZE = 5;                         // số câu của một lượt "Ôn vùng này"
@@ -30,6 +32,10 @@ const noFilter = () => ({ query: '', level: 'all', stage: 'all', status: 'all' }
 
 let roadmap = null;            // { levels, stages } sau lần tải đầu
 let meshMap = null;            // { [nodeId]: { layers, meshes, view, sex? } }
+let blocks = [];               // khối -> khoa -> id bài; một bài có thể thuộc nhiều khoa, tiến độ dùng chung
+let wards = new Map();         // id khoa -> khoa
+let groupBy = 'ward';
+let wardId = null;             // khoa đang mở, null = danh sách khoa
 let lessons = new Map();       // id -> { ...bài học, stage, haystack }
 let nodeByMesh = new Map();    // khóa mesh -> id bài cụ thể nhất
 let muscles = {};              // { [cơ, không kèm bên]: { group, origin, insertion, nerve, action } }
@@ -68,6 +74,12 @@ export function init() {
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
   $('#study-stages').addEventListener('click', (e) => pickFilter(e, 'stage'));
+  $('#study-groups').addEventListener('change', (e) => {
+    storage.set(GROUP_KEY, e.target.value);
+    groupBy = e.target.value;
+    wardId = null;
+    clearFilter();
+  });
   $('#study-continue').addEventListener('click', () => {
     const next = nextLesson();
     if (next) openLesson(next, { scrollToNode: true });
@@ -81,7 +93,12 @@ export function init() {
   });
   $('#study-map').addEventListener('click', (e) => {
     const node = e.target.closest('[data-node]');
-    if (node && mode === 'memory') openZone(node.dataset.node);
+    const ward = e.target.closest('[data-ward]');
+    if (ward) openWard(ward.dataset.ward);
+    else if (e.target.closest('[data-ward-back]')) closeWard();
+    else if (e.target.closest('[data-ward-next]')) openLesson(nextInWard(wards.get(wardId)));
+    else if (e.target.closest('[data-ward-test]')) startWardTest(wardId);
+    else if (node && mode === 'memory') openZone(node.dataset.node);
     else if (node) openLesson(node.dataset.node);
     else if (e.target.closest('[data-retry]')) start();
     else if (e.target.closest('[data-clear]')) clearFilter();
@@ -143,6 +160,7 @@ export function enter(opts = {}) {
   active = true;
   session += 1;
   pendingLesson = opts.lesson || null;
+  groupBy = storage.get(GROUP_KEY) === 'system' ? 'system' : 'ward';
   loadProgress();
   if (opts.memory) {
     leaveReview();
@@ -177,9 +195,11 @@ async function start() {
   if (!roadmap) {
     $('#study-map').innerHTML = '<div class="study-map-note"><span class="spinner"></span><p class="hint">Đang tải lộ trình...</p></div>';
     try {
-      const [content, mapping, muscleFacts] = await Promise.all(
-        ['study-roadmap', 'study-mesh-map', 'study-muscles'].map((name) => api(`/data/${name}.json`)));
+      const [content, mapping, muscleFacts, hospital] = await Promise.all(
+        ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments'].map((name) => api(`/data/${name}.json`)));
       muscles = muscleFacts;
+      blocks = hospital.blocks;
+      wards = new Map(blocks.flatMap((block) => block.departments).map((ward) => [ward.id, ward]));
       indexData(content, mapping.nodes);
     } catch (err) {
       if (seq !== session) return;
@@ -243,6 +263,7 @@ function syncProgress() {
   if (!roadmap) return;
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
+  document.querySelectorAll('#study-map [data-ward-progress]').forEach(syncWard);
   renderProgress();
 }
 
@@ -296,6 +317,8 @@ function renderProgress() {
 }
 
 function renderFilters() {
+  for (const input of document.querySelectorAll('#study-groups input')) input.checked = input.value === groupBy;
+  $('#study-stages').hidden = groupBy === 'ward';
   const pills = (name, items) => items.map(([value, label]) =>
     `<button type="button" class="preset-pill" data-value="${escapeHtml(value)}" aria-pressed="${filter[name] === value}">${escapeHtml(label)}</button>`).join('');
   $('#study-levels').innerHTML = pills('level', [['all', 'Mọi mức độ'], ...Object.entries(roadmap.levels)]);
@@ -349,7 +372,98 @@ function nodeHtml(lesson, main) {
   </button>`;
 }
 
+// ---------- Xem theo khoa ----------
+
+const isFiltering = () => Boolean(filter.query) || filter.level !== 'all' || filter.status !== 'all';
+const nextInWard = (ward) => ward.lessons.find((id) => statusOf(id) !== 'known') || ward.lessons[0];
+
+function openWard(id) {
+  wardId = id;
+  renderMap();
+  $('#study-ward-title').focus({ preventScroll: true });
+  $('#study-groups').scrollIntoView({ block: 'nearest' });
+}
+
+function closeWard() {
+  const from = wardId;
+  wardId = null;
+  renderMap();
+  $(`#study-map [data-ward="${from}"]`)?.focus({ preventScroll: true });
+  $('#study-groups').scrollIntoView({ block: 'nearest' });
+}
+
+// Đi hết các bài trong khoa, bài đến hạn và bài chưa nắm được hỏi trước.
+function startWardTest(id) {
+  const rank = (lessonId) => (isDue(lessonId) ? 0 : statusOf(lessonId) === 'known' ? 2 : 1);
+  const ids = shuffle(wards.get(id).lessons).sort((a, b) => rank(a) - rank(b));
+  openReview({ items: roundOf(ids, WARD_TEST_SIZE), at: 0, ward: id });
+}
+
+const wardProgressHtml = (ward) => `<span class="study-ward-progress" data-ward-progress="${escapeHtml(ward.id)}">
+  <span class="hint"></span><span class="anatomy-progress-track" aria-hidden="true"><span class="anatomy-progress-fill"></span></span></span>`;
+
+function syncWard(el) {
+  const { lessons: ids } = wards.get(el.dataset.wardProgress);
+  const known = ids.filter((id) => statusOf(id) === 'known').length;
+  const due = ids.filter(isDue).length;
+  $('.hint', el).textContent = `Nắm ${known}/${ids.length} bài${due ? `, ${due} bài cần ôn` : ''}`;
+  $('.anatomy-progress-fill', el).style.transform = `scaleX(${known / ids.length})`;
+}
+
+const wardNodes = (ids) => `<div class="study-ward-lessons">${ids.map((id) => nodeHtml(lessons.get(id), false)).join('')}</div>`;
+
+// Danh sách khoa; đang tìm hoặc lọc thì hiện thẳng các bài khớp, xếp dưới khoa của chúng.
+function wardListHtml(terms) {
+  if (!isFiltering()) {
+    return { shown: lessons.size, html: blocks.map((block) => `<section class="study-ward-block" aria-labelledby="study-block-${block.id}">
+      <h2 id="study-block-${block.id}">${escapeHtml(block.title)}</h2>
+      <div class="study-ward-grid">${block.departments.map((ward) => `<button type="button" class="study-ward" data-ward="${escapeHtml(ward.id)}">
+        <b>${escapeHtml(ward.title)}</b><span class="study-ward-about">${escapeHtml(ward.about)}</span>${wardProgressHtml(ward)}</button>`).join('')}</div>
+    </section>`).join('') };
+  }
+  const listed = new Set();
+  const html = [...wards.values()].map((ward) => {
+    const ids = ward.lessons.filter((id) => !listed.has(id) && matches({ id }, terms));
+    ids.forEach((id) => listed.add(id));
+    return ids.length ? `<section class="study-ward-block"><h2>${escapeHtml(ward.title)}</h2>${wardNodes(ids)}</section>` : '';
+  }).join('');
+  return { shown: listed.size, html };
+}
+
+function wardHtml(ward, terms) {
+  const ids = ward.lessons.filter((id) => matches({ id }, terms));
+  return { shown: ids.length, html: `<div class="study-ward-head">
+      <button type="button" class="btn btn-ghost btn-small" data-ward-back>Tất cả khoa</button>
+      <h2 class="panel-title" id="study-ward-title" tabindex="-1">${escapeHtml(ward.title)}</h2>
+      <p>${escapeHtml(ward.about)}</p>
+      ${wardProgressHtml(ward)}
+      <div class="study-ward-actions">
+        <button type="button" class="btn btn-primary btn-small" data-ward-next>Học khoa này</button>
+        <button type="button" class="btn btn-ghost btn-small" data-ward-test>Kiểm tra khoa (${WARD_TEST_SIZE} câu)</button>
+      </div>
+    </div>
+    ${ids.length ? wardNodes(ids) : NO_MATCH}` };
+}
+
+const NO_MATCH = '<div class="study-map-note"><p>Không có bài nào khớp bộ lọc.</p><button type="button" class="btn btn-ghost btn-small" data-clear>Xoá bộ lọc</button></div>';
+
+function renderWards() {
+  const terms = queryTerms();
+  const { shown, html } = wardId ? wardHtml(wards.get(wardId), terms) : wardListHtml(terms);
+  $('#study-map').innerHTML = html || NO_MATCH;
+  $('#study-result-count').textContent = `${shown} bài`;
+  document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
+  document.querySelectorAll('#study-map [data-ward-progress]').forEach(syncWard);
+  renderPartHits();
+}
+
+// ---------- Xem theo hệ cơ quan ----------
+
 function renderMap() {
+  if (groupBy === 'ward') {
+    renderWards();
+    return;
+  }
   let shown = 0;
   const terms = queryTerms();
   const html = roadmap.stages.map((stage, i) => {
@@ -366,7 +480,7 @@ function renderMap() {
   }).join('');
   $('#study-map').innerHTML = html
     ? `<svg class="study-lines" aria-hidden="true"></svg>${html}`
-    : '<div class="study-map-note"><p>Không có bài nào khớp bộ lọc.</p><button type="button" class="btn btn-ghost btn-small" data-clear>Xoá bộ lọc</button></div>';
+    : NO_MATCH;
   $('#study-result-count').textContent = `${shown} bài`;
   document.querySelectorAll('#study-map [data-node]').forEach(syncNode);
   document.querySelectorAll('#study-map [data-stage-step]').forEach(syncStep);
@@ -516,7 +630,9 @@ function renderDetail() {
     box.innerHTML = '';
     return;
   }
-  const order = [...lessons.keys()];
+  // Đang ở trong một khoa thì "Bài trước", "Bài tiếp" đi theo thứ tự của khoa đó.
+  const inWard = groupBy === 'ward' && wards.get(wardId)?.lessons;
+  const order = inWard && inWard.includes(lesson.id) ? inWard : [...lessons.keys()];
   const at = order.indexOf(lesson.id);
   const step = (id, label) => (id ? `<button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(id)}">${label}</button>` : '');
   const status = statusOf(lesson.id);
@@ -968,7 +1084,7 @@ function onDetailClick(e) {
   else if ('practice' in btn.dataset) startPractice(selectedId);
   else if ('zoneReview' in btn.dataset) startZoneReview(selectedId);
   else if ('reviewDue' in btn.dataset) reviewDue();
-  else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : startReview());
+  else if ('reviewAgain' in btn.dataset) (review.lesson ? startPractice(review.lesson) : review.ward ? startWardTest(review.ward) : startReview());
   else if ('reviewNext' in btn.dataset) {
     review.at += 1;
     renderReview();

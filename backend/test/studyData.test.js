@@ -79,6 +79,20 @@ describe('Dữ liệu trang Study', () => {
     }
   });
 
+  test('mỗi bài nằm trong ít nhất một khoa, khoa chỉ chứa bài có thật', async () => {
+    const { blocks } = JSON.parse(await read('data/study-departments.json'));
+    const departments = blocks.flatMap((block) => block.departments);
+    const ids = lessons.map((l) => l.id);
+    assert.equal(new Set(departments.map((d) => d.id)).size, departments.length);
+    for (const d of departments) {
+      assert.ok(d.title?.trim() && d.about?.trim() && d.lessons.length, d.id);
+      assert.equal(new Set(d.lessons).size, d.lessons.length, `${d.id}: bài lặp lại`);
+      for (const id of d.lessons) assert.ok(ids.includes(id), `${d.id}: bài "${id}"`);
+    }
+    const placed = new Set(departments.flatMap((d) => d.lessons));
+    assert.deepEqual(ids.filter((id) => !placed.has(id)), []);
+  });
+
   test('mỗi bài có đúng một ánh xạ 3D, dùng tên mesh và lớp có thật', () => {
     assert.deepEqual(Object.keys(nodes).sort(), lessons.map((l) => l.id).sort());
     for (const [id, node] of Object.entries(nodes)) {
