@@ -7,7 +7,7 @@ import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
 import { studyFacts } from './studyFacts.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
+import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -1245,5 +1245,5 @@ export function readChatAnswer(raw) {
   if (typeof json?.answer === 'string') return { answer: json.answer.trim(), next: json.next };
   const [, loose, next] = text.match(LOOSE_ANSWER_RE) || [];
   if (loose) return { answer: unescapeJson(loose).trim(), next: extractJsonPayload(`{"next":${next || '[]'}}`)?.next };
-  return { answer: /^(?:```|[{[]\s*")/.test(text) ? '' : text, next: [] };
+  return /^(?:```|[{[]\s*")/.test(text) ? { answer: '', next: [] } : splitNext(text);
 }

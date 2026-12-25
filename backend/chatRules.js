@@ -149,6 +149,7 @@ export function moveCites(answer, passages) {
 
 // Model nhẹ hay chào hoặc rào đón trước câu trả lời và chép cả tên phần dữ liệu thành "[kiến thức có sẵn]", dù đã dặn không làm vậy.
 const OPENING_RE = /^\s*mình (?:sẽ |xin )?(?:giải thích|trả lời|tóm tắt|so sánh|chia sẻ|gợi ý)[^.!:\n|]{0,60} (?:nhé|nha|ạ)\s*[.!:]\s*(\p{L}|$)/iu;
+const SHARING_RE = /^\s*mình (?:xin )?(?:chia sẻ|nói|trả lời)(?: với| cho)? bạn (?:rằng|là)\s*:?\s*(\p{L})/iu;
 const LABEL_RE = /\s*\[(?:theo )?(?:kiến thức|tài liệu|medfai|đoạn|sách|nguồn)[^\]\d\n]*\]/giu;
 const cellsOf = (row) => row.split('|').map((cell) => cell.trim()).filter(Boolean);
 
@@ -177,7 +178,7 @@ export function breakLines(answer) {
 }
 
 export const tidyAnswer = (answer) => breakLines(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase())
-  .replace(OPENING_RE, (_, first) => first.toUpperCase());
+  .replace(OPENING_RE, (_, first) => first.toUpperCase()).replace(SHARING_RE, (_, first) => first.toUpperCase());
 
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.
 // Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).
@@ -197,12 +198,21 @@ export function linkSources(answer, passages) {
 const ESCAPED = { n: '\n', t: ' ', r: '' };
 export const unescapeJson = (text) => text.replace(/\\(?:u([\da-f]{4})|(.))/gi, (_, code, char) => (code ? String.fromCharCode(parseInt(code, 16)) : ESCAPED[char] ?? char));
 
+// Có model viết thẳng câu trả lời bằng chữ, rồi để dòng "next: [...]" ở cuối. Chữ không có dấu tiếng Việt thì chưa chắc là câu trả lời.
+const isPlainAnswer = (text) => !/^\s*(?:```|[{[]\s*(?:"|$))/.test(text) && /[ăâđêôơưạ-ỹ]/iu.test(text.normalize('NFC'));
+export function splitNext(text) {
+  const [, answer, next] = text.match(/^([\s\S]*?)\n\s*[*"]*next[*"]*\s*:\s*([\s\S]*)$/i) || [];
+  if (answer === undefined) return { answer: text, next: [] };
+  return { answer: answer.trim(), next: [...next.matchAll(/"([^"\n]+)"/g)].map(([, item]) => item) };
+}
+
 // Phần "answer" AI đã viết tới lúc này, khi JSON còn dở. Bỏ mẩu cuối chưa viết xong (dấu nguồn, dấu in đậm, ký tự thoát) để chữ hiện dần không bị nhấp nháy.
 export function partialAnswer(raw) {
-  const [, body] = String(raw).split(/"answer"\s*:\s*"/);
-  if (!body) return '';
-  const text = unescapeJson(body.replace(/"\s*(?:,\s*(?:"n[\s\S]*|"?)|\}[\s\S]*)?$/, '').replace(/\\(?:u[\da-f]{0,3})?$/i, ''))
-    .replace(/\s*\[[\d,;\s]*$/, '').replace(/\*+$/, '').trimEnd();
+  const [head, body] = String(raw).split(/"answer"\s*:\s*"/);
+  const written = body === undefined ? isPlainAnswer(head) && splitNext(head.trim()).answer
+    : unescapeJson(body.replace(/"\s*(?:,\s*(?:"n[\s\S]*|"?)|\}[\s\S]*)?$/, '').replace(/\\(?:u[\da-f]{0,3})?$/i, ''));
+  if (!written) return '';
+  const text = written.replace(/\s*\[[\d,;\s]*$/, '').replace(/\*+$/, '').trimEnd();
   return text.split('**').length % 2 ? text : `${text}**`;
 }
 

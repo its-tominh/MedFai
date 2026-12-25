@@ -7,6 +7,13 @@ const MAX_ASKED = 4;
 const MAX_MUSCLES = 8;
 const MAX_CHARS = 2600;
 
+// Chỗ AI trả lời sai khi đo thật mà dữ liệu của Study chưa nói rõ. Cần giảng viên duyệt như mọi nội dung khác.
+const CORRECTIONS = [
+  [/thần kinh giữa|mô cái|bàn tay khỉ/iu, 'Thần kinh giữa ở bàn tay chi phối tổng cộng năm cơ, gồm ba cơ mô cái (dạng ngón cái ngắn, đối ngón cái, đầu nông cơ gấp ngón cái ngắn) và hai cơ giun 1, 2; không phải năm cơ mô cái. Cơ khép ngón cái do thần kinh trụ chi phối'],
+  [/thần kinh quay|(?:gãy|vỡ)[^.]*xương cánh tay|bàn tay (?:rơi|rủ)/iu, 'Tổn thương thần kinh quay do gãy thân xương cánh tay: mất duỗi cổ tay và các ngón (bàn tay rủ), giảm cảm giác mu tay phía ngón cái; duỗi khuỷu thường còn vì phần lớn nhánh cho cơ tam đầu tách ra phía trên chỗ gãy'],
+  [/(?:thần kinh|dây) sọ/iu, 'Tên 12 dây thần kinh sọ: I khứu giác, II thị giác, III vận nhãn, IV ròng rọc, V sinh ba, VI vận nhãn ngoài, VII mặt, VIII tiền đình ốc tai, IX thiệt hầu, X lang thang, XI phụ, XII hạ thiệt. Cảm giác: I, II, VIII. Vận động: III, IV, VI, XI, XII. Hỗn hợp: V, VII, IX, X. Hai phần ba trước lưỡi: vị giác do dây VII, cảm giác chung do dây V'],
+];
+
 const json = async (url) => JSON.parse(await readFile(url, 'utf8'));
 let loading;
 
@@ -32,15 +39,16 @@ function load() {
 }
 
 // question: câu hỏi kèm chủ đề đang nói tới. passages: các đoạn sách tìm được, [{ text }]. Trả về các dòng chữ, có thể rỗng.
-// Câu hỏi về cơ thì lấy thêm thẻ của các cơ mà đoạn sách nhắc tên.
+// Câu hỏi về cơ thì lấy thêm thẻ của các cơ mà câu hỏi và đoạn sách nhắc tên.
 export async function studyFacts(question, passages) {
   const { data, lessons, pairs, definedIn, partsNamed, pairIn } = await load();
   const pair = pairIn(question, pairs);
   const asked = definedIn(question, data, MAX_ASKED);
   const muscles = ABOUT_MUSCLES_RE.test(question)
-    ? partsNamed(passages.map((p) => p.text).join(' . '), data).filter((item) => item.rows.some(([label]) => label === 'Động tác')).slice(0, MAX_MUSCLES)
+    ? partsNamed([question, ...passages.map((p) => p.text)].join(' . ').replace(/cơ delta(?! vai)/giu, 'cơ delta vai'), data).filter((item) => item.rows.some(([label]) => label === 'Động tác')).slice(0, MAX_MUSCLES)
     : [];
   const lines = pair ? [`${pair.a.name} và ${pair.b.name}: ${pair.rows.map(({ label, a, b }) => `${label}: ${a} / ${b}`).join('; ')}`] : [];
+  lines.push(...CORRECTIONS.filter(([asks]) => asks.test(question)).map(([, fact]) => fact));
   for (const item of new Set([...asked, ...muscles])) {
     const lesson = item.type === 'lesson' && lessons.get(item.lessonId);
     const facts = item.rows.map(([label, text]) => `${label}: ${text}`);

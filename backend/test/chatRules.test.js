@@ -96,6 +96,9 @@ test('đọc phần câu trả lời đang viết dở, bỏ mẩu cuối chưa 
   const done = 'Van "hai lá" có **2 lá** [1].\n- Lá trước [2, 3]';
   assert.equal(partialAnswer(full), done);
   assert.equal(partialAnswer('\u200b{"answer"'), '');
+  assert.equal(partialAnswer('Cơ delta **dạng vai** [1'), 'Cơ delta **dạng vai**');
+  assert.equal(partialAnswer('Cơ delta dạng vai [1].\nnext: ["Cơ'), 'Cơ delta dạng vai [1].');
+  assert.equal(partialAnswer('```json'), '');
   assert.equal(partialAnswer('{"answer": "Van \\"hai lá\\" có **2 l'), 'Van "hai lá" có **2 l**');
   assert.equal(partialAnswer('{"answer": "Van hai lá [1'), 'Van hai lá');
   // Cắt ở bất kỳ chỗ nào cũng không lộ dấu ngoặc, dấu sao lẻ hay phần "next"
@@ -113,6 +116,7 @@ test('đọc câu trả lời JSON hoặc chữ thường, JSON bị cắt thì 
   assert.equal(read('```json\n{"answer": "Cơ delta"}\n```'), 'Cơ delta');
   assert.equal(read('Cơ delta dạng vai [1].'), 'Cơ delta dạng vai [1].');
   assert.equal(read('{"answer": "Cơ del'), '');
+  assert.deepEqual(readChatAnswer('Cơ delta dạng vai [1].\n\nnext: ["Cơ trên gai?", "Cơ dưới vai?"]'), { answer: 'Cơ delta dạng vai [1].', next: ['Cơ trên gai?', 'Cơ dưới vai?'] });
   // Dấu nháy hoặc chỗ xuống dòng chưa được thoát đúng kiểu JSON thì vẫn đọc được
   assert.equal(read('{"answer": "Van "mũ ni" [1].\n- Lá trước\\n- Lá sau"}'), 'Van "mũ ni" [1].\n- Lá trước\n- Lá sau');
   assert.deepEqual(readChatAnswer('{"answer": "Van "mũ ni" [1].\n| A | B |", "next": ["Van ba lá?"]}'), { answer: 'Van "mũ ni" [1].\n| A | B |', next: ['Van ba lá?'] });
@@ -147,6 +151,7 @@ test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đ
 test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo loại câu hỏi', () => {
   assert.equal(tidyAnswer('Chào bạn, cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
   assert.equal(tidyAnswer('Chào bạn, mình giải thích giúp bạn nhé. Cơ delta giạng vai [1] [kiến thức có sẵn].'), 'Cơ delta giạng vai [1].');
+  assert.equal(tidyAnswer('Mình chia sẻ với bạn rằng cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
   assert.equal(tidyAnswer('Chào bạn,'), '');   // chữ mới hiện tới đây
   assert.equal(tidyAnswer('Cơ delta. Chào bạn, hẹn gặp lại.'), 'Cơ delta. Chào bạn, hẹn gặp lại.');
   const prompt = (question, facts) => chatPrompt(normalizeChat({ messages: [{ role: 'user', text: question }] }), [], { facts });
