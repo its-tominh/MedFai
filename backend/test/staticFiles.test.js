@@ -47,3 +47,10 @@ test('Tệp có phiên bản được giữ lâu, tệp khác luôn được h�
   assert.equal(next.status, 200);
   assert.equal(await next.text(), 'let a = 2;');
 });
+
+// iPhone chạy iOS 16.3 trở xuống (iPhone 7, 6s...) không đọc được "(?<!" và "(?<=": một chỗ như vậy là cả trang không mở được.
+test('mã của trang không dùng cú pháp mà iPhone cũ không đọc được', () => {
+  const root = fileURLToPath(new URL('../../frontend/', import.meta.url));
+  const files = ['index.html', ...readdirSync(path.join(root, 'js')).map((name) => path.join('js', name))];
+  assert.deepEqual(files.filter((name) => /\(\?<[!=]/.test(readFileSync(path.join(root, name), 'utf8'))), []);
+});

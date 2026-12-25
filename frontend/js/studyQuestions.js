@@ -52,7 +52,7 @@ const SHAFTS = [['xương cánh tay', /(?:mặt|nửa)[^;:]*xương cánh tay/i]
 const NERVES = [['quay', /quay/], ['giữa', /giữa/], ['trụ', /trụ/], ['cơ bì', /cơ bì/], ['nách', /nách/], ['trên vai', /trên vai/], ['dưới vai', /dưới vai/],
   ['ngực', /ngực (trong|ngoài)/], ['ngực dài', /ngực dài/], ['ngực lưng', /ngực lưng/], ['dưới đòn', /dưới đòn/], ['phụ', /dây xi/], ['v3', /v3/], ['vii', /vii|thần kinh mặt/],
   ['cổ', /quai cổ|hạ thiệt|nhánh trước (c|thần kinh gai sống cổ)|lưng vai|hoành|c3/], ['nhánh sau', /nhánh sau/], ['liên sườn', /liên sườn|dưới sườn|ngực bụng/],
-  ['cùng', /thẹn|s\d/], ['mông trên', /mông trên/], ['mông dưới', /mông dưới/], ['thắt lưng', /(?<!vuông )đùi|l1/], ['vuông đùi', /vuông đùi/],
+  ['cùng', /thẹn|s\d/], ['mông trên', /mông trên/], ['mông dưới', /mông dưới/], ['thắt lưng', /(?:^.{0,5}|(?!vuông ).{6})đùi|l1/], ['vuông đùi', /vuông đùi/],
   ['bịt trong', /bịt trong/], ['bịt', /bịt(?! trong)/], ['gan chân trong', /chày|gan chân trong/], ['gan chân ngoài', /chày|gan chân ngoài/],
   ['mác sâu', /mác (sâu|chung)/], ['mác nông', /mác (nông|chung)/]];
 
@@ -70,7 +70,7 @@ export function marksOf(field, text) {
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 function metaBones(text) {
   const found = new Set();
-  for (const [, from, to] of text.matchAll(/(?<!\p{L})(IV|V|I{1,3})(?:–(IV|V|I{1,3}))?(?!\p{L})/gu)) {
+  for (const [, from, to] of text.matchAll(/(?:^|[^\p{L}])(IV|V|I{1,3})(?:–(IV|V|I{1,3}))?(?!\p{L})/gu)) {
     const start = ROMAN.indexOf(from);
     for (let i = start; i <= (to ? ROMAN.indexOf(to) : start); i += 1) found.add(`đốt bàn ${i + 1}`);
   }

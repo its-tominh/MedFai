@@ -11,8 +11,8 @@ const baseOf = (key) => key.replace(/_[lr]$/, '');
 
 // Cách gõ tắt hay gặp trên điện thoại.
 const SHORT_WORDS = { đm: 'động mạch', tm: 'tĩnh mạch', tk: 'thần kinh' };
-const SHORT_RE = /(?<![\p{L}\p{N}])(?:đm|tm|tk)(?![\p{L}\p{N}])/giu;
-const spellOut = (text) => String(text ?? '').normalize('NFC').replace(SHORT_RE, (word) => SHORT_WORDS[word.toLowerCase()]);
+const SHORT_RE = /(^|[^\p{L}\p{N}])(đm|tm|tk)(?![\p{L}\p{N}])/giu;
+const spellOut = (text) => String(text ?? '').normalize('NFC').replace(SHORT_RE, (_, before, word) => before + SHORT_WORDS[word.toLowerCase()]);
 
 function nameOf(base) {
   const [name, latin] = MUSCLE_VI[base] || DETAIL_VI[base] || [PART_VI[base] || PART_VI[`${base}_l`], base.replaceAll('_', ' ')];
@@ -163,7 +163,7 @@ export function placesIn({ question, topic = '', answer }, data, limit = 3) {
 // ---------- Phần trả lời được ngay, không đợi AI ----------
 
 // Cặp dễ nhầm (/data/study-compare.json) mà câu hỏi muốn so sánh. Một vế hay được gọi tắt: "van hai lá khác ba lá", "dây chằng chéo trước và sau", "cơ nhị đầu và cơ cánh tay".
-const COMPARE_RE = /(?<!\p{L})(?:khac|phan biet|so sanh|giong|nham)(?!\p{L})/u;
+const COMPARE_RE = /(?:^|[^\p{L}])(?:khac|phan biet|so sanh|giong|nham)(?!\p{L})/u;
 const JOINING = ['va', 'voi', 'hay', 'hoac', 'khac', 'gi', 'vs'];
 const ENDING = [undefined, ...JOINING, 'the', 'cho', 'diem', 'nhu', 'ra'];
 export function pairIn(question, pairs) {
@@ -192,8 +192,8 @@ export const definedIn = (question, data, limit = 2) => findNames(question, data
 
 const WHO = '(?:mình|em|tôi|tớ|con|cháu|bé|mẹ|má|bố|ba|ông|bà|vợ|chồng|anh|chị|người nhà)';
 const URGENT = Object.entries({
-  body: `(?<!\\p{L})${WHO}(?: \\p{L}+){0,2} (?:bị|thấy|hay|tự nhiên|đột nhiên|lên cơn|đang(?! (?:học|ôn|đọc|làm|tìm|xem|cần|hỏi|viết)))(?!\\p{L}).*(?<!\\p{L})(?:đau (?:thắt )?ngực|tức ngực|khó thở|ngất|co giật|méo miệng|nói ngọng|liệt|yếu (?:nửa người|một bên|tay|chân)|tê nửa người|(?:nôn|ho|đi ngoài) ra máu|chảy máu|đau đầu dữ dội|tím tái|hôn mê|bất tỉnh|quá liều|ngộ độc|sốc phản vệ)(?!\\p{L})`,
-  mind: `(?<!\\p{L})${WHO}(?!\\p{L}).{0,25}(?<!\\p{L})(?:muốn chết|tự tử|tự sát|không muốn sống|chán sống|tự hại|làm hại (?:bản thân|chính mình)|kết thúc (?:cuộc đời|cuộc sống|mọi thứ))(?!\\p{L})`,
+  body: `(?:^|[^\\p{L}])${WHO}(?: \\p{L}+){0,2} (?:bị|thấy|hay|tự nhiên|đột nhiên|lên cơn|đang(?! (?:học|ôn|đọc|làm|tìm|xem|cần|hỏi|viết)))(?!\\p{L}).*[^\\p{L}](?:đau (?:thắt )?ngực|tức ngực|khó thở|ngất|co giật|méo miệng|nói ngọng|liệt|yếu (?:nửa người|một bên|tay|chân)|tê nửa người|(?:nôn|ho|đi ngoài) ra máu|chảy máu|đau đầu dữ dội|tím tái|hôn mê|bất tỉnh|quá liều|ngộ độc|sốc phản vệ)(?!\\p{L})`,
+  mind: `(?:^|[^\\p{L}])${WHO}(?!\\p{L}).{0,24}[^\\p{L}](?:muốn chết|tự tử|tự sát|không muốn sống|chán sống|tự hại|làm hại (?:bản thân|chính mình)|kết thúc (?:cuộc đời|cuộc sống|mọi thứ))(?!\\p{L})`,
 }).map(([kind, source]) => [kind, new RegExp(source, 'u'), new RegExp(bare(source), 'u')]);
 
 // Người hỏi kể chuyện nguy hiểm đang xảy ra với mình hoặc người thân: 'body' | 'mind' | null. Lời khuyên hiện ngay, không đợi AI.
