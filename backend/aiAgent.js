@@ -3,7 +3,7 @@ import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
-import { dropMisreadAsides, repairFives } from './vietnameseText.js';
+import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
 import { CHAT_INSTRUCTION, chatPrompt, chatQueries, linkSources } from './chatRules.js';
@@ -573,7 +573,7 @@ async function withStoredText(contexts, loadText) {
     const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
     return contexts.map((c) => {
       const passage = { ...c, ...stored.get(c.id) };
-      return { ...passage, text: dropMisreadAsides(repairFives(passage.text)) };
+      return { ...passage, text: dropMisreadAsides(repairFives(dropScanNoise(passage.text))) };
     });
   } catch (err) {
     console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);

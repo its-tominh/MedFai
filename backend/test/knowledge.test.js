@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
-  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairFives, repairSpacing,
+  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, dropScanNoise, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairFives, repairSpacing,
 } from '../vietnameseText.js';
 import { attachSources, buildPrompt, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
@@ -275,6 +275,17 @@ test('dropMisreadAsides bỏ tên Latin đọc sai và số hình, giữ phần 
   assert.equal(dropMisreadAsides(kept), 'Cơ khép (trừ cơ thon) do thần kinh bịt chi phối, ép tim (CPR) sâu (khoảng 5 cm).');
   const clean = 'Suy tim (heart failure) và hội chứng Ménière (Ménière) xem thêm (H.3.6).';
   assert.equal(dropMisreadAsides(clean), clean);
+});
+
+test('dropScanNoise cắt chuỗi rác do đọc nét vẽ, giữ câu, bảng, chỉ số và tên nước ngoài', () => {
+  assert.equal(dropScanNoise('Cơ trâm móng bám vào xương móng. ⁄ ` MÀ n Á N\\ 7 \\ "|| Thần kinh hạ thiệt vận động lưỡi.'),
+    'Cơ trâm móng bám vào xương móng. Thần kinh hạ thiệt vận động lưỡi.');
+  for (const text of [
+    'PaO2 ≥ 60, PaCO2 ≤ 45, HCO3- ≥ 22 mmol/L, SaO2 > 94%, khoảng ~ 30% ~ 40% ~ 50% ~ 60%',
+    '| Thuốc | Liều |\n|---|---|\n| Adrenalin | 0,5 mg |\n| Atropin | 1 mg |',
+    'Paracetamol 10-15 mg/ kg/ lần x 4 lần; European Resuscitation Council Guidelines: Basic Life Support',
+    '(n. pÏantaris medioiis, ƒascia digphragmatis, rœmi cơlcơnei laterdlis)',
+  ]) assert.equal(dropScanNoise(text), text);
 });
 
 test('repairFives sửa số 5 bị đọc thành "ð", không đụng vào chữ và số hình', () => {
