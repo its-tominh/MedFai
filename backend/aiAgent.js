@@ -25,7 +25,7 @@ const MOTAPIS_MODELS = [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', proces
 const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
 const CHAT_PROVIDER = String(process.env.AI_CHAT_PROVIDER || GENERATION_PROVIDER).trim().toLowerCase();
-// Trên Gemini, model nhẹ đứng trước: suy nghĩ mức MEDIUM thì chữ đầu hiện sau 7 đến 13 giây, còn model soạn quiz khoảng 40 giây.
+// Trên Gemini, model nhẹ đứng trước: suy nghĩ mức MEDIUM thì chữ đầu hiện sau 6 đến 13 giây, còn model soạn quiz khoảng 40 giây.
 const GEMINI_CHAT_MODELS = [...GEMINI_MODELS].reverse();
 const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, ...(CHAT_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_CHAT_MODELS)].filter(Boolean))];
 const MAX_ATTEMPTS = 2;

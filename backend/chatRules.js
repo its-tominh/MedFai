@@ -112,7 +112,7 @@ export function chatPrompt({ question, history, context }, passages, { searchFai
     'phần bạn tự suy ra hoặc lấy từ kiến thức có sẵn viết thành câu riêng, không ghi [n] hay tên phần dữ liệu'];
   if (ABOUT_MUSCLES_RE.test(question)) reminders.push('kể riêng từng cơ kèm đủ động tác của nó đúng như thẻ cơ trong kiến thức có sẵn; đoạn sách gộp nhiều cơ vào một dòng thì tách ra theo thẻ cơ');
   if (/thần kinh|liệt|gãy/iu.test(question)) reminders.push('nói về dây thần kinh thì kể cả vận động lẫn cảm giác, kể cả các cơ ở bàn tay hay bàn chân nếu dây đó chi phối; nhánh tách ra phía trên chỗ tổn thương thường không bị liệt');
-  if (/mẹo/iu.test(question)) reminders.push('mẹo nhớ là cách chia nhóm có nghĩa, kể đủ thành viên từng nhóm, không chỉ liệt kê tên');
+  if (/mẹo/iu.test(question)) reminders.push('mẹo nhớ là cách chia nhóm có nghĩa, kể đủ thành viên từng nhóm, mỗi nhóm một dòng riêng bắt đầu bằng "- ", không chỉ liệt kê tên');
   parts.push(`NHẮC LẠI: ${reminders.join('. ')}.`);
   return parts.join('\n\n');
 }

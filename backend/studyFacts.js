@@ -10,6 +10,8 @@ const MAX_CHARS = 2600;
 // Chỗ AI trả lời sai khi đo thật mà dữ liệu của Study chưa nói rõ. Cần giảng viên duyệt như mọi nội dung khác.
 const CORRECTIONS = [
   [/thần kinh giữa|mô cái|bàn tay khỉ/iu, 'Thần kinh giữa ở bàn tay chi phối tổng cộng năm cơ, gồm ba cơ mô cái (dạng ngón cái ngắn, đối ngón cái, đầu nông cơ gấp ngón cái ngắn) và hai cơ giun 1, 2; không phải năm cơ mô cái. Cơ khép ngón cái do thần kinh trụ chi phối'],
+  [/thần kinh trụ|ống cổ tay|bàn tay vuốt/iu, 'Thần kinh trụ không đi qua ống cổ tay: ở cổ tay nó đi nông hơn mạc giữ gân gấp, phía ngoài xương đậu (ống Guyon). Đi trong ống cổ tay là thần kinh giữa cùng các gân gấp'],
+  [/(?:mạch|nhánh|động mạch) vành|nhồi máu cơ tim/iu, 'Động mạch vành phải nuôi nhĩ phải, phần lớn thất phải và thường cả mặt hoành thất trái, phần sau vách liên thất. Động mạch vành trái: nhánh gian thất trước nuôi thành trước thất trái, phần trước vách liên thất và một phần nhỏ thất phải; nhánh mũ nuôi nhĩ trái, thành bên và thành sau thất trái'],
   [/thần kinh quay|(?:gãy|vỡ)[^.]*xương cánh tay|bàn tay (?:rơi|rủ)/iu, 'Tổn thương thần kinh quay do gãy thân xương cánh tay: mất duỗi cổ tay và các ngón (bàn tay rủ), giảm cảm giác mu tay phía ngón cái; duỗi khuỷu thường còn vì phần lớn nhánh cho cơ tam đầu tách ra phía trên chỗ gãy'],
   [/(?:thần kinh|dây) sọ/iu, 'Tên 12 dây thần kinh sọ: I khứu giác, II thị giác, III vận nhãn, IV ròng rọc, V sinh ba, VI vận nhãn ngoài, VII mặt, VIII tiền đình ốc tai, IX thiệt hầu, X lang thang, XI phụ, XII hạ thiệt. Cảm giác: I, II, VIII. Vận động: III, IV, VI, XI, XII. Hỗn hợp: V, VII, IX, X. Hai phần ba trước lưỡi: vị giác do dây VII, cảm giác chung do dây V'],
 ];

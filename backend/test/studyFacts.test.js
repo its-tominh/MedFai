@@ -22,6 +22,8 @@ test('so sánh, dây thần kinh và bài học', async () => {
 test('hỏi về một cơ thì có đủ động tác, chỗ AI hay sai có câu nhắc riêng', async () => {
   assert.match(await facts('cơ delta có tác dụng gì'), /Động tác: Dạng cánh tay; phần trước gấp và xoay trong/);
   assert.match(await facts('so sánh thần kinh giữa và thần kinh trụ'), /ba cơ mô cái .* hai cơ giun 1, 2/);
+  assert.match(await facts('so sánh thần kinh giữa và thần kinh trụ'), /Thần kinh trụ không đi qua ống cổ tay/);
+  assert.match(await facts('so sánh động mạch vành phải và động mạch vành trái'), /nhánh mũ nuôi nhĩ trái/);
   assert.match(await facts('vì sao gãy thân xương cánh tay hay liệt thần kinh quay'), /duỗi khuỷu thường còn/);
   assert.match(await facts('mẹo nhớ 12 đôi dây thần kinh sọ'), /XII hạ thiệt/);
 });
