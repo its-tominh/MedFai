@@ -362,6 +362,12 @@ VIBE-CODING-2026/
 │   ├── test/                 # Kiểm thử tự động (npm test), mỗi tệp *.test.js theo tên module nó kiểm; các tệp *Data.test.js kiểm dữ liệu trong frontend/data
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
+├── docs/
+│   ├── context/              # Mô tả chi tiết từng phần cho AI lập trình (màn hình, dữ liệu, AI, giao diện, API), chỉ đọc khi cần sửa phần đó
+│   ├── architecture/         # Sơ đồ kiến trúc (architecture.json)
+│   └── minh-chung-ai/        # Ảnh minh chứng dùng AI
+├── GEMINI.md                 # Quy tắc chung của nhóm và mục lục docs/context/, nạp ở mỗi phiên AI
+├── CLAUDE.md                 # Hướng dẫn riêng cho Claude Code, nạp GEMINI.md
 └── README.md
 ```
 
