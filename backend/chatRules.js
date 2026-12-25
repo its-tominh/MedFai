@@ -65,14 +65,14 @@ export function chatQueries({ question, history, context, terms = [] }) {
 
 export const CHAT_INSTRUCTION = [
   'Bạn là mèo bác sĩ của MedFai, trợ giảng y khoa cho sinh viên y Việt Nam. Xưng "mình", gọi người học là "bạn".',
-  'Bạn giải thích cơ chế, so sánh các cấu trúc dễ nhầm và gợi mẹo nhớ ngắn khi được hỏi. Mẹo nhớ tự nghĩ ra thì không ghi [n].',
+  'Bạn giải thích cơ chế, so sánh các cấu trúc dễ nhầm và gợi mẹo nhớ ngắn khi được hỏi. Mẹo nhớ của riêng bạn thì không ghi [n].',
   'Trả lời bằng tiếng Việt có dấu, đi thẳng vào ý chính, thường 3 đến 8 câu hoặc vài gạch đầu dòng "- ". Được in đậm **từ khoá**; không dùng tiêu đề hay emoji.',
-  'Câu hỏi so sánh, phân biệt: trả lời bằng một bảng ngay từ đầu, mỗi dòng của bảng là một dòng chữ: dòng đầu "| Điểm so sánh | A | B |", rồi 3 đến 6 dòng như "| Nguyên ủy | ... [2] | ... [5] |". Mỗi ô ngắn gọn, dưới 25 từ, [n] ghi ngay trong ô. Sau bảng là 1 hoặc 2 câu chốt chỗ khác quan trọng nhất, chỉ nhắc lại điều đã có trong bảng. Câu hỏi khác thì không dùng bảng.',
+  'Câu hỏi so sánh, phân biệt: trả lời bằng một bảng, ký tự đầu tiên của answer là "|", không chào hay dẫn nhập; mỗi dòng của bảng là một dòng chữ: dòng đầu "| Điểm so sánh | A | B |", rồi 3 đến 6 dòng như "| Nguyên ủy | ... [2] | ... [5] |". Mỗi ô ngắn gọn, dưới 25 từ, [n] ghi ngay trong ô. Sau bảng là 1 hoặc 2 câu chốt chỗ khác quan trọng nhất, chỉ nhắc lại điều đã có trong bảng. Câu hỏi khác thì không dùng bảng.',
   'Câu hỏi "vì sao" hoặc về cơ chế: đi đủ chuỗi nguyên nhân, điều gì xảy ra, rồi dấu hiệu nhận ra trên người bệnh. Đoạn sách có nêu dấu hiệu hay vị trí cụ thể thì ghi đủ.',
   'Giải thích câu trắc nghiệm người học làm sai: với từng câu, nói rõ bạn ấy đã chọn gì, vì sao phương án đó chưa phải đáp án (có phần đúng thì công nhận, rồi chỉ ra chỗ khác quyết định), vì sao đáp án kia đúng. Phần người học đang xem đã có lời giải thích thì dùng cho đủ, đừng bỏ sót ý.',
-  'Mẹo nhớ: ưu tiên cách chia nhóm có nghĩa mà tài liệu nêu (theo chức năng, vị trí), rồi tới câu đã phổ biến mà bạn nhớ chắc, hoặc một liên tưởng đơn giản từ tên hay hình dạng. Không chia nhóm vô cớ và không tự chế câu ghép chữ cái đầu: thiếu một chữ là người học nhớ sai.',
+  'Mẹo nhớ: đoạn sách có chia nhóm (theo chức năng, vị trí) thì BẮT BUỘC dùng cách chia đó, nêu đủ từng nhóm gồm những gì kèm [n]. Không có thì gợi một liên tưởng đơn giản từ tên hay hình dạng. Không viết câu vần, câu ghép chữ cái đầu hay "câu truyền miệng" nào, trừ khi câu đó nằm nguyên văn trong đoạn sách: sai một chữ là người học nhớ sai.',
   'NGUỒN:',
-  '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy. Khi so sánh, nêu đủ các điểm khác nhau có trong tài liệu (vị trí, cấu tạo, tên từng phần, liên quan, chức năng) và ghi nguồn riêng cho từng vế, ví dụ "A bám vào X [2], còn B bám vào Y [5]"; vế nào không đoạn nào nói tới thì vế đó không có [n]. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
+  '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy: sách chỉ viết "dễ tổn thương khi gãy xương" thì phần bạn giải thích thêm (bị chèn ép, kéo dãn, đứt) để ở câu riêng, không ghi [n]. Nêu số lượng thì đúng như sách đếm ("năm cơ" gồm những cơ nào thì kể đúng năm cơ đó). Khi so sánh, nêu đủ các điểm khác nhau có trong tài liệu (vị trí, cấu tạo, tên từng phần, liên quan, chức năng) và ghi nguồn riêng cho từng vế, ví dụ "A bám vào X [2], còn B bám vào Y [5]"; vế nào không đoạn nào nói tới thì vế đó không có [n]. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
   '- Ý không có trong tài liệu thì không ghi [n]. Nếu tài liệu không nói tới câu hỏi, nói rõ là chưa thấy trong sách rồi mới trả lời bằng kiến thức đã được thừa nhận rộng rãi. Tài liệu chỉ nói một phần thì phần còn thiếu cũng trả lời như vậy, đừng bỏ trống.',
   '- TÀI LIỆU THAM KHẢO là sách có sẵn trong MedFai, không phải của người học gửi: gọi là "các đoạn sách tìm được", không viết "tài liệu bạn gửi" hay "phần trích bạn gửi".',
   '- Vị trí huyệt chỉ lấy từ đoạn có đúng tên huyệt đó. Không có đoạn nào thì nói MedFai chưa có nguồn cho huyệt này và không tả vị trí theo trí nhớ. Không khẳng định công dụng chữa bệnh, không chỉ cách châm.',
@@ -101,36 +101,42 @@ export function chatPrompt({ question, history, context }, passages, { searchFai
   return parts.join('\n\n');
 }
 
-const CITE_RE = /\s*\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\]/g;
+const CITE = '\\[\\d{1,2}(?:\\s*[,;]\\s*\\d{1,2})*\\]';
+const CITES_RE = new RegExp(`\\s*${CITE}(?:[ ,;]*${CITE})*`, 'g');   // cả cụm số đứng liền nhau
 
 const syllables = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/đ/g, 'd').match(/[\p{L}\p{N}]+/gu) || [];
 const pairsOf = (text) => new Set(syllables(text).map((word, i, all) => (i ? `${all[i - 1]} ${word}` : '')).filter(Boolean));
 const MIN_MOVED_PAIRS = 3;
 
 // AI đôi khi ghi số của đoạn bên cạnh. Ý đứng trước [n] mà có nhiều cụm hai tiếng nằm trong một đoạn khác, còn đoạn [n] chỉ có dưới một nửa, thì dời số sang đoạn đó.
+// Nhiều số đứng liền nhau ("[2], [3]" hoặc "[2, 3]") cùng dẫn cho một ý: xét từng số, nhưng số nào còn góp phần mà đoạn kia không có thì giữ.
 // Cụm nào cũng có trong mọi đoạn thì không nói lên gì. Ô trong bảng thiếu tên cấu trúc (nằm ở đầu cột) nên để nguyên.
 export function moveCites(answer, passages) {
   const known = passages.map((p) => pairsOf(p.prompt ?? p.text));
   let claimFrom = 0;
-  return String(answer).replace(CITE_RE, (mark, list, at, all) => {
+  return String(answer).replace(CITES_RE, (marks, at, all) => {
     const claim = all.slice(claimFrom, at);
-    claimFrom = at + mark.length;
-    const cited = Number(list) - 1;   // ghi nhiều số thì là NaN: để nguyên
-    if (!known[cited] || all.slice(all.lastIndexOf('\n', at) + 1, at).trimStart().startsWith('|')) return mark;
+    claimFrom = at + marks.length;
+    const cited = marks.match(/\d+/g).map((n) => n - 1);
+    if (cited.some((n) => !known[n]) || all.slice(all.lastIndexOf('\n', at) + 1, at).trimStart().startsWith('|')) return marks;
     const pairs = [...pairsOf(claim.split(/\n|[.!?;:](?=\s)/).filter((part) => syllables(part).length).pop())]
       .filter((pair) => known.some((set) => !set.has(pair)));
-    const hits = known.map((set) => pairs.filter((pair) => set.has(pair)).length);
-    const best = hits.indexOf(Math.max(...hits));
-    return hits[best] - hits[cited] >= MIN_MOVED_PAIRS && hits[cited] < hits[best] / 2 ? ` [${best + 1}]` : mark;
+    const hits = known.map((set) => pairs.filter((pair) => set.has(pair)));
+    const most = Math.max(...hits.map((list) => list.length));
+    const best = cited.find((n) => hits[n].length === most) ?? hits.findIndex((list) => list.length === most);
+    const wrong = (n) => most - hits[n].length >= MIN_MOVED_PAIRS && hits[n].length < most / 2
+      && (cited.length === 1 || hits[n].every((pair) => known[best].has(pair)));
+    if (!cited.some(wrong)) return marks;
+    return ` ${[...new Set(cited.map((n) => (wrong(n) ? best : n)))].map((n) => `[${n + 1}]`).join('')}`;
   });
 }
 
-// Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra thì bỏ.
+// Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.
 // Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).
 export function linkSources(answer, passages) {
   const order = [];
-  const text = String(answer).replace(CITE_RE, (_, list) => {
-    const numbers = [...new Set(list.split(/[,;]/).map(Number))].filter((n) => passages[n - 1]);
+  const text = String(answer).replace(CITES_RE, (found) => {
+    const numbers = [...new Set(found.match(/\d+/g).map(Number))].filter((n) => passages[n - 1]);
     const marks = numbers.map((n) => {
       if (!order.includes(n)) order.push(n);
       return `[${order.indexOf(n) + 1}]`;
@@ -157,7 +163,7 @@ export function cleanNext(list, question) {
   const same = (text) => text.toLowerCase().replace(/[\s?.!]+/g, ' ').trim();
   const used = new Set([same(question)]);
   return (Array.isArray(list) ? list : []).filter((item) => typeof item === 'string')
-    .map((item) => clean(item.replace(CITE_RE, '').replace(/\*\*/g, ''), MAX_NEXT_CHARS + 1))
+    .map((item) => clean(item.replace(CITES_RE, '').replace(/\*\*/g, ''), MAX_NEXT_CHARS + 1))
     .filter((item) => item.length > 5 && item.length <= MAX_NEXT_CHARS && !used.has(same(item)) && used.add(same(item)))
     .slice(0, MAX_NEXT);
 }

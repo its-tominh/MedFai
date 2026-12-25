@@ -196,6 +196,44 @@ export function dropFigureLabels(text) {
   return lines.filter((_, i) => !drop.has(i)).join('\n');
 }
 
+// ---------- Rác do máy quét đọc nét vẽ ----------
+
+// Nét vẽ và chữ xoay dọc trong hình thành chuỗi như "⁄ ` MÀ n Á N\ 7 \", nằm lẫn giữa câu đúng nên không bỏ cả đoạn được.
+const NEUTRAL_RE = /^(?:[-+–—•:;,.=/|<>≤≥±×÷%&*→⇒~]+|[\d.,]+[a-z%]?|[\p{L}\d]{1,3}[.):]|[IVX]+|\p{Lu}\d*)$/u;
+const SCRIBBLE_RE = /[\\|⁄`_^{}¬»«†‡®~¡¿£§¢ˆ]|—{2}/u;
+const MIN_NOISE_RUN = 4;
+const MIN_SCRIBBLES = 3;
+
+function tokenKind(token) {
+  if (NEUTRAL_RE.test(token)) return 'neutral';
+  const core = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (!core) return 'noise';
+  if (NEUTRAL_RE.test(core)) return 'neutral';
+  if (!core.split(/[-–/.]/).every((part) => !part || isSyllable(part) || NEUTRAL_RE.test(part))) return 'noise';
+  return core.length === 1 ? 'neutral' : 'word';
+}
+
+// Chỉ cắt dãy có từ 4 mẩu vô nghĩa gần như liền nhau, trong đó từ 3 mẩu mang ký hiệu không có trong văn bản thường,
+// để tên Latin, tiếng Anh, liều thuốc và chỉ số xét nghiệm không bị cắt nhầm.
+export function dropScanNoise(text) {
+  const tokens = [...text.matchAll(/\S+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, kind: tokenKind(m[0]), scribble: SCRIBBLE_RE.test(m[0]) && m[0] !== '|' }));
+  const runs = [];
+  let run = null;
+  for (const token of tokens) {
+    if (token.kind === 'noise') {
+      if (!run || run.words > 1) runs.push(run = { start: token.start, noise: 0, scribbles: 0 });
+      Object.assign(run, { end: token.end, noise: run.noise + 1, scribbles: run.scribbles + (token.scribble ? 1 : 0), words: 0 });
+    } else if (run && token.kind === 'word') run.words += 1;
+  }
+  let result = '';
+  let from = 0;
+  for (const { start, end } of runs.filter((r) => r.noise >= MIN_NOISE_RUN && r.scribbles >= MIN_SCRIBBLES)) {
+    result += `${text.slice(from, start).trimEnd()} `;
+    from = end + text.slice(end).match(/^[^\S\n]*/)[0].length;
+  }
+  return from ? (result + text.slice(from)).trim() : text;
+}
+
 // ---------- Số 5 máy đọc thành "ð" ----------
 
 // Có chỗ đọc cả hai lần: "4,ð5 mm" là 4,5 mm. Để nguyên thì AI phải đoán con số. Số hình không sửa vì "H.ð5.1" có thể là 55.1.

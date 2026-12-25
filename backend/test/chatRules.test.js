@@ -57,6 +57,7 @@ test('nguồn được đánh lại số theo thứ tự dẫn, số không có 
   const { text, sources } = linkSources('Ý một [3]. Ý hai [1, 3] và ý ba [9].', passages);
   assert.equal(text, 'Ý một [1]. Ý hai [2][1] và ý ba.');
   assert.deepEqual(sources.map((s) => s.title), ['C', 'A']);
+  assert.equal(linkSources('Ý một [2], [2]. Ý hai [2], [1], rồi hết.', passages).text, 'Ý một [1]. Ý hai [1][2], rồi hết.');
   assert.deepEqual(linkSources('Không có trong sách [1].', []), { text: 'Không có trong sách.', sources: [], order: [] });
 });
 
@@ -131,7 +132,13 @@ test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đ
   // Mỗi số chỉ xét ý đứng ngay trước nó
   assert.equal(move('Đầu dài bám vào củ trên ổ chảo [3], còn cơ delta giạng cánh tay và bám vào lồi củ delta [1].'),
     'Đầu dài bám vào củ trên ổ chảo [3], còn cơ delta giạng cánh tay và bám vào lồi củ delta [1].');
-  // Không đủ bằng chứng, ghi nhiều số, số không có thật, ô trong bảng: để nguyên
-  for (const text of ['Cơ này rất khoẻ [1].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [1, 3].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [9].',
+  // Nhiều số đứng liền nhau: bỏ số lệch, không để trùng; số nào còn góp phần riêng thì giữ
+  const biceps = 'Nhóm cơ cánh tay trước có tác dụng gấp cẳng tay, do thần kinh cơ bì chi phối';
+  for (const marks of ['[3], [2]', '[2], [3]', '[2][3]', '[3, 2]', '[1], [3]']) assert.equal(move(`${biceps} ${marks}.`), `${biceps} [2].`);
+  const both = `${biceps}, còn đầu dài bám vào củ trên ổ chảo [2], [3].`;
+  assert.equal(move(both), both);
+  assert.equal(move(`${biceps} [3], còn cơ delta giạng cánh tay [1].`), `${biceps} [2], còn cơ delta giạng cánh tay [1].`);
+  // Không đủ bằng chứng, số không có thật, ô trong bảng: để nguyên
+  for (const text of ['Cơ này rất khoẻ [1].', 'Cơ này rất khoẻ [1, 3].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [9].',
     '| Động tác | gấp cẳng tay, do thần kinh cơ bì chi phối [1] |']) assert.equal(move(text), text);
 });

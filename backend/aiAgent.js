@@ -3,7 +3,7 @@ import { AppError } from './errors.js';
 import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
-import { dropMisreadAsides, repairFives } from './vietnameseText.js';
+import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
 import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
@@ -24,7 +24,9 @@ const MOTAPIS_MODELS = [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', proces
 const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
 const CHAT_PROVIDER = String(process.env.AI_CHAT_PROVIDER || GENERATION_PROVIDER).trim().toLowerCase();
-const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, ...(CHAT_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS)].filter(Boolean))];
+// Trên Gemini, model nhẹ đứng trước: đã đo 6 câu, chữ đầu hiện sau 3 đến 6 giây, còn model soạn quiz khoảng 40 giây.
+const GEMINI_CHAT_MODELS = [...GEMINI_MODELS].reverse();
+const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, ...(CHAT_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_CHAT_MODELS)].filter(Boolean))];
 const MAX_ATTEMPTS = 2;
 const KEYWORD_LIMIT = 30;
 const SPARE_CONTEXTS = 2;   // tìm theo nghĩa có thể trả về đoạn trắc nghiệm hoặc danh mục tham khảo, bỏ đi vẫn còn đủ đoạn
@@ -540,9 +542,13 @@ async function expandQueries(topic) {
   }
 }
 
+// Đo trên kho sách chung (25/12/2026): chủ đề sách không dạy ("Lao phổi", "Cường giáp") vẫn đạt tới 0,694.
+const MEANING_ONLY_SCORE = 0.7;
+
 // Tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL).
 // Một cách hỏng thì cách kia vẫn cho AI đoạn sách để dựa vào. Trả về lỗi để chỗ gọi quyết định có báo người dùng không.
-export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts } = {}) {
+// `wholeTopic`: truy vấn là chủ đề quiz, sách chung hầu như không có từ khớp thì đoạn chỉ "gần nghĩa" phải thật gần mới được dùng.
+export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts, wholeTopic = false } = {}) {
   const embedded = documents.filter((d) => d.embedded !== false);
   const [meaning, keyword] = await Promise.allSettled([
     isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
@@ -551,10 +557,13 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
   for (const result of [meaning, keyword]) {
     if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
+  const shared = new Set(documents.filter((d) => d.shared).map((d) => d.id));
+  if (wholeTopic && meaning.status === 'fulfilled' && keyword.status === 'fulfilled' && keyword.value.length < 2) {
+    meaning.value = meaning.value.filter((m) => m.score >= MEANING_ONLY_SCORE || !shared.has(m.metadata.docId));
+  }
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
   const picked = pickContexts(fuseRankings(lists), budget.maxContexts + SPARE_CONTEXTS);
   const contexts = picked.length ? await withStoredText(picked, loadText) : [];
-  const shared = new Set(documents.filter((d) => d.shared).map((d) => d.id));
   return {
     contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts)
       .map((c) => (shared.has(c.docId) ? withPrintedPages(c) : c)),
@@ -568,7 +577,7 @@ async function withStoredText(contexts, loadText) {
     const stored = new Map((await loadText(contexts.map((c) => c.id))).map((row) => [row.id, row]));
     return contexts.map((c) => {
       const passage = { ...c, ...stored.get(c.id) };
-      return { ...passage, text: dropMisreadAsides(repairFives(passage.text)) };
+      return { ...passage, text: dropMisreadAsides(repairFives(dropScanNoise(passage.text))) };
     });
   } catch (err) {
     console.error('[aiAgent] Không đọc được chữ của đoạn tài liệu:', err.message);
@@ -612,7 +621,7 @@ async function retrieveContexts(topic, documents, count, warnings) {
   }
   const budget = contextBudget(count);
   try {
-    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget);
+    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget, { wholeTopic: true });
     if (rawContexts.length === 0) {
       warnings.push(failed ? SEARCH_FAILED_WARNING : 'Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
@@ -931,7 +940,8 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
   throw lastError;
 }
 
-async function generateWithFallback({ provider = GENERATION_PROVIDER, ...request }) {
+// geminiModels: model Gemini dùng khi Motapis từ chối.
+async function generateWithFallback({ provider = GENERATION_PROVIDER, geminiModels = GEMINI_MODELS, ...request }) {
   if (provider !== 'motapis') return generateWithGemini(request);
   try {
     return await generateWithMotapis({
@@ -947,7 +957,7 @@ async function generateWithFallback({ provider = GENERATION_PROVIDER, ...request
     if (!err.refused || !isGeminiConfigured()) throw err;
     console.warn('[aiAgent] Motapis từ chối phục vụ, chuyển sang Gemini.');
     try {
-      return await generateWithGemini({ ...request, models: GEMINI_MODELS.filter(Boolean) });
+      return await generateWithGemini({ ...request, models: geminiModels.filter(Boolean) });
     } catch {
       throw err;
     }
@@ -1188,6 +1198,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
       maxTokens: CHAT_MAX_TOKENS,
       provider: CHAT_PROVIDER,
       models: CHAT_MODELS,
+      geminiModels: GEMINI_CHAT_MODELS,
       onText: onRaw,
     });
   } catch (err) {
