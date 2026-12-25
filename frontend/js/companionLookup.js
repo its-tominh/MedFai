@@ -190,6 +190,9 @@ export function pairIn(question, pairs) {
 export const definedIn = (question, data, limit = 2) => findNames(question, data, true).map(({ item }) => item)
   .filter((item) => item.rows.length > 1 || item.source).slice(0, limit);
 
+// Các bộ phận được gọi đúng tên trong một đoạn sách.
+export const partsNamed = (text, data) => findNames(text, data).map(({ item }) => item).filter((item) => item.type === 'part');
+
 const WHO = '(?:mình|em|tôi|tớ|con|cháu|bé|mẹ|má|bố|ba|ông|bà|vợ|chồng|anh|chị|người nhà)';
 const URGENT = Object.entries({
   body: `(?:^|[^\\p{L}])${WHO}(?: \\p{L}+){0,2} (?:bị|thấy|hay|tự nhiên|đột nhiên|lên cơn|đang(?! (?:học|ôn|đọc|làm|tìm|xem|cần|hỏi|viết)))(?!\\p{L}).*[^\\p{L}](?:đau (?:thắt )?ngực|tức ngực|khó thở|ngất|co giật|méo miệng|nói ngọng|liệt|yếu (?:nửa người|một bên|tay|chân)|tê nửa người|(?:nôn|ho|đi ngoài) ra máu|chảy máu|đau đầu dữ dội|tím tái|hôn mê|bất tỉnh|quá liều|ngộ độc|sốc phản vệ)(?!\\p{L})`,

@@ -6,7 +6,8 @@ import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
+import { studyFacts } from './studyFacts.js';
+import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, dropGreeting, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -1182,10 +1183,14 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   }
   passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
   if (passages.length) onFound?.(passages.map(toSource));
+  const facts = await studyFacts([chat.question, ...queries].join(' . '), passages).catch((err) => {
+    console.error('[aiAgent] Không đọc được kiến thức có sẵn:', err.message);
+    return [];
+  });
   let sentAt = 0;
   const onRaw = onText && ((raw) => {
     if (Date.now() - sentAt < PARTIAL_EVERY_MS) return;
-    const { text, order } = linkSources(moveCites(partialAnswer(raw), passages), passages);
+    const { text, order } = linkSources(moveCites(dropGreeting(partialAnswer(raw)), passages), passages);
     if (!text) return;
     sentAt = Date.now();
     onText({ text, order });
@@ -1193,7 +1198,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   let response;
   try {
     response = await generateWithFallback({
-      contents: chatPrompt(chat, passages, { searchFailed }),
+      contents: chatPrompt(chat, passages, { searchFailed, facts }),
       config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'LOW' } },
       maxTokens: CHAT_MAX_TOKENS,
       provider: CHAT_PROVIDER,
@@ -1212,7 +1217,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
     console.error(`[aiAgent] Không đọc được câu trả lời của mèo (${response.text.length} ký tự).`);
     throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
   }
-  const { text, sources } = linkSources(moveCites(answer, passages), passages);
+  const { text, sources } = linkSources(moveCites(dropGreeting(answer) || answer, passages), passages);
   return { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
 }
 

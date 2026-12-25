@@ -44,17 +44,21 @@ const COMPARE_TAIL_RE = /(?: giống(?: nhau)?(?: và)?)? khác (?:nhau|biệt|g
 const COMPARE_MIDDLE_RE = / (?:(?:có )?khác(?: biệt| nhau)?(?: gì)?(?: so)?(?: với)?|so với|với) (?=\p{L})/iu;
 const OTHER_RE = /(?<!\p{L})(?:các|những|nhiều|một số|mấy|gì|nào)(?: \p{L}+){0,4} khác(?! (?:nhau|biệt|gì|với|so))(?!\p{L})/iu;   // "các nhánh khác" không phải so sánh
 
+const sidesOf = (text) => text.replace(COMPARE_HEAD_RE, '').replace(COMPARE_TAIL_RE, '');
+const compares = (text) => sidesOf(text) !== text || (/ (?:khác|so với) /iu.test(text) && !OTHER_RE.test(text));
+
 function joinSides(text) {
-  const sides = text.replace(COMPARE_HEAD_RE, '').replace(COMPARE_TAIL_RE, '');
-  const compares = sides !== text || (/ (?:khác|so với) /iu.test(text) && !OTHER_RE.test(text));
-  return compares && !/ và /iu.test(sides) ? sides.replace(COMPARE_MIDDLE_RE, ' và ') : sides;
+  const sides = sidesOf(text);
+  return compares(text) && !/ và /iu.test(sides) ? sides.replace(COMPARE_MIDDLE_RE, ' và ') : sides;
 }
 
 // Câu hỏi trỏ tới thứ đang xem ("cơ này", "vì sao sai") hoặc quá ngắn thì tìm thêm theo bài đang mở, không có thì theo câu hỏi trước.
 // Câu gõ tắt hoặc không dấu ("than kinh quay o dau") thì tìm theo tên có dấu trước, vì sách không có chữ nào khớp với câu ấy.
+const tidy = (text) => text.replace(/[?!"“”]+/g, ' ').replace(/\s+/g, ' ').trim();
+const withoutChatter = (text) => tidy(tidy(text.replace(CHATTER_RE, ' ')).replace(FRAME_RE, ' '));
+
 export function chatQueries({ question, history, context, terms = [] }) {
-  const tidy = (text) => text.replace(/[?!"“”]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const strip = (text) => joinSides(tidy(tidy(text.replace(CHATTER_RE, ' ')).replace(FRAME_RE, ' ')));
+  const strip = (text) => joinSides(withoutChatter(text));
   const own = strip(question);
   const vague = !terms.length && (POINTING_RE.test(question) || own.split(' ').length <= FEW_WORDS || isGeneric(own));
   const before = history.findLast((m) => m.role === 'user')?.text;
@@ -73,7 +77,8 @@ export const CHAT_INSTRUCTION = [
   'Mẹo nhớ: đoạn sách có chia nhóm (theo chức năng, vị trí) thì BẮT BUỘC dùng cách chia đó, nêu đủ từng nhóm gồm những gì kèm [n]. Không có thì gợi một liên tưởng đơn giản từ tên hay hình dạng. Không viết câu vần, câu ghép chữ cái đầu hay "câu truyền miệng" nào, trừ khi câu đó nằm nguyên văn trong đoạn sách: sai một chữ là người học nhớ sai.',
   'NGUỒN:',
   '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy: sách chỉ viết "dễ tổn thương khi gãy xương" thì phần bạn giải thích thêm (bị chèn ép, kéo dãn, đứt) để ở câu riêng, không ghi [n]. Nêu số lượng thì đúng như sách đếm ("năm cơ" gồm những cơ nào thì kể đúng năm cơ đó). Khi so sánh, nêu đủ các điểm khác nhau có trong tài liệu (vị trí, cấu tạo, tên từng phần, liên quan, chức năng) và ghi nguồn riêng cho từng vế, ví dụ "A bám vào X [2], còn B bám vào Y [5]"; vế nào không đoạn nào nói tới thì vế đó không có [n]. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
-  '- Ý không có trong tài liệu thì không ghi [n]. Nếu tài liệu không nói tới câu hỏi, nói rõ là chưa thấy trong sách rồi mới trả lời bằng kiến thức đã được thừa nhận rộng rãi. Tài liệu chỉ nói một phần thì phần còn thiếu cũng trả lời như vậy, đừng bỏ trống.',
+  '- KIẾN THỨC CÓ SẴN TRONG MEDFAI (nếu có) là bài học và thẻ cơ đã soạn: dùng để trả lời cho đúng và đủ phần sách không nói, không ghi [n] cho ý chỉ có ở đó. Động tác, chỗ bám, thần kinh của từng cơ phải theo phần này, không gộp động tác của cơ này cho cơ khác.',
+  '- Ý không có trong tài liệu thì không ghi [n]. Nếu tài liệu và phần có sẵn đều không nói tới câu hỏi, nói rõ là chưa thấy trong sách rồi mới trả lời bằng kiến thức đã được thừa nhận rộng rãi. Tài liệu chỉ nói một phần thì phần còn thiếu cũng trả lời như vậy, đừng bỏ trống.',
   '- TÀI LIỆU THAM KHẢO là sách có sẵn trong MedFai, không phải của người học gửi: gọi là "các đoạn sách tìm được", không viết "tài liệu bạn gửi" hay "phần trích bạn gửi".',
   '- Vị trí huyệt chỉ lấy từ đoạn có đúng tên huyệt đó. Không có đoạn nào thì nói MedFai chưa có nguồn cho huyệt này và không tả vị trí theo trí nhớ. Không khẳng định công dụng chữa bệnh, không chỉ cách châm.',
   '- Không chắc thì nói là không chắc. Không bịa số liệu, tên sách, số trang hay liều thuốc.',
@@ -88,16 +93,19 @@ export const CHAT_INSTRUCTION = [
 ].join('\n');
 
 // searchFailed: phần tìm sách bị lỗi, khác với sách không nói tới.
-export function chatPrompt({ question, history, context }, passages, { searchFailed = false } = {}) {
+// facts: các dòng từ studyFacts(). Lời nhắc đứng cuối vì model nhẹ hay quên lời dặn ở xa.
+export function chatPrompt({ question, history, context }, passages, { searchFailed = false, facts = [] } = {}) {
   const parts = [
     passages.length
       ? `TÀI LIỆU THAM KHẢO (MedFai tự tìm trong kho sách, người học không gửi các đoạn này):\n${passages.map((p, i) => `[${i + 1}] ${p.title}: ${p.prompt}`).join('\n')}`
       : searchFailed ? 'TÀI LIỆU THAM KHẢO: lúc này phần tìm sách đang lỗi nên chưa xem được sách. Đừng nói là sách không có hay chưa có phần này.'
         : 'TÀI LIỆU THAM KHẢO: không tìm thấy đoạn nào liên quan.',
   ];
+  if (facts.length) parts.push(`KIẾN THỨC CÓ SẴN TRONG MEDFAI:\n${facts.map((line) => `- ${line}`).join('\n')}`);
   if (context) parts.push(`NGƯỜI HỌC ĐANG XEM (${context.topic}):\n${context.text}`);
   if (history.length) parts.push(`LỜI TRƯỚC ĐÓ:\n${history.map((m) => `${m.role === 'user' ? 'Người học' : 'Mèo'}: ${m.text}`).join('\n')}`);
   parts.push(`CÂU HỎI: ${question}`);
+  parts.push(`NHẮC LẠI: ${compares(withoutChatter(question)) ? 'answer mở đầu ngay bằng dòng "| Điểm so sánh | ... |", mỗi dòng của bảng kết thúc bằng "|", sau bảng bắt buộc có 1 câu chốt chỗ khác quan trọng nhất' : 'không mở đầu bằng "Chào bạn"'}. Phần bạn tự suy ra hoặc lấy từ kiến thức có sẵn viết thành câu riêng, không ghi [n].`);
   return parts.join('\n\n');
 }
 
@@ -109,7 +117,7 @@ const pairsOf = (text) => new Set(syllables(text).map((word, i, all) => (i ? `${
 const MIN_MOVED_PAIRS = 3;
 
 // AI đôi khi ghi số của đoạn bên cạnh. Ý đứng trước [n] mà có nhiều cụm hai tiếng nằm trong một đoạn khác, còn đoạn [n] chỉ có dưới một nửa, thì dời số sang đoạn đó.
-// Nhiều số đứng liền nhau ("[2], [3]" hoặc "[2, 3]") cùng dẫn cho một ý: xét từng số, nhưng số nào còn góp phần mà đoạn kia không có thì giữ.
+// Nhiều số đứng liền nhau ("[2], [3]" hoặc "[2, 3]") cùng dẫn cho một ý: chỉ bỏ số của đoạn không có cụm nào của ý đó, vì câu tóm tắt hay gộp nhiều đoạn.
 // Cụm nào cũng có trong mọi đoạn thì không nói lên gì. Ô trong bảng thiếu tên cấu trúc (nằm ở đầu cột) nên để nguyên.
 export function moveCites(answer, passages) {
   const known = passages.map((p) => pairsOf(p.prompt ?? p.text));
@@ -125,11 +133,14 @@ export function moveCites(answer, passages) {
     const most = Math.max(...hits.map((list) => list.length));
     const best = cited.find((n) => hits[n].length === most) ?? hits.findIndex((list) => list.length === most);
     const wrong = (n) => most - hits[n].length >= MIN_MOVED_PAIRS && hits[n].length < most / 2
-      && (cited.length === 1 || hits[n].every((pair) => known[best].has(pair)));
+      && (cited.length === 1 || !hits[n].length);
     if (!cited.some(wrong)) return marks;
     return ` ${[...new Set(cited.map((n) => (wrong(n) ? best : n)))].map((n) => `[${n + 1}]`).join('')}`;
   });
 }
+
+// Model nhẹ hay chào trước mỗi câu trả lời, dù đã dặn không chào.
+export const dropGreeting = (answer) => String(answer).replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase());
 
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.
 // Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).

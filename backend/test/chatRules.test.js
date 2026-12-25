@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { chatPrompt, chatQueries, chatTopic, cleanNext, dropGreeting, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -137,8 +137,19 @@ test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đ
   for (const marks of ['[3], [2]', '[2], [3]', '[2][3]', '[3, 2]', '[1], [3]']) assert.equal(move(`${biceps} ${marks}.`), `${biceps} [2].`);
   const both = `${biceps}, còn đầu dài bám vào củ trên ổ chảo [2], [3].`;
   assert.equal(move(both), both);
+  // Câu tóm tắt gộp hai đoạn: đoạn chỉ nói một phần vẫn là nguồn đúng
   assert.equal(move(`${biceps} [3], còn cơ delta giạng cánh tay [1].`), `${biceps} [2], còn cơ delta giạng cánh tay [1].`);
   // Không đủ bằng chứng, số không có thật, ô trong bảng: để nguyên
   for (const text of ['Cơ này rất khoẻ [1].', 'Cơ này rất khoẻ [1, 3].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [9].',
     '| Động tác | gấp cẳng tay, do thần kinh cơ bì chi phối [1] |']) assert.equal(move(text), text);
+});
+
+test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo loại câu hỏi', () => {
+  assert.equal(dropGreeting('Chào bạn, cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
+  assert.equal(dropGreeting('Chào bạn,'), '');   // chữ mới hiện tới đây
+  assert.equal(dropGreeting('Cơ delta. Chào bạn, hẹn gặp lại.'), 'Cơ delta. Chào bạn, hẹn gặp lại.');
+  const prompt = (question, facts) => chatPrompt(normalizeChat({ messages: [{ role: 'user', text: question }] }), [], { facts });
+  assert.match(prompt('Van hai lá khác van ba lá chỗ nào?'), /NHẮC LẠI: answer mở đầu ngay bằng dòng/);
+  assert.match(prompt('Vì sao liệt thần kinh quay gây bàn tay rơi?'), /NHẮC LẠI: không mở đầu bằng/);
+  assert.match(prompt('Cơ delta làm gì?', ['Cơ delta: Động tác: Giạng cánh tay']), /KIẾN THỨC CÓ SẴN TRONG MEDFAI:\n- Cơ delta: /);
 });
