@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFigureQuiz, findFigures, maskFigure, planFigureQuestions, readFigurePng, writeFigurePng } from '../figureQuiz.js';
+import { buildFigureQuiz, figuresNaming, findFigures, maskFigure, planFigureQuestions, readFigurePng, writeFigurePng } from '../figureQuiz.js';
 import { validateQuestions } from '../quizRules.js';
 
 const WIDTH = 201;
@@ -96,6 +96,27 @@ test('findFigures hiểu tên khác trong sách và không lấy nhầm cơ quan
   assert.deepEqual(ids('Tuyến vú'), []);
   assert.deepEqual(ids('Động mạch chủ và nhánh').sort(), ['chu', 'tim']);
   assert.deepEqual(ids('Động mạch chủ bụng'), ['chu']);
+});
+
+test('figuresNaming chọn hình có ghi đúng tên phần vừa hỏi, kèm chỗ ghi tên đó', () => {
+  const nerves = { ...figure('n', null, ['Thần kinh giữa', 'Thần kinh trụ', 'Động mạch trụ']), book: 'Giản yếu giải phẫu người', page: 224, context: 'CHI TRÊN' };
+  const elbow = figure('e', 'Vùng khuỷu trước', ['Thần kinh giữa', 'Cơ cánh tay', 'Thần kinh quay', 'Cơ sấp tròn']);
+  const wrist = figure('w', null, ['Thần kinh giữa', 'Gân cơ gan tay dài']);
+  const palm = figure('p', 'Cung động mạch gan tay nông', ['Động mạch trụ']);
+  const all = [heart, nerves, elbow, wrist, palm, thigh];
+  const ids = (...names) => figuresNaming(all, names).map((f) => f.id);
+  // Có chú thích trước, rồi tới hình ít nhãn hơn.
+  assert.deepEqual(ids('Thần kinh giữa'), ['e', 'w']);
+  // Hỏi hai phần: hình có cả hai đứng đầu.
+  const [both] = figuresNaming(all, ['Thần kinh giữa', 'Thần kinh trụ']);
+  assert.deepEqual([both.id, both.names, both.boxes], ['n', ['Thần kinh giữa', 'Thần kinh trụ'], [nerves.labels[0].boxes[0], nerves.labels[1].boxes[0]]]);
+  assert.deepEqual([both.title, both.pageFrom, both.printed], ['Giản yếu giải phẫu người', 221, true]);
+  // Không hình nào có cả hai: mỗi phần một hình.
+  assert.deepEqual(ids('Cơ may', 'Van hai lá').sort(), ['b', 'c']);
+  assert.deepEqual(ids('Cơ gan tay dài'), ['w']);   // tên nằm trong nhãn dài hơn
+  assert.deepEqual(ids('Gan'), []);                 // "gan tay" không phải lá gan
+  assert.deepEqual(ids('Thần kinh ngồi'), []);
+  assert.deepEqual(figuresNaming([{ ...heart, caption: null, context: 'TIM' }], ['Tim']).map((f) => [f.id, f.boxes]), [['b', []]]);
 });
 
 test('buildFigureQuiz trả câu hỏi hợp lệ, chỉ nạp ảnh của hình được chọn', async () => {

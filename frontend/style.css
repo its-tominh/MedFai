@@ -5090,6 +5090,9 @@ p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-nosource { padding: 8px 12px; border-radius: 12px; background: var(--butter-bg); font-weight: 600; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 div.chat-nosource { margin-bottom: 10px; }
+.chat-source.is-figure a { position: relative; display: block; min-height: 120px; margin-bottom: 8px; padding: 0; }
+.chat-source.is-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.chat-mark { position: absolute; box-sizing: content-box; margin: -5px; padding: 3px; border: 2px solid var(--accent); border-radius: 6px; }
 .chat-log { overflow-anchor: none; }   /* companionChat.js tự giữ chỗ đang đọc khi chữ hiện dần */
 .chat-log .study-versus { margin: 0 0 10px; }
 .chat-log .study-versus thead th { padding: 0 6px 6px; text-align: left; vertical-align: bottom; font: 700 15px/1.3 var(--font-body); }

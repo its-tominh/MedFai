@@ -8,7 +8,7 @@ import * as guessing from './guessing.js';
 import * as study from './study.js';
 import { questionsAbout } from './studyQuestions.js';
 
-const CHAT_TIMEOUT_MS = 150_000;   // AI thường mất 15 đến 40 giây, nhưng có lúc Motapis chậm tới gần 2 phút
+const CHAT_TIMEOUT_MS = 150_000;   // AI thường mất 5 đến 40 giây, nhưng có lúc Motapis chậm tới gần 2 phút
 const SLOW_AFTER_MS = 35_000;
 const CHAT_KEY = 'qlv_chat';
 const MAX_SAVED = 30;
@@ -17,6 +17,7 @@ const MAX_QUESTION = 500;
 const MAX_LOOKUP = 150;
 const MAX_WRONG = 3;               // số câu sai của lượt chơi gửi kèm khi hỏi ở màn kết quả
 const CHECK_SIZE = 3;              // số câu một lượt "Kiểm tra mình"
+const FIGURE_WAIT_MS = 2000;       // hình tới chậm hơn thì câu trả lời không đợi
 const HINT_MS = 120;
 const KEYBOARD_MS = 350;
 const TIGHT_PX = 460;              // chỗ còn lại phía trên bàn phím: ẩn bớt phần phụ, rồi ẩn cả đầu khung
@@ -96,6 +97,9 @@ function build() {
   restore();
   panel.addEventListener('click', onClick);
   panel.addEventListener('change', (e) => { if (e.target.name === 'chat-mode') setMode(e.target.value); });
+  // "load" và "error" của ảnh không nổi bọt nên bắt ở pha capture.
+  panel.addEventListener('load', (e) => { if (e.target.dataset?.boxes) markFigure(e.target); }, true);
+  panel.addEventListener('error', (e) => { if (e.target.dataset?.boxes) e.target.parentElement.outerHTML = '<p>Chưa tải được hình. Bạn thử lại sau nhé.</p>'; }, true);
   // Esc chỉ đóng khung chat, không đóng luôn bài học phía sau.
   panel.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -296,14 +300,20 @@ async function ask(text, context = currentContext()) {
   addMessage('user', `<p>${escapeHtml(text)}</p>`);
   record({ type: 'user', text });
   const pair = lookup && pairIn(text, lookup.pairs);
+  const asked = pair ? `${pair.a.name} . ${pair.b.name}` : text;
   const urgent = urgentHtml(text);
-  const reply = addMessage('cat', `${urgent}<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách và viết câu trả lời, thường mất 15 đến 40 giây...</p>${urgent ? '' : readyHtml(text, pair)}`);
+  const reply = addMessage('cat', `${urgent}<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách và viết câu trả lời, thường mất 10 đến 40 giây...</p>${urgent ? '' : readyHtml(text, pair)}`);
   reveal(reply);
   setWaiting(true);
   const slow = setTimeout(() => {
     const line = seq === round && reply.querySelector('.chat-wait');
     if (line) line.lastChild.textContent = 'AI đang trả lời chậm hơn thường lệ. Bạn đợi thêm chút nhé, có khi mất hơn 1 phút...';
   }, SLOW_AFTER_MS);
+  const figures = urgent ? Promise.resolve([]) : loadIndex().then((data) => findFigures(placesIn({ question: asked, topic: context?.topic, answer: '' }, data))).catch(() => []);
+  figures.then((list) => {
+    if (seq !== round || !list.length || !$('.chat-wait', reply)) return;
+    ($('.chat-ready', reply) || $('.chat-wait', reply)).insertAdjacentHTML('afterend', `<div class="chat-sources">${figuresHtml(list)}</div>`);
+  });
   let writing = false;
   const onEvent = ({ found, ...part }) => {
     if (seq !== round) return;
@@ -329,9 +339,11 @@ async function ask(text, context = currentContext()) {
     history = history.slice(-6);
     // AI từ chối hoặc khuyên đi khám thì không dẫn nguồn, không gợi câu hỏi tiếp: khi đó cũng không mời học tiếp.
     const isLesson = res.reply.sources.length || res.reply.next.length;
-    const asked = pair ? `${pair.a.name} . ${pair.b.name}` : text;
     const places = data && isLesson ? placesIn({ question: asked, topic: res.reply.topic, answer: res.reply.text }, data) : [];
-    const entry = { type: 'answer', question: text, reply: res.reply, places, pair, at: Date.now() };
+    let shown = isLesson ? await soon(figures) : [];
+    if (isLesson && !shown.length) shown = await soon(findFigures(places));   // câu hỏi không nêu tên, chỉ câu trả lời mới có
+    if (seq !== round) return;
+    const entry = { type: 'answer', question: text, reply: res.reply, places, pair, figures: shown, at: Date.now() };
     record(entry);
     entries.set(reply, entry);
     keepReading(reply, () => { reply.innerHTML = answerHtml(entry, res.remaining); });
@@ -390,6 +402,36 @@ function showFound(reply, found) {
   reply.insertAdjacentHTML('beforeend', `<div class="chat-sources">${found.map((s) => sourceHtml(s)).join('')}</div>`);
 }
 
+// ---------- Hình trong sách ----------
+
+// Hình có ghi tên phần đang nói tới. Không có hình hoặc lỗi mạng thì bỏ qua, câu trả lời vẫn đủ.
+async function findFigures(places) {
+  if (!places.length || !getAccount()) return [];
+  const query = new URLSearchParams(places.map(({ name }) => ['q', name.replace(/\s*\([^)]*\)/g, '')]));
+  return api(`/api/chat/figures?${query}`).then(({ figures }) => figures, () => []);
+}
+
+const soon = (figures) => Promise.race([figures, new Promise((resolve) => setTimeout(resolve, FIGURE_WAIT_MS, []))]);
+
+const figuresHtml = (figures = []) => figures.map(({ id, number, caption, names, boxes, ...source }) => {
+  const label = `Hình${number ? ` ${number}` : ''} trong sách: ${caption || names.join(', ')}`;
+  const src = `/api/chat/figures/${encodeURIComponent(id)}`;
+  return `<details class="chat-source is-figure"><summary>${escapeHtml(label)}</summary>
+    <a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${escapeHtml(label)}" loading="lazy" data-boxes="${escapeHtml(JSON.stringify(boxes))}"></a>
+    <p>Nguồn: ${escapeHtml(source.title + pageText(source))}. ${boxes.length ? `Chỗ ghi ${escapeHtml(names.join(', '))} được khoanh đỏ. ` : ''}Bấm vào hình để xem lớn.</p></details>`;
+}).join('');
+
+// Khoanh tên vừa hỏi. Khung tính theo điểm ảnh của hình gốc nên phải đợi hình tải xong mới biết cỡ.
+function markFigure(img) {
+  const { naturalWidth: w, naturalHeight: h } = img;
+  for (const [x0, y0, x1, y1] of JSON.parse(img.dataset.boxes)) {
+    const mark = document.createElement('i');
+    mark.className = 'chat-mark';
+    Object.assign(mark.style, { left: `${(x0 / w) * 100}%`, top: `${(y0 / h) * 100}%`, width: `${((x1 - x0) / w) * 100}%`, height: `${((y1 - y0) / h) * 100}%` });
+    img.after(mark);
+  }
+}
+
 // Phần AI đã viết: { text, order }, order[0] là số thứ tự (từ 1) của nguồn [1] trong các đoạn sách đang liệt kê.
 function showWriting(reply, { text, order }) {
   keepReading(reply, () => {
@@ -399,7 +441,7 @@ function showWriting(reply, { text, order }) {
       wait.insertAdjacentHTML('beforebegin', '<div class="chat-text"></div>');
     }
     $('.chat-text', reply).innerHTML = richText(text);
-    const summaries = reply.querySelectorAll('.chat-sources summary');
+    const summaries = reply.querySelectorAll('.chat-source:not(.is-figure) summary');
     order.forEach((n, i) => {
       const summary = summaries[n - 1];
       if (summary) summary.textContent = `[${i + 1}] ${summary.textContent.replace(/^\[\d+\] /, '')}`;
@@ -487,11 +529,13 @@ async function showCard(asked, item, others, query) {
   if (item?.type === 'point') entry.passages = [];
   else if (!getAccount()) entry.guest = true;
   else {
+    const figures = item ? findFigures([item]) : [];
     try {
       ({ passages: entry.passages } = await api(`/api/chat/passages?q=${encodeURIComponent(query)}`));
     } catch (err) {
       entry.error = err.message;
     }
+    entry.figures = await figures;
   }
   if (seq !== round) return;
   box.innerHTML = booksHtml(entry);
@@ -515,8 +559,8 @@ function renderCard({ asked, item, others }) {
     ${others.length ? `<p class="hint">Có thể bạn tìm</p><div class="study-pills">${others.map((o, i) => `<button type="button" class="preset-pill" data-other="${id}:${i}">${escapeHtml(o.name)}</button>`).join('')}</div>` : ''}`);
 }
 
-function booksHtml({ asked, item, own, passages, guest, error }) {
-  const first = own ? sourceHtml(own) : '';
+function booksHtml({ asked, item, own, passages, figures, guest, error }) {
+  const first = (own ? sourceHtml(own) : '') + figuresHtml(figures);
   if (item?.type === 'point') return `${first}<p class="hint">Tóm tắt bằng tiếng Việt từ bài nghiên cứu, chờ giảng viên duyệt. Chỉ để học vị trí, không thay hướng dẫn châm cứu.</p>`;
   if (!item && /^huy[eệ]t\s/i.test(asked.normalize('NFC'))) return '<p class="hint">MedFai chưa có huyệt này. Kho mới có các huyệt thường gặp, bạn thử tên khác hoặc mã quốc tế như LI4.</p>';
   if (guest) return `${first}<p class="hint">Đăng nhập để xem đoạn sách kèm số trang.</p><button type="button" class="btn btn-ghost btn-small" data-login>Đăng nhập</button>`;
@@ -659,14 +703,14 @@ function richText(text) {
 const pills = (label, list) => (list.length ? `<p class="hint">${label}</p><div class="study-pills">${list.join('')}</div>` : '');
 
 // Câu trả lời, nguồn, rồi những việc làm tiếp được với phần vừa hỏi. remaining: chỉ có ở câu vừa trả lời, câu dựng lại từ bản lưu thì số lượt đã cũ.
-function answerHtml({ question = '', reply, places = [], pair }, remaining) {
+function answerHtml({ question = '', reply, places = [], pair, figures }, remaining) {
   const sources = reply.sources.length
     ? reply.sources.map((s, i) => sourceHtml(s, i + 1)).join('')
     : `<p class="chat-nosource">${reply.searchFailed ? 'Lúc này chưa tìm được trong sách, câu trên là kiến thức chung của AI.' : 'Không dẫn được trang sách nào. Nếu là kiến thức y khoa, hãy đối chiếu giáo trình.'}</p>`;
   const views = places.map((place, i) => `<button type="button" class="preset-pill" data-place="${i}">${escapeHtml(place.name)}</button>`);
   if (pair) views.unshift('<button type="button" class="preset-pill" data-pair>Đặt cạnh nhau</button>');
   return `${urgentHtml(question)}<div class="chat-text">${richText(reply.text)}</div>
-    <div class="chat-sources">${sources}${pair ? `<details class="chat-source"><summary>Bảng so sánh có sẵn trong Study</summary>${pairHtml(pair)}</details>` : ''}</div>
+    <div class="chat-sources">${figuresHtml(figures)}${sources}${pair ? `<details class="chat-source"><summary>Bảng so sánh có sẵn trong Study</summary>${pairHtml(pair)}</details>` : ''}</div>
     ${pills('Xem trên mô hình 3D', views)}
     <div class="chat-actions">
       ${places.some((place) => place.lessonId) ? '<button type="button" class="btn btn-ghost btn-small" data-check>Kiểm tra mình</button>' : ''}

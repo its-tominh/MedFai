@@ -2,6 +2,7 @@
 // Hàm thuần, không gọi AI. Hình là PNG 4 mức xám (2 bit/điểm) do scripts/importFigures.js nạp vào bảng book_figures.
 import { deflateSync, inflateSync } from 'node:zlib';
 import { withPrintedPages } from './bookPages.js';
+import { relatedQueries } from './clinicalTerms.js';
 import { AppError } from './errors.js';
 import { MIN_QUESTION_COUNT, OPTION_COUNT } from './quizRules.js';
 
@@ -231,6 +232,35 @@ export function findFigures(figures, topic) {
   const complete = matched.filter(({ coverage }) => coverage > 0.999);
   const scored = complete.length && !severalTopics ? complete : matched;
   return scored.filter(({ score, inLesson }) => inLesson || score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
+}
+
+// Hình có ghi tên phần người học vừa hỏi, cho mèo bác sĩ. boxes = chỗ ghi các tên đó trên hình, theo điểm ảnh.
+// Chỉ nhận hình khớp cả cụm từ. Hình có nhiều phần được hỏi nhất đứng trước, hình sau ưu tiên phần mà hình trước chưa có.
+export function figuresNaming(figures, names, limit = 2) {
+  const asked = names.map((name) => ({ name, phrases: [name, ...relatedQueries(name)].map((phrase) => searchText(phrase, lower)) }));
+  const rest = figures.map((figure) => {
+    const caption = searchText(figure.caption, lower);
+    const context = searchText(figure.context, lower);
+    const labels = figure.labels.map(({ name, boxes }) => ({ text: searchText(name, lower), boxes }));
+    const found = asked.map(({ name, phrases }) => {
+      const [own] = phrases;
+      const exact = labels.filter(({ text }) => phrases.includes(text));
+      const near = own.trim().includes(' ') ? labels.filter(({ text }) => text.includes(own)) : [];   // "Gân cơ tứ đầu đùi"
+      const score = phrases.some((phrase) => caption.includes(phrase)) ? 4 : exact.length ? 3 : !caption.trim() && context.includes(own) ? 2 : near.length && 1;
+      return { name, score, boxes: (exact.length ? exact : near).flatMap(({ boxes }) => boxes) };
+    }).filter(({ score }) => score);
+    return { figure, names: found.map(({ name }) => name), boxes: found.flatMap(({ boxes }) => boxes), score: found.reduce((sum, { score }) => sum + score, 0) };
+  }).filter(({ score }) => score)
+    .sort((a, b) => b.score - a.score || Boolean(b.figure.caption) - Boolean(a.figure.caption) || a.figure.labels.length - b.figure.labels.length);
+  const picked = [];
+  while (rest.length && picked.length < limit) {
+    const shown = new Set(picked.flatMap((item) => item.names));
+    const next = rest.findIndex((item) => item.names.some((name) => !shown.has(name)));
+    picked.push(...rest.splice(Math.max(next, 0), 1));
+  }
+  return picked.map(({ figure, names: named, boxes }) => ({
+    ...withPrintedPages({ title: figure.book, pageFrom: figure.page }), id: figure.id, number: figure.number, caption: figure.caption, names: named, boxes,
+  }));
 }
 
 // ---------- Chọn câu ----------
