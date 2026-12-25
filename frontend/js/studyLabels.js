@@ -10,6 +10,11 @@ const GAP_PX = 5;
 const REACH_PX = 130;     // khung rộng (phóng to): cột nhãn đứng cách đầu dây gần nhất chừng này thay vì dạt ra mép
 const MIN_SHARE = 0.00015;  // phần khung hình nhìn thấy tối thiểu để được gắn nhãn
 const MAX_PER_SIDE = 7;
+// Khung hẹp mà mô hình đã phóng to kín khung: nhãn nằm đè lên hình, nên chỉ giữ tên các bộ phận chiếm chỗ đáng kể.
+const NARROW_PX = 560;
+const CLOSE_FILL = 0.55;
+const CLOSE_SHARE = 0.01;
+const CLOSE_PER_SIDE = 3;
 
 const sideless = (text) => text.replace(/ \((trái|phải)\)$/, '');
 const shortName = (text) => text.replace(/ \(.*\)$/, '');
@@ -38,9 +43,12 @@ export function createLabels(box, body, wanted) {
   // Bộ phận có cả hai bên chỉ cần một nhãn; bên nào hiện rõ và còn chỗ trong cột thì gắn vào bên đó.
   function choose() {
     const items = new Map();
-    for (const spot of body.visibleSpots()) {
+    const spots = body.visibleSpots();
+    const close = box.clientWidth < NARROW_PX && spots.reduce((sum, spot) => sum + spot.share, 0) > CLOSE_FILL;
+    const minShare = close ? CLOSE_SHARE : MIN_SHARE;
+    for (const spot of spots) {
       const want = wanted(spot.info);
-      if (!want || (spot.share < MIN_SHARE && !want.first)) continue;
+      if (!want || (spot.share < minShare && !want.first)) continue;
       if (!items.has(want.id)) items.set(want.id, { ...want, name: sideless(want.name), spots: [], share: 0 });
       const item = items.get(want.id);
       item.spots.push(spot);
@@ -48,7 +56,7 @@ export function createLabels(box, body, wanted) {
     }
     const middle = box.clientWidth / 2;
     const load = { left: 0, right: 0 };
-    const limit = Math.min(MAX_PER_SIDE, Math.floor((box.clientHeight - TOP_PX - BOTTOM_PX) / 38));
+    const limit = Math.min(close ? CLOSE_PER_SIDE : MAX_PER_SIDE, Math.floor((box.clientHeight - TOP_PX - BOTTOM_PX) / 38));
     const chosen = [];
     for (const item of [...items.values()].sort((a, b) => Boolean(b.first) - Boolean(a.first) || b.share - a.share)) {
       const options = item.spots.filter((s) => s.share > item.share * 0.4)
@@ -145,7 +153,14 @@ export function createLabels(box, body, wanted) {
       const { x, y } = body.toScreen(row.point);
       const start = row.side === 'left' ? edge.left + row.w : width - edge.right - row.w;
       const bend = start + (row.side === 'left' ? 8 : -8);
-      const d = `M${start} ${row.y.toFixed(1)}H${bend}L${x.toFixed(1)} ${y.toFixed(1)}`;
+      // Bộ phận nằm ngay dưới cột nhãn: nhãn đè lên đúng chỗ thì khỏi cần dây, lệch thì kéo dây thẳng từ mép trên hoặc mép dưới.
+      const under = row.side === 'left' ? x < start : x > start;
+      const off = y - row.y;
+      const covered = under && Math.abs(off) <= row.h / 2 + 4;
+      const d = under
+        ? `M${x.toFixed(1)} ${(row.y + (Math.sign(off) * row.h) / 2).toFixed(1)}V${y.toFixed(1)}`
+        : `M${start} ${row.y.toFixed(1)}H${bend}L${x.toFixed(1)} ${y.toFixed(1)}`;
+      for (const node of [row.halo, row.line, row.dot]) node.style.visibility = covered ? 'hidden' : '';
       row.halo.setAttribute('d', d);
       row.line.setAttribute('d', d);
       row.dot.setAttribute('cx', x.toFixed(1));
