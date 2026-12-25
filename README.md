@@ -33,7 +33,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 
 **Mèo bác sĩ** (con mèo ở góc màn hình, bấm vào để mở khung chat; khi chưa mở thì thỉnh thoảng hiện một bong bóng mẹo nhỏ ở lề trang):
 - **Tra cứu**: gõ tên cơ, xương, dây thần kinh, mạch máu, bài học hoặc huyệt (có dấu hay không dấu; huyệt gõ được cả mã như LI4) để nhận định nghĩa ngắn, mở ngay trên mô hình 3D và xem đoạn sách kèm số trang. Không gọi AI, không tốn lượt; phần đoạn sách cần đăng nhập. Có 91 huyệt thường gặp, chỉ ghi vị trí, mỗi huyệt có link tới bài báo làm nguồn.
-- **Hỏi đáp AI** (cần đăng nhập): giải thích cơ chế, so sánh, mẹo nhớ. Mèo tìm trong kho sách rồi mới trả lời, cuối câu ghi "Nguồn: tên sách - tr. N" và bấm vào đọc được đúng đoạn sách đã dùng. Mặc định 20 câu mỗi ngày cho một tài khoản, đổi bằng `AI_CHAT_DAILY_LIMIT`.
+- **Hỏi đáp AI** (cần đăng nhập): giải thích cơ chế, so sánh, mẹo nhớ. Mèo tìm trong kho sách rồi mới trả lời, cuối câu ghi "Nguồn: tên sách - tr. N" và bấm vào đọc được đúng đoạn sách đã dùng. Trong lúc chờ AI viết, các đoạn sách vừa tìm được hiện sẵn để đọc trước. Mặc định 20 câu mỗi ngày cho một tài khoản, đổi bằng `AI_CHAT_DAILY_LIMIT`.
 - Đoạn chat được giữ trên trình duyệt khi tải lại trang (30 lượt gần nhất, tối đa 7 ngày), xoá khi bấm "Đoạn mới", đăng xuất hoặc đổi tài khoản.
 - Mèo biết bài, bộ phận hoặc câu hỏi vừa làm đang mở để gợi ý câu nên hỏi; câu chưa trả lời thì mèo không nhận nội dung, để không thành chỗ xem đáp án. Mèo tự ẩn khi thi thử, chơi quiz có đồng hồ và trong Ca trực.
 

@@ -1084,7 +1084,8 @@ export async function lookUpBooks(queryText, documents) {
 }
 
 // chat: kết quả của normalizeChat(). Tìm sách hỏng thì vẫn trả lời, và nói rõ là chưa dựa trên sách.
-export async function answerChat(chat, documents) {
+// onFound (không bắt buộc) nhận các đoạn sách tìm được trước khi gọi AI, để người hỏi đọc trong lúc chờ.
+export async function answerChat(chat, documents, onFound) {
   getClient();
   const queries = chatQueries(chat);
   let passages = [];
@@ -1095,6 +1096,7 @@ export async function answerChat(chat, documents) {
     searchFailed = found.failed && !passages.length;
   }
   passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
+  if (passages.length) onFound?.(passages.map(toSource));
   let response;
   try {
     response = await generateWithFallback({

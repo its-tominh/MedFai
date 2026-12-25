@@ -1179,9 +1179,24 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
   const { chatDailyLimit: limit } = readAiPolicy();
-  const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
-    { reply: await answerChat(chat, await searchableDocuments(req.admin.id)), limit, remaining: Math.max(0, limit - usedToday - 1) }));
-  res.json(answer);
+  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, rồi { done } hoặc { error, status }.
+  const send = (event) => {
+    if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
+    res.write(`${JSON.stringify(event)}\n`);
+  };
+  const onFound = req.body.progress === true ? (found) => send({ found }) : undefined;
+  try {
+    const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
+      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), onFound), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+    if (!res.headersSent) return res.json(answer);
+    send({ done: answer });
+  } catch (err) {
+    if (!res.headersSent) throw err;
+    // Đã gửi mã 200 nên lỗi phải nằm trong nội dung.
+    if (!(err instanceof AppError)) console.error('[server] Lỗi khi trả lời trò chuyện:', err);
+    send(err instanceof AppError ? { error: err.message, status: err.status } : { error: 'Máy chủ gặp sự cố. Vui lòng thử lại sau.', status: 500 });
+  }
+  res.end();
 });
 
 app.get('/api/chat/passages', requireAdmin, playLimiter, async (req, res) => {

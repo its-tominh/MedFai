@@ -293,14 +293,17 @@ async function ask(text) {
   const context = currentContext();
   try {
     const res = await api('/api/chat', {
-      method: 'POST', timeoutMs: CHAT_TIMEOUT_MS,
-      body: { messages: [...history, { role: 'user', text }], context: context ? { topic: context.topic, text: context.text } : undefined },
+      method: 'POST', timeoutMs: CHAT_TIMEOUT_MS, onEvent: (event) => { if (seq === round) showFound(reply, event.found); },
+      body: { messages: [...history, { role: 'user', text }], context: context ? { topic: context.topic, text: context.text } : undefined, progress: true },
     });
     if (seq !== round) return;
     history.push({ role: 'user', text }, { role: 'assistant', text: res.reply.text });
     history = history.slice(-6);
     record({ type: 'answer', reply: res.reply, remaining: res.remaining, at: Date.now() });
+    // Đoạn sách đang mở ra đọc thì vẫn mở khi câu trả lời hiện lên.
+    const reading = [...reply.querySelectorAll('details[open] > p')].map((p) => p.textContent);
     reply.innerHTML = answerHtml(res);
+    for (const p of reply.querySelectorAll('details > p')) p.parentElement.open = reading.includes(p.textContent);
   } catch (err) {
     if (seq !== round) return;
     if (err.status) dropUnanswered();   // mất mạng hoặc tải lại trang giữa chừng: giữ câu hỏi để gửi lại
@@ -312,6 +315,13 @@ async function ask(text) {
       reveal(reply);
     }
   }
+}
+
+// AI thường mất 10 đến 30 giây, nên đưa trước các đoạn sách vừa tìm được để đọc trong lúc chờ.
+function showFound(reply, found) {
+  reply.innerHTML = `<p class="chat-wait"><span class="spinner"></span>Đã tìm được ${found.length} đoạn sách có thể liên quan, bạn đọc trước nhé. Mình đang viết câu trả lời...</p>
+    <div class="chat-sources">${found.map((s) => sourceHtml(s)).join('')}</div>`;
+  reveal(reply);
 }
 
 const retryHtml = (action, text, label = 'Gửi lại') => `<div class="chat-actions"><button type="button" class="btn btn-ghost btn-small" data-${action}="${escapeHtml(text)}">${label}</button></div>`;

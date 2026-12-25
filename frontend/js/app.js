@@ -99,7 +99,27 @@ function networkError(message, extra) {
   return Object.assign(new Error(message), { retryable: true }, extra);
 }
 
-export async function api(path, { method = 'GET', body, admin = false, timeoutMs } = {}) {
+// Đọc câu trả lời gửi làm nhiều bước: mỗi dòng một JSON. Trả về phần `done`, các dòng khác đưa cho onEvent.
+async function readEvents(res, onEvent) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
+    rest = lines.pop();
+    for (const line of lines.filter(Boolean)) {
+      const event = JSON.parse(line);
+      if (event.error) throw Object.assign(new Error(event.error), { status: event.status });
+      if (event.done) return event.done;
+      onEvent(event);
+    }
+    if (done) throw new Error('Đứt giữa chừng');
+  }
+}
+
+// onEvent: chỉ dùng cho API trả lời làm nhiều bước (application/x-ndjson).
+export async function api(path, { method = 'GET', body, admin = false, timeoutMs, onEvent } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const limitMs = timeoutMs ?? requestTimeoutMs(path, method);
@@ -117,6 +137,15 @@ export async function api(path, { method = 'GET', body, admin = false, timeoutMs
         throw networkError(`Máy chủ phản hồi quá lâu (hơn ${Math.ceil(limitMs / 1000)} giây). Kiểm tra mạng rồi bấm "Thử lại".`, { timeout: true });
       }
       throw networkError('Không kết nối được tới máy chủ. Kiểm tra mạng và thử lại.');
+    }
+    if (onEvent && res.ok && (res.headers.get('content-type') || '').includes('x-ndjson')) {
+      try {
+        return await readEvents(res, onEvent);
+      } catch (err) {
+        if (err.status) throw err;
+        throw networkError(controller.signal.aborted ? `Máy chủ phản hồi quá lâu (hơn ${Math.ceil(limitMs / 1000)} giây). Kiểm tra mạng rồi bấm "Thử lại".`
+          : 'Mất kết nối khi đang nhận câu trả lời. Kiểm tra mạng và thử lại.', { timeout: controller.signal.aborted });
+      }
     }
     const isJson = (res.headers.get('content-type') || '').includes('application/json');
     // Đọc body cũng nằm trong thời hạn: mạng chập chờn có thể treo ở bước này.
