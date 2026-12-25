@@ -1804,7 +1804,6 @@ function onDetailClick(e) {
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
   else if (btn.dataset.tab) pickTab(btn.dataset.tab);
-  else if ('askCat' in btn.dataset) document.dispatchEvent(new CustomEvent('qlv:companion-open', { detail: { about: true } }));
   else if ('hardToggle' in btn.dataset) toggleHard(btn);
   else if ('guide' in btn.dataset) startGuide();
   else if ('guideNext' in btn.dataset) nextGuideStep();

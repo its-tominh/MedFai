@@ -366,9 +366,9 @@ async function boot() {
   );
   window.addEventListener('popstate', onPopState);
   // Khung chat chỉ tải khi bấm mèo bác sĩ hoặc nút "Hỏi mèo bác sĩ".
-  document.addEventListener('qlv:companion-open', (e) => {
-    import('./companionChat.js').then((chat) => chat.open(e.detail || {})).catch(() => toast('Chưa mở được khung chat. Kiểm tra mạng rồi thử lại.', 'error'));
-  });
+  const openChat = (options) => import('./companionChat.js').then((chat) => chat.open(options)).catch(() => toast('Chưa mở được khung chat. Kiểm tra mạng rồi thử lại.', 'error'));
+  document.addEventListener('qlv:companion-open', () => openChat());
+  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-ask-cat]')) openChat({ about: true }); });
 
   const params = new URLSearchParams(location.search);
   const id = parseQuizId(params.get('quiz'));

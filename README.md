@@ -38,7 +38,7 @@ Thanh điều hướng chia ứng dụng thành 3 luồng (mở ứng dụng th�
 - **Học tiếp từ câu trả lời**: "Xem trên mô hình 3D" mở đúng bộ phận vừa nói tới (trên điện thoại là khung phóng to có thẻ kiến thức bên dưới), cặp dễ nhầm thì có nút "Đặt cạnh nhau"; "Kiểm tra mình" hỏi ngay 3 câu có sẵn về phần đó, không gọi AI, kết quả vào lịch ôn và sổ câu sai của Study, câu sai có nút "Vì sao mình sai?"; "Tạo quiz" điền sẵn chủ đề; "Sao chép" lấy câu trả lời kèm tên sách và trang; dưới cùng là 3 câu nên hỏi tiếp.
 - Câu hỏi kể dấu hiệu nguy hiểm của người thật (đau ngực, khó thở, liệt nửa người, muốn tự làm hại mình...) thì khung chat hiện ngay lời khuyên và nút gọi 115, không đợi AI; việc nhận ra dựa trên từ khoá nên có thể sót.
 - Đoạn chat được giữ trên trình duyệt khi tải lại trang (30 lượt gần nhất, tối đa 7 ngày), xoá khi bấm "Đoạn mới", đăng xuất hoặc đổi tài khoản.
-- Mèo biết bài, bộ phận, câu hỏi vừa làm hoặc ca bệnh vừa đoán xong để gợi ý câu nên hỏi; câu chưa trả lời, ca đang đoán thì mèo không nhận nội dung, để không thành chỗ xem đáp án. Mèo tự ẩn khi thi thử, chơi quiz có đồng hồ và trong Ca trực.
+- Mèo biết bài, bộ phận, câu hỏi vừa làm, ca bệnh vừa đoán xong và các câu sai của lượt Đoán bộ phận, Thi chạy trạm hay quiz vừa chơi để gợi ý câu nên hỏi; câu chưa trả lời, ca đang đoán thì mèo không nhận nội dung, để không thành chỗ xem đáp án. Mèo tự ẩn khi thi thử, chơi quiz có đồng hồ và trong Ca trực.
 
 **Cách học trong Study** (dùng chung cho cả 3 chế độ Theo khoa, Theo hệ, Sơ đồ):
 - Bài học chia 4 tab Tóm tắt, Bộ phận, Lâm sàng, Kiểm tra; có ghi chú riêng và nút "Bài khó" để lọc lại sau.
@@ -283,7 +283,7 @@ VIBE-CODING-2026/
 │       ├── guessing.js       # Luồng Guessing (#guessing): 4 tab Đoán bộ phận, Đoán bệnh, Khám phá, Mô phỏng; nạp khung 3D trong enter(), dọn trong leave()
 │       ├── partGame.js       # Trò Đoán bộ phận: lượt chơi, chấm điểm, gợi ý, danh sách câu
 │       ├── stationGame.js    # Chế độ "Thi chạy trạm" của Đoán bộ phận: 10 trạm, đồng hồ, kết quả
-│       ├── stationRules.js   # Tên đáp án, tên sai gần đúng và cách tính bấm trúng mốc xương (hàm thuần)
+│       ├── stationRules.js   # Tên đáp án, tên sai gần đúng, cách tính bấm trúng mốc xương và câu vừa làm gửi cho mèo (hàm thuần)
 │       ├── caseGame.js       # Trò Đoán bệnh: vòng lăn đổi lớp, dấu hiệu, chẩn đoán, bộ thẻ bệnh
 │       ├── lesionShape.js    # Phép dựng tổn thương trên lưới 3D: đổi màu, sưng, nổi cục, rách, gãy, đứt, mở ô nhìn vào trong, thêm khối (không dùng DOM)
 │       ├── lesionView.js     # Gắn tổn thương lên khung 3D và gỡ ra trở lại mô hình gốc, đưa camera tới chỗ bệnh

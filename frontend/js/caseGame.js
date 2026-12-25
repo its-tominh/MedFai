@@ -38,7 +38,6 @@ export function init(sharedStage) {
     // Bấm lại đúng ca đang chơi dở thì giữ nguyên, không xoá dấu hiệu đã tìm.
     if (pick) return pick.dataset.case === play?.info.id && play.status === 'open' ? undefined : startCase(pick.dataset.case);
     if (e.target.closest('button[data-next]')) startCase(nextCaseId());
-    if (e.target.closest('button[data-ask-cat]')) document.dispatchEvent(new CustomEvent('qlv:companion-open', { detail: { about: true } }));
     return undefined;
   });
   $('#case-prompt').addEventListener('click', (e) => { if (e.target.closest('button[data-retry]')) enter(); });

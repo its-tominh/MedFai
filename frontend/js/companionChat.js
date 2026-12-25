@@ -234,7 +234,7 @@ function playContext() {
   const wrong = lastPlay.answers.map((a, i) => ({ a, q: quiz.questions[i] })).filter(({ a, q }) => q && a.correct === false && a.correctIndices);
   if (!wrong.length) return null;
   return {
-    kind: 'question', wrong: true, label: 'các câu sai', topic: wrong[0].q.question,
+    kind: 'question', wrong: true, many: true, label: 'các câu sai', topic: wrong[0].q.question,
     text: wrong.slice(0, MAX_WRONG).map(({ a, q }) =>
       `Câu hỏi: ${q.question}\nLựa chọn: ${q.options.join('; ')}\nĐáp án đúng: ${a.correctIndices.map((i) => q.options[i]).join('; ')}\nGiải thích: ${a.explanation}`).join('\n\n'),
   };
@@ -243,7 +243,7 @@ function playContext() {
 function starters(context) {
   if (mode === 'lookup') return ['Cơ nhị đầu cánh tay', 'Thần kinh giữa', 'Huyệt Hợp cốc'];
   if (context?.kind === 'question') {
-    return state.current === 'result' ? ['Giải thích các câu mình sai', 'Cho mình mẹo nhớ các câu này']
+    return context.many ? ['Giải thích các câu mình sai', 'Cho mình mẹo nhớ các câu này']
       : [context.wrong ? 'Vì sao mình sai câu này?' : 'Giải thích kỹ hơn câu này', 'Cho mình mẹo nhớ câu này'];
   }
   if (context?.kind === 'case') return [`Vì sao ca này là "${context.label}"?`, `Giải phẫu liên quan tới ${context.label}`, `Bệnh nào dễ nhầm với ${context.label}?`];

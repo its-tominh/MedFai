@@ -127,7 +127,8 @@ test('figuresNaming không nhận hình của cấu trúc khác, xếp hình nó
   assert.deepEqual(ids([knee, canal], 'Ống bẹn'), ['i']);
   const artery = figure('a', 'Động mạch tử cung', ['Động mạch buồng trứng']);
   const uterus = figure('u', null, ['Thân tử cung', 'Cổ tử cung', 'Đáy tử cung']);
-  assert.deepEqual(ids([artery, uterus], 'Tử cung'), ['u', 'a']);
+  assert.deepEqual(ids([artery, uterus], 'Tử cung'), ['u']);   // hình động mạch kém rõ nên không đi kèm
+  assert.deepEqual(ids([artery], 'Tử cung'), ['a']);
   const ducts = figure('d', 'Sơ đồ các ống tiết của gan và tụy', ['Túi mật']);
   const liver = figure('l', 'Mặt hoành của gan', ['Dây chằng liềm']);
   assert.deepEqual(ids([ducts, liver], 'Gan'), ['l', 'd']);
@@ -142,6 +143,16 @@ test('figuresNaming không nhận hình của cấu trúc khác, xếp hình nó
   const chambers = figure('t', null, ['Tâm nhĩ phải', 'Tâm thất phải']);
   assert.deepEqual(ids([embryo, chambers], 'Tim'), ['t']);
   assert.deepEqual(ids([embryo], 'Tim'), ['p']);
+  // Có cùng nhãn thì hình không nói tới cấu trúc khác đứng trước.
+  const phrenic = figure('n', 'Thần kinh hoành trái', ['Thần kinh lang thang', 'Cung động mạch chủ']);
+  const vagus = figure('v', null, ['Thần kinh lang thang', 'Khí quản', 'Thực quản']);
+  const slice = figure('s', 'Thiết đồ ngang qua đốt sống cổ C7', ['Thực quản']);
+  assert.deepEqual(ids([phrenic, vagus], 'Thần kinh lang thang'), ['v', 'n']);
+  assert.deepEqual(ids([slice, vagus], 'Thực quản'), ['v', 's']);
+  // Tên đề mục ghép nhiều bài: "Vòi tử cung" đứng trước không che mất "Tử cung" ở đề mục sau.
+  const tube = { ...figure('b', null, ['Đáy tử cung', 'Bóng vòi']), context: 'VÒI TỬ CUNG - CÁC PHẦN' };
+  const womb = { ...figure('w', null, ['Tử cung', 'Âm đạo']), context: 'VÒI TỬ CUNG - TỬ CUNG' };
+  assert.deepEqual(ids([tube, womb], 'Tử cung'), ['w']);
   const lung = figure('f', 'Động mạch của phổi', ['Phế quản']);
   assert.deepEqual(ids([lung], 'Động mạch phổi'), ['f']);
 });
@@ -156,6 +167,14 @@ test('figuresNaming hiểu tên sách gọi khác, tên bệnh, và bỏ hình i
   const caecum = figure('c', null, ['Manh tràng và ruột thừa']);
   assert.deepEqual(pick([caecum], 'viêm ruột thừa'), [['c', ['Ruột thừa'], ['Manh tràng và ruột thừa']]]);
   assert.deepEqual(pick([caecum, valve], 'đau bụng'), []);
+  // Hình không ghi đúng tên được hỏi thì nhận ra qua các mốc trên đó.
+  const wrist = figure('w', null, ['Thần kinh giữa', 'Cơ gan tay dài', 'Xương đậu']);
+  const elbow = figure('e', 'Vùng khuỷu trước (lớp sâu)', ['Thần kinh giữa', 'Thần kinh quay']);
+  assert.deepEqual(pick([elbow, wrist], 'hội chứng ống cổ tay')[0], ['w', ['Ống cổ tay'], ['Thần kinh giữa', 'Cơ gan tay dài', 'Xương đậu']]);
+  const lens = figure('m', null, ['Giác mạc', 'Thấu kính', 'Thể thủy tinh']);
+  assert.deepEqual(pick([lens], 'đục thủy tinh thể').map(([, , marked]) => marked), [['Thấu kính']]);
+  const canal = figure('b', 'Ống bẹn (thành trước)', ['Dây chằng bẹn']);
+  assert.deepEqual(pick([caecum, canal], 'thoát vị bẹn'), [['b', ['Ống bẹn'], []]]);
   const misprinted = { ...figure('g', 'Mặt hoành của gan', ['Thùy trái', 'Thùy phải']), book: 'Giản yếu giải phẫu người', number: '7.21' };
   assert.deepEqual(pick([misprinted], 'Gan'), []);
   assert.deepEqual(findFigures([misprinted], 'Gan'), []);

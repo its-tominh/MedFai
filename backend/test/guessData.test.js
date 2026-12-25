@@ -198,6 +198,20 @@ test('thần kinh ngoại biên có ở cả hai cơ thể và nằm đúng vùn
   }
 });
 
+test('Hỏi mèo về lượt vừa chơi: gửi câu sai kèm đáp án, bỏ chữ trái phải khỏi chủ đề', () => {
+  const miss = (answer, picked, extra = {}) => ({ question: `Hãy chỉ ${answer}`, answer, picked, explain: '', right: false, ...extra });
+  const about = rules.askedAbout([miss('Cơ may', 'Cơ thẳng đùi', { explain: 'Cơ dài nhất cơ thể.' }), miss('Cơ thon (trái)', '')]);
+  assert.equal(about.wrong, true);
+  assert.equal(about.many, true);
+  assert.equal(about.topic, 'Cơ may, Cơ thon');
+  assert.match(about.text, /Đáp án đúng: Cơ may\nNgười học chọn: Cơ thẳng đùi\nGiải thích: Cơ dài nhất cơ thể\./);
+  const right = rules.askedAbout([miss('Cơ may', 'Cơ may', { right: true })]);
+  assert.equal(right.wrong, false);
+  assert.match(right.text, /Người học trả lời đúng/);
+  const long = rules.askedAbout(Array.from({ length: 20 }, (_, i) => miss(`Cơ số ${i}`, 'Cơ khác', { explain: 'a'.repeat(250) })));
+  assert.ok(long.text.length <= 2000, `Dài ${long.text.length} ký tự`);
+});
+
 test('vùng chậu nữ đúng vị trí giải phẫu, tuyến vú nằm hai bên', async () => {
   for (const name of ['body-female', 'body-female-lite']) {
     const at = await modelBoxes(name);

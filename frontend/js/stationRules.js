@@ -39,3 +39,15 @@ export const hitsSpot = (spot, point) => spot.at.some((at) => Math.hypot(...at.m
 // ở sát mốc trên màn hình và chỗ chạm thật sự gần mốc trong không gian (mốc ở mặt kia thì không được tính).
 const NEAR_FACTOR = 1.5;
 export const nearSpot = (spot, point, offsetPx, slopPx) => offsetPx <= slopPx && hitsSpot({ ...spot, radius: spot.radius * NEAR_FACTOR }, point);
+
+const MAX_ASKED = 5;
+// Các câu đã trả lời xong, để hỏi mèo bác sĩ (companionChat.js): [{ question, answer, picked, explain, right }].
+export function askedAbout(items) {
+  const some = items.slice(0, MAX_ASKED);
+  return {
+    kind: 'question', wrong: !some[0].right, many: some.length > 1, label: some.length > 1 ? 'các câu sai' : 'câu vừa làm',
+    topic: some.slice(0, 3).map(({ answer }) => answer.replace(/ \((trái|phải)\)$/, '')).join(', '),
+    text: some.map(({ question, answer, picked, explain, right }) =>
+      `Câu hỏi: ${question}\nĐáp án đúng: ${answer}\n${right ? 'Người học trả lời đúng' : `Người học chọn: ${picked || 'chưa chọn gì'}`}\nGiải thích: ${explain}`).join('\n\n'),
+  };
+}
