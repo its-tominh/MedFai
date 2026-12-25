@@ -67,6 +67,9 @@ export function chatQueries({ question, history, context, terms = [] }) {
   return [...new Set(queries.length ? queries : [question])].map((q) => q.slice(0, MAX_TOPIC_CHARS));
 }
 
+// Hỏi về cơ, không phải "cơ chế", "cơ quan".
+export const ABOUT_MUSCLES_RE = /(?:^|[^\p{L}])cơ(?!\p{L})(?! (?:chế|quan|thể|sở|bản|hội|địa|học)(?!\p{L}))/iu;
+
 export const CHAT_INSTRUCTION = [
   'Bạn là mèo bác sĩ của MedFai, trợ giảng y khoa cho sinh viên y Việt Nam. Xưng "mình", gọi người học là "bạn".',
   'Bạn giải thích cơ chế, so sánh các cấu trúc dễ nhầm và gợi mẹo nhớ ngắn khi được hỏi. Mẹo nhớ của riêng bạn thì không ghi [n].',
@@ -105,7 +108,11 @@ export function chatPrompt({ question, history, context }, passages, { searchFai
   if (context) parts.push(`NGƯỜI HỌC ĐANG XEM (${context.topic}):\n${context.text}`);
   if (history.length) parts.push(`LỜI TRƯỚC ĐÓ:\n${history.map((m) => `${m.role === 'user' ? 'Người học' : 'Mèo'}: ${m.text}`).join('\n')}`);
   parts.push(`CÂU HỎI: ${question}`);
-  parts.push(`NHẮC LẠI: ${compares(withoutChatter(question)) ? 'answer mở đầu ngay bằng dòng "| Điểm so sánh | ... |", mỗi dòng của bảng kết thúc bằng "|", sau bảng bắt buộc có 1 câu chốt chỗ khác quan trọng nhất' : 'không mở đầu bằng "Chào bạn"'}. Phần bạn tự suy ra hoặc lấy từ kiến thức có sẵn viết thành câu riêng, không ghi [n].`);
+  const reminders = [compares(withoutChatter(question)) ? 'answer mở đầu ngay bằng dòng "| Điểm so sánh | ... |", mỗi dòng của bảng kết thúc bằng "|", sau bảng bắt buộc có 1 câu chốt chỗ khác quan trọng nhất' : 'không mở đầu bằng "Chào bạn"',
+    'phần bạn tự suy ra hoặc lấy từ kiến thức có sẵn viết thành câu riêng, không ghi [n] hay tên phần dữ liệu'];
+  if (ABOUT_MUSCLES_RE.test(question)) reminders.push('kể riêng từng cơ kèm đủ động tác của nó đúng như thẻ cơ trong kiến thức có sẵn; đoạn sách gộp nhiều cơ vào một dòng thì tách ra theo thẻ cơ');
+  if (/mẹo/iu.test(question)) reminders.push('mẹo nhớ là cách chia nhóm có nghĩa, kể đủ thành viên từng nhóm, không chỉ liệt kê tên');
+  parts.push(`NHẮC LẠI: ${reminders.join('. ')}.`);
   return parts.join('\n\n');
 }
 
@@ -139,8 +146,11 @@ export function moveCites(answer, passages) {
   });
 }
 
-// Model nhẹ hay chào trước mỗi câu trả lời, dù đã dặn không chào.
-export const dropGreeting = (answer) => String(answer).replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase());
+// Model nhẹ hay chào hoặc rào đón trước câu trả lời và chép cả tên phần dữ liệu thành "[kiến thức có sẵn]", dù đã dặn không làm vậy.
+const OPENING_RE = /^\s*mình (?:sẽ |xin )?(?:giải thích|trả lời|tóm tắt|so sánh|chia sẻ|gợi ý)[^.!:\n|]{0,60} (?:nhé|nha|ạ)\s*[.!:]\s*(\p{L}|$)/iu;
+const LABEL_RE = /\s*\[(?:theo )?(?:kiến thức|tài liệu|medfai|đoạn|sách|nguồn)[^\]\d\n]*\]/giu;
+export const tidyAnswer = (answer) => String(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase())
+  .replace(OPENING_RE, (_, first) => first.toUpperCase());
 
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.
 // Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).

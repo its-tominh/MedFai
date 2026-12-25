@@ -1,11 +1,11 @@
 // Kiến thức có sẵn trong MedFai (thẻ cơ, dây thần kinh, bài Study, cặp dễ nhầm) gửi kèm câu hỏi cho mèo bác sĩ:
 // sách hay chỉ nhắc tên cấu trúc mà không nói động tác hay chi phối, để AI tự nhớ thì dễ sai.
 import { readFile } from 'node:fs/promises';
+import { ABOUT_MUSCLES_RE } from './chatRules.js';
 
 const MAX_ASKED = 4;
 const MAX_MUSCLES = 8;
 const MAX_CHARS = 2600;
-const ABOUT_MUSCLES_RE = /(?:^|[^\p{L}])cơ(?!\p{L})(?! (?:chế|quan|thể|sở|bản|hội|địa|học)(?!\p{L}))/iu;
 
 const json = async (url) => JSON.parse(await readFile(url, 'utf8'));
 let loading;

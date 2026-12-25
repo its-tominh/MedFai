@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, chatTopic, cleanNext, dropGreeting, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -145,11 +145,14 @@ test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đ
 });
 
 test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo loại câu hỏi', () => {
-  assert.equal(dropGreeting('Chào bạn, cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
-  assert.equal(dropGreeting('Chào bạn,'), '');   // chữ mới hiện tới đây
-  assert.equal(dropGreeting('Cơ delta. Chào bạn, hẹn gặp lại.'), 'Cơ delta. Chào bạn, hẹn gặp lại.');
+  assert.equal(tidyAnswer('Chào bạn, cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
+  assert.equal(tidyAnswer('Chào bạn, mình giải thích giúp bạn nhé. Cơ delta giạng vai [1] [kiến thức có sẵn].'), 'Cơ delta giạng vai [1].');
+  assert.equal(tidyAnswer('Chào bạn,'), '');   // chữ mới hiện tới đây
+  assert.equal(tidyAnswer('Cơ delta. Chào bạn, hẹn gặp lại.'), 'Cơ delta. Chào bạn, hẹn gặp lại.');
   const prompt = (question, facts) => chatPrompt(normalizeChat({ messages: [{ role: 'user', text: question }] }), [], { facts });
   assert.match(prompt('Van hai lá khác van ba lá chỗ nào?'), /NHẮC LẠI: answer mở đầu ngay bằng dòng/);
   assert.match(prompt('Vì sao liệt thần kinh quay gây bàn tay rơi?'), /NHẮC LẠI: không mở đầu bằng/);
+  assert.match(prompt('Cơ nào giạng vai?'), /NHẮC LẠI: .*kể riêng từng cơ/);
+  assert.doesNotMatch(prompt('Cơ chế đông máu'), /kể riêng từng cơ/);
   assert.match(prompt('Cơ delta làm gì?', ['Cơ delta: Động tác: Giạng cánh tay']), /KIẾN THỨC CÓ SẴN TRONG MEDFAI:\n- Cơ delta: /);
 });

@@ -7,7 +7,7 @@ import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
 import { studyFacts } from './studyFacts.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, dropGreeting, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
+import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -1190,7 +1190,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   let sentAt = 0;
   const onRaw = onText && ((raw) => {
     if (Date.now() - sentAt < PARTIAL_EVERY_MS) return;
-    const { text, order } = linkSources(moveCites(dropGreeting(partialAnswer(raw)), passages), passages);
+    const { text, order } = linkSources(moveCites(tidyAnswer(partialAnswer(raw)), passages), passages);
     if (!text) return;
     sentAt = Date.now();
     onText({ text, order });
@@ -1217,7 +1217,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
     console.error(`[aiAgent] Không đọc được câu trả lời của mèo (${response.text.length} ký tự).`);
     throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
   }
-  const { text, sources } = linkSources(moveCites(dropGreeting(answer) || answer, passages), passages);
+  const { text, sources } = linkSources(moveCites(tidyAnswer(answer) || answer, passages), passages);
   return { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
 }
 
