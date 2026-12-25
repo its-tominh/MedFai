@@ -37,7 +37,7 @@ export function normalizeChat(body) {
 const CHATTER_RE = /(?<!\p{L})(?:(?:bạn|mèo)(?: ơi)?|cho (?:mình|em|tôi|tớ)(?: (?:hỏi|biết|xin))?|(?:(?:nêu|gợi ý|vài|một số|các|những|có) )*mẹo (?:nhớ|học)(?: nhanh)?(?: về)?|(?:mình|em|tôi|tớ) (?:muốn|cần) (?:hỏi|biết)|giải thích(?: thêm| kỹ hơn| lại)?|tóm tắt(?: lại)?|giúp (?:mình|em|tôi|tớ)|vì sao|tại sao|thì sao|là gì|là sao|như thế nào|thế nào|ra sao|(?:ở )?(?:chỗ|điểm) nào|ở đâu|với ạ|ạ|nhé|vậy)(?!\p{L})/giu;
 // "Giải thích các câu mình sai", "vì sao ca này là X", "bệnh nào dễ nhầm với X": chỉ X hoặc phần đang xem mới giúp tìm sách.
 const FRAME_RE = /(?<!\p{L})(?:(?:(?:các|những|mấy) )?(?:câu|ca)(?: (?:hỏi|số|\d+|này|đó|kia|trên|vừa rồi|vừa làm|là))*|(?:(?:mình|em|tôi|tớ) )?(?:(?:lại|làm|trả lời|chọn|bị) )*sai(?: với)?(?= *$| (?:(?:các|những|mấy) )?câu)|^sao|giải phẫu liên quan (?:tới|đến|với)|bệnh nào (?:dễ|hay) nhầm (?:với|sang))(?!\p{L})/giu;
-const POINTING_RE = /(?<!\p{L})(?:này|đó|kia|nó|chúng|trên|vừa rồi|vừa làm|ở trên)(?!\p{L})/iu;
+const POINTING_RE = /(?<!\p{L})(?:này|đó|kia|nó|chúng|trên(?! (?:gai|đòn|vai|móng|mu|hàm|sườn|thận|ổ|lồi|xương|gối|người|cơ thể)(?!\p{L}))|vừa rồi|vừa làm|ở trên)(?!\p{L})/iu;
 const FEW_WORDS = 3;
 
 // Câu so sánh: bỏ từ chỉ sự so sánh và nối hai vế bằng "và" ("Van hai lá khác van ba lá" -> "Van hai lá và van ba lá"),
@@ -72,6 +72,8 @@ export function chatQueries({ question, history, context, terms = [] }) {
 
 // Hỏi về cơ, không phải "cơ chế", "cơ quan".
 export const ABOUT_MUSCLES_RE = /(?:^|[^\p{L}])cơ(?!\p{L})(?! (?:chế|quan|thể|sở|bản|hội|địa|học)(?!\p{L}))/iu;
+// Hỏi về cả nhóm cơ thay vì một cơ có tên.
+export const GROUP_RE = /(?<!\p{L})(?:(?:các|những|nhóm|mấy|cùng|khu|lớp) cơ|cơ (?:nào|khác)|nhóm|chóp xoay)(?!\p{L})/iu;
 
 // Tiếng Việt gõ không dấu thì không đoán được loại câu hỏi bằng chữ có dấu.
 const isTypedBare = (text) => !/[\p{M}đ]/iu.test(text.normalize('NFD'));
@@ -79,6 +81,12 @@ const asksWhy = (text) => /(?<!\p{L})(?:vì sao|tại sao|sao lại|cơ chế|ng
 const asksTrick = (text) => /(?<!\p{L})(?:mẹo|nhớ|thuộc|dễ quên)(?!\p{L})/iu.test(text);
 const asksPoint = (text) => /(?<!\p{L})(?:huyệt|châm|cứu|bấm|kinh lạc)(?!\p{L})/iu.test(text);
 const asksApp = (text) => /(?<!\p{L})(?:medfai|web|app|ứng dụng|trang|tính năng|quiz|study|guessing|mô hình|3d|ct|mri|lát cắt|ôn|thi|học|luyện|tài liệu|tải|nạp|bạn (?:là|có thể|biết))(?!\p{L})/iu.test(text);
+
+// Hỏi thẳng một điều về bộ phận đã nêu tên ("bám ở đâu", "có mấy thùy"): sách và thẻ có sẵn đã đủ, AI chỉ cần viết lại nên không phải nghĩ lâu.
+// Phần nghĩ tốn token hơn cả câu hỏi lẫn câu trả lời. Câu so sánh, mẹo nhớ, vì sao, nối tiếp hay hỏi cả nhóm thì vẫn cần: nghĩ ít là ghép sai ý.
+export const isPlainQuestion = ({ question, history, context }, passages, names) => names.length > 0 && passages.length > 0
+  && !history.length && !context && !isTypedBare(question) && !compares(withoutChatter(question)) && !POINTING_RE.test(question)
+  && !asksWhy(question) && !asksTrick(question) && !asksPoint(question) && !(ABOUT_MUSCLES_RE.test(question) && GROUP_RE.test(question));
 
 const NO_TABLE = 'Không dùng bảng.';
 

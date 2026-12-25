@@ -8,7 +8,7 @@ import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
 import { cacheKey, saveAnswer, savedAnswer } from './chatCache.js';
 import { askedNames, studyFacts } from './studyFacts.js';
-import { chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, dropCaptions, focusPassages, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
+import { chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, dropCaptions, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -1221,7 +1221,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   try {
     response = await generateWithFallback({
       contents: chatPrompt(trimmed, passages, { searchFailed, facts }),
-      config: { systemInstruction: chatInstruction(trimmed, passages, facts), responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'MEDIUM' } },
+      config: { systemInstruction: chatInstruction(trimmed, passages, facts), responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: isPlainQuestion(trimmed, passages, names) ? 'LOW' : 'MEDIUM' } },
       maxTokens: CHAT_MAX_TOKENS,
       provider: CHAT_PROVIDER,
       models: CHAT_MODELS,

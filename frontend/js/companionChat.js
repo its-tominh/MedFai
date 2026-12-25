@@ -349,7 +349,7 @@ async function ask(text, context = currentContext()) {
     });
     const data = await loadIndex().catch(() => null);
     if (seq !== round) return;
-    history.push({ role: 'user', text }, { role: 'assistant', text: res.reply.text });
+    if (res.reply.topic) history.push({ role: 'user', text }, { role: 'assistant', text: res.reply.text });   // lời cảm ơn không giúp hiểu câu sau
     history = history.slice(-6);
     // AI từ chối hoặc khuyên đi khám thì không dẫn nguồn, không gợi câu hỏi tiếp: khi đó cũng không mời học tiếp.
     const isLesson = res.reply.sources.length || res.reply.next.length;
@@ -721,6 +721,7 @@ const pills = (label, list) => (list.length ? `<p class="hint">${label}</p><div 
 
 // Câu trả lời, nguồn, rồi những việc làm tiếp được với phần vừa hỏi. remaining: chỉ có ở câu vừa trả lời, câu dựng lại từ bản lưu thì số lượt đã cũ.
 function answerHtml({ question = '', reply, places = [], pair, figures }, remaining) {
+  if (!reply.topic) return `<div class="chat-text">${richText(reply.text)}</div>`;   // lời đáp cho câu chào, câu cảm ơn
   const sources = reply.sources.length
     ? reply.sources.map((s, i) => sourceHtml(s, i + 1)).join('')
     : `<p class="chat-nosource">${reply.searchFailed ? 'Lúc này chưa tìm được trong sách, câu trên là kiến thức chung của AI.' : 'Không dẫn được trang sách nào. Nếu là kiến thức y khoa, hãy đối chiếu giáo trình.'}</p>`;

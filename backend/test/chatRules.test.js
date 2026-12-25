@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breakLines, chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, focusPassages, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { breakLines, chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 import { cacheKey, saveAnswer, savedAnswer } from '../chatCache.js';
 
@@ -250,4 +250,20 @@ test('câu hỏi giống hệt lấy lại câu trả lời cũ, trừ khi nó p
   }
   saveAnswer(null, reply);
   assert.equal(savedAnswer(null), null);
+});
+
+test('chỉ câu hỏi thẳng một điều về bộ phận đã nêu tên mới được trả lời không cần nghĩ lâu', () => {
+  const passages = [{ text: 'x' }];
+  const plain = (text, names, extra) => isPlainQuestion(ask(text, extra), passages, names);
+  assert.ok(plain('Cơ delta bám ở đâu và làm động tác gì?', ['cơ delta']));
+  assert.ok(plain('Cơ trên gai do thần kinh nào chi phối?', ['cơ trên gai']));   // "trên" ở đây là tên cơ, không phải "ở trên"
+  assert.ok(plain('Dạ dày có những phần nào?', ['dạ dày']));
+  assert.equal(plain('Van hai lá khác van ba lá chỗ nào?', ['van hai lá', 'van ba lá']), false);
+  assert.equal(plain('Mẹo nhớ các cơ chóp xoay', ['cơ chóp xoay']), false);
+  assert.equal(plain('Vì sao gãy cổ xương đùi dễ hoại tử chỏm?', ['xương đùi']), false);
+  assert.equal(plain('Các cơ khép đùi gồm cơ nào?', ['cơ khép']), false);
+  assert.equal(plain('co delta bam o dau', ['cơ delta']), false);
+  assert.equal(plain('Chỗ này là gì?', []), false);
+  assert.equal(plain('Cơ delta bám ở đâu?', ['cơ delta'], { context: { topic: 'a', text: 'b' } }), false);
+  assert.equal(isPlainQuestion(ask('Cơ delta bám ở đâu?'), [], ['cơ delta']), false);
 });

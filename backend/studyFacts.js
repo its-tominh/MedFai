@@ -1,7 +1,7 @@
 // Kiến thức có sẵn trong MedFai (thẻ cơ, dây thần kinh, bài Study, cặp dễ nhầm) gửi kèm câu hỏi cho mèo bác sĩ:
 // sách hay chỉ nhắc tên cấu trúc mà không nói động tác hay chi phối, để AI tự nhớ thì dễ sai.
 import { readFile } from 'node:fs/promises';
-import { ABOUT_MUSCLES_RE } from './chatRules.js';
+import { ABOUT_MUSCLES_RE, GROUP_RE } from './chatRules.js';
 
 const MAX_NAMES = 6;
 const MAX_ASKED = 4;
@@ -17,7 +17,6 @@ const CORRECTIONS = [
   [/(?:thần kinh|dây) sọ/iu, 'Tên 12 dây thần kinh sọ: I khứu giác, II thị giác, III vận nhãn, IV ròng rọc, V sinh ba, VI vận nhãn ngoài, VII mặt, VIII tiền đình ốc tai, IX thiệt hầu, X lang thang, XI phụ, XII hạ thiệt. Cảm giác: I, II, VIII. Vận động: III, IV, VI, XI, XII. Hỗn hợp: V, VII, IX, X. Hai phần ba trước lưỡi: vị giác do dây VII, cảm giác chung do dây V'],
 ];
 
-const GROUP_RE = /(?<!\p{L})(?:(?:các|những|nhóm|mấy|cùng|khu|lớp) cơ|cơ (?:nào|khác)|nhóm|chóp xoay)(?!\p{L})/iu;
 
 const json = async (url) => JSON.parse(await readFile(url, 'utf8'));
 let loading;
