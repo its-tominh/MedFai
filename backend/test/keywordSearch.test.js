@@ -75,3 +75,22 @@ test('findPassages: một cách tìm hỏng thì vẫn dùng cách còn lại', 
     });
   }
 });
+
+test('findPassages: sách chung hầu như không có từ khớp chủ đề quiz thì bỏ các đoạn chỉ gần nghĩa', async () => {
+  const saved = [process.env.PINECONE_API_KEY, process.env.PINECONE_INDEX];
+  Object.assign(process.env, { PINECONE_API_KEY: 'thu', PINECONE_INDEX: 'thu' });
+  try {
+    const match = (docId, score) => ({ id: `${docId}#${score}`, score, metadata: { docId, title: docId, text: `Phổi phải có ba thuỳ, phổi trái có hai thuỳ ${score}.` } });
+    const documents = [{ id: 'chung', namespace: 'n', shared: true }, { id: 'rieng', namespace: 'n', shared: false }];
+    const found = [match('chung', 0.72), match('chung', 0.69), match('rieng', 0.6)];
+    const search = async (keyword, wholeTopic) => (await findPassages(documents, ['Lao phổi'], { maxContexts: 6 }, {
+      byMeaning: async () => found, byKeyword: async () => keyword, loadText: async () => [], wholeTopic,
+    })).contexts.map((c) => c.id).sort();
+    assert.deepEqual(await search([], true), ['chung#0.72', 'rieng#0.6']);
+    assert.equal((await search([], false)).length, 3);
+    assert.deepEqual(await search([match('chung', 0.5)], true), ['chung#0.5', 'chung#0.72', 'rieng#0.6']);
+    assert.equal((await search([match('chung', 0.69), match('rieng', 0.6)], true)).length, 3);
+  } finally {
+    ['PINECONE_API_KEY', 'PINECONE_INDEX'].forEach((name, i) => { if (saved[i] === undefined) delete process.env[name]; else process.env[name] = saved[i]; });
+  }
+});
