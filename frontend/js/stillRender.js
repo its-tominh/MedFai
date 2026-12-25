@@ -32,7 +32,7 @@ export function createStillRender(renderer, scene, camera, { drawSolids }) {
   renderer.shadowMap.type = THREE.BasicShadowMap;   // viền mềm có từ việc lấy trung bình, không cần lọc trong shader
   renderer.shadowMap.autoUpdate = false;
 
-  // Đèn đổ bóng có mặt ngay từ đầu với độ sáng 0, để lúc đứng yên không phải biên dịch lại shader.
+  // Đèn đổ bóng có mặt ngay từ đầu với độ sáng 0 (bản nét), để lúc đứng yên không phải biên dịch lại shader.
   const lamp = new THREE.DirectionalLight(0xffffff, 0);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(SHADOW_PX, SHADOW_PX);
@@ -332,6 +332,8 @@ gl_FragColor = vec4(min(color.rgb * (1.0 + 0.24 * lift) + vec3(1.0, 0.93, 0.84) 
       key = light;
       keyPower = light.intensity;
     },
+    // Bản nhẹ không dựng ảnh đứng yên nên không có bóng: bỏ hẳn phần tính bóng khỏi shader cho nhẹ máy.
+    setShadows(on) { lamp.castShadow = on; },
     // Gọi ngay sau khi vẽ thường. nextStamp giống lần trước nghĩa là chỉ có màu đánh dấu đổi: giữ nguyên bóng đã dựng.
     // full = false (bản nhẹ): không dựng thêm bóng, chỉ giữ ảnh để làm sáng bộ phận đang trỏ vào.
     afterRender(nextStamp, target, still, full) {

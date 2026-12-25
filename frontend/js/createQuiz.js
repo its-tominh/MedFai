@@ -796,14 +796,16 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
         const checked = correctList.includes(j);
         return `
           <div class="opt-row" data-opt-row="${j}" ${hiddenRow ? 'hidden' : ''}>
-            <input
-              type="${isMulti ? 'checkbox' : 'radio'}"
-              class="q-correct-input"
-              name="${prefix}-${i}"
-              value="${j}"
-              aria-label="Chọn ${l} là đáp án đúng"
-              ${checked ? 'checked' : ''}>
-            <span class="opt-letter">${l}</span>
+            <label class="opt-pick">
+              <input
+                type="${isMulti ? 'checkbox' : 'radio'}"
+                class="q-correct-input"
+                name="${prefix}-${i}"
+                value="${j}"
+                aria-label="Chọn ${l} là đáp án đúng"
+                ${checked ? 'checked' : ''}>
+              <span class="opt-letter">${l}</span>
+            </label>
             <input class="q-opt" aria-label="Đáp án ${l}" maxlength="150" value="${escapeHtml(defaultVal)}" placeholder="Đáp án ${l}" ${hiddenRow ? '' : 'required'}>
           </div>`;
       }).join('')}
