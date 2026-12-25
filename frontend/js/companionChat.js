@@ -344,6 +344,7 @@ async function ask(text, context = currentContext()) {
       body: {
         messages: [...history, { role: 'user', text }], context: context ? { topic: context.topic, text: context.text } : undefined,
         terms: lookup ? fullNames(text, lookup) : [], progress: true,
+        suggested: log.some(({ reply: past }) => past?.next?.includes(text)) || undefined,
       },
     });
     const data = await loadIndex().catch(() => null);
