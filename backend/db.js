@@ -180,9 +180,13 @@ const PUBLIC_QUIZ_SORT_SQL = {
   questions: 'question_count DESC, q.created_at DESC',
 };
 
+// Database dùng chung với LaziFai: quiz tạo trước ngày MedFai bắt đầu là quiz cũ của LaziFai (trà sữa, cà phê...).
+// Chỉ ẩn khỏi Danh sách quiz, dữ liệu và link /?quiz=<id> vẫn giữ nguyên. Xoá điều kiện này là quiz cũ hiện lại.
+const MEDFAI_QUIZZES_SQL = `created_at >= TIMESTAMPTZ '2026-12-22 00:00:00+07'`;
+
 export async function listPublicQuizzes({ category = null, onlyDaily = false, search = '', sort = 'newest', limit = 15, offset = 0 } = {}) {
   await ensureQuizSchema();
-  const conditions = [`q.status = 'published'`, `q.is_public = TRUE`];
+  const conditions = [`q.status = 'published'`, `q.is_public = TRUE`, `q.${MEDFAI_QUIZZES_SQL}`];
   const params = [];
   if (category) {
     params.push(category);
@@ -228,7 +232,7 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
               COUNT(*)::int AS count,
               COUNT(*) FILTER (WHERE daily_date IS NOT NULL)::int AS daily_count
          FROM quizzes
-        WHERE status = 'published' AND is_public = TRUE
+        WHERE status = 'published' AND is_public = TRUE AND ${MEDFAI_QUIZZES_SQL}
         GROUP BY COALESCE(category, 'khac')`
     ),
   ]);
