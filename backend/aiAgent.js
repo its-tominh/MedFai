@@ -538,9 +538,13 @@ async function expandQueries(topic) {
   }
 }
 
+// Đo trên kho sách chung (25/12/2026): chủ đề sách không dạy ("Lao phổi", "Cường giáp") vẫn đạt tới 0,694.
+const MEANING_ONLY_SCORE = 0.7;
+
 // Tìm bằng hai cách rồi trộn thứ hạng: theo nghĩa (Pinecone) và theo từ khoá (chữ lưu trong PostgreSQL).
 // Một cách hỏng thì cách kia vẫn cho AI đoạn sách để dựa vào. Trả về lỗi để chỗ gọi quyết định có báo người dùng không.
-export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts } = {}) {
+// `wholeTopic`: truy vấn là chủ đề quiz, sách chung hầu như không có từ khớp thì đoạn chỉ "gần nghĩa" phải thật gần mới được dùng.
+export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts, wholeTopic = false } = {}) {
   const embedded = documents.filter((d) => d.embedded !== false);
   const [meaning, keyword] = await Promise.allSettled([
     isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
@@ -549,10 +553,13 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
   for (const result of [meaning, keyword]) {
     if (result.status === 'rejected') console.error('[aiAgent] Một cách tìm trong tài liệu bị lỗi:', result.reason?.message);
   }
+  const shared = new Set(documents.filter((d) => d.shared).map((d) => d.id));
+  if (wholeTopic && meaning.status === 'fulfilled' && keyword.status === 'fulfilled' && keyword.value.length < 2) {
+    meaning.value = meaning.value.filter((m) => m.score >= MEANING_ONLY_SCORE || !shared.has(m.metadata.docId));
+  }
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
   const picked = pickContexts(fuseRankings(lists), budget.maxContexts + SPARE_CONTEXTS);
   const contexts = picked.length ? await withStoredText(picked, loadText) : [];
-  const shared = new Set(documents.filter((d) => d.shared).map((d) => d.id));
   return {
     contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts)
       .map((c) => (shared.has(c.docId) ? withPrintedPages(c) : c)),
@@ -610,7 +617,7 @@ async function retrieveContexts(topic, documents, count, warnings) {
   }
   const budget = contextBudget(count);
   try {
-    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget);
+    const { contexts: rawContexts, failed } = await findPassages(documents, [topic, ...(await expandQueries(topic))], budget, { wholeTopic: true });
     if (rawContexts.length === 0) {
       warnings.push(failed ? SEARCH_FAILED_WARNING : 'Tài liệu ôn tập chưa có nội dung liên quan đến chủ đề này — AI dùng kiến thức chung.');
       return [];
