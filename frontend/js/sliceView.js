@@ -88,6 +88,7 @@ export function createSliceView(hooks) {
   const pointers = new Map();
   let drag = null;
   let framedLevel = 0;
+  let drawnSize = '';               // cỡ khung của lần vẽ gần nhất
 
   // ---------- Khung nhìn ----------
 
@@ -201,8 +202,11 @@ export function createSliceView(hooks) {
     frame = requestAnimationFrame(() => draw(resting));
   }
 
+  const sizeOf = () => `${box.clientWidth}x${box.clientHeight}`;
+
   function draw(resting) {
     if (!open || !slicer || !box.clientWidth || !box.clientHeight) return;
+    drawnSize = sizeOf();
     const limit = resting ? FULL_PIXELS : DRAG_PIXELS;
     const ratio = Math.min(resting ? Math.max(1.5, window.devicePixelRatio) : 1, Math.sqrt(limit / (box.clientWidth * box.clientHeight)));
     const width = Math.max(1, Math.round(box.clientWidth * ratio));
@@ -544,7 +548,8 @@ export function createSliceView(hooks) {
     return Math.hypot(a[0] - b[0], a[1] - b[1]);
   }
 
-  new ResizeObserver(() => { if (open && slicer) requestDraw(true); }).observe(box);
+  // Vừa mở khung thì trình duyệt cũng báo đổi cỡ: cỡ đó đã vẽ rồi thì không tính lại lần nữa.
+  new ResizeObserver(() => { if (open && slicer && sizeOf() !== drawnSize) requestDraw(true); }).observe(box);
 
   // ---------- Mở, đóng ----------
 
