@@ -111,6 +111,7 @@ export function chatPrompt({ question, history, context }, passages, { searchFai
   const reminders = [compares(withoutChatter(question)) ? 'answer mở đầu ngay bằng dòng "| Điểm so sánh | ... |", mỗi dòng của bảng kết thúc bằng "|", sau bảng bắt buộc có 1 câu chốt chỗ khác quan trọng nhất' : 'không mở đầu bằng "Chào bạn"',
     'phần bạn tự suy ra hoặc lấy từ kiến thức có sẵn viết thành câu riêng, không ghi [n] hay tên phần dữ liệu'];
   if (ABOUT_MUSCLES_RE.test(question)) reminders.push('kể riêng từng cơ kèm đủ động tác của nó đúng như thẻ cơ trong kiến thức có sẵn; đoạn sách gộp nhiều cơ vào một dòng thì tách ra theo thẻ cơ');
+  if (/thần kinh|liệt|gãy/iu.test(question)) reminders.push('nói về dây thần kinh thì kể cả vận động lẫn cảm giác, kể cả các cơ ở bàn tay hay bàn chân nếu dây đó chi phối; nhánh tách ra phía trên chỗ tổn thương thường không bị liệt');
   if (/mẹo/iu.test(question)) reminders.push('mẹo nhớ là cách chia nhóm có nghĩa, kể đủ thành viên từng nhóm, không chỉ liệt kê tên');
   parts.push(`NHẮC LẠI: ${reminders.join('. ')}.`);
   return parts.join('\n\n');
@@ -149,7 +150,33 @@ export function moveCites(answer, passages) {
 // Model nhẹ hay chào hoặc rào đón trước câu trả lời và chép cả tên phần dữ liệu thành "[kiến thức có sẵn]", dù đã dặn không làm vậy.
 const OPENING_RE = /^\s*mình (?:sẽ |xin )?(?:giải thích|trả lời|tóm tắt|so sánh|chia sẻ|gợi ý)[^.!:\n|]{0,60} (?:nhé|nha|ạ)\s*[.!:]\s*(\p{L}|$)/iu;
 const LABEL_RE = /\s*\[(?:theo )?(?:kiến thức|tài liệu|medfai|đoạn|sách|nguồn)[^\]\d\n]*\]/giu;
-export const tidyAnswer = (answer) => String(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase())
+const cellsOf = (row) => row.split('|').map((cell) => cell.trim()).filter(Boolean);
+
+// "| Điểm so sánh | A | B | | Vị trí | ... |" thành từng dòng theo số cột của dòng đầu. Còn dư một mẩu thì đó là câu chốt sau bảng.
+function tableLines(line) {
+  const rows = line.split(/\|\s*\|/);
+  const columns = rows.length > 1 ? cellsOf(rows[0]).length : 3;
+  const cells = rows.flatMap(cellsOf);
+  if (columns < 3) return line;
+  const lines = [];
+  while (cells.length >= columns) lines.push(`| ${cells.splice(0, columns).join(' | ')} |`);
+  if (cells.length) lines.push(cells.length > 1 ? `| ${cells.join(' | ')}` : cells[0]);
+  return lines.join('\n');
+}
+
+// Model nhẹ hay viết cả bảng hoặc danh sách trên một dòng, trong khi giao diện chia khối theo dấu xuống dòng.
+export function breakLines(answer) {
+  const lines = String(answer).trim().replace(/^([^|\n]+[.:!?\]]) *(?=\|[^|\n]+\|[^|\n]+\|)/gm, '$1\n').split('\n');
+  const isRow = (line) => line?.trimStart().startsWith('|');
+  return lines.map((line, i) => {
+    if (isRow(line)) return isRow(lines[i - 1]) || isRow(lines[i + 1]) ? line : tableLines(line.trim());
+    const broken = line.replace(/([.:;!?\]]) +- +(?=\*\*|\p{Lu})/gu, '$1\n- ')
+      .replace(/([.!?\]]) +(?=(?:\*\*)?Mẹo(?: nhớ)?(?:\*\*)?:)/gu, '$1\n');
+    return /(^|: )1[.)] /.test(broken) ? broken.replace(/([.:;!?\]]) +(?=\d[.)] (?:\*\*|\p{Lu}))/gu, '$1\n') : broken;
+  }).join('\n');
+}
+
+export const tidyAnswer = (answer) => breakLines(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase())
   .replace(OPENING_RE, (_, first) => first.toUpperCase());
 
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.

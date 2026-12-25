@@ -25,7 +25,7 @@ const MOTAPIS_MODELS = [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', proces
 const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
 const CHAT_PROVIDER = String(process.env.AI_CHAT_PROVIDER || GENERATION_PROVIDER).trim().toLowerCase();
-// Trên Gemini, model nhẹ đứng trước: đã đo 6 câu, chữ đầu hiện sau 3 đến 6 giây, còn model soạn quiz khoảng 40 giây.
+// Trên Gemini, model nhẹ đứng trước: suy nghĩ mức MEDIUM thì chữ đầu hiện sau 7 đến 13 giây, còn model soạn quiz khoảng 40 giây.
 const GEMINI_CHAT_MODELS = [...GEMINI_MODELS].reverse();
 const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, ...(CHAT_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_CHAT_MODELS)].filter(Boolean))];
 const MAX_ATTEMPTS = 2;
@@ -42,7 +42,17 @@ const UNSPLASH_CACHE_TTL_MS = 10 * 60 * 1000;
 const UNSPLASH_STALE_TTL_MS = 24 * 60 * 60 * 1000;
 const UNSPLASH_TIMEOUT_MS = 10_000;
 const unsplashCache = new Map();
+// Lời gọi treo thì bỏ và chuyển sang model kế tiếp, để người hỏi không phải chờ mãi. Motapis từng mất tới 106 giây cho một câu.
+const GEMINI_TIMEOUT_MS = 60_000;
+const MOTAPIS_TIMEOUT_MS = 140_000;
+const MEANING_TIMEOUT_MS = 20_000;
+const timedOut = (err) => ['TimeoutError', 'AbortError'].includes(err?.name);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const withTimeout = (promise, ms) => {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Quá ${ms / 1000} giây không phản hồi.`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+};
 
 let client = null;
 
@@ -552,7 +562,7 @@ const MEANING_ONLY_SCORE = 0.7;
 export async function findPassages(documents, queries, budget, { byMeaning = searchVectors, byKeyword = searchKeywords, loadText = getChunkTexts, wholeTopic = false } = {}) {
   const embedded = documents.filter((d) => d.embedded !== false);
   const [meaning, keyword] = await Promise.allSettled([
-    isPineconeConfigured() && embedded.length ? byMeaning(embedded, queries, budget) : [],
+    isPineconeConfigured() && embedded.length ? withTimeout(byMeaning(embedded, queries, budget), MEANING_TIMEOUT_MS) : [],
     byKeyword(documents, queries),
   ]);
   for (const result of [meaning, keyword]) {
@@ -903,6 +913,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
             Authorization: `Bearer ${process.env.MOTAPIS_API_KEY}`,
           },
           body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(MOTAPIS_TIMEOUT_MS),
         });
         const streamed = res.ok && onText && (res.headers.get('content-type') || '').includes('text/event-stream');
         const raw = streamed ? '' : await res.text();
@@ -924,6 +935,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Motapis ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
+        if (timedOut(err)) break;
         if ([400, 401, 403].includes(err.status)) throw err;
         if (err.status === 429 && BUSY_RE.test(err.message)) {
           if (busy === BUSY_DELAYS_MS.length) throw Object.assign(err, { busy: true });
@@ -971,15 +983,17 @@ async function generateWithGemini(request) {
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+      const signal = AbortSignal.timeout(GEMINI_TIMEOUT_MS);
+      const call = { ...geminiRequest, model, config: { ...geminiRequest.config, abortSignal: signal } };
       try {
         if (!onText) {
-          const response = await geminiClient().models.generateContent({ ...geminiRequest, model });
+          const response = await geminiClient().models.generateContent(call);
           recordGeminiTokens(model, response);
           return response;
         }
         let text = '';
         let last = {};
-        for await (const chunk of await geminiClient().models.generateContentStream({ ...geminiRequest, model })) {
+        for await (const chunk of await geminiClient().models.generateContentStream(call)) {
           last = chunk;
           if (!chunk.text) continue;
           text += chunk.text;
@@ -990,6 +1004,7 @@ async function generateWithGemini(request) {
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Gemini ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
+        if (signal.aborted) break;
         if ([400, 401, 403].includes(err.status)) throw err;
         const transient = !err.status || TRANSIENT_STATUSES.has(err.status);
         if (!transient || attempt === RETRY_DELAYS_MS.length) break;
@@ -1199,7 +1214,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   try {
     response = await generateWithFallback({
       contents: chatPrompt(chat, passages, { searchFailed, facts }),
-      config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'LOW' } },
+      config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'MEDIUM' } },
       maxTokens: CHAT_MAX_TOKENS,
       provider: CHAT_PROVIDER,
       models: CHAT_MODELS,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { breakLines, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -155,4 +155,19 @@ test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo lo�
   assert.match(prompt('Cơ nào giạng vai?'), /NHẮC LẠI: .*kể riêng từng cơ/);
   assert.doesNotMatch(prompt('Cơ chế đông máu'), /kể riêng từng cơ/);
   assert.match(prompt('Cơ delta làm gì?', ['Cơ delta: Động tác: Giạng cánh tay']), /KIẾN THỨC CÓ SẴN TRONG MEDFAI:\n- Cơ delta: /);
+});
+
+test('bảng và danh sách viết trên một dòng được chia lại dòng', () => {
+  const table = '| Điểm so sánh | A | B |\n| Vị trí | trái [1] | phải |\nKhác nhau ở vị trí.';
+  assert.equal(breakLines('| Điểm so sánh | A | B | | Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines('| Điểm so sánh | A | B || Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines('| Điểm so sánh | A | B | Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines(table), table);
+  assert.equal(breakLines(`Hai dây khác nhau: ${table.replaceAll('\n', ' ')}`), `Hai dây khác nhau:\n${table}`);
+  const wide = '| Điểm | A | B | C |\n| Vị trí | trái |  | phải |\n\nMẹo nhớ.';
+  assert.equal(breakLines(wide), wide);
+  assert.equal(breakLines('Có hai bước: 1. Gấp khuỷu. 2. Xoay ngoài.'), 'Có hai bước:\n1. Gấp khuỷu.\n2. Xoay ngoài.');
+  assert.equal(breakLines('Xem hình 7.21. 2 cơ này bám ở củ lớn.'), 'Xem hình 7.21. 2 cơ này bám ở củ lớn.');
+  assert.equal(breakLines('Có ba nhóm: - **Cảm giác**: I, II [1]. - Vận động: III [2]. Mẹo: nhớ theo nhóm.'), 'Có ba nhóm:\n- **Cảm giác**: I, II [1].\n- Vận động: III [2].\nMẹo: nhớ theo nhóm.');
+  assert.equal(breakLines('Cơ gấp - duỗi cổ tay.'), 'Cơ gấp - duỗi cổ tay.');
 });
