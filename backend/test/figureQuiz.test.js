@@ -148,6 +148,8 @@ test('figuresNaming không nhận hình của cấu trúc khác, xếp hình nó
   const vagus = figure('v', null, ['Thần kinh lang thang', 'Khí quản', 'Thực quản']);
   const slice = figure('s', 'Thiết đồ ngang qua đốt sống cổ C7', ['Thực quản']);
   assert.deepEqual(ids([phrenic, vagus], 'Thần kinh lang thang'), ['v', 'n']);
+  const both = figure('q', null, ['Thần kinh lang thang phải', 'Thần kinh lang thang trái']);
+  assert.deepEqual(figuresNaming([vagus, both], ['Thần kinh lang thang']).map((f) => [f.id, f.marked.length]), [['q', 2], ['v', 1]]);
   assert.deepEqual(ids([slice, vagus], 'Thực quản'), ['v', 's']);
   // Tên đề mục ghép nhiều bài: "Vòi tử cung" đứng trước không che mất "Tử cung" ở đề mục sau.
   const tube = { ...figure('b', null, ['Đáy tử cung', 'Bóng vòi']), context: 'VÒI TỬ CUNG - CÁC PHẦN' };

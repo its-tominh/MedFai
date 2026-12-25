@@ -32,6 +32,8 @@ export function normalizeChat(body) {
 
 // Lời nói thường ngày không giúp tìm sách, còn làm loãng từ khoá.
 const CHATTER_RE = /(?<!\p{L})(?:(?:bạn|mèo)(?: ơi)?|cho (?:mình|em|tôi|tớ)(?: (?:hỏi|biết|xin))?|(?:(?:nêu|gợi ý|vài|một số|các|những|có) )*mẹo (?:nhớ|học)(?: nhanh)?(?: về)?|(?:mình|em|tôi|tớ) (?:muốn|cần) (?:hỏi|biết)|giải thích(?: thêm| kỹ hơn| lại)?|tóm tắt(?: lại)?|giúp (?:mình|em|tôi|tớ)|vì sao|tại sao|thì sao|là gì|là sao|như thế nào|thế nào|ra sao|(?:ở )?(?:chỗ|điểm) nào|ở đâu|với ạ|ạ|nhé|vậy)(?!\p{L})/giu;
+// "Giải thích các câu mình sai", "vì sao ca này là X", "bệnh nào dễ nhầm với X": chỉ X hoặc phần đang xem mới giúp tìm sách.
+const FRAME_RE = /(?<!\p{L})(?:(?:(?:các|những|mấy) )?(?:câu|ca)(?: (?:hỏi|số|\d+|này|đó|kia|trên|vừa rồi|vừa làm|là))*|(?:(?:mình|em|tôi|tớ) )?(?:(?:lại|làm|trả lời|chọn|bị) )*sai(?: với)?(?= *$| (?:(?:các|những|mấy) )?câu)|^sao|giải phẫu liên quan (?:tới|đến|với)|bệnh nào (?:dễ|hay) nhầm (?:với|sang))(?!\p{L})/giu;
 const POINTING_RE = /(?<!\p{L})(?:này|đó|kia|nó|chúng|trên|vừa rồi|vừa làm|ở trên)(?!\p{L})/iu;
 const FEW_WORDS = 3;
 
@@ -51,7 +53,8 @@ function joinSides(text) {
 // Câu hỏi trỏ tới thứ đang xem ("cơ này", "vì sao sai") hoặc quá ngắn thì tìm thêm theo bài đang mở, không có thì theo câu hỏi trước.
 // Câu gõ tắt hoặc không dấu ("than kinh quay o dau") thì tìm theo tên có dấu trước, vì sách không có chữ nào khớp với câu ấy.
 export function chatQueries({ question, history, context, terms = [] }) {
-  const strip = (text) => joinSides(text.replace(CHATTER_RE, ' ').replace(/[?!]+/g, ' ').replace(/\s+/g, ' ').trim());
+  const tidy = (text) => text.replace(/[?!"“”]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const strip = (text) => joinSides(tidy(tidy(text.replace(CHATTER_RE, ' ')).replace(FRAME_RE, ' ')));
   const own = strip(question);
   const vague = !terms.length && (POINTING_RE.test(question) || own.split(' ').length <= FEW_WORDS || isGeneric(own));
   const before = history.findLast((m) => m.role === 'user')?.text;

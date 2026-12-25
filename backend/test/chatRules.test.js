@@ -27,6 +27,12 @@ test('câu tìm sách bỏ lời nói thường ngày; câu trỏ tới bài đa
   const followUp = normalizeChat({ messages: [{ role: 'user', text: 'Tam giác đùi gồm những gì?' }, { role: 'assistant', text: '...' }, { role: 'user', text: 'còn ống khép?' }] });
   assert.deepEqual(chatQueries(followUp), ['còn ống khép', 'Tam giác đùi gồm những gì']);
   assert.deepEqual(chatQueries(ask('Mẹo nhớ 12 dây thần kinh sọ')), ['12 dây thần kinh sọ']);
+  // Hỏi về câu vừa sai: chỉ phần đang xem giúp tìm sách, không tìm "các câu mình sai".
+  for (const question of ['Giải thích các câu mình sai', 'Vì sao mình sai câu này?', 'Cho mình mẹo nhớ các câu này', 'câu 2 sai ở đâu']) {
+    assert.deepEqual(chatQueries(ask(question, { context })), ['Cơ hoành'], question);
+  }
+  assert.deepEqual(chatQueries(ask('Bệnh nào dễ nhầm với Viêm ruột thừa cấp?')), ['Viêm ruột thừa cấp']);
+  assert.deepEqual(chatQueries(ask('Vì sao ca này là "Thoát vị bẹn"?')), ['Thoát vị bẹn']);
   assert.deepEqual(chatQueries(ask('Cho mình mẹo nhớ nhanh các cơ chóp xoay với')), ['các cơ chóp xoay với']);
 });
 

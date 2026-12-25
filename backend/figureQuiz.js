@@ -59,8 +59,8 @@ const ORGANS = {
 
 // Hình in sai ngay trong sách: 7.21 "Mặt hoành của gan" ghi ngược tên thùy trái và thùy phải.
 const MISPRINTED = new Set(['Giản yếu giải phẫu người 7.21']);
-// Nhãn trên hình không đủ để biết hình nào rõ nhất (hình 33.8 chỉ cắt ngang thực quản), nên chỉ thẳng trang sau khi đã xem ảnh.
-const CHOSEN = { 'thực quản': 'Bài giảng Giải phẫu học, Tập 2 97' };
+// Nhãn trên hình không đủ để biết hình nào rõ nhất (có hình chỉ cắt ngang thực quản, có hình chỉ vẽ tai giữa), nên chỉ thẳng trang PDF sau khi đã xem ảnh.
+const CHOSEN = { 'thực quản': 'Bài giảng Giải phẫu học, Tập 2 97', tai: 'Bài giảng Giải phẫu học, Tập 1 434' };
 const usable = (figures) => figures.filter(({ book, number }) => !MISPRINTED.has(`${book} ${number}`));
 
 const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
@@ -292,8 +292,9 @@ function subjectOf(name) {
 function rateFigure({ caption, headings, labels }, { phrases, landmarks }) {
   const [own] = phrases;
   const isPart = (phrase) => phrase !== own && (landmarks.length || phrase.includes(own));
-  const exact = labels.filter(({ text }) => phrases.includes(text) || landmarks.includes(text));
-  const named = landmarks.length ? exact.filter(({ text }) => text === own) : exact;
+  const isNamed = (text) => (landmarks.length ? [own] : phrases).some((phrase) => text === phrase || text.replace(/ (?:trái|phải) $/, ' ') === phrase);   // "Thần kinh lang thang trái"
+  const exact = labels.filter(({ text }) => isNamed(text) || phrases.includes(text) || landmarks.includes(text));
+  const named = exact.filter(({ text }) => isNamed(text));
   const near = labels.filter((label) => !exact.includes(label) && phrases.some((phrase) => isLong(phrase) && isAbout(label.text, phrase)));   // "Gân cơ tứ đầu đùi"
   // Chú thích mở đầu bằng tên đó, ít chữ khác thì hình càng đúng về phần đó. Chú thích chỉ nói tới một phần ("Mạc thận") thì xếp sau.
   const captioned = Math.max(...phrases.map((phrase) => {
@@ -306,7 +307,7 @@ function rateFigure({ caption, headings, labels }, { phrases, landmarks }) {
   const inLesson = !caption.trim() && headings.some((heading) => phrases.some((phrase) => isAbout(heading, phrase)))
     && labels.some(({ text }) => phrases.some((phrase) => text.includes(isLong(phrase) ? phrase.replace(/^ \S+/, '') : phrase)));
   let labelled = near.length && 1 + near.length * 0.3;
-  if (exact.length) labelled = !named.length && exact.length === 1 ? 2 : 3 + (exact.length - 1) * 0.3 + Math.min(near.length, 3) * 0.1;
+  if (exact.length) labelled = !named.length && exact.length === 1 ? 2 : 3 + (exact.length - 1) * 0.3;
   // Chú thích nêu một cấu trúc khác, không phải cả vùng: "Thần kinh hoành trái" khi hỏi thần kinh lang thang.
   // Lát cắt ngang cũng khó nhận ra hơn hình nhìn thẳng.
   const isOther = caption.trim() && !captioned && !REGION_RE.test(caption) && !new RegExp(` các (?:dây )?${own.trim().split(' ')[0]} `).test(caption);
