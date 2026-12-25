@@ -66,7 +66,7 @@ Internal admin quiz previews carry `adminContext` in `history.state`, so refresh
 
 ### 0.6 MANDATORY: keep README.md in sync
 - Every change that refactors code, adds or removes a feature, changes a technology, dependency or version, the folder structure, an API, an env variable, a SQL table, or the install/run/build/deploy steps MUST update `README.md` in the same change so it describes the code exactly as it is. Also update section 0 of this file when it is affected.
-- `README.md` follows the Vibe Coding 2026 organiser template and keeps its 12 numbered sections in this order: 1 Thông tin chung · 2 Tính năng chính · 3 Công nghệ sử dụng · 4 Tích hợp AI · 5 Cài đặt và chạy local · 6 Cấu trúc thư mục (with the API table and DB tables) · 7 Truy cập và phân quyền · 8 Giới hạn hiện tại · 9 Nguồn tham khảo · 10 Minh chứng dùng AI · 11 Bảng kiểm thử · 12 Hồ sơ bàn giao. Do not remove sections or the `<...>` placeholders the team still has to fill in.
+- `README.md` is written for a person who has never seen the project (requested by Sun, 2026-12-25; it no longer follows the contest template): short, plain Vietnamese, in the order what MedFai is, what it does, how to run it, how to deploy it, the main principles, data safety, limits, links. Keep it under about 200 lines. Put detail elsewhere and link to it: limits in `docs/gioi-han.md`, sources and licences in `docs/nguon-tham-khao.md`, files in `docs/context/source-tree.md`, routes in `docs/context/api.md`, every env variable in `backend/.env.example`. Never put an account, password or key in it.
 - New or changed test cases go into `docs/test-cases.md`; never write an "actual result" that was not actually run.
 - If you cannot edit README.md yourself (it belongs to the Team Leader), end your answer with the exact README diff to apply.
 - "Section 0 of this file" includes the files in `docs/context/`. Put new detail there, in the file of its area; change GEMINI.md itself only when a rule, a screen or the index changes, so that it stays short (about 30 KB at most).
@@ -85,7 +85,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 ## 1. Global standard (every member)
 
 ### Context
-- Problem 3: lead-generation quiz minigame for social media fanpages. 3–10 questions (`MIN_QUESTION_COUNT`/`MAX_QUESTION_COUNT` in `quizRules.js`; the admin picks the count for AI quizzes, default `DEFAULT_QUESTION_COUNT` 5; manual quizzes are 5), 30 seconds per question; each question is `single` (4 options, 1 correct — the default and the organiser's format), `boolean` (Đúng/Sai, 2 options) or `multiple` (4 options, 1–3 correct in `correctIndices`, scored correct only when the exact set is chosen). Points per correct answer: 390 within the reading grace period (`gracePeriodMs`, 1–4 s by question + options length at 80 chars/s), then scaling linearly down to 100 at 30 s; wrong or timeout = 0. Optional Streak Bonus (`streak_bonus`, default `true`) adds +30 × (streak − 2) from streak 3 onwards (5 questions: max 1,950 base + 180 streak = 2,130; 10 questions: 3,900 + 1,080 = 4,980; see 0.2).
+- Quiz rules: 3–10 questions (`MIN_QUESTION_COUNT`/`MAX_QUESTION_COUNT` in `quizRules.js`; the admin picks the count for AI quizzes, default `DEFAULT_QUESTION_COUNT` 5; manual quizzes are 5), 30 seconds per question; each question is `single` (4 options, 1 correct — the default and the organiser's format), `boolean` (Đúng/Sai, 2 options) or `multiple` (4 options, 1–3 correct in `correctIndices`, scored correct only when the exact set is chosen). Points per correct answer: 390 within the reading grace period (`gracePeriodMs`, 1–4 s by question + options length at 80 chars/s), then scaling linearly down to 100 at 30 s; wrong or timeout = 0. Optional Streak Bonus (`streak_bonus`, default `true`) adds +30 × (streak − 2) from streak 3 onwards (5 questions: max 1,950 base + 180 streak = 2,130; 10 questions: 3,900 + 1,080 = 4,980; see 0.2).
 - FIXED stack: frontend Vanilla JS ES modules + HTML + CSS (no React/Vue/jQuery/Tailwind/Framer Motion/Swiper/bundler); backend Node 20+, Express 5, ESM (`import`), `pg`, `@google/genai`, `@pinecone-database/pinecone` v9, `unpdf` + `mammoth` (PDF/DOCX text extraction for the knowledge base, `backend/knowledgeSources.js` only), Motapis through built-in `fetch`; database PostgreSQL on Neon.
 - Do not add npm dependencies without Team Leader approval. Do not rename, move or split existing files.
 
@@ -94,7 +94,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 - Identifiers and file names: English, camelCase (JS), snake_case (SQL columns). Code comments: short, explain "why" only.
 
 ### Frontend-backend contract
-- The API table in README.md (section 6) is the contract. Changing a path, field name or type = update README in the same change and notify the other developer.
+- `docs/context/api.md` is the contract. Changing a path, field name or type = update it in the same change and notify the other developer.
 - Success: HTTP 200/201, body is a JSON object keyed by resource name (e.g. `{ "quiz": {...} }`, `{ "leaderboard": [...] }`).
 - Error: HTTP 4xx/5xx, body is ALWAYS `{ "error": "<Vietnamese sentence for the end user>" }`. The frontend displays it verbatim.
 - The correct answer (`correctIndex`) is NEVER included in a public response before the player answers. The official score is always computed by the server from the server-issued attempt (`attemptId`): the server stores each answer and measures each question's elapsed time itself; client-sent `answers`/`elapsedMs` are not accepted.
@@ -142,13 +142,13 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 
 ### Lead-conversion hooks (allowed, encouraged)
 - Show the lead form IMMEDIATELY after the score and provisional rank, with a clear reason, e.g. "Lưu điểm lên bảng xếp hạng". Do not promise offers or gifts.
-- Only 2 required fields ("Họ tên", "Số điện thoại") + consent checkbox. Prefill from `qlv_lead` on replay.
+- Only 1 required field ("Họ và tên") + consent checkbox. Prefill from `qlv_lead` on replay. Never ask for a phone number (removed by Sun, 2026-12-25): a replay is recognised by the random `playerId` in `qlv_lead`.
 - Motivate with real data only: distance to the Top 10, number of players, a replay button, share text containing the score and quiz link.
 - Facebook share: copy the text to the clipboard FIRST (Facebook does not allow prefilled post text), then open `sharer.php?u=<quiz link>`.
 
 ### FORBIDDEN hooks
-- No pre-ticked consent, no hiding the score until a phone number is entered, no fake "offer ending" countdowns, no fabricated player counts.
-- Do not collect additional personal data (email, address, date of birth) without a Team Leader request and a matching SQL column.
+- No pre-ticked consent, no hiding the score until a name is entered, no fake "offer ending" countdowns, no fabricated player counts.
+- Do not collect additional personal data (phone, email, address, date of birth) without a Team Leader request and a matching SQL column.
 
 ## 3. Backend, database & AI (Trần Hữu Vương Duy)
 
@@ -164,13 +164,13 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 
 ### SQL safety
 - Every user-supplied value goes through `pg` parameters `$1, $2, ...`. String concatenation or template strings containing user data inside SQL are FORBIDDEN. (The `BETTER` constant in `db.js` is code, not user data.)
-- Validate and normalise input with `quizRules` (`validateQuestions`, `normalizePhone`, `normalizeName`) BEFORE calling `db.js`.
+- Validate and normalise input with `quizRules` (`validateQuestions`, `normalizeName`, `playerKey`) BEFORE calling `db.js`.
 - Schema changes: edit `sql/schema.sql` with re-runnable statements (`IF NOT EXISTS`) and test on your own Neon branch. Never `DROP` / `TRUNCATE` on the Neon `main` branch.
 - CSV export must keep formula-injection protection (the existing `cell()` helper).
 
 ### Environment variables
 - Read via `process.env` after `import 'dotenv/config'` on the first line of `server.js`. Missing required variable = `AppError(503, 'Máy chủ chưa cấu hình ... (thiếu X trong file .env).')` plus a startup warning; NEVER mock a missing service.
-- New variable: add to `.env.example` (empty or safe default) with a comment, and document it in README.
+- New variable: add to `.env.example` (empty or safe default) with a comment; add it to the README table only when it switches on a feature.
 
 ### Gemini & RAG
 - Generation provider: see 0.3 (`AI_PROVIDER` = `gemini` | `motapis`). Gemini generation model: `process.env.GEMINI_MODEL` (default `gemini-3.5-flash`), with `GEMINI_FALLBACK_MODEL` (default `gemini-3.5-flash-lite`, empty = off). All quiz-generation calls go through `generateWithFallback()` in `aiAgent.js`: transient errors (500/502/503/504, no status) retry after 1.5 s and 4 s, then the fallback model; 404/429 go straight to the fallback; 400/401/403 stop. Embedding model: `gemini-embedding-001` with `outputDimensionality` = `EMBEDDING_DIMENSION` (768), which must equal the Pinecone index dimension.

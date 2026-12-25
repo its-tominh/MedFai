@@ -16,7 +16,7 @@ The Team Leader uses Claude Code to orchestrate and review the code Long and Duy
 
 Whenever you refactor, add or remove a feature, change a dependency, version, folder, API, env variable, SQL table, or the install/run/build/deploy steps, update in the same change:
 
-1. `README.md`, keeping the organiser template's 12 sections and the team's `<...>` placeholders, so it matches the code exactly (tech table versions from `backend/package-lock.json`, API table, DB tables, env block, folder tree, limitations).
+1. `README.md`, short and easy to read as described in GEMINI.md 0.6, so that every statement matches the code. Detailed limits go in `docs/gioi-han.md`, sources and licences in `docs/nguon-tham-khao.md`.
 2. GEMINI.md section 0 or the matching file in `docs/context/` if the flow, state, storage keys, AI pipeline or source tree changed.
 3. `backend/.env.example` for env variables, and `docs/test-cases.md` for tests, without inventing actual results.
 
@@ -26,7 +26,7 @@ Before finishing, re-read the README sections you touched against the code.
 
 Check in this order and return issues ordered by severity with `file:line` and a suggested fix; do not modify code when only asked to review:
 
-1. API contract: field names and error codes match the API table in README.md (section 6) and the schemas in `docs/context/api.md`, and frontend/backend still call each other correctly.
+1. API contract: field names and error codes match the schemas in `docs/context/api.md`, and frontend/backend still call each other correctly.
 2. Security: SQL string concatenation, `innerHTML` without `escapeHtml()`, `correctIndex` leaked before answering, keys in code, personal data in logs, `.env` included in a commit.
 3. Game rules: the scoring formula in `frontend/js/playQuiz.js` and `backend/quizRules.js` still matches (`npm test` checks this); the official score is still computed server-side.
 4. Standard: Vietnamese user-facing text (except the flow names "Guessing" and "Study"), no new dependencies, correct module ownership, `leave()` clears timers, uses `api()` / `storage` / `AppError`.

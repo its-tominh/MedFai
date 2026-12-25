@@ -64,18 +64,19 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "200": { "score": "integer", "correctCount": "integer 0-N", "completionTime": "number (seconds)", "rank": "integer", "totalPlayers": "integer" }
   },
   "POST /api/quizzes/:id/leads": {
-    "body": { "fullName": "string 2-100", "phone": "0xxxxxxxxx | +84xxxxxxxxx", "attemptId": "same server-issued attempt" },
+    "body": { "fullName": "string 2-100", "playerId": "uuid made by the browser, kept in qlv_lead", "attemptId": "same server-issued attempt" },
     "201": { "current": { "score": 0, "correctCount": 0, "completionTime": 0 },
              "best": { "score": 0, "correctCount": 0, "completionTime": 0 },
              "playCount": "integer", "rank": "integer", "totalPlayers": "integer" }
   },
   "GET /api/quizzes/:id/leaderboard": {
+    "query": "?player=<playerId>, optional",
     "200": { "quiz": { "id": "uuid", "title": "string" },
-             "leaderboard": [{ "rank": 1, "fullName": "string", "phoneMasked": "091****678", "score": 0, "correctCount": 0, "completionTime": 0 }],
+             "leaderboard": [{ "rank": 1, "fullName": "string", "isYou": "boolean, true for the row of ?player=", "score": 0, "correctCount": 0, "completionTime": 0 }],
              "updatedAt": "ISO-8601" }
   },
   "Any error (4xx/5xx)": { "error": "Vietnamese sentence shown to the user" }
 }
 ```
 
-Admin APIs (`/api/admin/*`, `/api/quizzes`, `/api/quizzes/generate`, `/api/knowledge`, `/api/quizzes/:id/leads.csv`, owner only) are listed in the README section 6 API table. Admin routes are authorised by the `qlv_admin_session` cookie (`requireAdmin`), not by a header; the frontend sends it with `credentials: 'same-origin'`.
+Admin APIs (`/api/admin/*`, `/api/quizzes`, `/api/quizzes/generate`, `/api/knowledge`, `/api/quizzes/:id/leads.csv`, owner only) are defined in `backend/server.js`. Admin routes are authorised by the `qlv_admin_session` cookie (`requireAdmin`), not by a header; the frontend sends it with `credentials: 'same-origin'`.

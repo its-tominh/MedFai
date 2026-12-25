@@ -373,7 +373,7 @@
           "path": "backend/quizRules.js",
           "line": 161,
           "end_line": 199,
-          "label": "phone · name · public quiz"
+          "label": "player code · name · public quiz"
         }
       ]
     },
@@ -715,7 +715,7 @@
         "The player opens /?quiz=<id>; only published quizzes inside their starts_at–ends_at window are playable, and the quiz is sent without correctIndex",
         "POST /attempts issues a server-side attempt; /check enforces question order and measures elapsed time on the server, so the browser never submits its own timings",
         "Score per correct answer: 390 points within a 2–8 s grace period (by text length), then falling linearly to 100 at 30 s; wrong or timeout = 0",
-        "POST /leads normalises the phone, upserts the best score per phone in leads_scores and returns the rank; the lead is also kept in localStorage, and the leaderboard polls every 10 s"
+        "POST /leads takes a name and an anonymous player code, upserts the best score per player in leads_scores and returns the rank; the lead is also kept in localStorage, and the leaderboard polls every 10 s"
       ]
     },
     {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { AppError } from './errors.js';
 
 // Số câu mỗi quiz: admin chọn 3–10 khi tạo bằng AI (mặc định 5); quiz tự soạn vẫn là 5 câu.
@@ -638,15 +639,6 @@ export function getQuizAvailability(quiz, now = new Date()) {
   };
 }
 
-export function normalizePhone(raw) {
-  const digits = String(raw || '').replace(/[\s.\-()]/g, '');
-  const local = digits.startsWith('+84') ? `0${digits.slice(3)}` : digits.startsWith('84') && digits.length === 11 ? `0${digits.slice(2)}` : digits;
-  if (!/^0[35789]\d{8}$/.test(local)) {
-    throw new AppError(400, 'Số điện thoại không hợp lệ. Vui lòng nhập số di động Việt Nam 10 chữ số (VD: 0912345678).');
-  }
-  return local;
-}
-
 export function normalizeName(raw) {
   const name = clean(raw);
   if (name.length < 2 || name.length > 100) throw new AppError(400, 'Họ tên phải dài từ 2 đến 100 ký tự.');
@@ -662,8 +654,16 @@ export function normalizePlayId(raw) {
   return id;
 }
 
-export function maskPhone(phone) {
-  return `${phone.slice(0, 3)}****${phone.slice(-3)}`;
+// Mã người chơi do trình duyệt sinh ngẫu nhiên, thay cho số điện thoại. Chỉ lưu bản băm theo từng quiz, vừa cột 15 ký tự.
+export function playerKey(quizId, rawPlayerId) {
+  const id = String(rawPlayerId || '').trim().toLowerCase();
+  if (!PLAY_ID_RE.test(id)) throw new AppError(400, 'Trang đang mở là bản cũ. Hãy tải lại trang rồi lưu điểm lần nữa.');
+  return `p${createHash('sha256').update(`${quizId}:${id}`).digest('base64url').slice(0, 14)}`;
+}
+
+// Quiz không có chủ (Daily Quiz, quiz cũ) không thuộc về ai, nên không tài khoản nào được xem đáp án hay sửa.
+export function isQuizOwner(quiz, accountId) {
+  return Boolean(quiz?.owner_id && accountId && quiz.owner_id === accountId);
 }
 
 export function toPublicQuiz(quiz) {

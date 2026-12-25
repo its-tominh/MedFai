@@ -1088,17 +1088,14 @@
         <div class="panel" id="lead-panel">
           <span class="card-kicker">Ghi danh</span>
           <h2 class="panel-title">Lưu điểm lên bảng xếp hạng</h2>
-          <p class="hint">Nhập họ tên và số điện thoại để ghi điểm lên bảng xếp hạng. Bảng xếp hạng chỉ hiện số điện thoại đã che.</p>
+          <p class="hint">Nhập họ tên để ghi điểm lên bảng xếp hạng. Ai mở quiz này cũng xem được tên và điểm trên bảng.</p>
           <form id="lead-form" class="stack" novalidate>
             <label>Họ và tên
               <input id="lead-name" autocomplete="name" maxlength="100" placeholder="VD: Nguyễn Văn An" required>
             </label>
-            <label>Số điện thoại
-              <input id="lead-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="VD: 0912345678" required>
-            </label>
             <label class="check">
               <input type="checkbox" id="lead-consent" required>
-              <span>Tôi đồng ý để người tạo quiz lưu họ tên, số điện thoại và kết quả của tôi.</span>
+              <span>Tôi đồng ý để người tạo quiz lưu họ tên và kết quả của tôi.</span>
             </label>
             <p class="form-error" id="lead-error" role="alert"></p>
             <button class="btn btn-primary btn-xl" type="submit" id="lead-submit">Gửi & lưu điểm</button>

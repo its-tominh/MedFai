@@ -130,8 +130,7 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
   await ensureQuizSchema();
   const { rows } = await query(
     `UPDATE quizzes
-        SET owner_id       = COALESCE(owner_id, $2),
-            title          = $3,
+        SET title          = $3,
             topic          = $4,
             hashtags       = $5,
             category       = $6,
@@ -143,16 +142,16 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
             starts_at      = $12,
             ends_at        = $13,
             updated_at     = NOW()
-      WHERE id = $1 AND (owner_id = $2 OR owner_id IS NULL)
+      WHERE id = $1 AND owner_id = $2
       RETURNING ${QUIZ_COLUMNS}`,
     [id, ownerId, title, topic || null, hashtags || null, category || null, Boolean(isPublic), JSON.stringify(questions), Boolean(streakBonus), Boolean(boostsEnabled), status, startsAt, endsAt]
   );
   return rows[0] || null;
 }
 
-// leads_scores giữ 1 dòng / SĐT / quiz: số dòng = số SĐT duy nhất.
+// leads_scores giữ 1 dòng / người chơi / quiz: số dòng = số người đã lưu điểm.
 // Lượt chơi = số dòng quiz_plays; lấy GREATEST với tổng play_count vì lượt chơi trước khi có quiz_plays
-// chỉ còn lại trong leads_scores — nhờ vậy lượt chơi luôn ≥ số SĐT và tỷ lệ không vượt 100%.
+// chỉ còn lại trong leads_scores — nhờ vậy lượt chơi luôn ≥ số người lưu điểm và tỷ lệ không vượt 100%.
 export async function listQuizzes(ownerId, limit = 200) {
   await ensureQuizSchema();
   const { rows } = await query(
@@ -377,7 +376,8 @@ export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, an
 const BETTER = `(EXCLUDED.score > leads_scores.score
    OR (EXCLUDED.score = leads_scores.score AND EXCLUDED.completion_time < leads_scores.completion_time))`;
 
-export async function saveLeadScore({ quizId, fullName, phone, score, correctCount, completionTime }) {
+// Cột phone (tên cũ) nay giữ mã người chơi ẩn danh từ playerKey(), không phải số điện thoại.
+export async function saveLeadScore({ quizId, fullName, player, score, correctCount, completionTime }) {
   const { rows } = await query(
     `INSERT INTO leads_scores (quiz_id, full_name, phone, score, correct_count, completion_time)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -389,7 +389,7 @@ export async function saveLeadScore({ quizId, fullName, phone, score, correctCou
        correct_count   = CASE WHEN ${BETTER} THEN EXCLUDED.correct_count   ELSE leads_scores.correct_count   END,
        completion_time = CASE WHEN ${BETTER} THEN EXCLUDED.completion_time ELSE leads_scores.completion_time END
      RETURNING score, correct_count, completion_time::float AS completion_time, play_count`,
-    [quizId, fullName, phone, score, correctCount, completionTime]
+    [quizId, fullName, player, score, correctCount, completionTime]
   );
   return rows[0];
 }
@@ -408,7 +408,7 @@ export async function getRank(quizId, score, completionTime) {
 
 export async function getLeaderboard(quizId) {
   const { rows } = await query(
-    `SELECT full_name, phone, score, correct_count, completion_time::float AS completion_time, updated_at
+    `SELECT full_name, phone AS player, score, correct_count, completion_time::float AS completion_time, updated_at
        FROM leads_scores
       WHERE quiz_id = $1
       ORDER BY score DESC, completion_time ASC
@@ -420,7 +420,7 @@ export async function getLeaderboard(quizId) {
 
 export async function getLeads(quizId) {
   const { rows } = await query(
-    `SELECT full_name, phone, score, correct_count, completion_time::float AS completion_time,
+    `SELECT full_name, score, correct_count, completion_time::float AS completion_time,
             play_count, created_at, updated_at
        FROM leads_scores
       WHERE quiz_id = $1
@@ -495,6 +495,22 @@ export async function updateAdminAccountEmail(accountId, email, emailVerifiedAt)
     [accountId, email, emailVerifiedAt]
   );
   return rows[0] || null;
+}
+
+// Chủ email vừa chứng minh email là của mình trên tài khoản chưa xác minh: bỏ mọi cách đăng nhập đặt từ trước đó.
+export async function secureVerifiedAccount(accountId) {
+  return transaction(async (run) => {
+    await run('DELETE FROM admin_sessions WHERE account_id = $1', [accountId]);
+    await run('DELETE FROM account_identities WHERE account_id = $1', [accountId]);
+    const { rows } = await run(
+      `UPDATE admin_accounts
+          SET email_verified_at = NOW(), password_hash = NULL, updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, username, email, email_verified_at, display_name, avatar_url, FALSE AS has_password`,
+      [accountId]
+    );
+    return rows[0];
+  });
 }
 
 export async function updateAdminAccountProfile(accountId, { displayName, avatarUrl }) {
@@ -806,7 +822,7 @@ export async function deleteQuiz(id, ownerId) {
 }
 
 export async function claimLegacyQuizzes(ownerId) {
-  await query('UPDATE quizzes SET owner_id = $1 WHERE owner_id IS NULL', [ownerId]);
+  await query('UPDATE quizzes SET owner_id = $1 WHERE owner_id IS NULL AND daily_date IS NULL', [ownerId]);
 }
 
 // ---------- Tiến độ học theo tài khoản ----------

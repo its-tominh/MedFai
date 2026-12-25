@@ -70,7 +70,7 @@ frontend/js/leaderboard.js Top 10 with 10 s refresh (standalone or mounted in cr
 backend/server.js          all routes, multi-method cookie auth, rate limiters, static files, error middleware
 backend/authProvider.js    Google OAuth 2.0 (PKCE), Resend 6-digit OTP email sender, OTP hashing and safe email-linking rules (pure helpers checked by authProvider.test.js)
 backend/db.js              all SQL
-backend/quizRules.js       validation, scoring, streak & boost logic, phone/name normalisation, toPublicQuiz
+backend/quizRules.js       validation, scoring, streak & boost logic, name normalisation, playerKey (anonymous player code), isQuizOwner, toPublicQuiz
 backend/aiAgent.js         Gemini/Motapis generation, retries, fallback, error mapping
 backend/vectorDb.js        embeddings, chunking, Pinecone ingest/delete/search
 backend/knowledgeSources.js PDF (per page)/DOCX/TXT/MD/URL text extraction, page cleaning (`preparePages()`), SSRF guard
@@ -91,9 +91,9 @@ backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) 
 backend/sql/schema.sql     re-runnable DDL
 backend/scripts/           initDb.js, backupDb.js (all public tables except admin_sessions and unfinished uploads → one .json.gz in BACKUP_DIR, prunes to BACKUP_KEEP per database), restoreDb.js (empty target only, one transaction, optional --account), scheduleBackup.ps1 (Windows Task Scheduler, UTF-8 with BOM), initPinecone.js, importFigures.js (book figures .jsonl -> book_figures), createAdmin.js, capture3d.js (screenshots of the 3D body, needs Playwright installed with --no-save)
 backend/test/              node:test suites (npm test): one `<module>.test.js` per module it checks; the `*Data.test.js` files check `frontend/data`
-TESTING.md                 the 6 mandatory Board A test cases (run for real)
-docs/test-cases.md         full competition test table
-docs/minh-chung-ai.md      AI-usage evidence (1 page): 3 real try → fix → re-test rounds + table of 5 images
+docs/test-cases.md         manual test cases that were really run
+docs/gioi-han.md           full list of current limits (short version in README)
+docs/nguon-tham-khao.md    sources and licences of fonts, 3D models and content
 docs/minh-chung-ai/        the 5 evidence screenshots (PNG)
 docs/context/              detail files of GEMINI.md section 0 (screens, data, AI, design, API schemas), read only when a task touches that area
 docs/architecture/         architecture.json rendered by CI (Archify)
