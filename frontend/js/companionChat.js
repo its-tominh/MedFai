@@ -17,7 +17,7 @@ const MAX_QUESTION = 500;
 const MAX_LOOKUP = 150;
 const MAX_WRONG = 3;               // số câu sai của lượt chơi gửi kèm khi hỏi ở màn kết quả
 const CHECK_SIZE = 3;              // số câu một lượt "Kiểm tra mình"
-const FIGURE_WAIT_MS = 2000;       // hình tới chậm hơn thì câu trả lời không đợi
+const EXTRA_WAIT_MS = 2000;        // hình trong sách, dữ liệu tra cứu tới chậm hơn thì câu trả lời không đợi
 const HINT_MS = 120;
 const KEYBOARD_MS = 350;
 const TIGHT_PX = 460;              // chỗ còn lại phía trên bàn phím: ẩn bớt phần phụ, rồi ẩn cả đầu khung
@@ -246,6 +246,7 @@ function starters(context) {
     return state.current === 'result' ? ['Giải thích các câu mình sai', 'Cho mình mẹo nhớ các câu này']
       : [context.wrong ? 'Vì sao mình sai câu này?' : 'Giải thích kỹ hơn câu này', 'Cho mình mẹo nhớ câu này'];
   }
+  if (context?.kind === 'case') return [`Vì sao ca này là "${context.label}"?`, `Giải phẫu liên quan tới ${context.label}`, `Bệnh nào dễ nhầm với ${context.label}?`];
   if (context) return [`Tóm tắt ${context.label}`, `Mẹo nhớ nhanh ${context.label}`, `Liên hệ lâm sàng của ${context.label}`];
   return ['Phân biệt cơ nhị đầu và cơ cánh tay', 'Vì sao gãy thân xương cánh tay dễ liệt thần kinh quay?', 'Mẹo nhớ 12 dây thần kinh sọ'];
 }
@@ -299,17 +300,27 @@ async function ask(text, context = currentContext()) {
   const seq = round;
   addMessage('user', `<p>${escapeHtml(text)}</p>`);
   record({ type: 'user', text });
-  const pair = lookup && pairIn(text, lookup.pairs);
-  const asked = pair ? `${pair.a.name} . ${pair.b.name}` : text;
   const urgent = urgentHtml(text);
-  const reply = addMessage('cat', `${urgent}<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách và viết câu trả lời, thường mất 10 đến 40 giây...</p>${urgent ? '' : readyHtml(text, pair)}`);
+  const reply = addMessage('cat', `${urgent}<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách và viết câu trả lời, thường mất 10 đến 40 giây...</p>`);
+  reply.setAttribute('aria-busy', 'true');   // chữ hiện dần: trình đọc màn hình đợi tới khi viết xong mới đọc
   reveal(reply);
   setWaiting(true);
   const slow = setTimeout(() => {
     const line = seq === round && reply.querySelector('.chat-wait');
     if (line) line.lastChild.textContent = 'AI đang trả lời chậm hơn thường lệ. Bạn đợi thêm chút nhé, có khi mất hơn 1 phút...';
   }, SLOW_AFTER_MS);
-  const figures = urgent ? Promise.resolve([]) : loadIndex().then((data) => findFigures(placesIn({ question: asked, topic: context?.topic, answer: '' }, data))).catch(() => []);
+  await soon(loadIndex().catch(() => null));   // vừa mở khung chat đã hỏi thì dữ liệu tra cứu còn đang tải
+  if (seq !== round) {
+    clearTimeout(slow);
+    return;
+  }
+  let pair = lookup && pairIn(text, lookup.pairs);
+  const asked = () => (pair ? `${pair.a.name} . ${pair.b.name}` : text);
+  if (!urgent) {
+    reply.insertAdjacentHTML('beforeend', readyHtml(text, pair));
+    reveal(reply);
+  }
+  const figures = urgent || !lookup ? Promise.resolve([]) : findFigures(placesIn({ question: asked(), topic: context?.topic, answer: '' }, lookup));
   figures.then((list) => {
     if (seq !== round || !list.length || !$('.chat-wait', reply)) return;
     ($('.chat-ready', reply) || $('.chat-wait', reply)).insertAdjacentHTML('afterend', `<div class="chat-sources">${figuresHtml(list)}</div>`);
@@ -324,7 +335,6 @@ async function ask(text, context = currentContext()) {
       showWriting(reply, part);
     }
   };
-  reply.setAttribute('aria-busy', 'true');   // chữ hiện dần: trình đọc màn hình đợi tới khi viết xong mới đọc
   try {
     const res = await api('/api/chat', {
       method: 'POST', timeoutMs: CHAT_TIMEOUT_MS, onEvent,
@@ -339,7 +349,8 @@ async function ask(text, context = currentContext()) {
     history = history.slice(-6);
     // AI từ chối hoặc khuyên đi khám thì không dẫn nguồn, không gợi câu hỏi tiếp: khi đó cũng không mời học tiếp.
     const isLesson = res.reply.sources.length || res.reply.next.length;
-    const places = data && isLesson ? placesIn({ question: asked, topic: res.reply.topic, answer: res.reply.text }, data) : [];
+    pair ||= data && pairIn(text, data.pairs);
+    const places = data && isLesson ? placesIn({ question: asked(), topic: res.reply.topic, answer: res.reply.text }, data) : [];
     let shown = isLesson ? await soon(figures) : [];
     if (isLesson && !shown.length) shown = await soon(findFigures(places));   // câu hỏi không nêu tên, chỉ câu trả lời mới có
     if (seq !== round) return;
@@ -411,14 +422,14 @@ async function findFigures(places) {
   return api(`/api/chat/figures?${query}`).then(({ figures }) => figures, () => []);
 }
 
-const soon = (figures) => Promise.race([figures, new Promise((resolve) => setTimeout(resolve, FIGURE_WAIT_MS, []))]);
+const soon = (extra) => Promise.race([extra, new Promise((resolve) => setTimeout(resolve, EXTRA_WAIT_MS, []))]);
 
-const figuresHtml = (figures = []) => figures.map(({ id, number, caption, names, boxes, ...source }) => {
+const figuresHtml = (figures = []) => figures.map(({ id, number, caption, names, marked, boxes, ...source }) => {
   const label = `Hình${number ? ` ${number}` : ''} trong sách: ${caption || names.join(', ')}`;
   const src = `/api/chat/figures/${encodeURIComponent(id)}`;
   return `<details class="chat-source is-figure"><summary>${escapeHtml(label)}</summary>
     <a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${escapeHtml(label)}" loading="lazy" data-boxes="${escapeHtml(JSON.stringify(boxes))}"></a>
-    <p>Nguồn: ${escapeHtml(source.title + pageText(source))}. ${boxes.length ? `Chỗ ghi ${escapeHtml(names.join(', '))} được khoanh đỏ. ` : ''}Bấm vào hình để xem lớn.</p></details>`;
+    <p>Nguồn: ${escapeHtml(source.title + pageText(source))}. ${marked.length ? `Khoanh đỏ: ${escapeHtml(marked.join(', '))}. ` : ''}Bấm vào hình để xem lớn.</p></details>`;
 }).join('');
 
 // Khoanh tên vừa hỏi. Khung tính theo điểm ảnh của hình gốc nên phải đợi hình tải xong mới biết cỡ.

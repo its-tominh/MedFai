@@ -113,10 +113,30 @@ test('figuresNaming chọn hình có ghi đúng tên phần vừa hỏi, kèm ch
   assert.deepEqual([both.title, both.pageFrom, both.printed], ['Giản yếu giải phẫu người', 221, true]);
   // Không hình nào có cả hai: mỗi phần một hình.
   assert.deepEqual(ids('Cơ may', 'Van hai lá').sort(), ['b', 'c']);
-  assert.deepEqual(ids('Cơ gan tay dài'), ['w']);   // tên nằm trong nhãn dài hơn
+  assert.deepEqual(figuresNaming(all, ['Cơ gan tay dài']).map((f) => [f.id, f.names, f.marked]), [['w', ['Cơ gan tay dài'], ['Gân cơ gan tay dài']]]);   // tên nằm trong nhãn dài hơn thì ghi đúng nhãn đó
   assert.deepEqual(ids('Gan'), []);                 // "gan tay" không phải lá gan
   assert.deepEqual(ids('Thần kinh ngồi'), []);
-  assert.deepEqual(figuresNaming([{ ...heart, caption: null, context: 'TIM' }], ['Tim']).map((f) => [f.id, f.boxes]), [['b', []]]);
+});
+
+test('figuresNaming không nhận hình của cấu trúc khác, xếp hình nói đúng về phần được hỏi trước', () => {
+  const ids = (figures, name) => figuresNaming(figures, [name]).map((f) => f.id);
+  // Tên bài gộp hai khớp: hình khớp gối không phải hình khớp hông.
+  const knee = { ...figure('k', null, ['Sụn chêm trong', 'Bao khớp']), context: 'KHỚP HÔNG - ĐỘNG TÁC KHỚP GỐI' };
+  const canal = { ...figure('i', null, ['Dây chằng bẹn', 'Thừng tinh']), context: 'ỐNG BẸN' };
+  assert.deepEqual(ids([knee, canal], 'Khớp hông'), []);
+  assert.deepEqual(ids([knee, canal], 'Ống bẹn'), ['i']);
+  const artery = figure('a', 'Động mạch tử cung', ['Động mạch buồng trứng']);
+  const uterus = figure('u', null, ['Thân tử cung', 'Cổ tử cung', 'Đáy tử cung']);
+  assert.deepEqual(ids([artery, uterus], 'Tử cung'), ['u', 'a']);
+  const ducts = figure('d', 'Sơ đồ các ống tiết của gan và tụy', ['Túi mật']);
+  const liver = figure('l', 'Mặt hoành của gan', ['Dây chằng liềm']);
+  assert.deepEqual(ids([ducts, liver], 'Gan'), ['l', 'd']);
+  const crura = figure('c', 'Các cột trụ của cơ hoành', ['Lỗ thực quản']);
+  const diaphragm = figure('h', 'Cơ hoành (thiết đồ cắt đứng dọc qua cơ thể)', ['Cơ hoành', 'Gan']);
+  assert.deepEqual(ids([crura, diaphragm], 'Cơ hoành'), ['h', 'c']);
+  // Sách gọi tên khác.
+  const valve = figure('v', 'Tâm thất trái', ['Van nhĩ thất trái']);
+  assert.deepEqual(figuresNaming([valve], ['Van hai lá']).map((f) => [f.names, f.marked]), [[['Van hai lá'], ['Van nhĩ thất trái']]]);
 });
 
 test('buildFigureQuiz trả câu hỏi hợp lệ, chỉ nạp ảnh của hình được chọn', async () => {

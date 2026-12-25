@@ -192,8 +192,9 @@ function showPendingPart() {
   else toast('Mô hình đang mở không có bộ phận này.');
 }
 
-// Bộ phận đang chọn trong Khám phá, để hỏi mèo bác sĩ. Các trò chơi không cho biết gì vì đó là đáp án.
+// Bộ phận đang chọn trong Khám phá hoặc ca vừa đoán xong, để hỏi mèo bác sĩ. Đang chơi thì không cho biết gì vì đó là đáp án.
 export function chatContext() {
+  if (active && tab === 'cases') return caseGame.chatContext();
   const info = active && modelReady && tab === 'explore' && selectedKey ? viewer.info(selectedKey) : null;
   return info && { kind: 'part', label: info.viName, topic: info.viName.replace(/ \((trái|phải)\)$/, ''), text: `Bộ phận đang chọn: ${info.viName} (${info.enName}), thuộc ${info.groupVi || info.systemVi}` };
 }

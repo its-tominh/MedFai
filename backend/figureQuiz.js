@@ -234,32 +234,48 @@ export function findFigures(figures, topic) {
   return scored.filter(({ score, inLesson }) => inLesson || score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
 }
 
-// Hình có ghi tên phần người học vừa hỏi, cho mèo bác sĩ. boxes = chỗ ghi các tên đó trên hình, theo điểm ảnh.
-// Chỉ nhận hình khớp cả cụm từ. Hình có nhiều phần được hỏi nhất đứng trước, hình sau ưu tiên phần mà hình trước chưa có.
+// "Động mạch tử cung", "Mạng mạch khớp gối" nói về cấu trúc khác, không phải tử cung hay khớp gối.
+const ABOUT_ANOTHER_RE = / (?:mạch|thần kinh|dây chằng|mạc|mạc treo|màng ngoài|đám rối)$/;
+const isAbout = (text, phrase) => text.includes(phrase) && !ABOUT_ANOTHER_RE.test(text.slice(0, text.indexOf(phrase)));
+
+// Hình hợp với một tên tới đâu, và những nhãn cần khoanh. phrases = [tên được hỏi, ...tên khác trong sách].
+function rateFigure({ caption, context, labels }, phrases) {
+  const [own] = phrases;
+  const exact = labels.filter(({ text }) => phrases.includes(text));
+  const near = own.trim().includes(' ') ? labels.filter((label) => !exact.includes(label) && isAbout(label.text, own)) : [];   // "Gân cơ tứ đầu đùi"
+  // Chú thích mở đầu bằng tên đó, ít chữ khác thì hình càng đúng về phần đó. Tên khác có khi chỉ là một phần ("Mạc thận") nên xếp sau.
+  const inCaption = phrases.filter((phrase) => caption.includes(phrase)).map((phrase) => (!isAbout(caption, phrase) ? 1.5
+    : (phrase === own ? 3 : 2) + phrase.length / caption.length + (caption.startsWith(phrase) ? 0.5 : 0)));
+  // Tên bài gộp vài mục liền nhau, nên trên hình phải có nhãn cùng vùng: "Khớp hông" cần một nhãn có chữ "hông".
+  const region = ` ${own.trim().split(' ').slice(own.trim().includes(' ') ? 1 : 0).join(' ')} `;
+  const inLesson = !caption.trim() && context.includes(own) && labels.some(({ text }) => text.includes(region));
+  const base = Math.max(...inCaption, exact.length ? 3 : near.length ? 1 : 0, inLesson ? 2 : 0);
+  return { score: base && base + (inCaption.length && exact.length ? 1 : 0) + Math.min(near.length, 4) * 0.3, marked: exact.length ? exact : near };
+}
+
+// Hình có ghi tên phần người học vừa hỏi, cho mèo bác sĩ. names = tên được hỏi mà hình có, marked = nhãn được khoanh trên hình, boxes = chỗ của các nhãn đó, theo điểm ảnh.
+// Hình có nhiều phần được hỏi nhất đứng trước, hình sau ưu tiên phần mà hình trước chưa có.
 export function figuresNaming(figures, names, limit = 2) {
   const asked = names.map((name) => ({ name, phrases: [name, ...relatedQueries(name)].map((phrase) => searchText(phrase, lower)) }));
   const rest = figures.map((figure) => {
-    const caption = searchText(figure.caption, lower);
-    const context = searchText(figure.context, lower);
-    const labels = figure.labels.map(({ name, boxes }) => ({ text: searchText(name, lower), boxes }));
-    const found = asked.map(({ name, phrases }) => {
-      const [own] = phrases;
-      const exact = labels.filter(({ text }) => phrases.includes(text));
-      const near = own.trim().includes(' ') ? labels.filter(({ text }) => text.includes(own)) : [];   // "Gân cơ tứ đầu đùi"
-      const score = phrases.some((phrase) => caption.includes(phrase)) ? 4 : exact.length ? 3 : !caption.trim() && context.includes(own) ? 2 : near.length && 1;
-      return { name, score, boxes: (exact.length ? exact : near).flatMap(({ boxes }) => boxes) };
-    }).filter(({ score }) => score);
-    return { figure, names: found.map(({ name }) => name), boxes: found.flatMap(({ boxes }) => boxes), score: found.reduce((sum, { score }) => sum + score, 0) };
+    const texts = {
+      caption: searchText(figure.caption, lower), context: searchText(figure.context, lower),
+      labels: figure.labels.map(({ name, boxes }) => ({ name, text: searchText(name, lower), boxes })),
+    };
+    const found = asked.map(({ name, phrases }) => ({ name, ...rateFigure(texts, phrases) })).filter(({ score }) => score);
+    return { figure, found, score: found.reduce((sum, { score }) => sum + score, 0) };
   }).filter(({ score }) => score)
     .sort((a, b) => b.score - a.score || Boolean(b.figure.caption) - Boolean(a.figure.caption) || a.figure.labels.length - b.figure.labels.length);
   const picked = [];
   while (rest.length && picked.length < limit) {
-    const shown = new Set(picked.flatMap((item) => item.names));
-    const next = rest.findIndex((item) => item.names.some((name) => !shown.has(name)));
+    const shown = new Set(picked.flatMap(({ found }) => found.map(({ name }) => name)));
+    const next = rest.findIndex(({ found }) => found.some(({ name }) => !shown.has(name)));
     picked.push(...rest.splice(Math.max(next, 0), 1));
   }
-  return picked.map(({ figure, names: named, boxes }) => ({
-    ...withPrintedPages({ title: figure.book, pageFrom: figure.page }), id: figure.id, number: figure.number, caption: figure.caption, names: named, boxes,
+  return picked.map(({ figure: { id, book, page, number, caption }, found }) => ({
+    ...withPrintedPages({ title: book, pageFrom: page }), id, number, caption,
+    names: found.map(({ name }) => name), marked: [...new Set(found.flatMap(({ marked }) => marked.map((label) => label.name)))],
+    boxes: found.flatMap(({ marked }) => marked.flatMap(({ boxes }) => boxes)),
   }));
 }
 
