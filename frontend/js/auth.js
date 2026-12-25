@@ -1,5 +1,5 @@
 // Quản lý tài khoản và đăng nhập dùng chung toàn ứng dụng (Google OAuth, Email OTP 6 số, Mật khẩu, Quên mật khẩu, Liên kết email).
-import { $, api, escapeHtml, isPlayerMode, setBusy, showScreen, storage, toast, toastError } from './app.js';
+import { $, api, escapeHtml, isPlayerMode, loadAppScreens, setBusy, showScreen, storage, toast, toastError } from './app.js';
 import { startProgressSync, stopProgressSync } from './progressSync.js';
 
 const IN_APP_BROWSER_RE = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger/i;
@@ -614,7 +614,17 @@ export function init() {
   $('#account-password-form')?.addEventListener('submit', onPasswordSettingsSubmit);
   $('#admin-logout')?.addEventListener('click', onLogout);
 
-  $('#auth-open-app')?.addEventListener('click', () => {
+  $('#auth-open-app')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    setBusy(btn, true, 'Đang mở...');
+    try {
+      await loadAppScreens();
+    } catch {
+      toast('Chưa mở được ứng dụng. Kiểm tra mạng rồi tải lại trang.', 'error');
+      return;
+    } finally {
+      setBusy(btn, false);
+    }
     document.body.classList.remove('is-player');
     toggleAccountMenu(false);
     showScreen('study');
