@@ -829,7 +829,7 @@ export function normalizeQuizShape(data) {
   return { ...quiz, questions };
 }
 
-async function generateWithMotapis({ contents, systemInstruction: instruction, temperature, maxTokens = 1800, reasoning, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))] }) {
+async function generateWithMotapis({ contents, systemInstruction: instruction, temperature, maxTokens = 1800, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))] }) {
   const baseUrl = (process.env.MOTAPIS_BASE_URL || 'https://motapis.com/v1').replace(/\/$/, '');
   const endpoint = `${baseUrl}/chat/completions`;
   let lastError = null;
@@ -844,7 +844,6 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
       temperature,
       max_tokens: maxTokens,
       response_format: { type: 'json_object' },
-      ...(reasoning && { reasoning_effort: reasoning }),
     };
 
     let busy = 0;
@@ -875,11 +874,6 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Motapis ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
-        if (err.status === 400 && payload.reasoning_effort) {   // có model không nhận tham số này
-          delete payload.reasoning_effort;
-          attempt -= 1;
-          continue;
-        }
         if ([400, 401, 403].includes(err.status)) throw err;
         if (err.status === 429 && BUSY_RE.test(err.message)) {
           if (busy === BUSY_DELAYS_MS.length) throw Object.assign(err, { busy: true });
@@ -904,12 +898,11 @@ async function generateWithFallback(request) {
       systemInstruction: request.config?.systemInstruction || systemInstruction(DEFAULT_QUESTION_COUNT),
       temperature: request.config?.temperature ?? 0.7,
       maxTokens: request.maxTokens,
-      reasoning: request.reasoning,
       models: request.models,
     });
   }
-  // maxTokens và reasoning chỉ dành cho Motapis
-  const { maxTokens, reasoning, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
+  // maxTokens chỉ dành cho Motapis
+  const { maxTokens, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
@@ -1075,8 +1068,8 @@ export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments =
 // ---------- Trò chuyện với mèo bác sĩ ----------
 
 const CHAT_BUDGET = { maxTotalChars: 4500, maxPerChunk: 900, maxContexts: 6 };
+const COMPARE_BUDGET = { maxTotalChars: 6000, maxPerChunk: 900, maxContexts: 8 };   // câu nhiều vế cần đủ đoạn cho từng vế
 const CHAT_MAX_TOKENS = 4000;   // chỉ là trần: model suy luận tính cả phần nghĩ vào đây, trần thấp thì câu khó bị cắt trước khi có câu trả lời
-const CHAT_REASONING = 'low';   // trả lời ngắn từ đoạn sách có sẵn nên không cần nghĩ lâu; để mặc định thì có câu mất 40 giây
 const LOOKUP_PASSAGES = 3;
 const CHAT_SCHEMA = { type: Type.OBJECT, properties: { answer: { type: Type.STRING } }, required: ['answer'] };
 
@@ -1100,8 +1093,9 @@ export async function answerChat(chat, documents, onFound) {
   let passages = [];
   let searchFailed = false;
   if (documents.length) {
-    const found = await findPassages(documents, queries, CHAT_BUDGET);
-    passages = compressContexts(found.contexts, queries.join(' '), CHAT_BUDGET).map((c) => ({ ...c, prompt: textWithSection(c) }));
+    const budget = queries.some((query) => topicParts(query).length > 1) ? COMPARE_BUDGET : CHAT_BUDGET;
+    const found = await findPassages(documents, queries, budget);
+    passages = compressContexts(found.contexts, queries.join(' '), budget).map((c) => ({ ...c, prompt: textWithSection(c) }));
     searchFailed = found.failed && !passages.length;
   }
   passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
@@ -1112,7 +1106,6 @@ export async function answerChat(chat, documents, onFound) {
       contents: chatPrompt(chat, passages),
       config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3 },
       maxTokens: CHAT_MAX_TOKENS,
-      reasoning: CHAT_REASONING,
       models: CHAT_MODELS,
     });
   } catch (err) {

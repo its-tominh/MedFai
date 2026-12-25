@@ -6,7 +6,7 @@ import { buildLookup, lookUp } from './companionLookup.js';
 import * as guessing from './guessing.js';
 import * as study from './study.js';
 
-const CHAT_TIMEOUT_MS = 90_000;   // AI thường mất 10 đến 30 giây, lúc đông còn phải xếp hàng
+const CHAT_TIMEOUT_MS = 150_000;   // AI thường mất 10 đến 30 giây, nhưng có lúc Motapis chậm tới gần 2 phút
 const CHAT_KEY = 'qlv_chat';
 const MAX_SAVED = 30;
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
