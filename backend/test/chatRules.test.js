@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, normalizeChat, partialAnswer } from '../chatRules.js';
+import { chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -117,4 +117,21 @@ test('đọc câu trả lời JSON hoặc chữ thường, JSON bị cắt thì 
   assert.deepEqual(readChatAnswer('{"answer": "Van "mũ ni" [1].\n| A | B |", "next": ["Van ba lá?"]}'), { answer: 'Van "mũ ni" [1].\n| A | B |', next: ['Van ba lá?'] });
   // Hết giới hạn token: máy chủ AI trả về nội dung rỗng, chỉ còn phần vỏ của phản hồi
   assert.equal(read('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'), '');
+});
+
+test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đó, còn lại giữ nguyên', () => {
+  const passages = [
+    { text: 'Cơ delta giạng cánh tay, bám vào lồi củ delta xương cánh tay.' },
+    { text: 'Nhóm cơ cánh tay trước có tác dụng gấp cẳng tay, do thần kinh cơ bì chi phối.' },
+    { text: 'Cơ nhị đầu cánh tay có đầu dài bám vào củ trên ổ chảo.' },
+  ];
+  const move = (text) => moveCites(text, passages);
+  assert.equal(move('Nhóm cơ cánh tay trước có tác dụng gấp cẳng tay [3].'), 'Nhóm cơ cánh tay trước có tác dụng gấp cẳng tay [2].');
+  assert.equal(move('- Nhóm cơ trước gấp cẳng tay, do thần kinh cơ bì chi phối [2].'), '- Nhóm cơ trước gấp cẳng tay, do thần kinh cơ bì chi phối [2].');
+  // Mỗi số chỉ xét ý đứng ngay trước nó
+  assert.equal(move('Đầu dài bám vào củ trên ổ chảo [3], còn cơ delta giạng cánh tay và bám vào lồi củ delta [1].'),
+    'Đầu dài bám vào củ trên ổ chảo [3], còn cơ delta giạng cánh tay và bám vào lồi củ delta [1].');
+  // Không đủ bằng chứng, ghi nhiều số, số không có thật, ô trong bảng: để nguyên
+  for (const text of ['Cơ này rất khoẻ [1].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [1, 3].', 'Gấp cẳng tay do thần kinh cơ bì chi phối [9].',
+    '| Động tác | gấp cẳng tay, do thần kinh cơ bì chi phối [1] |']) assert.equal(move(text), text);
 });

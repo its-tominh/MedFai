@@ -103,6 +103,28 @@ export function chatPrompt({ question, history, context }, passages, { searchFai
 
 const CITE_RE = /\s*\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\]/g;
 
+const syllables = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/đ/g, 'd').match(/[\p{L}\p{N}]+/gu) || [];
+const pairsOf = (text) => new Set(syllables(text).map((word, i, all) => (i ? `${all[i - 1]} ${word}` : '')).filter(Boolean));
+const MIN_MOVED_PAIRS = 3;
+
+// AI đôi khi ghi số của đoạn bên cạnh. Ý đứng trước [n] mà có nhiều cụm hai tiếng nằm trong một đoạn khác, còn đoạn [n] chỉ có dưới một nửa, thì dời số sang đoạn đó.
+// Cụm nào cũng có trong mọi đoạn thì không nói lên gì. Ô trong bảng thiếu tên cấu trúc (nằm ở đầu cột) nên để nguyên.
+export function moveCites(answer, passages) {
+  const known = passages.map((p) => pairsOf(p.prompt ?? p.text));
+  let claimFrom = 0;
+  return String(answer).replace(CITE_RE, (mark, list, at, all) => {
+    const claim = all.slice(claimFrom, at);
+    claimFrom = at + mark.length;
+    const cited = Number(list) - 1;   // ghi nhiều số thì là NaN: để nguyên
+    if (!known[cited] || all.slice(all.lastIndexOf('\n', at) + 1, at).trimStart().startsWith('|')) return mark;
+    const pairs = [...pairsOf(claim.split(/\n|[.!?;:](?=\s)/).filter((part) => syllables(part).length).pop())]
+      .filter((pair) => known.some((set) => !set.has(pair)));
+    const hits = known.map((set) => pairs.filter((pair) => set.has(pair)).length);
+    const best = hits.indexOf(Math.max(...hits));
+    return hits[best] - hits[cited] >= MIN_MOVED_PAIRS && hits[cited] < hits[best] / 2 ? ` [${best + 1}]` : mark;
+  });
+}
+
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra thì bỏ.
 // Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).
 export function linkSources(answer, passages) {

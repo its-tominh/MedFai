@@ -16,7 +16,9 @@ globalThis.fetch = async (url) => {
   const { host } = new URL(url.url || url);
   asked.push(host);
   if (host === 'motapis.test') return json({ choices: [{ message: { content: motapis } }] });
-  return json({ candidates: [{ content: { role: 'model', parts: [{ text: '{"answer":"Gấp cẳng tay.","next":[]}' }] } }] });
+  const parts = ['{"answer":"Gấp ', 'cẳng tay.","next":[]}'].map((text) => ({ candidates: [{ content: { role: 'model', parts: [{ text }] } }] }));
+  if (!String(url.url || url).includes('stream')) return json({ candidates: [{ content: { role: 'model', parts: parts.map((p) => p.candidates[0].content.parts[0]) } }] });
+  return new Response(parts.map((p) => `data: ${JSON.stringify(p)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } });
 };
 beforeEach(() => { asked = []; motapis = NOTICE; delete process.env.GEMINI_API_KEY; });
 after(() => { globalThis.fetch = realFetch; });
@@ -38,6 +40,14 @@ test('Motapis từ chối mà có khoá Gemini thì Gemini trả lời thay', as
   process.env.GEMINI_API_KEY = 'test';
   assert.equal((await answerChat(chat, [])).text, 'Gấp cẳng tay.');
   assert.deepEqual(asked, ['motapis.test', 'generativelanguage.googleapis.com']);
+});
+
+test('Gemini trả lời thay cũng hiện chữ dần', async () => {
+  process.env.GEMINI_API_KEY = 'test';
+  const seen = [];
+  const { text } = await answerChat(chat, [], { onText: (part) => seen.push(part.text) });
+  assert.equal(text, 'Gấp cẳng tay.');
+  assert.equal(seen[0], 'Gấp');
 });
 
 test('Motapis trả lời được thì không gọi tới Gemini', async () => {

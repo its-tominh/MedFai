@@ -6,7 +6,7 @@ import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, partialAnswer, unescapeJson } from './chatRules.js';
+import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, moveCites, partialAnswer, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -20,11 +20,11 @@ const GENERATION_PROVIDER = String(
 ).trim().toLowerCase();
 
 const GEMINI_MODELS = [process.env.GEMINI_MODEL || 'gemini-3.5-flash', process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite'];
-const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis'
-  ? [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', process.env.MOTAPIS_FALLBACK_MODEL || '']
-  : GEMINI_MODELS;
+const MOTAPIS_MODELS = [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', process.env.MOTAPIS_FALLBACK_MODEL || ''];
+const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
-const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, MODEL, FALLBACK_MODEL].filter(Boolean))];
+const CHAT_PROVIDER = String(process.env.AI_CHAT_PROVIDER || GENERATION_PROVIDER).trim().toLowerCase();
+const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, ...(CHAT_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS)].filter(Boolean))];
 const MAX_ATTEMPTS = 2;
 const KEYWORD_LIMIT = 30;
 const SPARE_CONTEXTS = 2;   // tìm theo nghĩa có thể trả về đoạn trắc nghiệm hoặc danh mục tham khảo, bỏ đi vẫn còn đủ đoạn
@@ -170,8 +170,8 @@ export function getAiGenerationStatus() {
   return isGeminiConfigured() ? { ok: true, provider: 'gemini', model: MODEL, chatModel: CHAT_MODELS[0] } : { ok: false, provider: 'gemini', message: 'Chưa cấu hình GEMINI_API_KEY' };
 }
 
-function getClient() {
-  if (GENERATION_PROVIDER === 'motapis') {
+function getClient(provider = GENERATION_PROVIDER) {
+  if (provider === 'motapis') {
     if (!isMotapisConfigured()) {
       throw new AppError(503, 'Máy chủ chưa cấu hình Motapis (thiếu MOTAPIS_API_KEY trong file .env).');
     }
@@ -931,8 +931,8 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
   throw lastError;
 }
 
-async function generateWithFallback(request) {
-  if (GENERATION_PROVIDER !== 'motapis') return generateWithGemini(request);
+async function generateWithFallback({ provider = GENERATION_PROVIDER, ...request }) {
+  if (provider !== 'motapis') return generateWithGemini(request);
   try {
     return await generateWithMotapis({
       contents: request.contents,
@@ -955,15 +955,27 @@ async function generateWithFallback(request) {
 }
 
 async function generateWithGemini(request) {
-  // maxTokens và onText chỉ dành cho Motapis
+  // maxTokens chỉ dành cho Motapis
   const { maxTokens, onText, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
       try {
-        const response = await geminiClient().models.generateContent({ ...geminiRequest, model });
-        recordGeminiTokens(model, response);
-        return response;
+        if (!onText) {
+          const response = await geminiClient().models.generateContent({ ...geminiRequest, model });
+          recordGeminiTokens(model, response);
+          return response;
+        }
+        let text = '';
+        let last = {};
+        for await (const chunk of await geminiClient().models.generateContentStream({ ...geminiRequest, model })) {
+          last = chunk;
+          if (!chunk.text) continue;
+          text += chunk.text;
+          onText(text);
+        }
+        recordGeminiTokens(model, last);
+        return { text };
       } catch (err) {
         lastError = err;
         console.warn(`[aiAgent] Gemini ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
@@ -1148,7 +1160,7 @@ export async function lookUpBooks(queryText, documents) {
 // onFound (không bắt buộc) nhận các đoạn sách tìm được trước khi gọi AI, để người hỏi đọc trong lúc chờ.
 // onText (không bắt buộc) nhận phần câu trả lời đã viết: { text, order }, order = số thứ tự của nguồn [1], [2]... trong các đoạn đã đưa cho onFound.
 export async function answerChat(chat, documents, { onFound, onText } = {}) {
-  getClient();
+  getClient(CHAT_PROVIDER);
   const queries = chatQueries(chat);
   let passages = [];
   let searchFailed = false;
@@ -1163,7 +1175,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   let sentAt = 0;
   const onRaw = onText && ((raw) => {
     if (Date.now() - sentAt < PARTIAL_EVERY_MS) return;
-    const { text, order } = linkSources(partialAnswer(raw), passages);
+    const { text, order } = linkSources(moveCites(partialAnswer(raw), passages), passages);
     if (!text) return;
     sentAt = Date.now();
     onText({ text, order });
@@ -1172,8 +1184,9 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   try {
     response = await generateWithFallback({
       contents: chatPrompt(chat, passages, { searchFailed }),
-      config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3 },
+      config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'LOW' } },
       maxTokens: CHAT_MAX_TOKENS,
+      provider: CHAT_PROVIDER,
       models: CHAT_MODELS,
       onText: onRaw,
     });
@@ -1188,7 +1201,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
     console.error(`[aiAgent] Không đọc được câu trả lời của mèo (${response.text.length} ký tự).`);
     throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
   }
-  const { text, sources } = linkSources(answer, passages);
+  const { text, sources } = linkSources(moveCites(answer, passages), passages);
   return { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
 }
 
