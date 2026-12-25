@@ -1113,15 +1113,22 @@ export async function answerChat(chat, documents, onFound) {
     throw new AppError(502, 'Mình chưa gọi được AI lúc này. Bạn thử lại sau ít phút, hoặc dùng "Tra cứu". Lượt này không bị tính.');
   }
   const answer = readChatAnswer(response.text);
-  if (!answer) throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
+  if (!answer) {
+    console.error(`[aiAgent] Không đọc được câu trả lời của mèo (${response.text.length} ký tự).`);
+    throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
+  }
   const { text, sources } = linkSources(answer, passages);
   return { text, sources: sources.map(toSource), searchFailed };
 }
 
-// Có model trả lời thẳng bằng chữ thay vì JSON; JSON bị cắt giữa chừng thì coi như hỏng.
+const LOOSE_ANSWER_RE = /^(?:```(?:json)?\s*)?\{\s*"answer"\s*:\s*"([\s\S]*)"\s*\}\s*(?:```)?$/i;
+
+// Có model trả lời thẳng bằng chữ thay vì JSON, hoặc để nguyên dấu nháy và chỗ xuống dòng trong JSON; JSON bị cắt giữa chừng thì coi như hỏng.
 export function readChatAnswer(raw) {
   const text = String(raw ?? '').trim();
   const answer = extractJsonPayload(text)?.answer;
   if (typeof answer === 'string') return answer.trim();
+  const loose = text.match(LOOSE_ANSWER_RE)?.[1];
+  if (loose) return loose.replace(/\\(["\\/nt])/g, (_, c) => ({ n: '\n', t: ' ' }[c] ?? c)).trim();
   return /^(?:```|[{[]\s*")/.test(text) ? '' : text;
 }

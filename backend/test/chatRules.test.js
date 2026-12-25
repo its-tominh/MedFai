@@ -61,4 +61,8 @@ test('đọc câu trả lời JSON hoặc chữ thường, JSON bị cắt thì 
   assert.equal(readChatAnswer('```json\n{"answer": "Cơ delta"}\n```'), 'Cơ delta');
   assert.equal(readChatAnswer('Cơ delta dạng vai [1].'), 'Cơ delta dạng vai [1].');
   assert.equal(readChatAnswer('{"answer": "Cơ del'), '');
+  // Dấu nháy hoặc chỗ xuống dòng chưa được thoát đúng kiểu JSON thì vẫn đọc được
+  assert.equal(readChatAnswer('{"answer": "Van "mũ ni" [1].\n- Lá trước\\n- Lá sau"}'), 'Van "mũ ni" [1].\n- Lá trước\n- Lá sau');
+  // Hết giới hạn token: máy chủ AI trả về nội dung rỗng, chỉ còn phần vỏ của phản hồi
+  assert.equal(readChatAnswer('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'), '');
 });
