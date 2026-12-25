@@ -252,6 +252,11 @@ test('câu hỏi giống hệt lấy lại câu trả lời cũ, trừ khi nó p
   assert.equal(savedAnswer(null), null);
 });
 
+test('lời chào đầu câu bị bỏ, kể cả khi từ đầu tiên in đậm', () => {
+  assert.equal(tidyAnswer('Chào bạn, **khí quản** là ống dẫn khí.'), '**Khí quản** là ống dẫn khí.');
+  assert.equal(tidyAnswer('Chào bạn, khí quản là ống dẫn khí.'), 'Khí quản là ống dẫn khí.');
+});
+
 test('chỉ câu hỏi thẳng một điều về bộ phận đã nêu tên mới được trả lời không cần nghĩ lâu', () => {
   const passages = [{ text: 'x' }];
   const plain = (text, names, extra) => isPlainQuestion(ask(text, extra), passages, names);

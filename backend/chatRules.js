@@ -266,7 +266,7 @@ export function breakLines(answer) {
   }).join('\n');
 }
 
-export const tidyAnswer = (answer) => breakLines(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*(\p{L}|$)/iu, (_, first) => first.toUpperCase())
+export const tidyAnswer = (answer) => breakLines(answer).replace(LABEL_RE, '').replace(/^\s*(?:xin )?chào bạn(?: nhé| nha)?\s*[,.!:]+\s*((?:\*\*)?\p{L}|$)/iu, (_, first) => first.toUpperCase())
   .replace(OPENING_RE, (_, first) => first.toUpperCase()).replace(SHARING_RE, (_, first) => first.toUpperCase());
 
 // Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra hoặc lặp lại ngay cạnh nhau thì bỏ.
