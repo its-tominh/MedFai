@@ -83,7 +83,8 @@ backend/progressRules.js   validation and merging of learning progress (pure)
 backend/aiUsage.js         AI call log, token and cost estimate, parallel guard, limits, daily budget
 backend/acupoints.js       91 acupoints: code, name, place, open-access source; findAcupoints() (pure, checked by acupoints.test.js); location only, never treatment claims
 backend/bookPages.js       PDF page -> printed page of the shared library books (pure, checked by bookPages.test.js)
-backend/chatRules.js       doctor cat: input validation, search queries, prompt, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
+backend/chatRules.js       doctor cat: input validation, search queries, prompt, what may be left out of it, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
+backend/chatCache.js       answers of the doctor cat kept in memory for the exact same question (checked by chatRules.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
 backend/staticFiles.js     express.static with cache headers: versioned .glb, .woff2 and .webp immutable for a year, everything else revalidated by content ETag and kept one day on the CDN; `?part=&of=` sends one piece of a .glb so the CDN can keep it
