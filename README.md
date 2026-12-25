@@ -251,6 +251,7 @@ Chạy như một Web Service Node:
 - Khai báo các biến môi trường ở mục 4 trên trang quản trị của dịch vụ; **không** tải file `.env` lên.
 - Đặt `NODE_ENV=production` và `TRUST_PROXY=1`.
 - Chia sẻ link dạng `https://<tên miền>/?quiz=<id>`.
+- Trên Vercel, `backend/vercel.json` chỉ cho deploy khi `main` thay đổi; nhánh khác và PR không có bản xem thử. Cần xem thử một nhánh thì tạm thêm `"<tên nhánh>": true` vào `git.deploymentEnabled`.
 
 ## 6. Cấu trúc thư mục
 
@@ -360,6 +361,7 @@ VIBE-CODING-2026/
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
 │   ├── test/                 # Kiểm thử tự động (npm test), mỗi tệp *.test.js theo tên module nó kiểm; các tệp *Data.test.js kiểm dữ liệu trong frontend/data
+│   ├── vercel.json           # Vercel chỉ deploy nhánh main
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 ├── docs/
