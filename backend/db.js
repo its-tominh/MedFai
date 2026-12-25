@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { AppError } from './errors.js';
 import { mergeProgress } from './progressRules.js';
+import { normalizeQuizCategory, QUIZ_CATEGORY_KEYS } from './quizRules.js';
 
 const { Pool } = pg;
 
@@ -184,13 +185,27 @@ const PUBLIC_QUIZ_SORT_SQL = {
 // Chỉ ẩn khỏi Danh sách quiz, dữ liệu và link /?quiz=<id> vẫn giữ nguyên. Xoá điều kiện này là quiz cũ hiện lại.
 const MEDFAI_QUIZZES_SQL = `created_at >= TIMESTAMPTZ '2026-12-22 00:00:00+07'`;
 
+// Quiz chưa lưu phân loại (cột category trống) được suy ra từ chủ đề và tiêu đề bằng đúng hàm tạo nhãn hiển thị,
+// để bộ lọc, số đếm và nhãn luôn khớp nhau mà không phải sửa dữ liệu.
+async function inferPublicCategories() {
+  const { rows } = await query(
+    `SELECT id, title, topic, category, daily_date IS NOT NULL AS is_daily
+       FROM quizzes
+      WHERE status = 'published' AND is_public = TRUE AND ${MEDFAI_QUIZZES_SQL}
+        AND (category IS NULL OR category <> ALL($1::text[]))`,
+    [QUIZ_CATEGORY_KEYS]
+  );
+  return rows.map((q) => ({ id: q.id, isDaily: q.is_daily, category: normalizeQuizCategory(q.category, q) }));
+}
+
 export async function listPublicQuizzes({ category = null, onlyDaily = false, search = '', sort = 'newest', limit = 15, offset = 0 } = {}) {
   await ensureQuizSchema();
+  const inferred = await inferPublicCategories();
   const conditions = [`q.status = 'published'`, `q.is_public = TRUE`, `q.${MEDFAI_QUIZZES_SQL}`];
   const params = [];
   if (category) {
-    params.push(category);
-    conditions.push(`COALESCE(q.category, 'khac') = $${params.length}`);
+    params.push(category, inferred.filter((q) => q.category === category).map((q) => q.id));
+    conditions.push(`(q.category = $${params.length - 1} OR q.id = ANY($${params.length}::uuid[]))`);
   }
   if (onlyDaily) {
     conditions.push(`q.daily_date IS NOT NULL`);
@@ -228,18 +243,21 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
     ),
     query(`SELECT COUNT(*)::int AS total FROM quizzes q WHERE ${whereSql}`, params),
     query(
-      `SELECT COALESCE(category, 'khac') AS category,
+      `SELECT category,
               COUNT(*)::int AS count,
               COUNT(*) FILTER (WHERE daily_date IS NOT NULL)::int AS daily_count
          FROM quizzes
         WHERE status = 'published' AND is_public = TRUE AND ${MEDFAI_QUIZZES_SQL}
-        GROUP BY COALESCE(category, 'khac')`
+          AND category = ANY($1::text[])
+        GROUP BY category`,
+      [QUIZ_CATEGORY_KEYS]
     ),
   ]);
 
   const categoryCounts = { all: 0, daily: 0 };
-  for (const row of countsRes.rows) {
-    categoryCounts[row.category] = row.count;
+  const inferredRows = inferred.map((q) => ({ category: q.category, count: 1, daily_count: q.isDaily ? 1 : 0 }));
+  for (const row of [...countsRes.rows, ...inferredRows]) {
+    categoryCounts[row.category] = (categoryCounts[row.category] || 0) + row.count;
     categoryCounts.all += row.count;
     categoryCounts.daily += row.daily_count;
   }
