@@ -30,7 +30,7 @@ import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
   normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic, usesLibraryTopic,
-  normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
+  isQuizOwner, normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
 } from './quizRules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -586,9 +586,7 @@ app.post('/api/auth/email-otp/verify', loginLimiter, async (req, res) => {
   let isNew = false;
   if (account) {
     if (!account.is_active) throw new AppError(403, 'Tài khoản này đang bị tạm khoá.');
-    if (!account.email_verified_at) {
-      account = await db.updateAdminAccountEmail(account.id, email, new Date());
-    }
+    if (!account.email_verified_at) account = await db.secureVerifiedAccount(account.id);
   } else {
     const displayName = requestedName.length >= 2 && requestedName.length <= 100
       ? requestedName
@@ -643,10 +641,8 @@ app.post('/api/auth/password-reset/confirm', loginLimiter, async (req, res) => {
     throw new AppError(400, 'Mã xác nhận không đúng hoặc đã hết hạn.');
   }
   await verifyOtpChallenge({ purpose: 'password_reset', email: account.email, code, expectedAccountId: account.id });
+  if (!account.email_verified_at) await db.secureVerifiedAccount(account.id);
   await db.updateAdminAccountPassword(account.id, await hashPassword(newPassword));
-  if (!account.email_verified_at) {
-    await db.updateAdminAccountEmail(account.id, account.email, new Date());
-  }
   // Thu hồi toàn bộ phiên cũ sau khi đổi mật khẩu rồi cấp phiên mới cho thiết bị hiện tại.
   await db.deleteAllAdminSessions(account.id);
   await issueSession(req, res, account.id);
@@ -958,14 +954,14 @@ app.get('/api/cron/daily-quiz', cronDailyQuizHandler);
 app.post('/api/cron/daily-quiz', cronDailyQuizHandler);
 
 app.get('/api/quizzes/:id/detail', requireAdmin, loadQuiz, (req, res) => {
-  if (req.quiz.owner_id && req.quiz.owner_id !== req.admin.id) {
+  if (!isQuizOwner(req.quiz, req.admin.id)) {
     throw new AppError(403, 'Bạn không có quyền xem chi tiết quiz này.');
   }
   res.json({ quiz: req.quiz });
 });
 
 async function updateQuizHandler(req, res) {
-  if (req.quiz.owner_id && req.quiz.owner_id !== req.admin.id) {
+  if (!isQuizOwner(req.quiz, req.admin.id)) {
     throw new AppError(403, 'Bạn không có quyền chỉnh sửa quiz này.');
   }
 
@@ -1024,7 +1020,7 @@ app.post('/api/quizzes/:id', requireAdmin, jsonQuiz, loadQuiz, updateQuizHandler
 
 // Xoá vĩnh viễn (kèm lượt chơi và SĐT khách): chỉ chủ quiz, kể cả quiz cũ chưa có chủ cũng không cho xoá.
 app.delete('/api/quizzes/:id', requireAdmin, loadQuiz, async (req, res) => {
-  if (req.quiz.owner_id !== req.admin.id) throw new AppError(403, 'Bạn không có quyền xoá quiz này.');
+  if (!isQuizOwner(req.quiz, req.admin.id)) throw new AppError(403, 'Bạn không có quyền xoá quiz này.');
   if (!(await db.deleteQuiz(req.quiz.id, req.admin.id))) throw new AppError(404, 'Không tìm thấy quiz để xoá.');
   res.json({ quiz: { id: req.quiz.id } });
 });
@@ -1230,7 +1226,7 @@ app.get('/api/acupoints', playLimiter, (_req, res) => {
 
 app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) => {
   // Chỉ chủ quiz được tải SĐT khách; trả 404 để không lộ quiz của tài khoản khác.
-  if (req.quiz.owner_id !== req.admin.id) throw new AppError(404, 'Không tìm thấy quiz.');
+  if (!isQuizOwner(req.quiz, req.admin.id)) throw new AppError(404, 'Không tìm thấy quiz.');
   const leads = await db.getLeads(req.quiz.id);
   // Chặn CSV/formula injection khi mở bằng Excel.
   const cell = (v) => {

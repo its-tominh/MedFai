@@ -384,6 +384,8 @@ VIBE-CODING-2026/
   - Tham gia toàn bộ tính năng: đồng bộ tiến độ Study / Bản đồ trí nhớ / Guessing / Ca trực qua nhiều thiết bị, tạo quiz AI & tự soạn, nạp tài liệu ôn tập, quản lý quiz và xuất CSV, tự điền tên hiển thị ở màn Kết quả.
   - Hỗ trợ 3 phương thức đăng nhập: **Google / Gmail** (OAuth 2.0 + PKCE, `/api/auth/google`), **Mã Email OTP 6 số** gửi qua Resend (`/api/auth/email-otp/*`, dùng được cho mọi nhà cung cấp email và trình duyệt nhúng Facebook/Zalo) và **Email hoặc tên đăng nhập + Mật khẩu** (tối thiểu 8 ký tự, tự đăng nhập ngay khi đăng ký, có Quên mật khẩu qua OTP 6 số và Liên kết/Xác minh email).
   - Phiên lưu ở cookie `qlv_admin_session` (`HttpOnly; SameSite=Lax`, `Secure` khi HTTPS/production), thời hạn 30 ngày và tự động gia hạn trượt khi còn dưới 15 ngày. CSDL lưu thêm bảng `account_identities` (liên kết Google) và `auth_challenges` (mã OTP đã băm SHA-256).
+  - Khi email của một tài khoản được xác minh lần đầu bằng mã đăng nhập hoặc mã quên mật khẩu, mật khẩu, liên kết Google và các phiên đặt trước đó bị gỡ; người dùng đặt lại mật khẩu mới trong tài khoản nếu cần.
+  - Chỉ chủ quiz xem được đáp án, sửa, xoá và xuất CSV. Daily Quiz và quiz không có chủ thì không tài khoản nào làm được các việc này.
   - Mỗi tài khoản chỉ thấy quiz và tài liệu riêng của mình (Pinecone namespace `<PINECONE_NAMESPACE>--<id tài khoản>`), cùng danh sách kho y khoa chung (`<PINECONE_NAMESPACE>--shared`). Chỉ tài khoản có tên trong `SHARED_LIBRARY_ADMINS` được nạp hoặc xoá ở kho chung.
   - Ngăn lưu được ghi theo từng tài liệu, nên đổi `PINECONE_NAMESPACE` không làm mất tài liệu đã nạp.
 - **Tài khoản demo cho Ban Giám Khảo**:

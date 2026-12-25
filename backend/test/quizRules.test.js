@@ -12,6 +12,7 @@ import {
   pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
   normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, usesLibraryTopic, DAILY_QUIZ_TOPICS,
+  isQuizOwner,
 } from '../quizRules.js';
 
 // Kiểm tra lỗi là AppError đúng mã HTTP, kèm thông điệp (nếu truyền) để chắc chắn người dùng thấy câu tiếng Việt đúng.
@@ -672,4 +673,13 @@ test('shuffleOptions giữ thứ tự của Đúng/Sai, dãy số tăng dần v�
   ];
   assert.deepEqual(shuffleOptions(kept, last), kept);
   assert.notDeepEqual(shuffleOptions([{ ...base, options: ['Dây V', 'Dây VII', 'Dây IX', 'Dây X'] }], last)[0].options[0], 'Dây V');
+});
+
+describe('isQuizOwner', () => {
+  test('chỉ chủ quiz mới có quyền, quiz không có chủ thì không ai có quyền', () => {
+    assert.equal(isQuizOwner({ owner_id: 'a' }, 'a'), true);
+    assert.equal(isQuizOwner({ owner_id: 'a' }, 'b'), false);
+    assert.equal(isQuizOwner({ owner_id: null }, 'a'), false);
+    assert.equal(isQuizOwner({ owner_id: null }, null), false);
+  });
 });

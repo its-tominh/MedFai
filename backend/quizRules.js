@@ -666,6 +666,11 @@ export function maskPhone(phone) {
   return `${phone.slice(0, 3)}****${phone.slice(-3)}`;
 }
 
+// Quiz không có chủ (Daily Quiz, quiz cũ) không thuộc về ai, nên không tài khoản nào được xem đáp án hay sửa.
+export function isQuizOwner(quiz, accountId) {
+  return Boolean(quiz?.owner_id && accountId && quiz.owner_id === accountId);
+}
+
 export function toPublicQuiz(quiz) {
   const pub = {
     id: quiz.id,

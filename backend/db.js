@@ -130,8 +130,7 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
   await ensureQuizSchema();
   const { rows } = await query(
     `UPDATE quizzes
-        SET owner_id       = COALESCE(owner_id, $2),
-            title          = $3,
+        SET title          = $3,
             topic          = $4,
             hashtags       = $5,
             category       = $6,
@@ -143,7 +142,7 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
             starts_at      = $12,
             ends_at        = $13,
             updated_at     = NOW()
-      WHERE id = $1 AND (owner_id = $2 OR owner_id IS NULL)
+      WHERE id = $1 AND owner_id = $2
       RETURNING ${QUIZ_COLUMNS}`,
     [id, ownerId, title, topic || null, hashtags || null, category || null, Boolean(isPublic), JSON.stringify(questions), Boolean(streakBonus), Boolean(boostsEnabled), status, startsAt, endsAt]
   );
@@ -497,6 +496,22 @@ export async function updateAdminAccountEmail(accountId, email, emailVerifiedAt)
   return rows[0] || null;
 }
 
+// Chủ email vừa chứng minh email là của mình trên tài khoản chưa xác minh: bỏ mọi cách đăng nhập đặt từ trước đó.
+export async function secureVerifiedAccount(accountId) {
+  return transaction(async (run) => {
+    await run('DELETE FROM admin_sessions WHERE account_id = $1', [accountId]);
+    await run('DELETE FROM account_identities WHERE account_id = $1', [accountId]);
+    const { rows } = await run(
+      `UPDATE admin_accounts
+          SET email_verified_at = NOW(), password_hash = NULL, updated_at = NOW()
+        WHERE id = $1
+        RETURNING id, username, email, email_verified_at, display_name, avatar_url, FALSE AS has_password`,
+      [accountId]
+    );
+    return rows[0];
+  });
+}
+
 export async function updateAdminAccountProfile(accountId, { displayName, avatarUrl }) {
   const { rows } = await query(
     `UPDATE admin_accounts
@@ -806,7 +821,7 @@ export async function deleteQuiz(id, ownerId) {
 }
 
 export async function claimLegacyQuizzes(ownerId) {
-  await query('UPDATE quizzes SET owner_id = $1 WHERE owner_id IS NULL', [ownerId]);
+  await query('UPDATE quizzes SET owner_id = $1 WHERE owner_id IS NULL AND daily_date IS NULL', [ownerId]);
 }
 
 // ---------- Tiến độ học theo tài khoản ----------

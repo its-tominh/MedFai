@@ -70,7 +70,7 @@ frontend/js/leaderboard.js Top 10 with 10 s refresh (standalone or mounted in cr
 backend/server.js          all routes, multi-method cookie auth, rate limiters, static files, error middleware
 backend/authProvider.js    Google OAuth 2.0 (PKCE), Resend 6-digit OTP email sender, OTP hashing and safe email-linking rules (pure helpers checked by authProvider.test.js)
 backend/db.js              all SQL
-backend/quizRules.js       validation, scoring, streak & boost logic, phone/name normalisation, toPublicQuiz
+backend/quizRules.js       validation, scoring, streak & boost logic, phone/name normalisation, isQuizOwner, toPublicQuiz
 backend/aiAgent.js         Gemini/Motapis generation, retries, fallback, error mapping
 backend/vectorDb.js        embeddings, chunking, Pinecone ingest/delete/search
 backend/knowledgeSources.js PDF (per page)/DOCX/TXT/MD/URL text extraction, page cleaning (`preparePages()`), SSRF guard
