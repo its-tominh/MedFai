@@ -21,7 +21,7 @@ import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { normalizeChat } from './chatRules.js';
 import { ACUPOINTS, CUN_NOTE } from './acupoints.js';
-import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, searchUnsplashPhotos } from './aiAgent.js';
+import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, readyAnswer, searchUnsplashPhotos } from './aiAgent.js';
 import {
   assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
 } from './vectorDb.js';
@@ -1175,6 +1175,10 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
   const { chatDailyLimit: limit } = readAiPolicy();
+  const documents = await searchableDocuments(req.admin.id);
+  // Không gọi AI thì không tính lượt, nên không có `remaining`.
+  const ready = await readyAnswer(chat, documents);
+  if (ready) return res.json({ reply: ready, limit });
   // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, { text, order } nhiều lần khi AI đang viết, rồi { done } hoặc { error, status }.
   const send = (event) => {
     if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
@@ -1183,7 +1187,7 @@ app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const live = req.body.progress === true ? { onFound: (found) => send({ found }), onText: send } : {};
   try {
     const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
-      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), live), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+      { reply: await answerChat(chat, documents, live), limit, remaining: Math.max(0, limit - usedToday - 1) }));
     if (!res.headersSent) return res.json(answer);
     send({ done: answer });
   } catch (err) {
