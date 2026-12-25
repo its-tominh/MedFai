@@ -50,6 +50,25 @@ test('Tệp có phiên bản được giữ lâu, tệp khác luôn được h�
   assert.equal(await next.text(), 'let a = 2;');
 });
 
+test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc, mỗi đoạn đủ nhỏ để CDN giữ', async (t) => {
+  const server = express().use(staticFiles(path.join(MODELS, '..'))).listen(0);
+  t.after(() => server.close());
+  const { bodyPieces, bodyUrl } = await import('../../frontend/js/modelFiles.js');
+  const get = (url) => fetch(`http://127.0.0.1:${server.address().port}/${url}`);
+  for (const sex of ['male', 'female']) {
+    const pieces = await Promise.all(bodyPieces(sex, false).map(async (url) => {
+      const res = await get(url);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('cache-control'), /immutable/);
+      return Buffer.from(await res.arrayBuffer());
+    }));
+    for (const piece of pieces) assert.ok(piece.length < 10_000_000);
+    assert.ok(Buffer.concat(pieces).equals(readFileSync(path.join(MODELS, `body-${sex}.glb`))));
+    assert.equal((await get(`${bodyUrl(sex, false)}&part=2&of=2`)).headers.get('content-length'), String(statSync(path.join(MODELS, `body-${sex}.glb`)).size));
+  }
+  assert.equal((await get('models/khong-co.glb?v=1&part=0&of=2')).status, 404);
+});
+
 // iPhone chạy iOS 16.3 trở xuống (iPhone 7, 6s...) không đọc được "(?<!" và "(?<=": một chỗ như vậy là cả trang không mở được.
 test('mã của trang không dùng cú pháp mà iPhone cũ không đọc được', () => {
   const root = fileURLToPath(new URL('../../frontend/', import.meta.url));

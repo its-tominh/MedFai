@@ -86,8 +86,8 @@ backend/bookPages.js       PDF page -> printed page of the shared library books 
 backend/chatRules.js       doctor cat: input validation, search queries, prompt, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
-backend/staticFiles.js     express.static with cache headers: versioned .glb and .woff2 immutable for a year, everything else revalidated by content ETag and kept one day on the CDN
-backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`); other branches and PRs get no preview
+backend/staticFiles.js     express.static with cache headers: versioned .glb and .woff2 immutable for a year, everything else revalidated by content ETag and kept one day on the CDN; `?part=&of=` sends one piece of a .glb so the CDN can keep it
+backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) and runs the functions in Singapore (`regions`), next to the Neon database; other branches and PRs get no preview
 backend/sql/schema.sql     re-runnable DDL
 backend/scripts/           initDb.js, backupDb.js (all public tables except admin_sessions and unfinished uploads → one .json.gz in BACKUP_DIR, prunes to BACKUP_KEEP per database), restoreDb.js (empty target only, one transaction, optional --account), scheduleBackup.ps1 (Windows Task Scheduler, UTF-8 with BOM), initPinecone.js, importFigures.js (book figures .jsonl -> book_figures), createAdmin.js, capture3d.js (screenshots of the 3D body, needs Playwright installed with --no-save)
 backend/test/              node:test suites (npm test): one `<module>.test.js` per module it checks; the `*Data.test.js` files check `frontend/data`

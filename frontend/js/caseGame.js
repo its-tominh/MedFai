@@ -83,6 +83,7 @@ export function leave() {
 export const patientSex = () => play?.info.sex;
 
 // Nút góc nhìn: đang xem tổn thương thì xoay quanh chỗ đó.
+export const lesionOpen = () => Boolean(lesion?.isOpen);
 export const look = (side) => lesion.look(side);
 
 export function onModelReady() {

@@ -543,6 +543,7 @@ async function startViewer() {
     current = lib.createBodyViewer($('#shift-canvas-host'), {
       onPick,
       onHover: () => {},
+      canSwap: () => !lesion.isOpen,
       onProgress: (loaded, total) => setLoading(`Đang tải mô hình 3D (${(loaded / 1048576).toFixed(1)} MB)...`, total ? loaded / total : 0.4),
       onLost: () => {
         setModelQuality('lite');

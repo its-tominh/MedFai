@@ -12,7 +12,7 @@ import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
 import { createGestures } from './viewGestures.js';
-import { bodyUrl, moreUrl } from './modelFiles.js';
+import { bodyPieces, bodyUrl, moreUrl } from './modelFiles.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
@@ -25,6 +25,8 @@ const VEILS = new Set(['rectus_sheath', 'platysma', 'temporoparietalis', 'should
   'knee_capsule', 'temporomandibular_capsule'].flatMap((name) => [`${name}_l`, `${name}_r`]));
 const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
+const SWAP_REST_MS = 600;       // tay rời khung chừng này mới thay bản nét
+const SWAP_RETRY_MS = 250;
 const EXPLODE_METERS = 0.32;
 const SPREAD_MARGIN = 1.25;
 const TABLE_MARGIN = 1.04;
@@ -307,7 +309,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let bodyBox = new THREE.Box3();
   let sex = null;
   let loadedUrl = '';
-  let liteLoaded = false;
+  let liteLoaded = false;        // người xem chọn bản nhẹ: vẽ theo lối của máy yếu
+  let liteShape = false;         // lưới đang hiện là của bản nhẹ, kể cả khi bản nét đang tải phía sau
+  let upgrading = null;          // { url }: bản nét đang tải để thay vào
+  let touchedAt = 0;
   let rich = false;               // có vân bề mặt và lớp ướt trên nội tạng
   let parts = new Map();          // key -> { info, meshes, center, offset, glow... }
   let groups = new Map();         // khóa nhóm cơ -> { info, keys, center }
@@ -1163,29 +1168,29 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     model.add(floor);
   }
 
-  // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế. plain: bỏ vân bề mặt để vẽ nhanh hơn.
-  async function load(nextSex, { lite = false, plain = lite } = {}) {
-    const url = bodyUrl(nextSex, lite);
-    // Tăng số thứ tự cả khi mô hình đã có sẵn, để lượt tải đang chờ của giới tính kia không thay nó.
-    const seq = ++loadSeq;
-    if (url === loadedUrl && model && rich === (!plain && !lowPower)) return true;
+  const piecesOf = (sexKey, lite) => [...bodyPieces(sexKey, lite), moreUrl(sexKey, lite)];
+
+  // Tải và giải nén một bản mô hình, chưa đụng tới hình đang hiện.
+  async function fetchBody(sexKey, lite, onProgress) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    if (!model) {
-      rich = !plain && !lowPower;
-      still?.setShadows(!lite);
-    }
-    const shadersReady = model ? null : warmShaders(lite);
+    const got = new Map();
+    const grab = (url) => new THREE.FileLoader().setResponseType('arraybuffer').loadAsync(url, (e) => {
+      got.set(url, [e.loaded, e.total]);
+      const sum = (i) => [...got.values()].reduce((all, pair) => all + pair[i], 0);
+      onProgress?.(sum(0), [...got.values()].every(([, total]) => total) ? sum(1) : 0);
+    });
+    const whole = async () => {
+      const pieces = await Promise.all(bodyPieces(sexKey, lite).map(grab));
+      return loader.parseAsync(pieces.length > 1 ? await new Blob(pieces).arrayBuffer() : pieces[0], '');
+    };
     const [gltf, more] = await Promise.all([
-      loader.loadAsync(url, (e) => {
-        if (seq === loadSeq && !disposed) callbacks.onProgress?.(e.loaded, e.total);
-      }),
+      whole(),
       // Thiếu tệp này thì cơ thể vẫn dùng được, chỉ không có các cơ bổ sung.
-      loader.loadAsync(moreUrl(nextSex, lite)).catch((err) => {
+      loader.loadAsync(moreUrl(sexKey, lite)).catch((err) => {
         console.warn('[bodyViewer3d] Không tải được các cơ bổ sung:', err.message);
         return null;
       }),
-      Promise.race([shadersReady, new Promise((resolve) => { setTimeout(resolve, WARM_WAIT_MS); })]),
     ]);
     if (more) {
       // Bộ phận có trong cả hai tệp (cơ chéo bụng ngoài đã mở bao cơ thẳng bụng) thì dùng bản trong tệp bổ sung.
@@ -1197,11 +1202,73 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       });
       gltf.scene.add(...more.scene.children);
     }
+    return gltf.scene;
+  }
+
+  // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế. plain: bỏ vân bề mặt để vẽ nhanh hơn.
+  // Bản nét nặng gấp 5 lần: chưa có sẵn trong bộ nhớ thì hiện bản nhẹ trước, bản nét thay vào sau (upgrade).
+  async function load(nextSex, { lite = false, plain = lite } = {}) {
+    const url = bodyUrl(nextSex, lite);
+    const nextRich = !plain && !lowPower;
+    // Tăng số thứ tự cả khi mô hình đã có sẵn, để lượt tải đang chờ của giới tính kia không thay nó.
+    const seq = ++loadSeq;
+    if (model && nextSex === sex && rich === nextRich && (url === loadedUrl || url === upgrading?.url)) return true;
+    upgrading = null;
+    const quick = !lite && (!model || nextSex !== sex) && !piecesOf(nextSex, false).every((piece) => THREE.Cache.get(piece));
+    if (!model) {
+      rich = nextRich;
+      still?.setShadows(!lite);
+    }
+    const shadersReady = model ? null : warmShaders(lite);
+    const [root] = await Promise.all([
+      fetchBody(nextSex, lite || quick, (loaded, total) => { if (seq === loadSeq && !disposed) callbacks.onProgress?.(loaded, total); }),
+      Promise.race([shadersReady, new Promise((resolve) => { setTimeout(resolve, WARM_WAIT_MS); })]),
+    ]);
     if (seq !== loadSeq || disposed) {
-      disposeTree(gltf.scene);
+      disposeTree(root);
       return false;
     }
+    marks = new Map();
+    trace = null;
+    sex = nextSex;
+    loadedUrl = bodyUrl(nextSex, lite || quick);
+    liteLoaded = lite;
+    liteShape = lite || quick;
+    rich = nextRich;
+    still?.setShadows(!lite);
+    install(root);
+    warmShaders(lite);
+    if (quick) upgrade(url);
+    return true;
+  }
 
+  // Tải bản nét phía sau rồi thay lưới vào lúc không ai chạm tới hình. Lỗi mạng thì cứ dùng tiếp bản nhẹ.
+  async function upgrade(url) {
+    const mine = upgrading = { url };
+    const stale = () => disposed || upgrading !== mine;
+    let root = null;
+    try {
+      root = await fetchBody(sex, false);
+    } catch (err) {
+      console.warn('[bodyViewer3d] Không tải được bản nét, dùng tiếp bản nhẹ:', err.message);
+      if (!stale()) upgrading = null;
+      return;
+    }
+    const busy = () => glide || dragging || coarse || live || posed || slice || document.hidden || performance.now() - touchedAt < SWAP_REST_MS
+      || glowParts.size || tintParts.size || spread.apart !== spreadTo.apart || spread.table !== spreadTo.table || callbacks.canSwap?.() === false;
+    while (!stale() && busy()) await new Promise((resolve) => { setTimeout(resolve, SWAP_RETRY_MS); });
+    if (stale()) {
+      disposeTree(root);
+      return;
+    }
+    upgrading = null;
+    loadedUrl = url;
+    liteShape = false;
+    install(root, parts);
+  }
+
+  // Đưa mô hình vừa tải vào khung. before: bộ phận của bản đang hiện khi chỉ thay độ nét, để giữ màu trí nhớ của chúng.
+  function install(root, before = null) {
     if (model) {
       batches.dispose();
       scene.remove(model);
@@ -1209,18 +1276,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }
     parts = new Map();
     groups = new Map();
-    marks = new Map();
     glowParts.clear();
     tintParts.clear();
-    trace = null;
     hoverKey = null;
     coarse = false;
-    sex = nextSex;
-    loadedUrl = url;
-    liteLoaded = lite;
-    rich = !plain && !lowPower;
-    still?.setShadows(!lite);
-    const root = gltf.scene;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     root.position.sub(middle);
@@ -1273,6 +1332,12 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       worldShift.y += part.center.y * EXPLODE_TALL;
       part.offset = worldShift;
     }
+    for (const [key, old] of before || []) {
+      const part = parts.get(key);
+      if (!part) continue;
+      part.tint.copy(old.tint);
+      part.tintTo.copy(old.tintTo);
+    }
     batches = batchParts();
     root.add(batches.group);
     addFloor();
@@ -1282,8 +1347,6 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     applySpread();
     paint();
     warmPicking();
-    warmShaders(lite);
-    return true;
   }
 
   // ---------- Rê chuột và chọn bộ phận ----------
@@ -1600,7 +1663,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   });
 
   let pointer = null;
+  const touched = () => { touchedAt = performance.now(); };
+  on(canvas, 'pointerdown', touched);
+  on(canvas, 'wheel', touched, { passive: true });
   on(canvas, 'pointermove', (e) => {
+    touched();
     if (dragging || e.pointerType === 'touch') return;
     pointer = [e.clientX, e.clientY];
     still?.hold();
@@ -1658,7 +1725,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   return {
     load,
     get sex() { return sex; },
-    get lite() { return liteLoaded; },
+    get lite() { return liteShape; },
+    get wantsLite() { return liteLoaded; },
     infos: () => [...parts.values()].map((part) => part.info),
     groupInfos: () => [...groups.values()].map((group) => group.info),
     info: (key) => (parts.get(key) || groups.get(key))?.info || null,

@@ -293,6 +293,8 @@ async function boot3D(seq) {
         const size = total > 0 ? `${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB` : `${(loaded / 1048576).toFixed(1)} MB`;
         setLoading(true, `Đang tải mô hình 3D (${size})...`, 0.12 + (total > 0 ? loaded / total : 0.4) * 0.8);
       },
+      // Đang có tổn thương hoặc mô phỏng gắn vào lưới thì chưa thay lưới.
+      canSwap: () => !(tab === 'sim' || (tab === 'cases' && caseGame.lesionOpen())),
       onLost: () => {
         sessionSeq += 1;
         setModelQuality('lite');
@@ -322,7 +324,7 @@ async function loadModel(seq) {
   requestedSex = wanted;
   const lite = isLiteModel();
   const firstLoad = current.sex !== wanted;
-  if (firstLoad || current.lite !== lite) {
+  if (firstLoad || current.wantsLite !== lite) {
     modelReady = false;
     setLoading(true, 'Đang tải mô hình 3D...', 0.1);
   }
