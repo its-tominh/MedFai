@@ -77,6 +77,11 @@ test('mỗi động tác đủ cơ, vùng dễ đau, nguồn và đúng khóa tr
     for (const key of motion.muscles.flatMap((muscle) => muscle.keys)) {
       for (const [name, keys] of MODELS) assert.ok(keys.has(key), `${name} thiếu ${key}`);
     }
+    for (const { name, level, role, steady, track = [] } of motion.muscles) {
+      assert.equal(level === 0, role === 'Đối kháng', `${motion.id} ${name}`);
+      for (const id of Array.isArray(steady) ? steady : []) assert.ok(motion.variants.some((v) => v.id === id), `${motion.id} ${name}: ${id}`);
+      for (const key of track) assert.ok(motions.some((m) => m.muscles.some((muscle) => muscle.keys.includes(key))), `${motion.id} ${name}: ${key}`);
+    }
     for (const arrow of motion.arrows.filter((a) => a.force)) assert.ok(motion.forces.some((f) => f.key === arrow.force), `${motion.id} ${arrow.force}`);
     for (const variant of motion.variants) {
       const times = variant.frames.map((frame) => frame.t);

@@ -10,10 +10,23 @@ const MASS = { min: 40, max: 110, value: 65 };
 const CROWD = { full: 620, light: 300 };
 const MAX_STEP_S = 0.05;
 const FLOW_MARGIN = 1.2;
-const CAPTION_ROOM = 0.14;     // chừa chỗ cho dòng chú thích ở đầu khung
-const CAPTION_ROOM_NARROW = 0.32;
+const CAPTION_ROOM = 0.1;     // chừa chỗ cho dòng chú thích ở đầu khung
+const CAPTION_ROOM_NARROW = 0.3;
 const HURT_OPACITY = 0.75;
 const G = 9.81;
+const MUSCLE_MARGIN = 1.25;    // chừa quanh cơ khi xem gần một cơ
+const TAG = { gap: 8, edge: 8, leader: 12, max: 3, maxNarrow: 2 };   // tên cơ ghi ở lề khung hình
+// Cơ đang làm gì: [câu trong danh sách, câu ngắn cạnh mô hình]
+const MOVES = {
+  shorter: ['Đang co ngắn lại (co hướng tâm)', 'co ngắn lại'],
+  longer: ['Vẫn kéo trong lúc dài ra (co ly tâm)', 'vừa kéo vừa dài ra'],
+  same: ['Gồng giữ, không đổi chiều dài (co đẳng trường)', 'gồng giữ'],
+  idle: ['Gần như nghỉ', 'gần như nghỉ'],
+  tendon: ['Căng ra để truyền lực kéo của cơ', 'truyền lực kéo'],
+  looseShorter: ['Thả lỏng, đang ngắn lại', 'thả lỏng, ngắn lại'],
+  looseLonger: ['Thả lỏng, đang bị kéo dài', 'thả lỏng, giãn ra'],
+  looseSame: ['Thả lỏng', 'thả lỏng'],
+};
 const CHART = { w: 320, h: 150, left: 8, right: 8, top: 20, bottom: 22 };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = window.matchMedia('(max-width: 920px)');
@@ -41,6 +54,9 @@ let lastTick = 0;
 let shownStation = -1;
 let shownCap = '';
 let shownRisk = -1;
+let shownMuscle = -1;       // nhóm cơ đang xem riêng
+let arrowsOn = false;       // mũi tên lực tắt sẵn để không che cơ
+let tagSide = '';
 let endShown = false;
 let labelSides = {};
 let faint = new Map();
@@ -53,6 +69,8 @@ const route = () => data.blood.routes.find((r) => r.id === routeId);
 const motion = () => data.forces.motions.find((m) => m.id === motionId);
 const variantOf = (m) => m.variants.find((v) => v.id === variantId) || m.variants[0];
 const number = (v, digits = 0) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
+// 'shorter' | 'longer' | 'same' | 'idle' | 'loose...': tên trong MOVES.
+const moveOf = (state) => (state.tendon ? 'tendon' : state.passive ? `loose${state.change[0].toUpperCase()}${state.change.slice(1)}` : state.idle ? 'idle' : state.change);
 const newton = (v) => `${number(v >= 100 ? Math.round(v / 10) * 10 : Math.round(v))} N`;
 const loadOf = (m) => (m.load ? loads[m.id] ?? m.load.value : undefined);
 const running = () => Boolean(stage?.viewer && (flow || force || heart) && stage.isActive('sim'));
@@ -155,7 +173,7 @@ function readPalette() {
     portal: read('--sim-portal'), portalCore: read('--sim-portal-core'), clot: read('--sim-clot'), oxyVessel: read('--sim-oxy-vessel'), deoxyVessel: read('--sim-deoxy-vessel'), portalVessel: read('--sim-portal-vessel'), guess: read('--muted'),
     muscle: read('--sim-muscle'), load: read('--sim-load'), joint: read('--sim-joint'),
     heartCut: read('--sim-heart-cut'), good: read('--good'),
-    heatLow: read('--sim-heat-low'), heatHigh: read('--sim-heat-high'),
+    slack: read('--sim-slack'), heatLow: read('--sim-heat-low'), heatHigh: read('--sim-heat-high'),
     risk: read('--bad'), riskSoft: read('--butter-bg'), paper: read('--surface-solid'), ink: read('--text'), font: read('--font-body'),
   };
 }
@@ -254,11 +272,92 @@ function draw() {
     labelSides = {};             // nhãn tim gần như đứng yên, chọn lại chỗ mỗi lần thì tốt hơn giữ chỗ cũ
     heart.drawHeart(ctx, w, h, stage.viewer.rig.camera, placeLabels);
   } else if (force) {
-    force.draw(ctx, w, h, {
-      pulse: playing ? (performance.now() / 1400) % 1 : 0,
-      activeRisk: shownRisk,
-      format: newton,
-      drawLabel: (labels, risks) => placeLabels(ctx, w, h, labels, risks.map((spot) => ({ ...spot, r: 15 }))),
+    const { labels, blocks } = force.draw(ctx, w, h, {
+      arrows: arrowsOn, risk: shownRisk, pulse: playing ? (performance.now() / 1400) % 1 : 0, format: newton,
+    });
+    if (labels.length) placeLabels(ctx, w, h, labels, blocks);
+    else drawTags(ctx, w, h);
+  }
+}
+
+// Tên cơ và việc cơ đang làm, ghi ở lề khung và nối tới bụng cơ bằng một nét mảnh, nên không đè lên cơ.
+function drawTags(ctx, w, h) {
+  const small = w < 480;
+  const states = force.muscleStates();
+  const list = motion().muscles.map((muscle, i) => ({ muscle, i, state: states[i], spot: force.muscleSpot(i) })).filter(({ spot }) => spot);
+  const movers = list.filter(({ state }) => !state.passive).sort((a, b) => b.muscle.level - a.muscle.level);
+  const loose = list.find(({ state }) => state.passive);
+  const count = small ? TAG.maxNarrow : TAG.max;
+  const picked = shownMuscle >= 0 ? list.filter(({ i }) => i === shownMuscle) : [...movers.slice(0, loose ? count - 1 : count), ...(loose ? [loose] : [])];
+  if (!picked.length) return;
+  const canvas = canvasBox();
+  const bar = barBox(canvas);
+  const player = $('.sim-player').getBoundingClientRect();
+  const upright = bar.h > bar.w;                       // hàng nút góc nhìn dựng dọc bên phải (màn rộng)
+  const rightEdge = w - TAG.edge - (upright ? w - bar.x : 0);
+  const top = Math.max($('#sim-caption').offsetHeight + 18, 58);
+  const bottom = Math.min(player.top - canvas.top, upright ? h : bar.y) - TAG.gap;
+  const middle = picked.reduce((sum, { spot }) => sum + spot.x, 0) / picked.length;
+  const size = small ? 11.5 : 13;
+  const high = size * 2 + 13;
+  const fonts = [`700 ${size}px ${palette.font}`, `500 ${size}px ${palette.font}`];
+  const widest = Math.max(...picked.map(({ muscle, state }) => [muscle.name, MOVES[moveOf(state)][1]]
+    .reduce((most, text, k) => { ctx.font = fonts[k]; return Math.max(most, ctx.measureText(text).width); }, 0))) + 20;
+  const busy = force.limbSpots();
+  const lean = middle - force.midline();
+  // Xếp thử tên cơ ở một bên. Ngang với bụng cơ là tốt nhất; vướng tay chân, vật cầm hoặc tên khác thì dời dần lên xuống.
+  const layout = (side) => {
+    const placed = [];
+    let cost = (side === 'left' ? middle - TAG.edge : rightEdge - middle) < widest + TAG.leader ? 400 : 0;
+    if ((side === 'left') === lean > 0) cost += Math.min(80, Math.abs(lean));     // nét nối phải băng qua thân
+    for (const item of [...picked].sort((a, b) => a.spot.y - b.spot.y)) {
+      const lines = [item.muscle.name, MOVES[moveOf(item.state)][1]];
+      const wide = Math.max(...lines.map((text, k) => { ctx.font = fonts[k]; return ctx.measureText(text).width; })) + 20;
+      const x = side === 'left' ? TAG.edge : rightEdge - wide;
+      const free = (y) => y >= top && y + high <= bottom
+        && !busy.some((spot) => spot.x > x - spot.r && spot.x < x + wide + spot.r && spot.y > y - spot.r && spot.y < y + high + spot.r)
+        && !placed.some((tag) => y < tag.y + high + TAG.gap && y + high + TAG.gap > tag.y);
+      const best = Math.min(bottom - high, Math.max(top, item.spot.y - high / 2));
+      const shift = Array.from({ length: 80 }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 8).find((dy) => free(best + dy));
+      cost += shift === undefined ? 400 : Math.abs(shift);
+      placed.push({ ...item, lines, wide, x, y: best + (shift ?? 0) });
+    }
+    return { side, placed, cost };
+  };
+  // Giữ bên đang ghi cho tới khi bên kia tốt hơn hẳn, để tên không nhảy qua lại lúc cơ cử động.
+  const [one, two] = [layout('left'), layout('right')].sort((a, b) => a.cost - b.cost);
+  const { side: chosen, placed: tags } = playing && tagSide === two.side && two.cost - one.cost < 60 ? two : one;
+  tagSide = chosen;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  for (const { lines, wide, x, y: box, spot, state } of tags) {
+    const from = { x: tagSide === 'left' ? x + wide : x, y: box + high / 2 };
+    const color = state.passive || state.idle ? palette.guess : palette.muscle;
+    const reaches = tagSide === 'left' ? spot.x > from.x + TAG.leader : spot.x < from.x - TAG.leader;
+    if (reaches) {
+      for (const [stroke, width] of [[palette.paper, 3], [color, 1.25]]) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(spot.x, spot.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(spot.x, spot.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    ctx.roundRect(x, box, wide, high, 12);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    lines.forEach((text, k) => {
+      ctx.font = fonts[k];
+      ctx.fillStyle = k ? color : palette.ink;
+      ctx.fillText(text, x + 10, box + 6 + (size + 1) * (k + 0.5));
     });
   }
 }
@@ -324,7 +423,7 @@ export function look(view) {
   if (!area) return false;
   const m = motion();
   if (flow) stage.viewer.rig.frame(area, view === 'reset' ? 'front' : view, false, FLOW_MARGIN);
-  else stage.viewer.rig.frame(area, view === 'reset' ? m.view : view, false, m.margin);
+  else stage.viewer.rig.frame(area, view === 'reset' ? m.view : view, false, shownMuscle < 0 ? m.margin : MUSCLE_MARGIN);
   return true;
 }
 
@@ -339,8 +438,8 @@ export function onPick(key, clientX, clientY) {
   }
   if (!force) return;
   const rect = $('#sim-canvas').getBoundingClientRect();
-  const hit = force.riskAt(clientX - rect.left, clientY - rect.top);
-  if (hit >= 0) showRisk(hit);
+  const hit = force.muscleAt(clientX - rect.left, clientY - rect.top);
+  if (hit >= 0) showMuscle(hit);
 }
 
 // ---------- Dòng máu ----------
@@ -480,7 +579,10 @@ function followHeart() {
 
 function startForce() {
   const { viewer } = stage;
-  force = libs.force.createForce({ viewer, colors: palette, height: data.paths[viewer.sex].height });
+  force = libs.force.createForce({
+    viewer, colors: palette, height: data.paths[viewer.sex].height,
+    bellies: [...new Set(data.forces.motions.flatMap((m) => m.muscles.flatMap((muscle) => muscle.keys)))],
+  });
   applyMotion(true);
 }
 
@@ -490,17 +592,25 @@ function applyMotion(immediate = false) {
   time = 0;
   shownCap = '';
   shownRisk = -1;
+  shownMuscle = -1;
   labelSides = {};
+  tagSide = '';
   stage.viewer.mark({});
   force.setMotion(m, variantId, { mass, load: loadOf(m) });
   force.setTime(time);
-  area = force.box();
-  if (m.reach) area.expandByScalar(m.reach);
-  area.max.y += (area.max.y - area.min.y) * ($('#sim-canvas').clientWidth < 480 ? CAPTION_ROOM_NARROW : CAPTION_ROOM);
+  area = wholeArea();
   stage.viewer.rig.frame(area, m.view, immediate, m.margin);
   curves = force.curves();
   renderForceSide();
   pose();
+}
+
+function wholeArea() {
+  const m = motion();
+  const box = force.box();
+  if (m.reach) box.expandByScalar(m.reach);
+  box.max.y += (box.max.y - box.min.y) * ($('#sim-canvas').clientWidth < 480 ? CAPTION_ROOM_NARROW : CAPTION_ROOM);
+  return box;
 }
 
 function setMotion(id) {
@@ -523,6 +633,7 @@ function pose() {
   }
   $('#sim-time').value = String(Math.round(time * 1000));
   renderForces(forces);
+  renderMoves();
   movePlayhead();
 }
 
@@ -533,6 +644,21 @@ function refreshInput() {
   curves = force.curves();
   renderVariants();
   renderChart();
+  pose();
+}
+
+// Xem riêng một nhóm cơ: các cơ khác mờ đi và mô hình phóng tới cơ đó. Bấm lần nữa thì trở lại.
+function showMuscle(index) {
+  shownMuscle = force.focusMuscle(index) ?? -1;
+  tagSide = '';
+  for (const btn of document.querySelectorAll('#sim-side [data-muscle]')) {
+    const on = Number(btn.dataset.muscle) === shownMuscle;
+    btn.classList.toggle('is-current', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  area = shownMuscle < 0 ? wholeArea() : force.box(shownMuscle);
+  const m = motion();
+  stage.viewer.rig.frame(area, null, false, shownMuscle < 0 ? m.margin : MUSCLE_MARGIN);
   pose();
 }
 
@@ -579,17 +705,23 @@ function onSideClick(e) {
   }
   const muscle = e.target.closest('button[data-muscle]');
   if (muscle && force) {
-    const only = force.focusMuscle(Number(muscle.dataset.muscle));
-    for (const btn of document.querySelectorAll('#sim-side [data-muscle]')) {
-      const on = Number(btn.dataset.muscle) === only;
-      btn.classList.toggle('is-current', on);
-      btn.setAttribute('aria-pressed', String(on));
-    }
-    pose();
+    showMuscle(Number(muscle.dataset.muscle));
+    revealStage();
     return;
   }
   const risk = e.target.closest('button[data-risk]');
-  if (risk) showRisk(Number(risk.dataset.risk));
+  if (risk) {
+    showRisk(Number(risk.dataset.risk));
+    if (shownRisk >= 0) revealStage();
+    return;
+  }
+  if (e.target.closest('#sim-arrows')) {
+    arrowsOn = !arrowsOn;
+    $('#sim-arrows').setAttribute('aria-pressed', String(arrowsOn));
+    labelSides = {};
+    redraw();
+    if (arrowsOn) revealStage();
+  }
 }
 
 function onSideInput(e) {
@@ -785,24 +917,25 @@ function renderForceSide() {
     <div class="panel anatomy-card stack">
       <h2 class="panel-title">${escapeHtml(m.name)}</h2>
       <div class="guess-sets" id="sim-variants" role="group" aria-label="Cách thực hiện"></div>
-      ${m.model === 'none' ? '' : `<ul class="sim-forces" id="sim-forces"></ul>
-      <figure class="sim-chart" id="sim-chart"></figure>
-      ${load ? slider('sim-load', load.label, loadOf(m), load) : ''}${slider('sim-mass', 'Cân nặng người tập', mass, MASS)}`}
-    </div>
-    <div class="panel anatomy-card stack">
-      <h2 class="panel-title">Cơ nào làm việc</h2>
-      <p class="sim-heat"><span>Ít</span><i></i><span>Nhiều</span></p>
-      <ul class="sim-list">${m.muscles.map((muscle, i) => `
-        <li><button type="button" data-muscle="${i}" aria-pressed="false">
-          <i class="sim-swatch" style="--heat: ${Math.round(muscle.level * 100)}%"></i>
-          <span><b>${escapeHtml(muscle.name)}</b><em>${escapeHtml(muscle.role)}</em><small>${escapeHtml(muscle.why)}</small></span></button></li>`).join('')}</ul>
-      <p class="hint">Mức đậm nhạt là xếp hạng vai trò để dễ học, không phải số đo điện cơ.</p>
+      <p class="sim-heat"><span>Kéo nhẹ</span><i></i><span>Kéo mạnh</span></p>
+      <ul class="sim-list" aria-label="Các cơ trong động tác">${m.muscles.map((muscle, i) => `
+        <li><button type="button" data-muscle="${i}" aria-pressed="${i === shownMuscle}">
+          <i class="sim-belly" aria-hidden="true"><i></i></i>
+          <span><b>${escapeHtml(muscle.name)}</b><em>${escapeHtml(muscle.role)}</em><strong class="sim-move"></strong><small>${escapeHtml(muscle.why)}</small></span></button></li>`).join('')}</ul>
+      <p class="hint">Chạm vào một cơ trên mô hình hoặc trong danh sách để xem riêng cơ đó. Chiều dài cơ đo trên mô hình 3D, độ phồng của bụng cơ được làm rõ hơn thật. Mức đậm nhạt là xếp hạng vai trò để dễ học, không phải số đo điện cơ.</p>
     </div>
     <div class="panel anatomy-card stack">
       <h2 class="panel-title">Vùng dễ đau, dễ chấn thương</h2>
       <ul class="sim-list">${m.risks.map((risk, i) => `
-        <li><button type="button" data-risk="${i}" aria-pressed="false">
-          <i class="sim-risk">${i + 1}</i><span><b>${escapeHtml(risk.name)}</b><small>${escapeHtml(risk.why)}</small></span></button></li>`).join('')}</ul>
+        <li><button type="button" data-risk="${i}" aria-pressed="${i === shownRisk}">
+          <i class="sim-risk"></i><span><b>${escapeHtml(risk.name)}</b><small>${escapeHtml(risk.why)}</small></span></button></li>`).join('')}</ul>
+    </div>
+    <div class="panel anatomy-card stack">
+      <h2 class="panel-title">Lực và tải</h2>
+      <button type="button" class="preset-pill" id="sim-arrows" aria-pressed="${arrowsOn}">Mũi tên lực trên mô hình</button>
+      ${m.model === 'none' ? '' : `<ul class="sim-forces" id="sim-forces"></ul>
+      <figure class="sim-chart" id="sim-chart"></figure>
+      ${load ? slider('sim-load', load.label, loadOf(m), load) : ''}${slider('sim-mass', 'Cân nặng người tập', mass, MASS)}`}
     </div>
     <div class="panel anatomy-card stack">
       <h2 class="panel-title">Con số này từ đâu?</h2>
@@ -815,6 +948,23 @@ function renderForceSide() {
     </div>`;
   renderVariants();
   renderChart();
+}
+
+// Cập nhật tại chỗ theo từng khung hình: câu chữ chỉ ghi lại khi đổi, hình bụng cơ chỉ đổi transform.
+function renderMoves() {
+  if (!force) return;
+  const rows = document.querySelectorAll('#sim-side [data-muscle]');
+  force.muscleStates().forEach((state, i) => {
+    const row = rows[i];
+    if (!row) return;
+    const [text] = MOVES[moveOf(state)];
+    const line = row.querySelector('.sim-move');
+    if (line.textContent !== text) line.textContent = text;
+    row.classList.toggle('is-loose', state.passive || state.idle);
+    const belly = row.querySelector('.sim-belly i');
+    belly.style.transform = `scale(${(1 - (1 - state.length) * 1.6).toFixed(3)}, ${(0.7 + (1 - state.length) * 1.6).toFixed(3)})`;
+    belly.style.setProperty('--heat', `${Math.round(state.pull * 100)}%`);
+  });
 }
 
 function renderVariants() {

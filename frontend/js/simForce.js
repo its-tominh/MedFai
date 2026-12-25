@@ -1,23 +1,31 @@
-// Phân tích lực của tab Mô phỏng: diễn động tác trên mô hình (simPose.js), tính lực theo từng tư thế (simPhysics.js),
-// nhuộm các cơ đang làm việc và vẽ mũi tên lực lên canvas 2D. Giao diện nằm ở simTab.js.
+// Phân tích lực của tab Mô phỏng: diễn động tác trên mô hình (simPose.js), cho thấy từng cơ co ngắn, dài ra hay giữ nguyên,
+// nhuộm cơ theo lực tính được (simPhysics.js). Mũi tên lực và điểm dễ đau chỉ vẽ khi người học bật. Giao diện nằm ở simTab.js.
 import * as THREE from 'three';
 import { createPose } from './simPose.js';
 import { DISC_LIMIT_N, fillFrames, forcesOf, poseAt } from './simPhysics.js';
 
 export { DISC_LIMIT_N };
 const CURVE_STEPS = 80;
-const ARROW_MAX = 0.24;         // mũi tên dài nhất so với cạnh ngắn của khung hình
-const ARROW_MIN_PX = 20;
-const RISK_RADIUS = 13;
-const RISK_HIT_PX = 24;
+const ARROW_MAX = 0.15;         // mũi tên dài nhất so với cạnh ngắn của khung hình
+const ARROW_MIN_PX = 16;
+const RISK_RADIUS = 5;
+const TAP_PX = 26;              // chạm cách đường giữa của cơ bao xa thì vẫn tính là chọn cơ đó
 const NARROW_PX = 480;           // khung hẹp hơn mức này thì nhãn chỉ ghi con số, tên lực đọc ở cột bên theo màu
-const MUSCLE_GHOST = 0.1;
+const MUSCLE_GHOST = 0.08;
+const TINT = 0.62;               // nhuộm vừa phải để còn thấy thớ cơ
+const TRACK_STEPS = 48;          // số thời điểm đo chiều dài cơ trong một động tác
+const STILL = 0.02;              // cơ đổi chiều dài ít hơn 2% trong cả động tác thì coi như giữ nguyên
+const SLOW = 0.2;                // chậm hơn mức này so với tốc độ trung bình của chính cơ đó thì coi như đang giữ
+const IDLE = 0.08;
+const BODY_PAD = 0.05;           // đường đi nằm giữa thân cơ, nên nới khung thêm bề dày của cơ (mét)
 
-export function createForce({ viewer, colors, height }) {
+// bellies: tên mọi cơ có trong các động tác.
+export function createForce({ viewer, colors, height, bellies }) {
   const { rig } = viewer;
-  const pose = createPose(rig);
+  const pose = createPose(rig, bellies);
   const low = new THREE.Color(colors.heatLow);
   const high = new THREE.Color(colors.heatHigh);
+  const slack = new THREE.Color(colors.slack);
   const heat = new THREE.Color();
   let motion = null;
   let variant = null;
@@ -25,6 +33,8 @@ export function createForce({ viewer, colors, height }) {
   let input = {};
   let peak = 1;             // lực chính lớn nhất giữa các cách làm, để so sánh độ dài mũi tên
   let now = { pose: {}, cap: '', forces: {} };
+  let time = 0;
+  let tracks = {};          // cách làm -> chiều dài từng cơ theo thời gian, so với tư thế giải phẫu
   let only = null;          // chỉ nhuộm một nhóm cơ (người học bấm trong danh sách)
   let tinted = [];
 
@@ -45,22 +55,81 @@ export function createForce({ viewer, colors, height }) {
     tinted = [];
   }
 
-  function paintMuscles(effort) {
+  const isPassive = (muscle) => muscle.level === 0;
+  // 0..1: cơ đang kéo mạnh tới đâu. Cơ đối kháng coi như thả lỏng.
+  const pullOf = (muscle, effort) => (isPassive(muscle) ? 0 : muscle.level * effort);
+  const effortNow = () => (motion.model === 'none' ? 1 : (now.forces[motion.main] || 0) / peak);
+
+  function paintMuscles() {
     clearTint();
+    const effort = effortNow();
     motion.muscles.forEach((muscle, i) => {
       const quiet = only !== null && only !== i;
-      heat.lerpColors(low, high, quiet ? 0 : muscle.level * (0.25 + 0.75 * effort));
+      heat.copy(slack);
+      if (!isPassive(muscle)) heat.lerpColors(low, high, quiet ? 0 : 0.1 + 0.9 * pullOf(muscle, effort));
       for (const key of muscle.keys) {
-        rig.stain(key, heat, quiet ? 0.75 : 0.92);
+        rig.stain(key, heat, isPassive(muscle) ? 0.8 : TINT);
         tinted.push(key);
       }
+    });
+  }
+
+  // Cơ không được chọn lùi thành lớp mờ, để thấy rõ một cơ đang cử động ra sao.
+  function showMuscles() {
+    const picked = only === null ? null : motion.muscles[only].keys;
+    const rest = picked ? motion.muscles.flatMap((muscle, i) => (i === only ? [] : muscle.keys)) : [];
+    viewer.show({
+      solid: ['skeleton'], ghost: { muscles: MUSCLE_GHOST }, extra: picked || motion.muscles.flatMap((muscle) => muscle.keys),
+      faint: new Map(rest.map((key) => [key, 0.22])),
+    });
+  }
+
+  // ---------- Cơ co ngắn hay dài ra ----------
+
+  // track: cơ khác cùng chiều co giãn, dùng khi đường đi của chính cơ đó trên mô hình quá ngắn để đo cho đúng.
+  const main = (muscle) => muscle.keys.filter((key) => !key.endsWith('_r'));   // hai bên làm như nhau, đo một bên là đủ
+  const lengthOf = (muscle) => {
+    const list = (muscle.track || main(muscle)).map((key) => pose.muscle(key)).filter(Boolean);
+    return list.length ? list.reduce((sum, belly) => sum + belly.ratio, 0) / list.length : 1;
+  };
+  function trackOf(v) {
+    if (tracks[v.id]) return tracks[v.id];
+    const list = fillFrames(v.frames, v.base);
+    const rows = motion.muscles.map(() => []);
+    for (let i = 0; i <= TRACK_STEPS; i += 1) {
+      pose.set(poseAt(list, i / TRACK_STEPS).pose, v.root || motion.root);
+      motion.muscles.forEach((muscle, m) => rows[m].push(lengthOf(muscle)));
+    }
+    tracks[v.id] = rows.map((values) => {
+      const travel = values.reduce((sum, value, i) => (i ? sum + Math.abs(value - values[i - 1]) : 0), 0);
+      return { values, short: Math.min(...values), long: Math.max(...values), travel };
+    });
+    return tracks[v.id];
+  }
+
+  // Từng cơ lúc này: change 'shorter' | 'longer' | 'same'; idle: gần như không kéo; length 0..1 so với lúc dài nhất của động tác.
+  function muscleStates() {
+    const effort = effortNow();
+    return trackOf(variant).map(({ values, short, long, travel }, i) => {
+      const at = time * TRACK_STEPS;
+      const near = (x) => { const k = Math.min(TRACK_STEPS - 1, Math.max(0, Math.floor(x))); return values[k] + (values[k + 1] - values[k]) * Math.min(1, Math.max(0, x - k)); };
+      const before = Math.max(0, at - 2);
+      const after = Math.min(TRACK_STEPS, at + 2);
+      const speed = ((near(after) - near(before)) / (after - before)) * TRACK_STEPS;
+      const muscle = motion.muscles[i];
+      // steady: đường đi trên mô hình không phản ánh đúng cơ này (cơ qua hai khớp, cơ giữ vững), nên không nói co hay giãn.
+      const steady = Array.isArray(muscle.steady) ? muscle.steady.includes(variant.id) : muscle.steady;
+      const still = steady || long - short < STILL * long || Math.abs(speed) < SLOW * travel;
+      const pull = pullOf(muscle, effort);
+      return { change: still ? 'same' : speed < 0 ? 'shorter' : 'longer', passive: isPassive(muscle), tendon: Boolean(muscle.tendon), idle: !isPassive(muscle) && effort < IDLE, pull, length: near(at) / long };
     });
   }
 
   function setMotion(nextMotion, variantId, nextInput) {
     motion = nextMotion;
     only = null;
-    viewer.show({ solid: ['skeleton'], ghost: { muscles: MUSCLE_GHOST }, extra: motion.muscles.flatMap((muscle) => muscle.keys) });
+    tracks = {};
+    showMuscles();
     setInput(nextInput);
     setVariant(variantId);
   }
@@ -80,24 +149,53 @@ export function createForce({ viewer, colors, height }) {
   }
 
   function setTime(t) {
+    time = t;
     now = at(variant, frames, t);
-    pose.set(now.pose, variant.root || motion.root);
-    paintMuscles(motion.model === 'none' ? 1 : (now.forces[motion.main] || 0) / peak);
+    const effort = effortNow();
+    const active = motion.muscles.flatMap((muscle) => muscle.keys);
+    const pull = new Map(motion.muscles.flatMap((muscle) => muscle.keys.map((key) => [key, pullOf(muscle, effort)])));
+    pose.set(now.pose, variant.root || motion.root, active, (key) => pull.get(key));
+    paintMuscles();
     return now;
   }
 
-  // Khung nhìn bao các khớp chính ở vài thời điểm, để mô hình không ra khỏi khung khi cử động.
-  function box() {
+  // Khung nhìn bao các cơ đang làm việc ở vài thời điểm, để cơ hiện to mà không ra khỏi khung khi cử động.
+  // index: chỉ bao một nhóm cơ.
+  function box(index = null) {
     const area = new THREE.Box3();
-    for (const v of motion.variants) {
+    const muscles = index === null ? motion.muscles : [motion.muscles[index]];
+    for (const v of index === null ? motion.variants : [variant]) {
       const list = fillFrames(v.frames, v.base);
-      for (const t of [0, 0.3, 0.5]) {
-        pose.set(at(v, list, t).pose, v.root || motion.root);
-        for (const name of motion.frame) area.expandByPoint(pose.point(name));
+      for (const t of [0, 0.25, 0.5, 0.75]) {
+        pose.set(poseAt(list, t).pose, v.root || motion.root);
+        for (const muscle of muscles) for (const key of muscle.keys) for (const point of pose.muscle(key)?.points || []) area.expandByPoint(point);
+        if (index === null) for (const name of motion.frame) area.expandByPoint(pose.point(name));
       }
     }
-    pose.set(now.pose, variant.root || motion.root);
-    return area;
+    setTime(time);
+    return area.expandByScalar(BODY_PAD);
+  }
+
+  // Chỗ gắn tên cơ: điểm giữa bụng cơ của bên trái, theo px trên khung hình.
+  function anchorOf(muscle) {
+    const points = pose.muscle(main(muscle)[0])?.points;
+    return points ? viewer.toScreen(points[Math.floor(points.length / 2)]) : null;
+  }
+
+  // Nhóm cơ nằm gần chỗ chạm nhất, -1 nếu chạm ra ngoài.
+  function muscleAt(x, y) {
+    let best = -1;
+    let gap = TAP_PX;
+    motion.muscles.forEach((muscle, i) => {
+      for (const key of muscle.keys) {
+        const line = (pose.muscle(key)?.points || []).map((point) => viewer.toScreen(point));
+        for (const spot of line) {
+          const far = Math.hypot(spot.x - x, spot.y - y);
+          if (far < gap) { gap = far; best = i; }
+        }
+      }
+    });
+    return best;
   }
 
   // ---------- Vẽ mũi tên và vùng dễ đau ----------
@@ -120,7 +218,7 @@ export function createForce({ viewer, colors, height }) {
 
   function drawArrow(ctx, from, to, color) {
     const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const head = 13;
+    const head = 8;
     const neck = { x: to.x - Math.cos(angle) * head * 0.8, y: to.y - Math.sin(angle) * head * 0.8 };
     const wing = (side) => [to.x - Math.cos(angle + side) * head, to.y - Math.sin(angle + side) * head];
     const shape = () => {
@@ -131,7 +229,7 @@ export function createForce({ viewer, colors, height }) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = colors.paper;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 4.5;
     shape();
     ctx.stroke();
     const tip = new Path2D();
@@ -139,22 +237,23 @@ export function createForce({ viewer, colors, height }) {
     tip.lineTo(...wing(0.46));
     tip.lineTo(...wing(-0.46));
     tip.closePath();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 2;
     ctx.stroke(tip);
     ctx.strokeStyle = color;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2.5;
     shape();
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.fill(tip);
   }
 
-  let riskSpots = [];
-  // labels: gọi drawLabel(văn bản, điểm, màu) cho từng mũi tên; pulse 0..1: nhịp của vòng quanh vùng dễ đau.
-  function draw(ctx, w, h, { pulse, activeRisk, format, drawLabel }) {
+  // arrows: có vẽ mũi tên lực không; risk: vùng dễ đau đang chọn trong danh sách (-1 = không vẽ); pulse 0..1: nhịp của vòng
+  // quanh vùng đó. Trả về các nhãn chữ và chỗ nhãn không được đè lên.
+  function draw(ctx, w, h, { arrows, risk, pulse, format }) {
     const longest = Math.min(w, h) * ARROW_MAX;
     const labels = [];
-    for (const arrow of motion.arrows) {
+    const blocks = [];
+    for (const arrow of arrows ? motion.arrows : []) {
       const line = arrowLine(arrow);
       if (arrow.force && line.force < 1) continue;
       const base = viewer.toScreen(line.tail);
@@ -162,54 +261,50 @@ export function createForce({ viewer, colors, height }) {
       const span = Math.hypot(aim.x - base.x, aim.y - base.y) || 1;
       const size = Math.max(ARROW_MIN_PX, line.length * longest);
       const step = { x: ((aim.x - base.x) / span) * size, y: ((aim.y - base.y) / span) * size };
-      // Mũi tên ép vào khớp dừng trước số khoanh tròn đặt ngay tại khớp đó.
-      const stop = { x: base.x - (step.x / size) * (RISK_RADIUS + 5), y: base.y - (step.y / size) * (RISK_RADIUS + 5) };
-      const from = line.fromTail ? base : { x: stop.x - step.x, y: stop.y - step.y };
-      const to = line.fromTail ? { x: base.x + step.x, y: base.y + step.y } : stop;
+      const from = line.fromTail ? base : { x: base.x - step.x, y: base.y - step.y };
+      const to = line.fromTail ? { x: base.x + step.x, y: base.y + step.y } : base;
       drawArrow(ctx, from, to, colors[arrow.kind]);
       if (arrow.label) labels.push({ text: !arrow.force ? arrow.label : w < NARROW_PX ? format(line.force) : `${arrow.label} ${format(line.force)}`, spot: line.fromTail ? to : from, away: Math.sign(step.x) * (line.fromTail ? 1 : -1), color: colors[arrow.kind] });
     }
-
-    riskSpots = motion.risks.map((risk) => viewer.toScreen(pose.point(risk.at)));
-    // Hai vùng nằm sát nhau trên màn hình thì đẩy số sau ra xa để vẫn đọc và bấm được.
-    riskSpots.forEach((spot, i) => {
-      for (const other of riskSpots.slice(0, i)) {
-        const gap = Math.hypot(spot.x - other.x, spot.y - other.y);
-        if (gap < RISK_RADIUS * 2.2) {
-          const angle = gap > 1 ? Math.atan2(spot.y - other.y, spot.x - other.x) : Math.PI / 2;
-          spot.x = other.x + Math.cos(angle) * RISK_RADIUS * 2.2;
-          spot.y = other.y + Math.sin(angle) * RISK_RADIUS * 2.2;
-        }
-      }
-    });
-    riskSpots.forEach((spot, i) => {
-      const on = i === activeRisk;
+    if (motion.risks[risk]) {
+      const spot = viewer.toScreen(pose.point(motion.risks[risk].at));
       ctx.lineWidth = 2;
       ctx.strokeStyle = colors.risk;
       ctx.globalAlpha = 1 - pulse;
       ctx.beginPath();
-      ctx.arc(spot.x, spot.y, RISK_RADIUS + 12 * pulse, 0, Math.PI * 2);
+      ctx.arc(spot.x, spot.y, RISK_RADIUS + 3 + 11 * pulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = on ? colors.risk : colors.riskSoft;
+      ctx.fillStyle = colors.risk;
+      ctx.strokeStyle = colors.paper;
       ctx.beginPath();
       ctx.arc(spot.x, spot.y, RISK_RADIUS, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = on ? colors.riskSoft : colors.risk;
-      ctx.font = `800 14px ${colors.font}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), spot.x, spot.y + 0.5);
-    });
-    drawLabel(labels, riskSpots);
+      labels.push({ text: motion.risks[risk].name, spot, away: 1, color: colors.risk });
+      blocks.push({ ...spot, r: RISK_RADIUS + 3 });
+    }
+    return { labels, blocks };
   }
 
   return {
-    setMotion, setVariant, setInput, setTime, box, draw,
+    setMotion, setVariant, setInput, setTime, box, draw, muscleStates, muscleAt,
+    midline: () => viewer.toScreen(pose.point('lumbar1')).x,
+    // Các chỗ tên cơ không được đè lên: tay, chân và vật đang cầm, theo px trên khung hình.
+    limbSpots: () => ['l', 'r'].flatMap((s) => {
+      const joints = ['elbow', 'wrist', 'knuckle'].map((name) => pose.point(`${name}_${s}`));
+      const leg = ['hip', 'knee', 'ankle'].map((name) => pose.point(`${name}_${s}`));
+      const between = (list) => list.flatMap((point, i) => (i ? [0.25, 0.5, 0.75, 1].map((part) => list[i - 1].clone().lerp(point, part)) : [point]));
+      const line = [...between(joints), ...between(leg)].map((point) => ({ ...viewer.toScreen(point), r: 14 }));
+      return motion.prop ? [...line, { ...viewer.toScreen(pose.point(`load_${s}`)), r: 28 }] : line;
+    }),
+    muscleSpot: (index) => anchorOf(motion.muscles[index]),
     curves: () => motion.variants.map((v) => ({ id: v.id, name: v.name, values: curveOf(v) })),
-    focusMuscle(index) { only = only === index ? null : index; return only; },
-    riskAt: (x, y) => riskSpots.findIndex((spot) => Math.hypot(spot.x - x, spot.y - y) < RISK_HIT_PX),
+    focusMuscle(index) {
+      only = only === index ? null : index;
+      showMuscles();
+      return only;
+    },
     dispose() {
       clearTint();
       pose.dispose();

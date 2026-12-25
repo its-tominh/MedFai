@@ -80,13 +80,17 @@
    "model": "curl",
    "root": "ankle_l",
    "seconds": 5,
-   "view": "left",
+   "view": [
+    0.8,
+    0.06,
+    0.75
+   ],
    "frame": [
     "shoulder_l",
     "knuckle_l",
     "elbow_l"
    ],
-   "margin": 2.1,
+   "margin": 1.2,
    "load": {
     "label": "Tạ trong tay",
     "min": 0,
@@ -231,6 +235,15 @@
       "flexor_digitorum_superficialis_l"
      ],
      "why": "Giữ tạ và giữ cổ tay thẳng."
+    },
+    {
+     "role": "Đối kháng",
+     "level": 0,
+     "name": "Cơ tam đầu cánh tay",
+     "keys": [
+      "triceps_brachii_l"
+     ],
+     "why": "Nằm mặt sau cánh tay, duỗi khuỷu. Khi cơ gập co ngắn thì cơ này giãn ra để nhường đường."
     }
    ],
    "arrows": [
@@ -297,14 +310,18 @@
    "model": "abduct",
    "root": "ankle_l",
    "seconds": 6,
-   "view": "front",
+   "view": [
+    0.45,
+    0.2,
+    -1
+   ],
    "frame": [
     "shoulder_l",
     "shoulder_r",
     "knuckle_l",
     "elbow_r"
    ],
-   "margin": 1.5,
+   "margin": 1.1,
    "load": {
     "label": "Tạ trong tay",
     "min": 0,
@@ -440,7 +457,10 @@
      "keys": [
       "supraspinatus_l"
      ],
-     "why": "Khởi động động tác dạng và ép chỏm xương cánh tay vào ổ chảo."
+     "why": "Khởi động động tác dạng và ép chỏm xương cánh tay vào ổ chảo.",
+     "track": [
+      "deltoid_l"
+     ]
     },
     {
      "role": "Giữ vững",
@@ -451,7 +471,8 @@
       "teres_minor_l",
       "subscapularis_l"
      ],
-     "why": "Kéo chỏm xương xuống dưới và vào trong, chống lại lực kéo lên của cơ delta."
+     "why": "Kéo chỏm xương xuống dưới và vào trong, chống lại lực kéo lên của cơ delta.",
+     "steady": true
     },
     {
      "role": "Hiệp đồng",
@@ -470,6 +491,15 @@
       "trapezius_l"
      ],
      "why": "Nâng và xoay xương vai để mở rộng khoang dưới mỏm cùng."
+    },
+    {
+     "role": "Đối kháng",
+     "level": 0,
+     "name": "Cơ lưng rộng",
+     "keys": [
+      "latissimus_dorsi_l"
+     ],
+     "why": "Khép và kéo tay xuống. Tay càng đưa lên cao thì cơ này càng bị kéo dài."
     }
    ],
    "arrows": [
@@ -538,15 +568,18 @@
    "model": "lift",
    "root": "ankle_l",
    "seconds": 7,
-   "view": "left",
+   "view": [
+    1,
+    0.05,
+    -0.5
+   ],
    "frame": [
-    "head",
     "heel_l",
     "tiptoe_l",
     "knuckle_l",
     "lumbar1"
    ],
-   "margin": 1.25,
+   "margin": 1.05,
    "load": {
     "label": "Vật nhấc",
     "min": 0,
@@ -830,7 +863,10 @@
       "semimembranosus_l",
       "semimembranosus_r"
      ],
-     "why": "Duỗi háng cùng cơ mông lớn, bị kéo căng khi gối thẳng."
+     "why": "Duỗi háng cùng cơ mông lớn, bị kéo căng khi gối thẳng.",
+     "steady": [
+      "squat"
+     ]
     },
     {
      "role": "Hiệp đồng",
@@ -856,7 +892,18 @@
       "external_oblique_l",
       "external_oblique_r"
      ],
-     "why": "Gồng bụng giúp giữ vững cột sống."
+     "why": "Gồng bụng giúp giữ vững cột sống.",
+     "steady": true
+    },
+    {
+     "role": "Đối kháng",
+     "level": 0,
+     "name": "Cơ thẳng bụng",
+     "keys": [
+      "rectus_abdominis_l",
+      "rectus_abdominis_r"
+     ],
+     "why": "Gập thân ra trước. Khi đứng thẳng dậy, cơ này dài ra trở lại."
     }
    ],
    "arrows": [
@@ -934,14 +981,17 @@
    "model": "squat",
    "root": "ankle_l",
    "seconds": 6,
-   "view": "left",
+   "view": [
+    1,
+    0.05,
+    0.4
+   ],
    "frame": [
-    "head",
     "heel_l",
     "tiptoe_l",
     "hip_l"
    ],
-   "margin": 1.3,
+   "margin": 1.05,
    "load": {
     "label": "Tạ thêm trên người",
     "min": 0,
@@ -1186,7 +1236,8 @@
       "semimembranosus_l",
       "semimembranosus_r"
      ],
-     "why": "Giữ vững gối từ phía sau."
+     "why": "Giữ vững gối từ phía sau.",
+     "steady": true
     },
     {
      "role": "Giữ vững",
@@ -1288,15 +1339,17 @@
    "model": "stance",
    "root": "ankle_l",
    "seconds": 6,
-   "view": "front",
+   "view": [
+    0.9,
+    0.05,
+    -0.7
+   ],
    "frame": [
-    "thorax",
     "heel_l",
     "hip_r",
-    "knuckle_l",
-    "knuckle_r"
+    "knuckle_l"
    ],
-   "margin": 1.25,
+   "margin": 1.1,
    "load": {
     "label": "Túi xách",
     "min": 0,
@@ -1620,13 +1673,17 @@
    "name": "Kiễng gót",
    "model": "heel",
    "seconds": 5,
-   "view": "left",
+   "view": [
+    0.55,
+    0.05,
+    -1
+   ],
    "frame": [
     "knee_l",
     "heel_l",
     "tiptoe_l"
    ],
-   "margin": 1.5,
+   "margin": 1.15,
    "load": {
     "label": "Vật mang thêm",
     "min": 0,
@@ -1784,7 +1841,8 @@
      "keys": [
       "calcaneal_tendon_l"
      ],
-     "why": "Truyền lực của cả hai cơ tới xương gót."
+     "why": "Truyền lực của cả hai cơ tới xương gót.",
+     "tendon": true
     },
     {
      "role": "Hiệp đồng",
@@ -1813,6 +1871,15 @@
       "flexor_hallucis_longus_l"
      ],
      "why": "Ấn ngón cái xuống sàn."
+    },
+    {
+     "role": "Đối kháng",
+     "level": 0,
+     "name": "Cơ chày trước",
+     "keys": [
+      "tibialis_anterior_l"
+     ],
+     "why": "Kéo mu bàn chân lên. Khi kiễng gót, cơ này giãn ra ở mặt trước cẳng chân."
     }
    ],
    "arrows": [
@@ -1889,15 +1956,19 @@
    "model": "neck",
    "root": "ankle_l",
    "seconds": 6,
-   "view": "left",
+   "view": [
+    0.75,
+    0.15,
+    -0.8
+   ],
    "frame": [
     "head",
     "thorax",
     "knuckle_l",
     "shoulder_l"
    ],
-   "margin": 1.75,
-   "reach": 0.16,
+   "margin": 1.15,
+   "reach": 0.04,
    "prop": "phone",
    "hands": [
     "l"
@@ -2048,6 +2119,16 @@
       "suboccipital_muscles_r"
      ],
      "why": "Chỉnh góc nhìn, căng cứng gây đau vùng chẩm."
+    },
+    {
+     "role": "Đối kháng",
+     "level": 0,
+     "name": "Cơ ức đòn chũm",
+     "keys": [
+      "sternocleidomastoid_l",
+      "sternocleidomastoid_r"
+     ],
+     "why": "Cùng co hai bên thì giúp gập cổ. Khi cúi nhìn điện thoại, trọng lượng của đầu đã làm việc đó nên cơ này gần như nghỉ."
     }
    ],
    "arrows": [
@@ -2119,7 +2200,7 @@
     "elbow_l",
     "knuckle_l"
    ],
-   "margin": 2.3,
+   "margin": 1.2,
    "load": {
     "label": "Dụng cụ cầm tay",
     "min": 0,
@@ -2213,7 +2294,10 @@
      "keys": [
       "extensor_carpi_radialis_longus_l"
      ],
-     "why": "Duỗi và nghiêng cổ tay về phía xương quay."
+     "why": "Duỗi và nghiêng cổ tay về phía xương quay.",
+     "track": [
+      "extensor_carpi_radialis_brevis_l"
+     ]
     },
     {
      "role": "Chủ vận",
@@ -2301,14 +2385,17 @@
    "model": "none",
    "root": "ankle_l",
    "seconds": 5,
-   "view": "front",
+   "view": [
+    0.55,
+    0.05,
+    1
+   ],
    "frame": [
-    "thorax",
     "heel_l",
     "heel_r",
     "hip_l"
    ],
-   "margin": 1.45,
+   "margin": 1.05,
    "variants": [
     {
      "id": "valgus",
@@ -2523,7 +2610,8 @@
       "semimembranosus_l",
       "semimembranosus_r"
      ],
-     "why": "Kéo xương chày ra sau, đỡ bớt cho dây chằng chéo trước."
+     "why": "Kéo xương chày ra sau, đỡ bớt cho dây chằng chéo trước.",
+     "steady": true
     },
     {
      "role": "Bảo vệ",
