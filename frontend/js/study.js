@@ -3,6 +3,7 @@
 import { $, api, debounce, escapeHtml, showScreen, state, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
+import { setPoster } from './modelFiles.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, isRestKey } from './anatomyVi.js';
 import { searchDoc, searchLessons } from './studySearch.js';
@@ -1983,6 +1984,7 @@ async function showOnBody(options = {}) {
   if (sex !== current.sex) {
     viewerReady = false;
     immediate = true;
+    setPoster($('#study-3d-loading'), sex);
     setLoading('Đang tải mô hình 3D...');
     try {
       if (!await current.load(sex, { lite: isLiteModel() })) return;

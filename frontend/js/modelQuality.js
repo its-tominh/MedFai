@@ -1,6 +1,6 @@
 // Chọn bản mô hình 3D: "full" (nét) hoặc "lite" (nhẹ, khoảng 2 MB). Dùng chung cho Guessing, Study và Ca trực.
 import { storage } from './app.js';
-import { bodyUrl, moreUrl } from './modelFiles.js';
+import { MODEL_VERSION, bodyUrl, moreUrl } from './modelFiles.js';
 
 const KEY = 'qlv_model_quality';   // 'full' | 'lite' khi người dùng tự chọn; không có = tự chọn theo máy
 const PHONE_MAX_PX = 600;          // cạnh ngắn của màn hình; lớn hơn là máy tính bảng
@@ -23,14 +23,34 @@ export const isPlainModel = () => storage.get(KEY) === 'lite';
 
 export const setModelQuality = (quality) => storage.set(KEY, quality);
 
+// Máy đã từng tải bản nhẹ thì nó còn trong bộ đệm của trình duyệt: mở thẳng bản đó, khỏi qua bản rất nhẹ.
+const SEEN_KEY = 'qlv_model_seen';   // { v: MODEL_VERSION, sexes: ['male', ...] }
+const seenSexes = () => {
+  const seen = storage.get(SEEN_KEY);
+  return seen?.v === MODEL_VERSION && Array.isArray(seen.sexes) ? seen.sexes : [];
+};
+export function rememberModel(sex) {
+  const sexes = seenSexes();
+  if (!sexes.includes(sex)) storage.set(SEEN_KEY, { v: MODEL_VERSION, sexes: [...sexes, sex] });
+}
+
+const SLOW_MBPS = 5;
+// Bản hiện ra đầu tiên khi mở màn 3D. Máy tính mạng khá thì bản nhẹ cũng tới gần như ngay.
+export function firstLevel(sex) {
+  if (seenSexes().includes(sex)) return 'lite';
+  const { effectiveType = '4g', downlink = Infinity } = navigator.connection || {};
+  return isLiteModel() || effectiveType !== '4g' || downlink < SLOW_MBPS ? 'mini' : 'lite';
+}
+
 let preloaded = false;
 
 // Tải mô hình cùng lúc với thư viện 3D thay vì chờ thư viện xong. Chỉ cần cho lần mở màn 3D đầu tiên.
 export function preloadBody(sex = 'male') {
   if (preloaded) return;
   preloaded = true;
-  // Mọi máy đều hiện bản nhẹ trước; bản nét tải sau khi đã thấy mô hình (load() trong bodyViewer3d.js).
-  for (const href of [bodyUrl(sex, true), moreUrl(sex, true)]) {
+  // Bản nặng hơn tải sau khi đã thấy mô hình (load() trong bodyViewer3d.js).
+  const level = firstLevel(sex);
+  for (const href of [bodyUrl(sex, level), moreUrl(sex, level)]) {
     const link = document.createElement('link');
     Object.assign(link, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href });
     document.head.append(link);

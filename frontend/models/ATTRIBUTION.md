@@ -1,8 +1,8 @@
 # Nguồn và giấy phép của mô hình 3D
 
-Các tệp `body-male.glb`, `body-female.glb` và hai bản nhẹ `body-male-lite.glb`, `body-female-lite.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
+Các tệp `body-male.glb`, `body-female.glb` và các bản nhẹ hơn của chúng `body-*-lite.glb`, `body-*-mini.glb` là tác phẩm phái sinh, phát hành theo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Khi dùng lại phải giữ phần ghi công này.
 
-Bốn tệp `more-male.glb`, `more-male-lite.glb`, `more-female.glb`, `more-female-lite.glb` là tác phẩm phái sinh của Z-Anatomy, phát hành theo **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/): được dùng cho mục đích thương mại, phải ghi công, và mọi bản chỉnh sửa của bốn tệp này phải giữ cùng giấy phép. Chúng được để riêng để điều kiện này không áp lên các tệp `body-*.glb`.
+Các tệp `more-male.glb`, `more-female.glb`, các bản nhẹ hơn `more-*-lite.glb`, `more-*-mini.glb`, và ảnh chụp mô hình `poster-male.webp`, `poster-female.webp` (có các cơ này trong hình) là tác phẩm phái sinh của Z-Anatomy, phát hành theo **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/): được dùng cho mục đích thương mại, phải ghi công, và mọi bản chỉnh sửa của các tệp này phải giữ cùng giấy phép. Chúng được để riêng để điều kiện này không áp lên các tệp `body-*.glb`.
 
 | Phần | Nguồn | Giấy phép |
 |---|---|---|
@@ -20,6 +20,7 @@ Bốn tệp `more-male.glb`, `more-male-lite.glb`, `more-female.glb`, `more-fema
 - Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
 - Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
 - Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại; tọa độ làm tròn tới 0,2 mm, pháp tuyến và màu còn 7 bit để tải nhanh hơn.
+- Bản rất nhẹ (`-mini`) giảm tiếp từ bản nhẹ với sai số khoảng 2 mm ở da, cơ, xương và 5 mm ở phần sâu, chỉ hiện trong lúc chờ bản nhẹ; vài nhánh mạch nhỏ không còn.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh; tô lại mỡ dọc mạch vành, dải cơ dọc đại tràng, lách và túi mật.
 - Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
 - Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.

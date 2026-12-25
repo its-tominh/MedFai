@@ -5,6 +5,7 @@ import { $, api, escapeHtml, isPlayerMode, showScreen, state, storage, toastErro
 import { closeCelebration, openCelebration } from './celebrate.js';
 import { createLesionStage } from './lesionStage.js';
 import { closeModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
+import { setPoster } from './modelFiles.js';
 import { isLiteModel, isPlainModel, preloadBody, setModelQuality } from './modelQuality.js';
 import { closeShift, dayKey, emptyLog, isDone, lastWeek, pickCase, streakOf } from './shiftLog.js';
 import { recordOutsideAnswer } from './study.js';
@@ -527,6 +528,7 @@ function show3dError(message) {
 async function startViewer() {
   const seq = session;
   stopViewer();
+  setPoster($('#shift-3d-loading'), run.info.sex);
   setLoading('Đang nạp thư viện 3D...');
   let lib;
   try {

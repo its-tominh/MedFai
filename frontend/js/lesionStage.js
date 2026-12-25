@@ -41,7 +41,7 @@ export function createLesionStage(bar, { viewer, onReady, covered = () => 0 }) {
 
   function build(id) {
     const now = viewer();
-    if (!now || !data?.[id]) return false;
+    if (!now || now.rough || !data?.[id]) return false;
     if (now !== body) {
       body = now;
       lesion = lib.createLesion(now);
@@ -75,9 +75,11 @@ export function createLesionStage(bar, { viewer, onReady, covered = () => 0 }) {
     async prepare(id) {
       wantedId = id;
       try {
-        await load();
+        // Bản mô hình rất nhẹ không đủ chi tiết để gắn tổn thương.
+        await Promise.all([load(), viewer()?.detailed()]);
       } catch (err) {
         console.warn('[lesionStage] Không tải được tổn thương:', err.message);
+        if (viewer()?.rough) broken.add(id);
         return;
       }
       whenIdle(() => { if (wantedId === id && !openId && build(id)) onReady(); });

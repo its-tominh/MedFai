@@ -4,6 +4,7 @@
 import { $, debounce, escapeHtml, showScreen, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
+import { setPoster } from './modelFiles.js';
 import { isLiteModel, isPlainModel, setModelQuality } from './modelQuality.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
@@ -324,12 +325,15 @@ async function loadModel(seq) {
   requestedSex = wanted;
   const lite = isLiteModel();
   const firstLoad = current.sex !== wanted;
-  if (firstLoad || current.wantsLite !== lite) {
+  // Mô phỏng cần lưới đủ chi tiết.
+  const detail = tab === 'sim';
+  if (firstLoad || current.wantsLite !== lite || (detail && current.rough)) {
     modelReady = false;
+    setPoster($('#anatomy-loading'), wanted);
     setLoading(true, 'Đang tải mô hình 3D...', 0.1);
   }
   try {
-    if (!await current.load(wanted, { lite, plain: isPlainModel() })) return;
+    if (!await current.load(wanted, { lite, plain: isPlainModel(), detail })) return;
   } catch {
     if (seq === sessionSeq && viewer === current) showError('Không tải được tệp mô hình 3D. Kiểm tra mạng rồi bấm "Thử lại".');
     return;
@@ -448,13 +452,14 @@ async function openSlice() {
       onHover: (info, x, y) => onHover(info, x, y),
       onPick: (key, x, y, pointerType) => onPick(key, x, y, pointerType),
     });
+    await stage.viewer.detailed();
   } catch {
     toast('Không tải được phần lát cắt. Kiểm tra mạng rồi thử lại.', 'error');
     return;
   } finally {
     btn.disabled = false;
   }
-  if (seq !== sessionSeq || tab !== 'explore' || !stage.viewer) return;
+  if (seq !== sessionSeq || tab !== 'explore' || !stage.viewer || stage.viewer.rough) return;
   if (explodeAmount) setExplodeAmount(0);
   sliceOn = true;
   renderSliceState();

@@ -12,13 +12,34 @@ const MODELS = fileURLToPath(new URL('../../frontend/models/', import.meta.url))
 const MODEL_FILES = fileURLToPath(new URL('../../frontend/js/modelFiles.js', import.meta.url));
 
 test('MODEL_VERSION đổi theo nội dung các tệp mô hình 3D', () => {
-  const hash = createHash('sha1');
-  for (const name of readdirSync(MODELS).filter((n) => n.endsWith('.glb')).sort()) {
-    hash.update(name).update(createHash('sha1').update(readFileSync(path.join(MODELS, name))).digest());
+  const isMini = (name) => /-mini\.glb$|\.webp$/.test(name);
+  for (const [constant, wants] of [['MODEL_VERSION', (name) => !isMini(name)], ['MINI_VERSION', isMini]]) {
+    const hash = createHash('sha1');
+    for (const name of readdirSync(MODELS).filter((n) => /\.(?:glb|webp)$/.test(n) && wants(n)).sort()) {
+      hash.update(name).update(createHash('sha1').update(readFileSync(path.join(MODELS, name))).digest());
+    }
+    const version = readFileSync(MODEL_FILES, 'utf8').match(new RegExp(`${constant} = '([^']*)'`))?.[1];
+    const wanted = hash.digest('hex').slice(0, 10);
+    assert.ok(version === wanted, `Tệp mô hình đã đổi: sửa ${constant} trong frontend/js/modelFiles.js thành '${wanted}'`);
   }
-  const version = readFileSync(MODEL_FILES, 'utf8').match(/MODEL_VERSION = '([^']*)'/)?.[1];
-  const wanted = hash.digest('hex').slice(0, 10);
-  assert.ok(version === wanted, `Tệp .glb đã đổi: sửa MODEL_VERSION trong frontend/js/modelFiles.js thành '${wanted}'`);
+});
+
+test('ảnh chờ trong index.html dùng đúng số phiên bản', async () => {
+  const { posterUrl } = await import('../../frontend/js/modelFiles.js');
+  const html = readFileSync(path.join(MODELS, '..', 'index.html'), 'utf8');
+  const urls = html.match(/models\/poster-[^"]+/g);
+  assert.equal(urls.length, 3);
+  for (const url of urls) assert.equal(url, posterUrl('male'));
+});
+
+test('ba bản của một mô hình có cùng tên bộ phận', () => {
+  const namesOf = (file) => {
+    const bytes = readFileSync(path.join(MODELS, file));
+    return JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12))).nodes.map((node) => node.name).sort();
+  };
+  for (const name of ['body-male', 'more-male', 'body-female', 'more-female']) {
+    assert.deepEqual(namesOf(`${name}-mini.glb`), namesOf(`${name}-lite.glb`), `Chạy lại node scripts/makeMiniModels.js cho ${name}`);
+  }
 });
 
 test('Tệp có phiên bản được giữ lâu, tệp khác luôn được hỏi lại theo nội dung', async (t) => {
@@ -56,7 +77,7 @@ test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc
   const { bodyPieces, bodyUrl } = await import('../../frontend/js/modelFiles.js');
   const get = (url) => fetch(`http://127.0.0.1:${server.address().port}/${url}`);
   for (const sex of ['male', 'female']) {
-    const pieces = await Promise.all(bodyPieces(sex, false).map(async (url) => {
+    const pieces = await Promise.all(bodyPieces(sex, 'full').map(async (url) => {
       const res = await get(url);
       assert.equal(res.status, 200);
       assert.match(res.headers.get('cache-control'), /immutable/);
@@ -64,7 +85,7 @@ test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc
     }));
     for (const piece of pieces) assert.ok(piece.length < 10_000_000);
     assert.ok(Buffer.concat(pieces).equals(readFileSync(path.join(MODELS, `body-${sex}.glb`))));
-    assert.equal((await get(`${bodyUrl(sex, false)}&part=2&of=2`)).headers.get('content-length'), String(statSync(path.join(MODELS, `body-${sex}.glb`)).size));
+    assert.equal((await get(`${bodyUrl(sex, 'full')}&part=2&of=2`)).headers.get('content-length'), String(statSync(path.join(MODELS, `body-${sex}.glb`)).size));
   }
   assert.equal((await get('models/khong-co.glb?v=1&part=0&of=2')).status, 404);
 });

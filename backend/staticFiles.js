@@ -21,7 +21,7 @@ function tagOf(filePath, stat) {
 
 function setHeaders(res, filePath, stat) {
   // Mô hình 3D (frontend/js/modelFiles.js) và phông chữ (đầu style.css) có ?v= đổi theo nội dung nên không bao giờ phải hỏi lại.
-  if (/\.(?:glb|woff2)$/.test(filePath) && res.req.query.v) {
+  if (/\.(?:glb|woff2|webp)$/.test(filePath) && res.req.query.v) {
     res.set('Cache-Control', `public, max-age=${YEAR_SECONDS}, s-maxage=${YEAR_SECONDS}, immutable`);
     return;
   }
