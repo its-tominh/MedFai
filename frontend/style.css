@@ -1,6 +1,70 @@
 /* ===== MedFai — Editorial Daylight, bảng màu đỏ hồng đào (Sun duyệt 23/12/2026) =====
    Màu chỉ khai báo trong :root rồi dùng qua var(); bố cục, tương tác và chuyển động giữ như bản đã duyệt. */
 
+/* Phông chữ để ngay trong web: khỏi chờ thêm hai máy chủ của Google rồi mới hiện trang. Thứ tự các khối là có chủ ý: khối sau
+   thắng ở những chữ trùng nhau, nên ă, đ, ơ, ư lấy từ tệp -vi nhỏ và tệp -ext chỉ tải khi gặp chữ của ngôn ngữ khác.
+   Thay tệp thì đổi ?v= ở đây và ở các dòng preload trong index.html. */
+@font-face {
+  font-family: 'Fraunces'; font-style: italic; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-italic-ext.woff2?v=40') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-ext.woff2?v=41') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url('fonts/fraunces-ext.woff2?v=41') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url('fonts/jakarta-ext.woff2?v=13') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: italic; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-italic-vi.woff2?v=40') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-vi.woff2?v=41') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url('fonts/fraunces-vi.woff2?v=41') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url('fonts/jakarta-vi.woff2?v=13') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: italic; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-italic-latin.woff2?v=40') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('fonts/fraunces-latin.woff2?v=41') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url('fonts/fraunces-latin.woff2?v=41') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url('fonts/jakarta-latin.woff2?v=13') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   /* Nền sáng ban ngày */
   --bg: #fff4ec;
@@ -929,6 +993,8 @@ label.check input {
   font: 600 20px var(--font-display);
 }
 .opt-row { display: flex; align-items: center; gap: 12px; }
+/* Bấm vào chữ A, B, C, D cũng chọn được đáp án đúng: ô tròn 22px quá nhỏ cho ngón tay. */
+.opt-pick { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; flex: none; cursor: pointer; }
 .opt-row input[type="radio"] { width: 22px; height: 22px; min-height: 0; accent-color: var(--text); flex: none; box-shadow: none; }
 .opt-letter { font: 700 14px var(--font-body); color: var(--muted); width: 18px; flex: none; }
 
@@ -1587,6 +1653,7 @@ body:has(> .spotlight-veil:not([hidden])) :is(.floating-companion, .companion-sh
   animation: pop 0.18s var(--ease) both;
   transform-origin: top right;
 }
+.account-menu:focus { outline: none; }
 .account-menu .health:empty { display: none; }
 .auth-perk { margin: 0; font-size: 13px; line-height: 1.45; }
 .auth-note { margin: 0; font-size: 12px; line-height: 1.4; }
@@ -1613,7 +1680,7 @@ body:has(> .spotlight-veil:not([hidden])) :is(.floating-companion, .companion-sh
   position: absolute;
   right: 4px;
   min-width: 48px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
@@ -1798,6 +1865,10 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .sk-rules { grid-template-columns: minmax(0, 1fr); }
   .sk-tile { height: 64px; }
   .account-btn.btn { width: auto; max-width: 150px; }
+  /* Mèo đứng đè lên thanh kéo của Lát cắt */
+  body:has(#screen-guessing:not([hidden]) #slice-bar:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
+  /* Khung đăng nhập rộng gần hết màn hình: mèo và bong bóng của mèo sẽ đè lên nút trong khung */
+  body:has(.account-menu:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
   #open-tour-btn { padding: 0 12px; }
   /* Màn hẹp: bỏ bớt khối nền để đỡ tốn GPU trên điện thoại */
   .orb-mint { display: none; }
@@ -1813,6 +1884,13 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   /* Giữ logo + Hướng dẫn + Đăng nhập trên một hàng để topbar không chiếm nửa màn hình */
   .brand-text { display: none; }
   .topbar { position: relative; top: 0; }
+  /* Người chơi vào từ link: logo, hai mục và nút tài khoản vừa một hàng, để câu hỏi không bị đẩy xuống */
+  .is-player .topbar { gap: 6px; }
+  .is-player .nav-btn { padding: 0 5px; }
+  .is-player .account-btn.btn { max-width: 98px; padding: 0 12px; }
+}
+@media (max-width: 345px) {
+  .is-player .brand { display: none; }
 }
 
 /* Giảm chuyển động: giữ phản hồi trạng thái bằng opacity, bỏ dịch chuyển và lặp vô hạn */
@@ -2277,6 +2355,20 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
 .hud-streak-wrap.is-hot b {
   color: var(--accent-ink);
 }
+/* Điện thoại: nhãn đứng trên số để ba mục luôn nằm một hàng. Nếu để tự xuống dòng thì câu hỏi bị đẩy xuống giữa lúc chơi khi điểm dài ra. */
+@media (max-width: 480px) {
+  .hud { flex-wrap: nowrap; gap: 6px; }
+  .hud-item { white-space: nowrap; }
+  .hud-label { display: block; font-size: 13px; line-height: 1.2; }
+  .hud b { margin-left: 0; font-size: 24px; }
+  .hud-streak-wrap { padding: 6px 10px; white-space: nowrap; }
+  .hud-streak-wrap b { margin-left: 3px; font-size: 20px; }
+}
+@media (max-width: 340px) {
+  .hud b { font-size: 20px; }
+  .hud-streak-wrap { padding: 6px 8px; gap: 4px; }
+  .hud-streak-wrap b { font-size: 18px; }
+}
 .streak-icon {
   font-size: 18px;
   line-height: 1;
@@ -2538,6 +2630,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .q-image-url {
     flex: none;
     width: 100%;
+    font-size: 16px;   /* nhỏ hơn thì iPhone tự phóng to cả trang khi bấm vào ô */
   }
   .q-image-upload-btn,
   .q-unsplash-btn,

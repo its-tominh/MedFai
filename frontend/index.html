@@ -19,10 +19,8 @@
   <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
   <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
   <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/jakarta-latin.woff2?v=13" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="preload" href="fonts/jakarta-vi.woff2?v=13" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing hoặc Study -->
   <script type="importmap">
     {
@@ -33,49 +31,44 @@
       }
     }
   </script>
-  <!-- Tải mọi module cùng lúc, thay vì đợi file này xong mới biết cần file kia. npm test kiểm tra danh sách này khớp với các lệnh import -->
+  <!-- Tải mọi module cùng lúc, thay vì đợi file này xong mới biết cần file kia. npm test kiểm tra các danh sách này khớp với các lệnh import -->
   <link rel="modulepreload" href="js/app.js">
-  <link rel="modulepreload" href="js/guessing.js">
+  <link rel="modulepreload" href="js/playQuiz.js">
   <link rel="modulepreload" href="js/celebrate.js">
   <link rel="modulepreload" href="js/fx.js">
   <link rel="modulepreload" href="js/clayCat.js">
-  <link rel="modulepreload" href="js/modelFocus.js">
-  <link rel="modulepreload" href="js/modelQuality.js">
-  <link rel="modulepreload" href="js/modelFiles.js">
-  <link rel="modulepreload" href="js/partGame.js">
-  <link rel="modulepreload" href="js/stationGame.js">
-  <link rel="modulepreload" href="js/stationRules.js">
-  <link rel="modulepreload" href="js/caseGame.js">
-  <link rel="modulepreload" href="js/lesionStage.js">
-  <link rel="modulepreload" href="js/simTab.js">
-  <link rel="modulepreload" href="js/study.js">
-  <link rel="modulepreload" href="js/anatomyVi.js">
-  <link rel="modulepreload" href="js/studyCards.js">
-  <link rel="modulepreload" href="js/studyLabels.js">
-  <link rel="modulepreload" href="js/studySound.js">
-  <link rel="modulepreload" href="js/studyMemory.js">
-  <link rel="modulepreload" href="js/studyQuestions.js">
-  <link rel="modulepreload" href="js/studyExam.js">
-  <link rel="modulepreload" href="js/studyExamCard.js">
-  <link rel="modulepreload" href="js/studyMock.js">
-  <link rel="modulepreload" href="js/studyMockCard.js">
-  <link rel="modulepreload" href="js/studySearch.js">
-  <link rel="modulepreload" href="js/studyStats.js">
-  <link rel="modulepreload" href="js/studyStatsCard.js">
-  <link rel="modulepreload" href="js/shift.js">
-  <link rel="modulepreload" href="js/shiftLog.js">
-  <link rel="modulepreload" href="js/questionBank.js">
-  <link rel="modulepreload" href="js/createQuiz.js">
-  <link rel="modulepreload" href="js/playQuiz.js">
-  <link rel="modulepreload" href="js/leaderboard.js">
   <link rel="modulepreload" href="js/resultLead.js">
   <link rel="modulepreload" href="js/auth.js">
   <link rel="modulepreload" href="js/progressSync.js">
+  <link rel="modulepreload" href="js/studyMemory.js">
+  <link rel="modulepreload" href="js/leaderboard.js">
+  <link rel="modulepreload" href="js/modelQuality.js">
+  <link rel="modulepreload" href="js/modelFiles.js">
   <script>
-    // Trang mở đầu là Study: tải sẵn nội dung bài học trong lúc các module còn đang về.
+    // Đứng trước style.css: script sau tệp CSS phải đợi CSS về mới chạy.
+    (function () {
+      function ahead(props) { document.head.appendChild(Object.assign(document.createElement('link'), props)); }
+      var quiz = /[?&]quiz=([0-9a-f-]{36})(?:&|$)/i.exec(location.search);
+      var isApp = !quiz || (history.state && history.state.adminContext) || /^#(tao-quiz|bo-cau-hoi|guessing|study|ca-truc)$/.test(location.hash);
+      if (quiz) ahead({ rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: '/api/quizzes/' + quiz[1] });
+      // Người chơi mở link quiz: app.js không nạp các màn dưới đây.
+      if (isApp) {
+        ['guessing.js', 'modelFocus.js', 'partGame.js', 'stationGame.js', 'stationRules.js', 'caseGame.js', 'lesionStage.js',
+          'simTab.js', 'study.js', 'anatomyVi.js', 'studySearch.js', 'studyCards.js', 'studyLabels.js', 'studyExamCard.js',
+          'studyExam.js', 'studyMockCard.js', 'studyMock.js', 'studyQuestions.js', 'studySound.js', 'studyStatsCard.js', 'studyStats.js',
+          'shift.js', 'shiftLog.js', 'questionBank.js', 'createQuiz.js'].forEach(function (name) { ahead({ rel: 'modulepreload', href: 'js/' + name }); });
+      }
+      ['latin', 'vi'].forEach(function (part) {
+        ahead({ rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous', fetchPriority: 'low', href: 'fonts/fraunces-' + part + '.woff2?v=41' });
+      });
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Trang mở đầu là Study: tải sẵn nội dung bài học và ca trực. Đứng sau style.css để không giành đường truyền với CSS.
     (function () {
       if (/[?&]quiz=/.test(location.search) || (location.hash && location.hash !== '#study')) return;
-      ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare', 'study-joints'].forEach(function (name) {
+      ['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-departments', 'study-compare', 'study-joints', 'shift-cases'].forEach(function (name) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';
@@ -168,7 +161,7 @@
       <div class="account-area" id="account-area">
         <button type="button" class="btn btn-primary btn-small account-btn" id="account-btn"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">Đăng nhập</button>
-        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" hidden>
+        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" tabindex="-1" hidden>
           <!-- Khi chưa đăng nhập -->
           <div id="auth-guest-view" class="stack">
             <div id="auth-main-panel" class="stack">
@@ -1031,14 +1024,14 @@
 
       <div id="play-stage" hidden>
         <div class="hud">
-          <span class="hud-item">Câu hỏi <b id="q-number">1</b>/<span id="q-total">5</span></span>
+          <span class="hud-item"><span class="hud-label">Câu hỏi</span> <b id="q-number">1</b>/<span id="q-total">5</span></span>
           <div class="hud-streak-wrap" id="streak-pill" title="Trả lời đúng từ 3 câu liên tiếp trở lên để nhận điểm thưởng chuỗi!">
             <span class="streak-shield-bubble" id="streak-shield-bubble" aria-hidden="true"></span>
             <span class="streak-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.2c.3 2.7-1.7 4.2-1.7 6.5 0 1.4 1.1 2.4 2.4 2.4 1.6 0 2.3-1.4 2.1-3.1 2.2 1.6 3.5 4 3.5 6.4A6.8 6.8 0 0 1 10 21a6.8 6.8 0 0 1-6.8-6.6c0-3.7 2.8-6.4 4.8-8.2.9 1.6 2.5 2.2 2.5-4Z"/></svg></span>
             <span class="streak-label">Chuỗi <b id="q-streak">0</b></span>
             <span class="streak-bonus-tag" id="q-streak-bonus" hidden>+30</span>
           </div>
-          <span class="hud-item">Tổng điểm <b id="q-score">0</b></span>
+          <span class="hud-item"><span class="hud-label">Tổng điểm</span> <b id="q-score">0</b></span>
         </div>
         <div class="question-progress" aria-label="Tiến độ quiz">
           <div class="question-progress-bar" id="question-progress-bar"></div>

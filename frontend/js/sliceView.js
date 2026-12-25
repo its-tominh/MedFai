@@ -215,14 +215,18 @@ export function createSliceView(hooks) {
       report();
     }
     paint();
-    drawCap(resting ? CAP_PIXELS : CAP_DRAG_PIXELS);
-    if (resting) {
-      layNames();
-      frameBody();
-    } else {
-      names.replaceChildren();
-    }
     renderText();
+    if (!resting) {
+      names.replaceChildren();
+      drawCap(CAP_DRAG_PIXELS);
+      return;
+    }
+    layNames();
+    // Ảnh dán lên mô hình để sang khung hình sau: điện thoại yếu tính cả hai ảnh một lượt thì đứng hình lâu gấp đôi.
+    frame = requestAnimationFrame(() => {
+      drawCap(CAP_PIXELS);
+      frameBody();
+    });
   }
 
   function paint() {

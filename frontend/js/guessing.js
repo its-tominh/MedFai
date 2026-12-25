@@ -441,6 +441,9 @@ async function openSlice() {
   renderSliceState();
   viewer.refit();
   sliceView.select(selectedKey);
+  // Để nút kịp đổi màu trên màn hình rồi mới tính lát cắt đầu tiên.
+  await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve)); });
+  if (seq !== sessionSeq || !sliceOn || !stage.viewer || sliceView.isOpen) return;
   sliceView.attach(viewer);
 }
 

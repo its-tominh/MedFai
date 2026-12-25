@@ -1,9 +1,4 @@
 // Trạng thái toàn cục, tiện ích dùng chung và điều hướng giữa các màn hình (SPA).
-import * as guessing from './guessing.js';
-import * as study from './study.js';
-import * as shift from './shift.js';
-import * as questionBank from './questionBank.js';
-import * as createQuiz from './createQuiz.js';
 import * as playQuiz from './playQuiz.js';
 import * as resultLead from './resultLead.js';
 import * as leaderboard from './leaderboard.js';
@@ -17,8 +12,10 @@ export const state = {
   current: null,     // tên màn hình đang hiển thị
 };
 
-const SCREENS = { guessing, study, shift, bank: questionBank, create: createQuiz, play: playQuiz, result: resultLead, leaderboard };
+const SCREENS = { play: playQuiz, result: resultLead, leaderboard };   // các màn còn lại: loadAppScreens()
 const HASH_BY_SCREEN = { guessing: '#guessing', study: '#study', shift: '#ca-truc', bank: '#bo-cau-hoi', create: '#tao-quiz', leaderboard: '#bang-xep-hang', result: '', play: '' };
+// Mở link quiz kèm một trong các địa chỉ này thì vẫn là mở cả ứng dụng, không phải người chơi (index.html dùng cùng danh sách).
+const APP_HASHES = ['#tao-quiz', '#bo-cau-hoi', '#guessing', '#study', '#ca-truc'];
 // Thứ tự màn để chọn hướng trượt khi chuyển (tiến = sang trái, lùi = sang phải).
 const SCREEN_ORDER = ['guessing', 'study', 'shift', 'bank', 'create', 'play', 'result', 'leaderboard'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -350,8 +347,48 @@ async function onPopState(e) {
   showScreen(target, { history: 'none', tab });
 }
 
+// Phông tiêu đề tới sau tên quiz thì tiêu đề xuống dòng khác đi, nút "Bắt đầu" nhảy chỗ ngay lúc người chơi định bấm.
+// Khung chờ đang hiện sẵn nên đợi thêm một chút, quá FONT_WAIT_MS thì thôi.
+const FONT_WAIT_MS = 700;
+function titleFont() {
+  if (!document.fonts?.load) return null;
+  return Promise.race([
+    document.fonts.load('600 1em Fraunces', 'aấ').catch(() => {}),
+    new Promise((resolve) => { setTimeout(resolve, FONT_WAIT_MS); }),
+  ]);
+}
+
+// Người chơi mở link quiz không vào được các màn này, nên không phải tải mã của chúng rồi mới thấy quiz.
+let appScreens = null;
+export function loadAppScreens() {
+  appScreens ??= Promise.all([
+    import('./guessing.js'), import('./study.js'), import('./shift.js'), import('./questionBank.js'), import('./createQuiz.js'),
+  ]).then(([guessing, study, shift, bank, create]) => {
+    const screens = { guessing, study, shift, bank, create };
+    Object.assign(SCREENS, screens);
+    for (const mod of Object.values(screens)) mod.init?.();
+  });
+  return appScreens;
+}
+
 async function boot() {
-  for (const mod of Object.values(SCREENS)) mod.init?.();
+  const params = new URLSearchParams(location.search);
+  const id = parseQuizId(params.get('quiz'));
+  const adminContext = history.state?.adminContext === true;
+  const screenBeforeReload = history.state?.screen;
+  const tabBeforeReload = history.state?.tab;
+  // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
+  document.body.classList.toggle('is-player', Boolean(id) && !adminContext && !APP_HASHES.includes(location.hash));
+  if (!isPlayerMode()) {
+    try {
+      await loadAppScreens();
+    } catch (err) {
+      console.error('[app] Không tải được các màn hình:', err.message);
+      toast('Không tải được trang. Kiểm tra mạng rồi thử lại.', 'error', 60_000, { label: 'Thử lại', onClick: () => location.reload() });
+      return;
+    }
+  }
+  for (const mod of [playQuiz, resultLead, leaderboard]) mod.init?.();
 
   document.querySelectorAll('.nav-btn').forEach((btn) =>
     btn.addEventListener('click', async () => {
@@ -370,16 +407,6 @@ async function boot() {
   document.addEventListener('qlv:companion-open', () => openChat());
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-ask-cat]')) openChat({ about: true }); });
 
-  const params = new URLSearchParams(location.search);
-  const id = parseQuizId(params.get('quiz'));
-  const adminContext = history.state?.adminContext === true;
-  const screenBeforeReload = history.state?.screen;
-  const tabBeforeReload = history.state?.tab;
-  // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
-  document.body.classList.toggle(
-    'is-player',
-    Boolean(id) && !adminContext && location.hash !== '#tao-quiz' && location.hash !== '#bo-cau-hoi' && location.hash !== '#guessing' && location.hash !== '#study' && location.hash !== '#ca-truc'
-  );
   if (!isPlayerMode()) progressSync.init();
   auth.init();
   // Đọc trước khi showScreen() bên dưới đổi địa chỉ trang.
@@ -392,11 +419,13 @@ async function boot() {
       ? 'leaderboard'
       : 'play';
     showScreen(loadingScreen, { loading: true, history: 'replace', adminContext });
+    const fontReady = titleFont();
     try {
       await loadQuiz(id);
     } catch (err) {
       toastError(err, () => location.reload());
     }
+    await fontReady;
   }
   if (!isPlayerMode() && location.hash === '#bo-cau-hoi') return showScreen('bank', { history: 'replace' });
   if (wantsBoard && state.quiz) return showScreen('leaderboard', { history: 'replace' });

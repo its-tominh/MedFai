@@ -37,15 +37,20 @@ describe('Dữ liệu trang Study', () => {
 
   test('index.html tải trước đúng các module và tệp dữ liệu mà trang cần', async () => {
     const html = await read('index.html');
-    const found = new Set();
-    const walk = async (file) => {
+    const walk = async (file, found) => {
       if (found.has(file)) return;
       found.add(file);
       const imports = (await read(`js/${file}`)).matchAll(/^(?:import|export)[^;]*? from '\.\/([\w.]+)'/gm);
-      for (const [, next] of imports) await walk(next);
+      for (const [, next] of imports) await walk(next, found);
     };
-    await walk('app.js');
-    assert.deepEqual([...html.matchAll(/modulepreload" href="js\/([\w.]+)"/g)].map((m) => m[1]).sort(), [...found].sort());
+    const base = new Set();
+    await walk('app.js', base);
+    // Các màn app.js chỉ nạp khi mở cả ứng dụng, không nạp cho người chơi mở link quiz.
+    const all = new Set(base);
+    for (const [, file] of (await read('js/app.js')).match(/function loadAppScreens[\s\S]*?\n}/)[0].matchAll(/import\('\.\/([\w.]+)'\)/g)) await walk(file, all);
+    const later = [...html.match(/\['guessing\.js'[^\]]+\]\.forEach/)[0].matchAll(/'([\w.]+)'/g)].map((m) => m[1]);
+    assert.deepEqual(later.sort(), [...all].filter((file) => !base.has(file)).sort());
+    assert.deepEqual([...html.matchAll(/modulepreload" href="js\/([\w.]+)"/g)].map((m) => m[1]).sort(), [...base].sort());
     const names = (text) => [...text.matchAll(/'(study-[a-z-]+)'/g)].map((m) => m[1]);
     assert.deepEqual(names(html.match(/\[('study-[^\]]+)\]\.forEach/)[0]), names((await read('js/study.js')).match(/\[('study-roadmap'[^\]]+)\]\.map/)[0]));
   });
