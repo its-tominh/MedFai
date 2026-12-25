@@ -251,7 +251,7 @@ Chạy như một Web Service Node:
 - Khai báo các biến môi trường ở mục 4 trên trang quản trị của dịch vụ; **không** tải file `.env` lên.
 - Đặt `NODE_ENV=production` và `TRUST_PROXY=1`.
 - Chia sẻ link dạng `https://<tên miền>/?quiz=<id>`.
-- Trên Vercel, `backend/vercel.json` chỉ cho deploy khi `main` thay đổi; nhánh khác và PR không có bản xem thử. Cần xem thử một nhánh thì tạm thêm `"<tên nhánh>": true` vào `git.deploymentEnabled`.
+- Trên Vercel, `backend/vercel.json` chỉ cho deploy khi `main` thay đổi; nhánh khác và PR không có bản xem thử. `regions` đặt máy chủ ở Singapore (`sin1`), cùng nơi với cơ sở dữ liệu Neon; đổi vùng của Neon thì đổi cả ở đây. Cần xem thử một nhánh thì tạm thêm `"<tên nhánh>": true` vào `git.deploymentEnabled`.
 
 ## 6. Cấu trúc thư mục
 
@@ -358,11 +358,11 @@ VIBE-CODING-2026/
 │   ├── chatRules.js          # Mèo bác sĩ: kiểm tra câu hỏi, câu lệnh cho AI, đổi số trích dẫn thành tên sách và trang (hàm thuần, có kiểm thử)
 │   ├── studyFacts.js         # Kiến thức có sẵn trong Study liên quan tới câu hỏi, gửi kèm cho mèo bác sĩ (có kiểm thử)
 │   ├── errors.js             # AppError(status, thông điệp tiếng Việt)
-│   ├── staticFiles.js        # Gửi tệp frontend kèm chỉ dẫn lưu đệm (mô hình 3D và phông chữ giữ một năm, tệp khác hỏi lại theo nội dung)
+│   ├── staticFiles.js        # Gửi tệp frontend kèm chỉ dẫn lưu đệm (mô hình 3D và phông chữ giữ một năm, tệp khác hỏi lại theo nội dung), chia tệp mô hình lớn thành từng đoạn
 │   ├── sql/schema.sql        # DDL chạy lại được (IF NOT EXISTS)
 │   ├── scripts/              # initDb.js, backupDb.js + restoreDb.js (sao lưu, khôi phục), scheduleBackup.ps1 (đặt lịch sao lưu trên Windows), initPinecone.js, importFigures.js (nạp hình trong sách), createAdmin.js, capture3d.js (chụp mô hình 3D từ 4 góc, cần Playwright cài riêng)
 │   ├── test/                 # Kiểm thử tự động (npm test), mỗi tệp *.test.js theo tên module nó kiểm; các tệp *Data.test.js kiểm dữ liệu trong frontend/data
-│   ├── vercel.json           # Vercel chỉ deploy nhánh main
+│   ├── vercel.json           # Vercel chỉ deploy nhánh main, máy chủ đặt ở Singapore
 │   ├── .env.example          # Mẫu biến môi trường (không có giá trị thật)
 │   └── package.json
 ├── docs/
@@ -398,7 +398,7 @@ VIBE-CODING-2026/
 - Sao lưu tự động chỉ chạy trên máy đã đặt lịch, khi máy bật và đã đăng nhập Windows. Vector trong Pinecone không nằm trong bản sao.
 - Điện thoại: tốc độ và giao diện được đo trên trình duyệt giả lập điện thoại (Chromium), chưa đo trên máy thật và chưa thử trên Safari của iPhone.
 - Daily Quiz: chỉ tự sinh khi máy chủ đang chạy, đã nối cơ sở dữ liệu và có khoá AI; câu hỏi do AI soạn và lên danh sách ngay, chưa được giảng viên hay bác sĩ duyệt.
-- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh lưu trên trình duyệt (và theo tài khoản nếu đã đăng nhập), không lên bảng xếp hạng. Mô hình nặng 16 đến 17 MB mỗi cơ thể ở lần mở đầu (bản nhẹ khoảng 3,2 MB, máy chủ nén lại còn khoảng 1,7 MB khi tải). Tên và cách chia các bộ phận nhỏ dựa trên tên trong BodyParts3D, bản dịch tiếng Việt do AI soạn, cần giảng viên soát lại; vân cơ, vân xương, mạch nhỏ trên bề mặt nội tạng và vùng sụn khớp chỉ để dễ nhìn, không phải dữ liệu quét. Cơ lưng rộng, cơ thẳng bụng, cơ chéo bụng trong, cơ ngang bụng, cơ vuông thắt lưng, cơ nhiều chân, các cơ nhai và cơ mặt lấy từ Z-Anatomy rồi nắn cho khớp với xương của mô hình này, nên đường bờ có thể lệch vài mm so với giải phẫu thật. Lớp da là hình người mặc áo ba lỗ và quần thể thao trơn như mô hình giáo khoa; tóc, mi mắt, móng, nếp tay, tĩnh mạch và gân dưới da là phần khắc thêm cho dễ nhìn. Phổi và ranh giới 5 thùy phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
+- Guessing: câu hỏi và 12 ca bệnh do AI biên soạn, chưa được giảng viên hay bác sĩ duyệt, chỉ dùng để ôn tập; điểm và thẻ bệnh lưu trên trình duyệt (và theo tài khoản nếu đã đăng nhập), không lên bảng xếp hạng. Mọi máy hiện bản nhẹ trước (tải khoảng 1,9 MB), máy tính tải tiếp bản nét phía sau (khoảng 12 MB) rồi tự thay vào; mở thẳng Mô phỏng thì tab này dùng bản nhẹ tới khi đổi tab. Tên và cách chia các bộ phận nhỏ dựa trên tên trong BodyParts3D, bản dịch tiếng Việt do AI soạn, cần giảng viên soát lại; vân cơ, vân xương, mạch nhỏ trên bề mặt nội tạng và vùng sụn khớp chỉ để dễ nhìn, không phải dữ liệu quét. Cơ lưng rộng, cơ thẳng bụng, cơ chéo bụng trong, cơ ngang bụng, cơ vuông thắt lưng, cơ nhiều chân, các cơ nhai và cơ mặt lấy từ Z-Anatomy rồi nắn cho khớp với xương của mô hình này, nên đường bờ có thể lệch vài mm so với giải phẫu thật. Lớp da là hình người mặc áo ba lỗ và quần thể thao trơn như mô hình giáo khoa; tóc, mi mắt, móng, nếp tay, tĩnh mạch và gân dưới da là phần khắc thêm cho dễ nhìn. Phổi và ranh giới 5 thùy phổi là khối mô phỏng; các lớp bên trong cơ thể nữ được co giãn từ bản nam theo tỉ lệ nữ nên không phải dữ liệu chụp riêng.
 - Tổn thương trên mô hình: hình dạng, màu và vị trí của cả 20 tổn thương do AI dựng bằng cách biến đổi mô hình lành, không lấy từ ảnh bệnh nhân hay tiêu bản, và chưa được giảng viên hay bác sĩ duyệt; ứng dụng luôn ghi "Hình minh hoạ, cần giảng viên duyệt" bên cạnh. Một số chỗ được vẽ quá lên để dễ nhìn (khe gãy xương thuyền, vùng nhồi máu mới), lời giải thích ở từng ca có nói rõ.
 - Thần kinh ngoại biên, tủy sống và phần lớn dây thần kinh sọ lấy từ Z-Anatomy, đặt theo xương nên đường đi có thể lệch vài mm so với cơ và mạch; các dây chính được làm dày để nhìn rõ. Thần kinh lang thang chỉ có đoạn đến phần trên lồng ngực, chưa có đám rối thắt lưng và cùng tách riêng. Tọa độ 19 mốc xương suy từ chỗ bám của cơ và hình dạng xương, chưa được giảng viên duyệt.
 - Lớp Khớp: 188 dây chằng, sụn, bao khớp và mạc giữ gân lấy từ Z-Anatomy, đặt theo xương của từng cơ thể nên có thể lệch vài mm; chưa có mạc giữ gân gấp cổ tay, lát cắt chưa hiện dây chằng, và sụn mặt khớp là vùng ước tính tô trên xương.
