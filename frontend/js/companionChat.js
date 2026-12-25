@@ -231,12 +231,15 @@ function currentContext() {
 function playContext() {
   const { quiz, lastPlay } = state;
   if (!quiz || lastPlay?.quizId !== quiz.id) return null;
-  const wrong = lastPlay.answers.map((a, i) => ({ a, q: quiz.questions[i] })).filter(({ a, q }) => q && a.correct === false && a.correctIndices);
+  const wrong = lastPlay.answers.map((a, i) => ({ ...a, ...quiz.questions[i] })).filter((it) => it.question && it.correct === false && it.correctIndices).slice(0, MAX_WRONG)
+    .map(({ question, options, correctIndices, explanation }) => ({ question, options: options.join('; '), right: correctIndices.map((i) => options[i]).join('; '), explanation }));
   if (!wrong.length) return null;
+  // Tìm sách theo tên bộ phận trong đáp án đúng, không có thì trong câu hỏi, để câu sai nào cũng có đoạn sách.
+  const names = lookup ? wrong.map(({ question, right }) => placesIn({ question: right, topic: question, answer: '' }, lookup, 1)[0]?.term).filter(Boolean) : [];
   return {
-    kind: 'question', wrong: true, many: true, label: 'các câu sai', topic: wrong[0].q.question,
-    text: wrong.slice(0, MAX_WRONG).map(({ a, q }) =>
-      `Câu hỏi: ${q.question}\nLựa chọn: ${q.options.join('; ')}\nĐáp án đúng: ${a.correctIndices.map((i) => q.options[i]).join('; ')}\nGiải thích: ${a.explanation}`).join('\n\n'),
+    kind: 'question', wrong: true, many: wrong.length > 1, label: wrong.length > 1 ? 'các câu sai' : 'câu sai',
+    topic: [...new Set(names)].join(', ') || wrong[0].question,
+    text: wrong.map(({ question, options, right, explanation }) => `Câu hỏi: ${question}\nLựa chọn: ${options}\nĐáp án đúng: ${right}\nGiải thích: ${explanation}`).join('\n\n'),
   };
 }
 

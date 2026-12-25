@@ -60,7 +60,12 @@ const ORGANS = {
 // Hình in sai ngay trong sách: 7.21 "Mặt hoành của gan" ghi ngược tên thùy trái và thùy phải.
 const MISPRINTED = new Set(['Giản yếu giải phẫu người 7.21']);
 // Nhãn trên hình không đủ để biết hình nào rõ nhất (có hình chỉ cắt ngang thực quản, có hình chỉ vẽ tai giữa), nên chỉ thẳng trang PDF sau khi đã xem ảnh.
-const CHOSEN = { 'thực quản': 'Bài giảng Giải phẫu học, Tập 2 97', tai: 'Bài giảng Giải phẫu học, Tập 1 434' };
+const CHOSEN = {
+  'thực quản': 'Bài giảng Giải phẫu học, Tập 2 97',
+  'thần kinh lang thang': 'Bài giảng Giải phẫu học, Tập 1 477',
+  'tĩnh mạch chủ': 'Bài giảng Giải phẫu học, Tập 2 77',
+  tai: 'Bài giảng Giải phẫu học, Tập 1 434',
+};
 const usable = (figures) => figures.filter(({ book, number }) => !MISPRINTED.has(`${book} ${number}`));
 
 const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
@@ -289,7 +294,7 @@ function subjectOf(name) {
 }
 
 // Hình hợp với một tên tới đâu, và những nhãn cần khoanh.
-function rateFigure({ caption, headings, labels }, { phrases, landmarks }) {
+function rateFigure({ page, caption, headings, labels }, { phrases, landmarks }) {
   const [own] = phrases;
   const isPart = (phrase) => phrase !== own && (landmarks.length || phrase.includes(own));
   const isNamed = (text) => (landmarks.length ? [own] : phrases).some((phrase) => text === phrase || text.replace(/ (?:trái|phải) $/, ' ') === phrase);   // "Thần kinh lang thang trái"
@@ -313,7 +318,7 @@ function rateFigure({ caption, headings, labels }, { phrases, landmarks }) {
   const isOther = caption.trim() && !captioned && !REGION_RE.test(caption) && !new RegExp(` các (?:dây )?${own.trim().split(' ')[0]} `).test(caption);
   if (isOther || (!captioned && / thiết đồ (?:cắt )?ngang /.test(caption))) labelled -= 0.25;
   const bonus = captioned || inLesson ? (exact.length ? 0.6 : Math.min(near.length, 3) * 0.35) : 0;
-  const score = Math.max(captioned, inLesson ? 3.2 : 0, labelled) + bonus;
+  const score = Math.max(captioned, inLesson ? 3.2 : 0, labelled) + bonus + (phrases.some((phrase) => CHOSEN[phrase.trim()] === page) ? 1 : 0);
   const isFetal = FETAL_RE.test(caption + headings.join('')) && !FETAL_RE.test(own);
   return { score: isFetal ? score * 0.3 : score, marked: named.length ? named : exact.length ? exact : near };
 }
@@ -325,11 +330,11 @@ export function figuresNaming(figures, names, limit = 2) {
   const asked = names.filter((name) => /\p{L}/u.test(name)).map(subjectOf);
   const rest = usable(figures).map((figure) => {
     const texts = {
+      page: `${figure.book} ${figure.page}`,
       caption: searchText(figure.caption, lower), headings: String(figure.context ?? '').split(/\s-\s|(?=PHẦN |CHƯƠNG )/).map((heading) => searchText(heading, lower)),
       labels: figure.labels.map(({ name, boxes }) => ({ name, text: searchText(name, lower), boxes })),
     };
-    const found = asked.map((subject) => ({ title: subject.title, ...rateFigure(texts, subject) })).filter(({ score }) => score > 0)
-      .map((rated) => (CHOSEN[lower(rated.title)] === `${figure.book} ${figure.page}` ? { ...rated, score: rated.score + 1 } : rated));
+    const found = asked.map((subject) => ({ title: subject.title, ...rateFigure(texts, subject) })).filter(({ score }) => score > 0);
     return { figure, found, score: found.reduce((sum, { score }) => sum + score, 0) };
   }).filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || Boolean(b.figure.caption) - Boolean(a.figure.caption) || a.figure.labels.length - b.figure.labels.length);
