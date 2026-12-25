@@ -134,9 +134,31 @@ test('figuresNaming không nhận hình của cấu trúc khác, xếp hình nó
   const crura = figure('c', 'Các cột trụ của cơ hoành', ['Lỗ thực quản']);
   const diaphragm = figure('h', 'Cơ hoành (thiết đồ cắt đứng dọc qua cơ thể)', ['Cơ hoành', 'Gan']);
   assert.deepEqual(ids([crura, diaphragm], 'Cơ hoành'), ['h', 'c']);
-  // Sách gọi tên khác.
+  // "Mi mắt" không phải con mắt; hình phôi thai xếp sau và bị bỏ khi đã có hình tốt hơn nhiều.
+  const lid = figure('m', 'Mi mắt', ['Kết mạc mi']);
+  const eye = figure('y', null, ['Giác mạc', 'Võng mạc', 'Mạch mạc']);
+  assert.deepEqual(ids([lid, eye], 'Mắt'), ['y']);
+  const embryo = { ...figure('p', null, ['Tâm nhĩ phải', 'Tâm nhĩ trái', 'Tâm thất phải', 'Tâm thất trái']), context: 'PHOI THAI TIM' };
+  const chambers = figure('t', null, ['Tâm nhĩ phải', 'Tâm thất phải']);
+  assert.deepEqual(ids([embryo, chambers], 'Tim'), ['t']);
+  assert.deepEqual(ids([embryo], 'Tim'), ['p']);
+  const lung = figure('f', 'Động mạch của phổi', ['Phế quản']);
+  assert.deepEqual(ids([lung], 'Động mạch phổi'), ['f']);
+});
+
+test('figuresNaming hiểu tên sách gọi khác, tên bệnh, và bỏ hình in sai', () => {
+  const pick = (figures, name) => figuresNaming(figures, [name]).map((f) => [f.id, f.names, f.marked]);
   const valve = figure('v', 'Tâm thất trái', ['Van nhĩ thất trái']);
-  assert.deepEqual(figuresNaming([valve], ['Van hai lá']).map((f) => [f.names, f.marked]), [[['Van hai lá'], ['Van nhĩ thất trái']]]);
+  assert.deepEqual(pick([valve], 'Van hai lá'), [['v', ['Van hai lá'], ['Van nhĩ thất trái']]]);
+  const scapula = { ...figure('s', null, ['Cổ xương vai', 'Gai vai']), context: 'XƯƠNG VAI - CÁC BỜ' };
+  const neck = figure('n', 'Các cơ cổ trước bên', ['Xương vai']);
+  assert.deepEqual(pick([neck, scapula], 'Xương bả vai').map(([id]) => id), ['s', 'n']);
+  const caecum = figure('c', null, ['Manh tràng và ruột thừa']);
+  assert.deepEqual(pick([caecum], 'viêm ruột thừa'), [['c', ['Ruột thừa'], ['Manh tràng và ruột thừa']]]);
+  assert.deepEqual(pick([caecum, valve], 'đau bụng'), []);
+  const misprinted = { ...figure('g', 'Mặt hoành của gan', ['Thùy trái', 'Thùy phải']), book: 'Giản yếu giải phẫu người', number: '7.21' };
+  assert.deepEqual(pick([misprinted], 'Gan'), []);
+  assert.deepEqual(findFigures([misprinted], 'Gan'), []);
 });
 
 test('buildFigureQuiz trả câu hỏi hợp lệ, chỉ nạp ảnh của hình được chọn', async () => {

@@ -418,7 +418,9 @@ function showFound(reply, found) {
 // Hình có ghi tên phần đang nói tới. Không có hình hoặc lỗi mạng thì bỏ qua, câu trả lời vẫn đủ.
 async function findFigures(places) {
   if (!places.length || !getAccount()) return [];
-  const query = new URLSearchParams(places.map(({ name }) => ['q', name.replace(/\s*\([^)]*\)/g, '')]));
+  // Đúng chữ vừa hỏi trước ("ruột thừa"), rồi mới tới tên bài ("Đại tràng và ruột thừa").
+  const names = [...places.map(({ name, term }) => term || name), ...places.map(({ name }) => name.split(' và ')[0])].map((name) => name.replace(/\s*\([^)]*\)/g, ''));
+  const query = new URLSearchParams(names.filter((name, i) => names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === i).slice(0, 3).map((name) => ['q', name]));
   return api(`/api/chat/figures?${query}`).then(({ figures }) => figures, () => []);
 }
 
@@ -540,7 +542,7 @@ async function showCard(asked, item, others, query) {
   if (item?.type === 'point') entry.passages = [];
   else if (!getAccount()) entry.guest = true;
   else {
-    const figures = item ? findFigures([item]) : [];
+    const figures = item ? findFigures([{ name: item.name, term: asked }]) : [];
     try {
       ({ passages: entry.passages } = await api(`/api/chat/passages?q=${encodeURIComponent(query)}`));
     } catch (err) {

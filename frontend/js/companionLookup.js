@@ -152,11 +152,11 @@ function findNames(text, { names }, asked = false) {
 export const fullNames = (question, data) => findNames(question, data, true).map(({ text }) => text)
   .filter((text) => !lower(question).includes(lower(text))).slice(0, 3);
 
-// Những chỗ nên mở từ một câu trả lời: thứ được hỏi trước, rồi tới thứ câu trả lời nhắc nhiều nhất. [{ name, lessonId, base }]
+// Những chỗ nên mở từ một câu trả lời: thứ được hỏi trước, rồi tới thứ câu trả lời nhắc nhiều nhất. [{ name, lessonId, base, term }], term = chữ đã nhận ra ("ruột thừa" -> bài "Đại tràng và ruột thừa").
 export function placesIn({ question, topic = '', answer }, data, limit = 3) {
   const asked = findNames(`${question} . ${topic}`, data, true);
   const told = findNames(answer, data).filter(({ count }) => count > 1 || !asked.length).sort((a, b) => b.count - a.count);
-  const places = new Map([...asked, ...told].map(({ item }) => [item.name, { name: item.name, lessonId: item.lessonId, base: item.base || null }]));
+  const places = new Map([...asked, ...told].map(({ item, text }) => [item.name, { name: item.name, lessonId: item.lessonId, base: item.base || null, term: text }]));
   return [...places.values()].slice(0, limit);
 }
 

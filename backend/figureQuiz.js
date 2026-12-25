@@ -2,7 +2,7 @@
 // Hàm thuần, không gọi AI. Hình là PNG 4 mức xám (2 bit/điểm) do scripts/importFigures.js nạp vào bảng book_figures.
 import { deflateSync, inflateSync } from 'node:zlib';
 import { withPrintedPages } from './bookPages.js';
-import { relatedQueries } from './clinicalTerms.js';
+import { ONE_WORD_ORGANS, relatedQueries } from './clinicalTerms.js';
 import { AppError } from './errors.js';
 import { MIN_QUESTION_COUNT, OPTION_COUNT } from './quizRules.js';
 
@@ -56,6 +56,10 @@ const ORGANS = {
   'tuyến da': ['thượng bì', 'hạ bì'],
   'tuyến vú': [],
 };
+
+// Hình in sai ngay trong sách: 7.21 "Mặt hoành của gan" ghi ngược tên thùy trái và thùy phải.
+const MISPRINTED = new Set(['Giản yếu giải phẫu người 7.21']);
+const usable = (figures) => figures.filter(({ book, number }) => !MISPRINTED.has(`${book} ${number}`));
 
 const lower = (value) => String(value ?? '').normalize('NFC').toLowerCase();
 const plain = (value) => lower(value).normalize('NFD').replace(/\p{M}+/gu, '').replace(/đ/g, 'd');
@@ -182,7 +186,8 @@ function findOrgan(figures, places, normalize) {
   }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score).map(({ figure }) => figure);
 }
 
-export function findFigures(figures, topic) {
+export function findFigures(allFigures, topic) {
+  const figures = usable(allFigures);
   const marked = plain(topic) !== lower(topic);   // chủ đề gõ không dấu thì so không dấu
   const normalize = marked ? lower : plain;
   const stopwords = marked ? TOPIC_STOPWORDS : new Set([...TOPIC_STOPWORDS].map(plain));
@@ -234,47 +239,82 @@ export function findFigures(figures, topic) {
   return scored.filter(({ score, inLesson }) => inLesson || score >= scored[0].score * NEAR_BEST).map(({ figure }) => figure);
 }
 
-// "Động mạch tử cung", "Mạng mạch khớp gối" nói về cấu trúc khác, không phải tử cung hay khớp gối.
-const ABOUT_ANOTHER_RE = / (?:mạch|thần kinh|dây chằng|mạc|mạc treo|màng ngoài|đám rối)$/;
-const isAbout = (text, phrase) => text.includes(phrase) && !ABOUT_ANOTHER_RE.test(text.slice(0, text.indexOf(phrase)));
+// Cơ quan lớn ít khi có nhãn mang đúng tên mình: nhận ra hình của nó nhờ nhãn các phần.
+const WHOLE_ORGANS = {
+  tim: ['tâm nhĩ phải', 'tâm nhĩ trái', 'tâm thất phải', 'tâm thất trái'],
+  gan: ['vùng trần', 'dây chằng liềm', 'dây chằng vành', 'thùy đuôi', 'thùy vuông'],
+  mắt: ['giác mạc', 'thể thủy tinh', 'võng mạc', 'mống mắt'],
+  'nhãn cầu': ['giác mạc', 'thể thủy tinh', 'võng mạc', 'mống mắt'],
+};
+// "Động mạch tử cung", "Mạng mạch khớp gối", "Mi mắt" nói về cấu trúc khác, không phải tử cung, khớp gối hay con mắt.
+const ABOUT_ANOTHER_RE = / (?:(?:mạch|mạch vành|thần kinh)(?: của)?|dây chằng|mạc|mạc treo|màng|màng ngoài|đám rối)$/;
+const BEFORE_ORGAN_RE = /^ $| (?:của|qua|và|các|hai|ở|vùng|đồ|tạo|trước|sau|trong|ngoài|trên|dưới|phải|trái)$/;
+const FETAL_RE = / (?:phôi|phoi|hình thành|phát triển) /;   // hình phôi thai không giúp học cơ quan đã trưởng thành
+const isLong = (phrase) => phrase.trim().includes(' ');
 
-// Hình hợp với một tên tới đâu, và những nhãn cần khoanh. phrases = [tên được hỏi, ...tên khác trong sách].
-function rateFigure({ caption, context, labels }, phrases) {
+function isAbout(text, phrase) {
+  if (!text.includes(phrase)) return false;
+  const before = text.slice(0, text.indexOf(phrase));
+  return !ABOUT_ANOTHER_RE.test(before) && (isLong(phrase) || BEFORE_ORGAN_RE.test(before || ' '));
+}
+
+// "Viêm ruột thừa", "sỏi thận": hình cần tìm là hình của bộ phận bị bệnh.
+const DISEASE_RE = /^(?:(?:hội chứng|bệnh|viêm|sỏi|loét|ung thư|u|xơ|suy|rách|thủng|vỡ|gãy|trật|đứt|đau|liệt|phì đại|thoát vị|nhồi máu|giãn|phình|tắc|hẹp|hở|sa|đục|lao|tràn khí|tràn dịch) )+/;
+
+// { title: tên để ghi trên hình, phrases: [tên được hỏi, ...tên khác trong sách, ...tên các phần], isWhole }
+function subjectOf(name) {
+  const organ = lower(name).replace(DISEASE_RE, '');
+  const subject = organ.includes(' ') || ONE_WORD_ORGANS.has(organ) ? organ : lower(name);
+  const title = subject === lower(name) ? name : subject;
+  const phrases = [subject, ...relatedQueries(subject), ...relatedQueries(name), ...(WHOLE_ORGANS[subject] || [])];
+  return { title: title[0].toUpperCase() + title.slice(1), phrases: [...new Set(phrases.map((phrase) => searchText(phrase, lower)))], isWhole: subject in WHOLE_ORGANS };
+}
+
+// Hình hợp với một tên tới đâu, và những nhãn cần khoanh.
+function rateFigure({ caption, context, labels }, { phrases, isWhole }) {
   const [own] = phrases;
+  const isPart = (phrase) => phrase !== own && (isWhole || phrase.includes(own));
   const exact = labels.filter(({ text }) => phrases.includes(text));
-  const near = own.trim().includes(' ') ? labels.filter((label) => !exact.includes(label) && isAbout(label.text, own)) : [];   // "Gân cơ tứ đầu đùi"
-  // Chú thích mở đầu bằng tên đó, ít chữ khác thì hình càng đúng về phần đó. Tên khác có khi chỉ là một phần ("Mạc thận") nên xếp sau.
-  const inCaption = phrases.filter((phrase) => caption.includes(phrase)).map((phrase) => (!isAbout(caption, phrase) ? 1.5
-    : (phrase === own ? 3 : 2) + phrase.length / caption.length + (caption.startsWith(phrase) ? 0.5 : 0)));
+  const near = labels.filter((label) => !exact.includes(label) && phrases.some((phrase) => isLong(phrase) && isAbout(label.text, phrase)));   // "Gân cơ tứ đầu đùi"
+  // Chú thích mở đầu bằng tên đó, ít chữ khác thì hình càng đúng về phần đó. Chú thích chỉ nói tới một phần ("Mạc thận") thì xếp sau.
+  const captioned = Math.max(...phrases.map((phrase) => {
+    const title = isLong(phrase) && !caption.includes(phrase) ? caption.replaceAll(' của ', ' ') : caption;   // "Động mạch của phổi" cũng là động mạch phổi
+    if (!title.includes(phrase)) return 0;
+    if (!isAbout(title, phrase)) return 1.5;
+    return (isPart(phrase) ? 2 : 3) + phrase.length / title.length + (title.startsWith(phrase) ? 0.5 : 0);
+  }));
   // Tên bài gộp vài mục liền nhau, nên trên hình phải có nhãn cùng vùng: "Khớp hông" cần một nhãn có chữ "hông".
-  const region = ` ${own.trim().split(' ').slice(own.trim().includes(' ') ? 1 : 0).join(' ')} `;
-  const inLesson = !caption.trim() && context.includes(own) && labels.some(({ text }) => text.includes(region));
-  const base = Math.max(...inCaption, exact.length ? 3 : near.length ? 1 : 0, inLesson ? 2 : 0);
-  return { score: base && base + (inCaption.length && exact.length ? 1 : 0) + Math.min(near.length, 4) * 0.3, marked: exact.length ? exact : near };
+  const inLesson = !caption.trim() && phrases.some((phrase) => context.includes(phrase))
+    && labels.some(({ text }) => phrases.some((phrase) => text.includes(isLong(phrase) ? phrase.replace(/^ \S+/, '') : phrase)));
+  const labelled = exact.length ? 3 + (exact.length - 1) * 0.3 : near.length && 1 + near.length * 0.3;
+  const bonus = captioned || inLesson ? (exact.length ? 0.5 : Math.min(near.length, 3) * 0.3) : 0;
+  const score = Math.max(captioned, inLesson ? 3.2 : 0, labelled) + bonus;
+  return { score: FETAL_RE.test(caption + context) && !FETAL_RE.test(own) ? score * 0.3 : score, marked: exact.length ? exact : near };
 }
 
 // Hình có ghi tên phần người học vừa hỏi, cho mèo bác sĩ. names = tên được hỏi mà hình có, marked = nhãn được khoanh trên hình, boxes = chỗ của các nhãn đó, theo điểm ảnh.
 // Hình có nhiều phần được hỏi nhất đứng trước, hình sau ưu tiên phần mà hình trước chưa có.
 export function figuresNaming(figures, names, limit = 2) {
-  const asked = names.map((name) => ({ name, phrases: [name, ...relatedQueries(name)].map((phrase) => searchText(phrase, lower)) }));
-  const rest = figures.map((figure) => {
+  const asked = names.map(subjectOf);
+  const rest = usable(figures).map((figure) => {
     const texts = {
       caption: searchText(figure.caption, lower), context: searchText(figure.context, lower),
       labels: figure.labels.map(({ name, boxes }) => ({ name, text: searchText(name, lower), boxes })),
     };
-    const found = asked.map(({ name, phrases }) => ({ name, ...rateFigure(texts, phrases) })).filter(({ score }) => score);
+    const found = asked.map((subject) => ({ title: subject.title, ...rateFigure(texts, subject) })).filter(({ score }) => score);
     return { figure, found, score: found.reduce((sum, { score }) => sum + score, 0) };
   }).filter(({ score }) => score)
     .sort((a, b) => b.score - a.score || Boolean(b.figure.caption) - Boolean(a.figure.caption) || a.figure.labels.length - b.figure.labels.length);
   const picked = [];
   while (rest.length && picked.length < limit) {
-    const shown = new Set(picked.flatMap(({ found }) => found.map(({ name }) => name)));
-    const next = rest.findIndex(({ found }) => found.some(({ name }) => !shown.has(name)));
+    const shown = new Set(picked.flatMap(({ found }) => found.map(({ title }) => title)));
+    const next = rest.findIndex(({ found }) => found.some(({ title }) => !shown.has(title)));
+    if (next < 0 && rest[0].score < picked[0].score / 2) break;   // đã đủ các tên, hình còn lại kém hẳn thì thôi
     picked.push(...rest.splice(Math.max(next, 0), 1));
   }
   return picked.map(({ figure: { id, book, page, number, caption }, found }) => ({
     ...withPrintedPages({ title: book, pageFrom: page }), id, number, caption,
-    names: found.map(({ name }) => name), marked: [...new Set(found.flatMap(({ marked }) => marked.map((label) => label.name)))],
+    names: found.map(({ title }) => title), marked: [...new Set(found.flatMap(({ marked }) => marked.map((label) => label.name)))],
     boxes: found.flatMap(({ marked }) => marked.flatMap(({ boxes }) => boxes)),
   }));
 }

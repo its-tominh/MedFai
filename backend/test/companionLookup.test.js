@@ -67,6 +67,8 @@ test('nhận ra bộ phận được hỏi và được nhắc nhiều trong câ
   // Hỏi thứ không có trong mô hình thì lấy bộ phận câu trả lời nhắc tới
   assert.deepEqual(names('Vì sao lại như vậy?', 'Do liệt thần kinh giữa.'), ['Thần kinh giữa']);
   assert.deepEqual(names('Tim nằm ở đâu?'), ['Tim']);
+  // Nhớ đúng chữ vừa hỏi, để tìm hình của ruột thừa chứ không phải của cả bài
+  assert.deepEqual(placesIn({ question: 'Viêm ruột thừa là gì?', answer: '' }, lookup).map((p) => [p.name, p.term]), [['Đại tràng và ruột thừa', 'viêm ruột thừa']]);
   assert.deepEqual(names('Gan bàn chân có mấy lớp cơ?'), ['Cơ cẳng chân và bàn chân']);
   assert.deepEqual(names('MedFai dùng thế nào?', 'Bạn mở Study.'), []);
   // Tên một chữ chỉ nhận trong câu hỏi, và không ghép chữ ở hai bên dấu câu
