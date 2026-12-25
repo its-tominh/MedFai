@@ -12,7 +12,8 @@ import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
 import { createGestures } from './viewGestures.js';
-import { bodyPieces, bodyUrl, moreUrl } from './modelFiles.js';
+import { bodyPieces, moreUrl } from './modelFiles.js';
+import { firstLevel, rememberModel } from './modelQuality.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
@@ -27,6 +28,7 @@ const TAP_MAX_MOVE_PX = 7;
 const GLIDE_MS = 520;
 const SWAP_REST_MS = 600;       // tay rời khung chừng này mới thay bản nét
 const SWAP_RETRY_MS = 250;
+const RETRY_MS = [4000, 10_000, 30_000];
 const EXPLODE_METERS = 0.32;
 const SPREAD_MARGIN = 1.25;
 const TABLE_MARGIN = 1.04;
@@ -308,10 +310,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let floor = null;
   let bodyBox = new THREE.Box3();
   let sex = null;
-  let loadedUrl = '';
   let liteLoaded = false;        // người xem chọn bản nhẹ: vẽ theo lối của máy yếu
-  let liteShape = false;         // lưới đang hiện là của bản nhẹ, kể cả khi bản nét đang tải phía sau
-  let upgrading = null;          // { url }: bản nét đang tải để thay vào
+  let level = '';                // bản đang hiện: 'mini', 'lite' hoặc 'full'
+  let upgrading = null;          // { target, rush, detailed }: đang tải các bản nặng hơn để thay vào
   let touchedAt = 0;
   let rich = false;               // có vân bề mặt và lớp ướt trên nội tạng
   let parts = new Map();          // key -> { info, meshes, center, offset, glow... }
@@ -1168,10 +1169,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     model.add(floor);
   }
 
-  const piecesOf = (sexKey, lite) => [...bodyPieces(sexKey, lite), moreUrl(sexKey, lite)];
+  const inMemory = (sexKey, wanted) => [...bodyPieces(sexKey, wanted), moreUrl(sexKey, wanted)].every((url) => THREE.Cache.get(url));
 
-  // Tải và giải nén một bản mô hình, chưa đụng tới hình đang hiện.
-  async function fetchBody(sexKey, lite, onProgress) {
+  // Tải và giải nén một bản mô hình, chưa đụng tới hình đang hiện. strict: thiếu tệp cơ bổ sung cũng là lỗi.
+  async function fetchBody(sexKey, wanted, { onProgress, strict = false } = {}) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     const got = new Map();
@@ -1181,13 +1182,14 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       onProgress?.(sum(0), [...got.values()].every(([, total]) => total) ? sum(1) : 0);
     });
     const whole = async () => {
-      const pieces = await Promise.all(bodyPieces(sexKey, lite).map(grab));
+      const pieces = await Promise.all(bodyPieces(sexKey, wanted).map(grab));
       return loader.parseAsync(pieces.length > 1 ? await new Blob(pieces).arrayBuffer() : pieces[0], '');
     };
     const [gltf, more] = await Promise.all([
       whole(),
       // Thiếu tệp này thì cơ thể vẫn dùng được, chỉ không có các cơ bổ sung.
-      loader.loadAsync(moreUrl(sexKey, lite)).catch((err) => {
+      loader.loadAsync(moreUrl(sexKey, wanted)).catch((err) => {
+        if (strict) throw err;
         console.warn('[bodyViewer3d] Không tải được các cơ bổ sung:', err.message);
         return null;
       }),
@@ -1206,22 +1208,27 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   }
 
   // Trả về false khi bị một lần nạp mới hơn (hoặc dispose) thay thế. plain: bỏ vân bề mặt để vẽ nhanh hơn.
-  // Bản nét nặng gấp 5 lần: chưa có sẵn trong bộ nhớ thì hiện bản nhẹ trước, bản nét thay vào sau (upgrade).
-  async function load(nextSex, { lite = false, plain = lite } = {}) {
-    const url = bodyUrl(nextSex, lite);
+  // Bản cần dùng chưa có trong bộ nhớ thì hiện bản nhẹ hơn trước (firstLevel), rồi upgrade() thay dần lên.
+  // detail: màn gọi cần lưới đủ chi tiết (mô phỏng) nên không dùng bản rất nhẹ.
+  async function load(nextSex, { lite = false, plain = lite, detail = false } = {}) {
+    const target = lite ? 'lite' : 'full';
     const nextRich = !plain && !lowPower;
     // Tăng số thứ tự cả khi mô hình đã có sẵn, để lượt tải đang chờ của giới tính kia không thay nó.
     const seq = ++loadSeq;
-    if (model && nextSex === sex && rich === nextRich && (url === loadedUrl || url === upgrading?.url)) return true;
+    if (model && nextSex === sex && rich === nextRich && (target === level || target === upgrading?.target)) {
+      if (detail) await detailed();
+      return seq === loadSeq && !disposed;
+    }
     upgrading = null;
-    const quick = !lite && (!model || nextSex !== sex) && !piecesOf(nextSex, false).every((piece) => THREE.Cache.get(piece));
+    let start = target;
+    if ((!model || nextSex !== sex) && !inMemory(nextSex, target)) start = detail || inMemory(nextSex, 'lite') ? 'lite' : firstLevel(nextSex);
     if (!model) {
       rich = nextRich;
       still?.setShadows(!lite);
     }
     const shadersReady = model ? null : warmShaders(lite);
     const [root] = await Promise.all([
-      fetchBody(nextSex, lite || quick, (loaded, total) => { if (seq === loadSeq && !disposed) callbacks.onProgress?.(loaded, total); }),
+      fetchBody(nextSex, start, { onProgress: (loaded, total) => { if (seq === loadSeq && !disposed) callbacks.onProgress?.(loaded, total); } }),
       Promise.race([shadersReady, new Promise((resolve) => { setTimeout(resolve, WARM_WAIT_MS); })]),
     ]);
     if (seq !== loadSeq || disposed) {
@@ -1231,44 +1238,61 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     marks = new Map();
     trace = null;
     sex = nextSex;
-    loadedUrl = bodyUrl(nextSex, lite || quick);
     liteLoaded = lite;
-    liteShape = lite || quick;
     rich = nextRich;
     still?.setShadows(!lite);
-    install(root);
+    install(root, start);
     warmShaders(lite);
-    if (quick) upgrade(url);
+    if (start !== target) upgrade(target);
     return true;
   }
 
-  // Tải bản nét phía sau rồi thay lưới vào lúc không ai chạm tới hình. Lỗi mạng thì cứ dùng tiếp bản nhẹ.
-  async function upgrade(url) {
-    const mine = upgrading = { url };
+  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+  // Tải các bản nặng hơn phía sau rồi thay lưới vào lúc không ai chạm tới hình. Mất mạng thì thử lại vài lần, sau đó
+  // cứ dùng tiếp bản đang có.
+  function upgrade(target) {
+    const mine = upgrading = { target, rush: false, detailed: null };
     const stale = () => disposed || upgrading !== mine;
-    let root = null;
-    try {
-      root = await fetchBody(sex, false);
-    } catch (err) {
-      console.warn('[bodyViewer3d] Không tải được bản nét, dùng tiếp bản nhẹ:', err.message);
-      if (!stale()) upgrading = null;
-      return;
-    }
-    const busy = () => glide || dragging || coarse || live || posed || slice || document.hidden || performance.now() - touchedAt < SWAP_REST_MS
-      || glowParts.size || tintParts.size || spread.apart !== spreadTo.apart || spread.table !== spreadTo.table || callbacks.canSwap?.() === false;
-    while (!stale() && busy()) await new Promise((resolve) => { setTimeout(resolve, SWAP_RETRY_MS); });
-    if (stale()) {
-      disposeTree(root);
-      return;
-    }
-    upgrading = null;
-    loadedUrl = url;
-    liteShape = false;
-    install(root, parts);
+    const busy = () => glide || dragging || coarse || slice || glowParts.size || tintParts.size
+      || spread.apart !== spreadTo.apart || spread.table !== spreadTo.table
+      || (!mine.rush && (live || posed || document.hidden || performance.now() - touchedAt < SWAP_REST_MS || callbacks.canSwap?.() === false));
+    const step = async (wanted) => {
+      let root = null;
+      for (let i = 0; !root; i += 1) {
+        try {
+          root = await fetchBody(sex, wanted, { strict: true });
+        } catch (err) {
+          if (stale()) return;
+          if (i === RETRY_MS.length) throw err;
+          await wait(RETRY_MS[i]);
+          if (stale()) return;
+        }
+      }
+      while (!stale() && busy()) await wait(SWAP_RETRY_MS);
+      if (stale()) disposeTree(root);
+      else install(root, wanted, parts);
+    };
+    const run = async () => {
+      if (level === 'mini') await (mine.detailed = step('lite'));
+      if (target === 'full' && !stale()) await step('full');
+    };
+    run().catch((err) => console.warn('[bodyViewer3d] Không tải được bản nét hơn:', err.message))
+      .then(() => { if (upgrading === mine) upgrading = null; });
   }
 
-  // Đưa mô hình vừa tải vào khung. before: bộ phận của bản đang hiện khi chỉ thay độ nét, để giữ màu trí nhớ của chúng.
-  function install(root, before = null) {
+  // Chờ tới khi lưới đang hiện đủ chi tiết để cắt lát, tạo dáng hoặc gắn tổn thương. Lỗi khi không tải được.
+  async function detailed() {
+    if (level !== 'mini') return;
+    if (!upgrading) upgrade(liteLoaded ? 'lite' : 'full');
+    upgrading.rush = true;
+    await upgrading.detailed;
+  }
+
+  // Đưa mô hình vừa tải vào khung. before: bộ phận của bản đang hiện khi chỉ thay độ nét, để giữ màu trí nhớ và chỗ trên bảng của chúng.
+  function install(root, nextLevel, before = null) {
+    level = nextLevel;
+    if (level === 'lite') rememberModel(sex);
     if (model) {
       batches.dispose();
       scene.remove(model);
@@ -1337,6 +1361,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (!part) continue;
       part.tint.copy(old.tint);
       part.tintTo.copy(old.tintTo);
+      part.size.copy(old.size);   // lệch vài phần mười milimét là bảng đã đổi thứ tự
     }
     batches = batchParts();
     root.add(batches.group);
@@ -1725,7 +1750,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   return {
     load,
     get sex() { return sex; },
-    get lite() { return liteShape; },
+    get lite() { return level !== 'full'; },
+    get rough() { return level === 'mini'; },
+    detailed,
     get wantsLite() { return liteLoaded; },
     infos: () => [...parts.values()].map((part) => part.info),
     groupInfos: () => [...groups.values()].map((group) => group.info),

@@ -3476,6 +3476,8 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   text-align: center;
   background: var(--surface);
 }
+/* Ảnh tĩnh của mô hình, hiện trong lúc tải. */
+.anatomy-poster { flex: 0 1 460px; min-height: 0; max-width: 100%; object-fit: contain; }
 .anatomy-overlay-title { margin: 0; font: 600 18px/1.3 var(--font-display); color: var(--text); }
 .anatomy-progress-track {
   width: min(260px, 82%);
