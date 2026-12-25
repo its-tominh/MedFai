@@ -28,6 +28,22 @@ test('câu tìm sách bỏ lời nói thường ngày; câu trỏ tới bài đa
   assert.deepEqual(chatQueries(followUp), ['còn ống khép', 'Tam giác đùi gồm những gì']);
 });
 
+test('câu so sánh được tách thành hai vế nối bằng "và" để tìm sách cho từng vế', () => {
+  const cases = {
+    'Van hai lá khác van ba lá chỗ nào?': 'Van hai lá và van ba lá',
+    'So sánh động mạch vành phải với động mạch vành trái': 'động mạch vành phải và động mạch vành trái',
+    'Phân biệt cơ nhị đầu cánh tay và cơ cánh tay': 'cơ nhị đầu cánh tay và cơ cánh tay',
+    'Thận phải và thận trái khác nhau thế nào?': 'Thận phải và thận trái',
+    'Sự giống và khác nhau giữa phổi phải và phổi trái': 'phổi phải và phổi trái',
+    'Hỗng tràng so với hồi tràng': 'Hỗng tràng và hồi tràng',
+    'Thần kinh giữa khác gì thần kinh trụ?': 'Thần kinh giữa và thần kinh trụ',
+    // Có chữ "khác" nhưng không so sánh
+    'Các nhánh khác của động mạch cảnh ngoài': 'Các nhánh khác của động mạch cảnh ngoài',
+    'Động mạch dưới đòn nối với những động mạch nào khác trong cổ': 'Động mạch dưới đòn nối với những động mạch nào khác trong cổ',
+  };
+  for (const [question, query] of Object.entries(cases)) assert.deepEqual(chatQueries(ask(question)), [query], question);
+});
+
 test('nguồn được đánh lại số theo thứ tự dẫn, số không có thật bị bỏ', () => {
   const passages = [{ title: 'A' }, { title: 'B' }, { title: 'C' }];
   const { text, sources } = linkSources('Ý một [3]. Ý hai [1, 3] và ý ba [9].', passages);

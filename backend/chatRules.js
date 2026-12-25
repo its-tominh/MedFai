@@ -25,13 +25,26 @@ export function normalizeChat(body) {
 }
 
 // Lời nói thường ngày không giúp tìm sách, còn làm loãng từ khoá.
-const CHATTER_RE = /(?<!\p{L})(?:(?:bạn|mèo)(?: ơi)?|cho (?:mình|em|tôi|tớ) (?:hỏi|biết)|(?:mình|em|tôi|tớ) (?:muốn|cần) (?:hỏi|biết)|giải thích(?: thêm| kỹ hơn| lại)?|tóm tắt(?: lại)?|giúp (?:mình|em|tôi|tớ)|vì sao|tại sao|thì sao|là gì|là sao|như thế nào|thế nào|ở đâu|với ạ|ạ|nhé|vậy)(?!\p{L})/giu;
+const CHATTER_RE = /(?<!\p{L})(?:(?:bạn|mèo)(?: ơi)?|cho (?:mình|em|tôi|tớ) (?:hỏi|biết)|(?:mình|em|tôi|tớ) (?:muốn|cần) (?:hỏi|biết)|giải thích(?: thêm| kỹ hơn| lại)?|tóm tắt(?: lại)?|giúp (?:mình|em|tôi|tớ)|vì sao|tại sao|thì sao|là gì|là sao|như thế nào|thế nào|ra sao|(?:ở )?(?:chỗ|điểm) nào|ở đâu|với ạ|ạ|nhé|vậy)(?!\p{L})/giu;
 const POINTING_RE = /(?<!\p{L})(?:này|đó|kia|nó|chúng|trên|vừa rồi|vừa làm|ở trên)(?!\p{L})/iu;
 const FEW_WORDS = 3;
 
+// Câu so sánh: bỏ từ chỉ sự so sánh và nối hai vế bằng "và" ("Van hai lá khác van ba lá" -> "Van hai lá và van ba lá"),
+// vì phần tìm theo từ khoá tìm riêng từng vế nối bằng "và", nhờ vậy vế nào cũng có đoạn sách để dẫn nguồn.
+const COMPARE_HEAD_RE = /^(?:(?:hãy|nêu|các|những|sự|điểm|chỗ|giống|và) )*(?:so sánh|phân biệt|khác (?:nhau|biệt))(?: (?:giữa|của))? /iu;
+const COMPARE_TAIL_RE = /(?: giống(?: nhau)?(?: và)?)? khác (?:nhau|biệt|gì)$/iu;
+const COMPARE_MIDDLE_RE = / (?:(?:có )?khác(?: biệt| nhau)?(?: gì)?(?: so)?(?: với)?|so với|với) (?=\p{L})/iu;
+const OTHER_RE = /(?<!\p{L})(?:các|những|nhiều|một số|mấy|gì|nào)(?: \p{L}+){0,4} khác(?! (?:nhau|biệt|gì|với|so))(?!\p{L})/iu;   // "các nhánh khác" không phải so sánh
+
+function joinSides(text) {
+  const sides = text.replace(COMPARE_HEAD_RE, '').replace(COMPARE_TAIL_RE, '');
+  const compares = sides !== text || (/ (?:khác|so với) /iu.test(text) && !OTHER_RE.test(text));
+  return compares && !/ và /iu.test(sides) ? sides.replace(COMPARE_MIDDLE_RE, ' và ') : sides;
+}
+
 // Câu hỏi trỏ tới thứ đang xem ("cơ này", "vì sao sai") hoặc quá ngắn thì tìm thêm theo bài đang mở, không có thì theo câu hỏi trước.
 export function chatQueries({ question, history, context }) {
-  const strip = (text) => text.replace(CHATTER_RE, ' ').replace(/[?!]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const strip = (text) => joinSides(text.replace(CHATTER_RE, ' ').replace(/[?!]+/g, ' ').replace(/\s+/g, ' ').trim());
   const own = strip(question);
   const vague = POINTING_RE.test(question) || own.split(' ').length <= FEW_WORDS || isGeneric(own);
   const before = history.findLast((m) => m.role === 'user')?.text;
@@ -45,7 +58,7 @@ export const CHAT_INSTRUCTION = [
   'Bạn giải thích cơ chế, so sánh các cấu trúc dễ nhầm và gợi mẹo nhớ ngắn khi được hỏi. Mẹo nhớ tự nghĩ ra thì không cần [n].',
   'Trả lời bằng tiếng Việt có dấu, đi thẳng vào ý chính, thường 3 đến 8 câu hoặc vài gạch đầu dòng "- ". Được in đậm **từ khoá**; không dùng tiêu đề, bảng hay emoji.',
   'NGUỒN:',
-  '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy; đoạn chỉ nói một vế của câu so sánh thì tách câu và ghi [n] cho đúng vế đó. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
+  '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy. Khi so sánh, viết mỗi vế một câu với nguồn riêng, ví dụ "A bám vào X [2]. B bám vào Y [5]."; vế nào không đoạn nào nói tới thì vế đó không có [n]. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
   '- Ý không có trong tài liệu thì không ghi [n]. Nếu tài liệu không nói tới câu hỏi, nói rõ là chưa thấy trong sách rồi mới trả lời bằng kiến thức đã được thừa nhận rộng rãi.',
   '- TÀI LIỆU THAM KHẢO là sách có sẵn trong MedFai, không phải của người học gửi: gọi là "sách trong MedFai".',
   '- Vị trí huyệt chỉ lấy từ đoạn có đúng tên huyệt đó. Không có đoạn nào thì nói MedFai chưa có nguồn cho huyệt này và không tả vị trí theo trí nhớ. Không khẳng định công dụng chữa bệnh, không chỉ cách châm.',

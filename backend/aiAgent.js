@@ -867,6 +867,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
           throw err;
         }
         recordTokens(model, data?.usage?.prompt_tokens, data?.usage?.completion_tokens);
+        if (data?.choices?.[0]?.finish_reason === 'length') console.warn(`[aiAgent] Motapis ${model} bị cắt vì hết ${maxTokens} token.`);
         const text = normalizeAiContent(data?.choices?.[0]?.message?.content || data?.content || data?.message?.content || raw);
         if (!text) throw new Error('Motapis không trả về nội dung JSON hợp lệ.');
         return { text };
@@ -1067,7 +1068,7 @@ export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments =
 // ---------- Trò chuyện với mèo bác sĩ ----------
 
 const CHAT_BUDGET = { maxTotalChars: 4500, maxPerChunk: 900, maxContexts: 6 };
-const CHAT_MAX_TOKENS = 1200;
+const CHAT_MAX_TOKENS = 4000;   // chỉ là trần: model suy luận tính cả phần nghĩ vào đây, trần thấp thì câu khó bị cắt trước khi có câu trả lời
 const LOOKUP_PASSAGES = 3;
 const CHAT_SCHEMA = { type: Type.OBJECT, properties: { answer: { type: Type.STRING } }, required: ['answer'] };
 
