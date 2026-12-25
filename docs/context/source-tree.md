@@ -20,12 +20,12 @@ frontend/js/lesionView.js   puts a lesion on the shared 3D viewer and takes it o
 frontend/js/lesionStage.js  what Đoán bệnh and Ca trực share: loads case-lesions.json, builds when idle, compare buttons, fallback
 frontend/js/simTab.js       tab "Mô phỏng": scenario pickers, player, force chart, side column, canvas labels
 frontend/js/simFlow.js      blood flow: circuits from sim-paths.json, moving dots, followed drop, clot routes
-frontend/js/simForce.js     force analysis: plays a motion, tints muscles, draws arrows and risk markers
+frontend/js/simForce.js     force analysis: plays a motion, tells whether each muscle shortens, lengthens or holds, tints muscles, draws arrows and risk dots on demand
 frontend/js/simPhysics.js   pure static lever model per motion + key-frame interpolation (checked by simData.test.js)
 frontend/js/simHeartTab.js  "Nhịp tim" of the tab Mô phỏng: views, blood drops, pressure and volume chart, heart sounds, side column
 frontend/js/simHeart.js     beating 3D heart built from the loaded meshes with morph targets
 frontend/js/simHeartCycle.js pure curves of one cardiac cycle (checked by simData.test.js)
-frontend/js/simPose.js      poses the 3D body with an invisible skeleton (skinning in place), hand-held props
+frontend/js/simPose.js      poses the 3D body with an invisible skeleton (skinning in place), muscle length and belly swelling, hand-held props
 frontend/js/bodyViewer3d.js 3D viewer shared by Guessing and Study (dynamically imported): lighting, layers, X-ray ghosts, picking, marks, camera; render on demand
 frontend/js/bodySlice.js    pure slice maths of Khám phá: mesh-plane intersection, label image, tissue colours for drawing, CT and MRI (checked by bodySlice.test.js)
 frontend/js/sliceView.js    "Lát cắt" panel: 2D image, planes, slider, zoom, name labels, image on the cut face of the 3D body (dynamically imported by guessing.js)

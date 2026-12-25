@@ -1,5 +1,6 @@
 // Tạo dáng cho mô hình cơ thể: gắn một bộ khung xương ẩn vào các lưới sẵn có của bodyViewer3d.js để diễn động tác.
 // Mỗi đỉnh theo tối đa 4 khúc xương (skinning có sẵn của three.js) ngay trong phần vẽ gộp (partBatch.js), nên bóng tự chạy đúng.
+// Cơ đang làm việc ngắn lại thì phồng lên, dài ra thì thon đi; chiều dài đo theo đường đi của cơ trên mô hình.
 // Đây là hình minh hoạ động tác, không phải mô hình cơ sinh học đo trên người thật.
 import * as THREE from 'three';
 import { SOLID_LAYER } from './stillRender.js';
@@ -25,9 +26,18 @@ for (const s of SIDES) {
 }
 const BONE = Object.fromEntries(BONES.map((name, i) => [name, i]));
 const weightsOf = new WeakMap();   // lưới của bộ phận -> trọng số đã tính, để mở lại tab không phải tính lại
+const SLICES = 10;                 // số lát cắt ngang của một cơ, tâm các lát nối lại thành đường đi của cơ
+const BELLY_GAIN = 2;            // gân gần như không co nên bụng cơ phồng nhiều hơn mức ngắn lại của cả cơ
+const BELLY_RANGE = [0.82, 1.32];
+const FLAT_LIFT = 0.055;           // cơ dẹt nhô ra bao nhiêu mét khi ngắn lại hết một chiều dài
+const CALF = /^(soleus|gastrocnemius)_/;
+const TENSE = 0.05;                // cơ gồng mà không đổi chiều dài thì vẫn căng hơn một chút
 
-export function createPose(rig) {
+// bellies: tên các cơ có bụng cơ phồng lên, xẹp xuống theo chiều dài. Mỗi cơ có thêm một xương ẩn riêng, và danh sách
+// này phải giống nhau ở mọi lần gọi vì số thứ tự xương nằm trong trọng số đã lưu.
+export function createPose(rig, bellies = []) {
   const { model, parts } = rig;
+  const bellyBone = new Map(bellies.filter((key) => parts.has(key)).map((key, i) => [key, BONES.length + i]));
   model.updateMatrixWorld(true);
   const points = (key) => {
     const list = [];
@@ -218,7 +228,8 @@ export function createPose(rig) {
       const reach = along(p, hipPoint, thighAxis);
       const hip = base === 'gluteal' && !info.key.startsWith('iliotibial')
         ? ramp(0.1, 0.03, distTo(p, hipPoint.clone().addScaledVector(thighAxis, 0.02), hipPoint.clone().addScaledVector(thighAxis, 0.2)))
-        : ramp(-0.045, 0.06, reach);
+        // Nhóm gân kheo và cơ khép bám ụ ngồi, xương mu: đầu trên phải đi theo khung chậu.
+        : base === 'hamstrings' ? ramp(0.05, 0.17, reach) : base === 'adductors' ? ramp(0.02, 0.13, reach) : ramp(-0.045, 0.06, reach);
       blend('pelvis', legChain(p, s, hip), out);
       return;
     }
@@ -241,13 +252,13 @@ export function createPose(rig) {
 
   // ---------- Gắn vào lưới ----------
 
-  const bones = BONES.map(() => {
+  const bones = Array.from({ length: BONES.length + bellyBone.size }, () => {
     const bone = new THREE.Bone();
     bone.matrixAutoUpdate = false;
     bone.matrixWorldAutoUpdate = false;
     return bone;
   });
-  const skeleton = new THREE.Skeleton(bones, BONES.map(() => new THREE.Matrix4()));
+  const skeleton = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
 
   // Trọng số của từng đỉnh: { index, weight }, mỗi đỉnh bốn xương.
   function weigh(mesh) {
@@ -283,8 +294,126 @@ export function createPose(rig) {
         weight[i * 4 + k] = value;
       });
     }
-    weightsOf.set(geometry, { index, weight });
-    return weightsOf.get(geometry);
+    const own = { index, weight, belly: null };
+    weightsOf.set(geometry, own);
+    if (bellyBone.has(info.key)) own.belly = addBelly(mesh, own, bellyBone.get(info.key));
+    return own;
+  }
+
+  // Đường đi của cơ (tâm từng lát dọc theo thớ, kèm phần theo mỗi xương) và phần bụng cơ được giao cho xương riêng bone.
+  function addBelly(mesh, { index, weight }, bone) {
+    const { position } = mesh.geometry.attributes;
+    const { fiber, flat } = mesh.userData;
+    const { count } = position;
+    const p = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    const at = (i) => p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+    for (let i = 0; i < count; i += 1) center.add(at(i));
+    center.divideScalar(count);
+    const axis = new THREE.Vector3(...(fiber || [0, 1, 0])).normalize();
+    const run = Float32Array.from({ length: count }, (_, i) => at(i).sub(center).dot(axis));
+    const order = Float32Array.from(run).sort();
+    const low = order[Math.floor(count * 0.01)];
+    const high = order[Math.floor(count * 0.99)];
+    const slices = Array.from({ length: SLICES }, () => ({ center: new THREE.Vector3(), count: 0, share: new Map() }));
+    const sliceOf = (i) => slices[Math.min(SLICES - 1, Math.max(0, Math.floor(((run[i] - low) / (high - low)) * SLICES)))];
+    const total = new Map();
+    for (let i = 0; i < count; i += 1) {
+      const slice = sliceOf(i);
+      slice.center.add(at(i));
+      slice.count += 1;
+      for (let k = i * 4; k < i * 4 + 4; k += 1) {
+        if (!weight[k]) continue;
+        slice.share.set(index[k], (slice.share.get(index[k]) || 0) + weight[k]);
+        total.set(index[k], (total.get(index[k]) || 0) + weight[k]);
+      }
+    }
+    const path = slices.filter((slice) => slice.count).map((slice) => ({
+      center: slice.center.divideScalar(slice.count),
+      bones: [...slice.share].map(([b, sum]) => [b, sum / (slice.count * 255)]),
+    }));
+    const base = [...total].sort((a, b) => b[1] - a[1])[0][0];
+    const middle = path[Math.floor(path.length / 2)].center;
+    // Cơ dẹt nhô ra phía ngoài thân, cơ hình thoi nở đều quanh trục. Cơ bao quanh thân (mode từ 3) thì để yên.
+    const kind = (fiber?.[3] || 1) >= 3 || /tendon|tract/.test(mesh.userData.key) ? 'none' : flat ? 'flat' : 'round';
+    const normal = flat ? new THREE.Vector3(...flat).normalize() : null;
+    if (normal && normal.x * center.x + normal.z * center.z < 0) normal.negate();
+    let wide = 0;
+    const across = flat ? new THREE.Vector3().crossVectors(axis, normal).normalize() : null;
+    const off = (i) => Math.abs(at(i).sub(center).dot(across));
+    if (flat) for (let i = 0; i < count; i += 1) wide = Math.max(wide, off(i));
+    for (let i = 0; kind !== 'none' && i < count; i += 1) {
+      const u = clamp01((run[i] - low) / (high - low));
+      const part = Math.sin(Math.PI * u) ** 2 * (flat ? 1 - clamp01(off(i) / wide) ** 2 : 1);
+      let main = -1;
+      let spare = -1;
+      for (let k = i * 4; k < i * 4 + 4; k += 1) {
+        if (index[k] === base && weight[k]) main = k;
+        else if (!weight[k]) spare = k;
+      }
+      if (main < 0 || spare < 0) continue;
+      const moved = Math.round(weight[main] * part);
+      index[spare] = bone;
+      weight[spare] = moved;
+      weight[main] -= moved;
+    }
+    return { bone, base, axis, middle, normal, kind, path, rest: 0 };
+  }
+
+  const at = new THREE.Vector3();
+  const sum = new THREE.Vector3();
+  // Các điểm của đường đi của một cơ ở tư thế đang diễn (toạ độ thế giới).
+  function course(belly, target = belly.path.map(() => new THREE.Vector3())) {
+    belly.path.forEach(({ center, bones: shares }, i) => {
+      sum.set(0, 0, 0);
+      for (const [bone, share] of shares) sum.addScaledVector(at.copy(center).applyMatrix4(bones[bone].matrixWorld), share);
+      target[i].copy(sum);
+    });
+    return target;
+  }
+  const lengthOf = (points) => points.reduce((total, point, i) => (i ? total + point.distanceTo(points[i - 1]) : 0), 0);
+  const known = new Map();           // tên cơ -> dữ liệu bụng cơ, points: đường đi lúc này, ratio: chiều dài so với tư thế giải phẫu
+  function bellyOf(key) {
+    if (known.has(key)) return known.get(key);
+    const mesh = bellyBone.has(key) ? parts.get(key).meshes[0] : null;
+    const shape = mesh ? weigh(mesh).belly : null;
+    const belly = shape && { ...shape, points: shape.path.map(() => new THREE.Vector3()), ratio: 1, rest: lengthOf(shape.path.map(({ center }) => center)) };
+    known.set(key, belly);
+    return belly;
+  }
+  function measure(key) {
+    const belly = bellyOf(key);
+    if (belly) belly.ratio = lengthOf(course(belly, belly.points)) / belly.rest;
+    // Gân gót là lưới riêng và gần như không co giãn, nên phần dài ngắn của nó là của cơ dép và cơ bụng chân.
+    if (belly && CALF.test(key)) {
+      const tendon = measure(`calcaneal_tendon_${key.slice(-1)}`);
+      if (tendon) belly.ratio += ((tendon.ratio - 1) * tendon.rest) / belly.rest;
+    }
+    return belly;
+  }
+
+  const swell = new THREE.Matrix4();
+  const move = new THREE.Matrix4();
+  // Xương riêng của mỗi cơ đi theo xương nền, cộng thêm phần phồng. tense(tên cơ): 0..1, chỉ gọi cho các cơ trong active.
+  function shapeBellies(active, tense) {
+    for (const [key, bone] of bellyBone) {
+      const belly = bellyOf(key);
+      if (belly) bones[bone].matrixWorld.copy(bones[belly.base].matrixWorld);
+      if (!belly || !active.includes(key) || belly.kind === 'none') continue;
+      measure(key);
+      const { axis, middle, normal, ratio, kind } = belly;
+      if (kind === 'flat') {
+        swell.makeTranslation(at.copy(normal).multiplyScalar(Math.max(-0.008, Math.min(0.014, (1 - ratio) * FLAT_LIFT + tense(key) * 0.004))));
+      } else {
+        const size = Math.min(BELLY_RANGE[1], Math.max(BELLY_RANGE[0], ratio ** -BELLY_GAIN + tense(key) * TENSE));
+        // Nở quanh trục: size * I + (1 - size) * trục * trục^T, tâm ở giữa bụng cơ.
+        const { x, y, z } = axis;
+        const k = 1 - size;
+        swell.set(size + k * x * x, k * x * y, k * x * z, 0, k * x * y, size + k * y * y, k * y * z, 0, k * x * z, k * y * z, size + k * z * z, 0, 0, 0, 0, 1);
+        swell.multiply(move.makeTranslation(-middle.x, -middle.y, -middle.z)).premultiply(move.makeTranslation(middle));
+      }
+      bones[bone].matrixWorld.multiply(swell);
+    }
   }
 
   function middleOf(mesh, target) {
@@ -306,7 +435,8 @@ export function createPose(rig) {
 
   // pose: góc của từng khúc so với phương đứng, đơn vị độ (xem frontend/data/sim-forces.json).
   // root: khớp được giữ nguyên chỗ (bàn chân trụ).
-  function set(pose, root = 'ankle_l') {
+  // active, tense: các cơ được phồng lên theo chiều dài và mức gồng của chúng (xem shapeBellies).
+  function set(pose, root = 'ankle_l', active = [], tense = () => 0) {
     const value = (name, s) => pose[`${name}_${s}`] ?? pose[name];
     const pelvis = pitch(pose.pelvis || 0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (pose.pelvisDrop || 0) * DEG));
     turn.pelvis.copy(pelvis);
@@ -391,6 +521,7 @@ export function createPose(rig) {
       const move = at[joint].clone().sub(J[joint].clone().applyQuaternion(turn[name]));
       bones[i].matrixWorld.compose(move, turn[name], one);
     });
+    shapeBellies(active, tense);
     placeProps();
     rig.changed();
   }
@@ -477,6 +608,8 @@ export function createPose(rig) {
     set,
     hold,
     point,
+    // Chiều dài lúc này so với tư thế giải phẫu (1 = bằng), và các điểm dọc theo thân cơ; null nếu cơ không có trong bellies.
+    muscle: measure,
     dispose() {
       hold(null);
       rig.setBones(null);
