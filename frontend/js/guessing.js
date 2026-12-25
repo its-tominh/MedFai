@@ -12,6 +12,13 @@ import * as simTab from './simTab.js';
 const PAGE_TITLE = 'Guessing — MedFai';
 const SKIN_DEFAULT = 0.35;
 const CAMERA_BAR_PX = 60;
+const touch = window.matchMedia('(pointer: coarse)');
+const HINTS = {
+  touch: 'Một ngón để xoay, hai ngón để phóng to và dời, chạm hai lần để xem gần.',
+  touchTable: 'Vuốt ngang để xem các bộ phận khác, chạm để xem tên, hai ngón để phóng to.',
+  mouse: 'Kéo chuột trái để xoay, kéo chuột phải để dời, cuộn để phóng to.',
+  mouseTable: 'Kéo ngang để xem các bộ phận khác, cuộn để phóng to, bấm để xem chỗ của bộ phận trên cơ thể.',
+};
 const EXPLODE_BAR_PX = 56;      // thanh ở đáy khung: Tách rời của Khám phá, nút chạy của Mô phỏng
 const FOCUS_MARGIN = 2.2;
 const MIN_VISIBLE = 0.012;      // nhìn thấy ít hơn mức này thì coi như bị che
@@ -128,7 +135,13 @@ export function init() {
   $('#anatomy-explode').addEventListener('input', (e) => {
     setExplodeAmount(Number(e.target.value) / 100);
   });
-  $('#anatomy-explode-toggle').addEventListener('click', () => setExplodeAmount(explodeAmount > 0 ? 0 : 1));
+  $('#anatomy-explode-toggle').addEventListener('click', () => {
+    // Đang chọn một bộ phận trong bảng thì ghép lại và chỉ luôn chỗ của nó trên cơ thể.
+    if (selectedKey && stage.viewer?.inTable) selectAndFocusPart(selectedKey);
+    else setExplodeAmount(explodeAmount > 0 ? 0 : 1);
+  });
+  // Nhãn tên của lần chạm trước đứng yên trong khi hình đã trôi đi.
+  $('#anatomy-canvas-host').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hideTooltip(); });
   $('#slice-toggle').addEventListener('click', () => (sliceOn ? closeSlice() : openSlice()));
   $('#anatomy-search').addEventListener('input', onSearchInput);
   $('#anatomy-search-results').addEventListener('click', (e) => {
@@ -139,6 +152,7 @@ export function init() {
   });
   $('#anatomy-focus-btn').addEventListener('click', () => {
     if (selectedKey && sliceOn) sliceView.select(selectedKey, { goTo: true });
+    else if (selectedKey && stage.viewer?.inTable) selectAndFocusPart(selectedKey);
     else if (selectedKey) stage.viewer?.focus([selectedKey]);
   });
 }
@@ -222,6 +236,7 @@ function renderTab() {
   for (const el of document.querySelectorAll('#screen-guessing [data-guess-for]')) {
     el.hidden = !el.dataset.guessFor.split(' ').includes(tab);
   }
+  $('#anatomy-hint').textContent = hintText();
 }
 
 // ---------- Nạp khung 3D ----------
@@ -285,6 +300,7 @@ async function boot3D(seq) {
         showError('Trình duyệt vừa tạm dừng khung 3D. Bấm "Thử lại" để mở bản mô hình nhẹ hơn.');
       },
     }, {
+      waitForTwice: () => tab === 'parts',
       // Màn hẹp: hàng nút góc nhìn nằm ngang ở đáy khung (style.css), nên dời hình lên để không che chân.
       barHeight: () => (sliceOn ? 0 : window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (!sliceOn && (tab === 'explore' || tab === 'sim') ? EXPLODE_BAR_PX : 0),
     });
@@ -320,7 +336,7 @@ async function loadModel(seq) {
   modelReady = true;
   setLoading(false);
   current.refit();
-  current.setExplode(tab === 'explore' ? explodeAmount : 0, { table: tab === 'explore', frame: false });
+  current.setExplode(tab === 'explore' ? explodeAmount : 0, { table: tab === 'explore', wide: true, frame: false });
   $('#anatomy-stage').classList.toggle('is-table', current.inTable);
   current.mark({});
   current.look('front', firstLoad);
@@ -349,8 +365,9 @@ function onPick(key, x, y, pointerType) {
     return;
   }
   if (tab === 'cases') return;
-  // Bấm một bộ phận trong bảng: ghép cơ thể lại và chỉ ra chỗ của nó.
-  if (key && viewer.inTable) {
+  // Bấm chuột vào một bộ phận trong bảng: ghép cơ thể lại và chỉ ra chỗ của nó. Chạm bằng ngón tay thì chỉ hiện tên, vì
+  // lúc lướt bảng rất dễ chạm trúng; nút "Ghép lại" sẽ đưa tới chỗ của nó.
+  if (key && viewer.inTable && pointerType !== 'touch') {
     selectAndFocusPart(key);
     return;
   }
@@ -471,6 +488,12 @@ function applyLayerPreset(preset) {
   paintExplore();
 }
 
+function hintText() {
+  const table = tab === 'explore' && explodeAmount === 1;
+  if (touch.matches) return table ? HINTS.touchTable : HINTS.touch;
+  return table ? HINTS.mouseTable : HINTS.mouse;
+}
+
 // Nửa đầu tách tại chỗ, nửa sau xếp các bộ phận đang hiện thành bảng (bodyViewer3d.js).
 function setExplodeAmount(value) {
   explodeAmount = value;
@@ -487,7 +510,8 @@ function setExplodeAmount(value) {
     paintExplore();
     updatePartCard(null);
   }
-  viewer.setExplode(value, { table: true });
+  viewer.setExplode(value, { table: true, wide: true });
+  $('#anatomy-hint').textContent = hintText();
   $('#anatomy-stage').classList.toggle('is-table', viewer.inTable);
 }
 

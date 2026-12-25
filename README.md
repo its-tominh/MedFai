@@ -326,6 +326,7 @@ VIBE-CODING-2026/
 │       ├── modelFocus.js     # Phóng to khung 3D ra giữa màn hình (Study, Guessing, Ca trực): mở, đóng, cột bên, nút Back
 │       ├── modelQuality.js   # Chọn mô hình 3D bản nét hoặc bản nhẹ theo máy và theo lựa chọn của người dùng, tải sẵn mô hình
 │       ├── modelFiles.js     # Địa chỉ và phiên bản các tệp mô hình 3D
+│       ├── viewGestures.js   # Cử chỉ trên khung 3D: hai ngón phóng to và dời, chạm hai lần, tâm xoay, lướt bảng mẫu vật
 │       ├── partBatch.js      # Vẽ gộp các bộ phận của một lớp cơ thể trong một lệnh
 │       ├── questionBank.js   # Danh sách quiz công khai (#bo-cau-hoi, mặc định khi mở Quiz): bảng kiểu VNOI, lọc phân loại, Daily Quiz và nút Tự tạo ở cuối trang
 │       ├── createQuiz.js     # Màn Tạo quiz: 6 tab (AI, Tự soạn, Tài liệu ôn tập, Quiz của tôi, Chơi thử, Bảng xếp hạng), tùy chọn công khai mặc định bật, phân loại, đính kèm ảnh, streak, xuất CSV

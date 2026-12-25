@@ -3381,6 +3381,7 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
 
 /* Khi xếp bảng, các nút góc nhìn sẽ che mất bộ phận và không cần đến. */
 @media (min-width: 641px) { .anatomy-stage.is-table .anatomy-camera-bar { display: none; } }
+.anatomy-stage.is-table .anatomy-camera-bar .preset-pill:not([data-cam="reset"]) { display: none; }
 
 /* Thanh tách rời nằm ngay trên khung 3D, như một dụng cụ của mô hình. */
 .explode-bar {
