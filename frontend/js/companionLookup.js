@@ -1,4 +1,4 @@
-// Tra cứu nhanh của mèo bác sĩ: tên cơ, xương, khớp, dây thần kinh hoặc tên bài -> định nghĩa ngắn có sẵn trong MedFai, không gọi AI. Hàm thuần.
+// Tra cứu nhanh của mèo bác sĩ: tên cơ, xương, khớp, dây thần kinh, huyệt hoặc tên bài -> định nghĩa ngắn có sẵn trong MedFai, không gọi AI. Hàm thuần.
 import { DETAIL_VI, MUSCLE_VI, PART_VI, isRestKey, normalizeSearchText } from './anatomyVi.js';
 import { searchDoc, searchLessons } from './studySearch.js';
 
@@ -14,8 +14,9 @@ function nameOf(base) {
   return name && { name: name.replace(/ \((trái|phải)\)$/, ''), latin };
 }
 
-// Trả về Map(khóa -> mục), mục = { type: 'part' | 'lesson', name, latin, lessonId, base?, rows: [[nhãn, chữ]], source? }
-export function buildLookup({ roadmap, nodes, muscles, joints }) {
+// Trả về Map(khóa -> mục), mục = { type: 'part' | 'lesson' | 'point', name, latin, lessonId, base?, rows: [[nhãn, chữ]], source? }
+// acupoints: danh sách huyệt từ GET /api/acupoints, có thể thiếu khi máy chủ lỗi.
+export function buildLookup({ roadmap, nodes, muscles, joints, acupoints = [], cunNote = '' }) {
   const items = new Map();
   const lessons = new Map(roadmap.stages.flatMap((stage) => [stage, ...stage.topics]).map((l) => [l.id, l]));
   // Bộ phận có trong nhiều bài thì mở bài ít bộ phận nhất, giống khi bấm trên mô hình.
@@ -43,6 +44,13 @@ export function buildLookup({ roadmap, nodes, muscles, joints }) {
     items.set(`bai:${lesson.id}`, {
       type: 'lesson', name: lesson.title, latin: lesson.latin, lessonId: lesson.id, source: lesson.source, keywords: lesson.keywords,
       rows: [['Tổng quan', lesson.overview], ['Vị trí', lesson.location], ['Chức năng', lesson.function]].filter(([, text]) => text),
+    });
+  }
+  for (const { code, name, pinyin, region, place, aliases, source } of acupoints) {
+    items.set(`huyet:${code}`, {
+      type: 'point', name: `Huyệt ${name}`, latin: `${code}, ${pinyin}`, lessonId: null, source,
+      keywords: [name, code.replace(/(\d+)$/, ' $1'), `huyệt vùng ${region}`, `huyệt ở ${region}`, ...aliases.flatMap((a) => [a, `Huyệt ${a}`])],
+      rows: [['Vị trí', place], ...(place.includes('thốn') ? [['Đơn vị', cunNote]] : [])],
     });
   }
   const docs = new Map([...items].map(([key, item]) => [key, searchDoc([item.name, item.latin, ...(item.keywords || [])], item.rows.map(([, text]) => text))]));

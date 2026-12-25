@@ -5086,6 +5086,7 @@ body:has(#screen-study.is-mock:not([hidden]), #screen-create:not([hidden]) #pane
 .chat-source summary { display: list-item; min-height: 44px; padding: 11px 0; font-weight: 700; line-height: 1.6; color: var(--accent-ink); cursor: pointer; }
 p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-source p { white-space: pre-line; }
+.chat-sources a { display: inline-block; padding: 11px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-nosource { padding: 8px 12px; border-radius: 12px; background: var(--butter-bg); font-weight: 600; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .chat-hints { display: flex; gap: 6px; padding: 8px 14px 0; overflow-x: auto; }
@@ -5095,7 +5096,13 @@ p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
 .companion-chat .btn { flex: none; width: auto; }
 .chat-form .btn { min-height: 48px; }
 .chat-foot { padding: 0 14px 10px; font-size: 12.5px; line-height: 1.4; }
-@media (max-width: 640px) {
+/* Bàn phím che gần hết màn hình: nhường chỗ cho đoạn chat và ô nhập. */
+.companion-chat.is-tight :is(.chat-modes, .chat-foot) { display: none; }
+.companion-chat.is-tight .chat-form { padding-bottom: 10px; }
+.companion-chat.is-tight .chat-form textarea { max-height: 84px; }
+.companion-chat.is-tiny :is(.chat-head, .chat-hints) { display: none; }
+.companion-chat.is-tiny .chat-form textarea { max-height: 48px; }
+@media (max-width: 640px), (max-height: 480px) and (pointer: coarse) {
   .companion-chat, .companion-chat.is-right {
     left: 0;
     right: 0;

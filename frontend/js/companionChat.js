@@ -1,23 +1,30 @@
 // Khung chat của mèo bác sĩ. Hai chế độ: "Tra cứu" (dữ liệu có sẵn và tìm chữ trong sách, không gọi AI) và "Hỏi đáp" (AI, có giới hạn lượt mỗi ngày).
-// Nạp bằng import() khi bấm mèo lần đầu. Đoạn chat chỉ nằm trong bộ nhớ: tải lại trang hoặc đổi tài khoản là hết.
-import { $, api, debounce, escapeHtml, state } from './app.js';
+// Nạp bằng import() khi bấm mèo lần đầu. Đoạn chat lưu trên trình duyệt này (`qlv_chat`) nên tải lại trang vẫn còn; bấm "Đoạn mới", đăng xuất hoặc đổi tài khoản là xoá.
+import { $, api, debounce, escapeHtml, state, storage } from './app.js';
 import { getAccount, openAccountMenu } from './auth.js';
 import { buildLookup, lookUp } from './companionLookup.js';
 import * as guessing from './guessing.js';
 import * as study from './study.js';
 
-const CHAT_TIMEOUT_MS = 60_000;
+const CHAT_TIMEOUT_MS = 90_000;   // AI thường mất 10 đến 30 giây, lúc đông còn phải xếp hàng
+const CHAT_KEY = 'qlv_chat';
+const MAX_SAVED = 30;
+const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_QUESTION = 500;
 const MAX_LOOKUP = 150;
 const MAX_WRONG = 3;               // số câu sai của lượt chơi gửi kèm khi hỏi ở màn kết quả
 const HINT_MS = 120;
-const narrow = window.matchMedia('(max-width: 640px)');
+const KEYBOARD_MS = 350;
+const TIGHT_PX = 460;              // chỗ còn lại phía trên bàn phím: ẩn bớt phần phụ, rồi ẩn cả đầu khung
+const TINY_PX = 260;
+const narrow = window.matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');   // khớp với mục 20 của style.css
 const touch = window.matchMedia('(pointer: coarse)');
 
 let panel = null;
 let mode = 'ask';                  // 'lookup' = Tra cứu, 'ask' = Hỏi đáp
 let index = null;                  // dữ liệu tra cứu, tải một lần
 let history = [];                  // [{ role, text }] gửi kèm để AI hiểu câu nối tiếp
+let log = [];                      // dữ liệu của các tin nhắn đang hiện (không phải HTML), để dựng lại sau khi tải trang
 let waiting = false;
 let accountId = null;
 let round = 0;                     // đổi khi xoá đoạn chat: câu trả lời về muộn thì bỏ
@@ -80,6 +87,7 @@ function build() {
 
   accountId = getAccount()?.id || null;
   setMode(accountId ? 'ask' : 'lookup');
+  restore();
   panel.addEventListener('click', onClick);
   panel.addEventListener('change', (e) => { if (e.target.name === 'chat-mode') setMode(e.target.value); });
   // Esc chỉ đóng khung chat, không đóng luôn bài học phía sau.
@@ -101,42 +109,102 @@ function build() {
     if (id === accountId) return;
     const wasGuest = !accountId;
     accountId = id;
-    if (wasGuest) setMode('ask');
-    else reset();
+    if (!wasGuest) reset();
+    else {
+      setMode('ask');
+      if (log.length) save();
+      else restore();
+    }
   });
   document.addEventListener('qlv:screen', () => { if ($('.chat-start', panel)) renderStart(); });
   window.visualViewport?.addEventListener('resize', fitKeyboard);
   window.visualViewport?.addEventListener('scroll', fitKeyboard);
+  // iOS có lúc không báo lại sau khi bàn phím chạy xong, nên đo thêm một lần khi ô nhập được chọn hoặc bỏ chọn.
+  for (const name of ['focusin', 'focusout']) panel.addEventListener(name, () => setTimeout(fitKeyboard, KEYBOARD_MS));
 }
 
 // Bàn phím ảo che đáy màn hình mà không đổi innerHeight (iOS), nên đẩy khung lên đúng phần bị che.
 function fitKeyboard() {
   const view = window.visualViewport;
   if (!view || !isOpen()) return;
+  const chat = $('#chat-log');
+  const atEnd = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
   panel.style.setProperty('--chat-lift', `${narrow.matches ? Math.max(0, Math.round(innerHeight - view.height - view.offsetTop)) : 0}px`);
   panel.style.setProperty('--chat-room', `${Math.round(view.height)}px`);
+  panel.classList.toggle('is-tight', narrow.matches && view.height < TIGHT_PX);
+  panel.classList.toggle('is-tiny', narrow.matches && view.height < TINY_PX);
+  if (atEnd) chat.scrollTop = chat.scrollHeight;   // khung thấp lại vẫn thấy tin mới nhất
 }
 
 function setMode(next) {
   mode = next;
   $(`[name="chat-mode"][value="${mode}"]`, panel).checked = true;
   const input = $('#chat-input');
-  input.placeholder = mode === 'ask' ? 'Hỏi cơ chế, so sánh, mẹo nhớ...' : 'Tên cơ, xương, dây thần kinh...';
+  input.placeholder = mode === 'ask' ? 'Hỏi cơ chế, so sánh, mẹo nhớ...' : 'Tên cơ, xương, thần kinh, huyệt...';
   input.setAttribute('aria-label', mode === 'ask' ? 'Câu hỏi cho mèo bác sĩ' : 'Từ cần tra');
   $('#chat-foot').textContent = mode === 'ask'
     ? 'AI có thể sai, hãy đối chiếu sách. Không dùng để chẩn đoán hay điều trị.'
-    : 'Tra cứu không tốn lượt AI. Số trang tính theo file PDF của sách.';
+    : 'Tra cứu không tốn lượt AI. Đoạn chat được lưu trên máy này, bấm "Đoạn mới" để xoá.';
   if ($('.chat-start', panel)) renderStart();
 }
 
 function reset() {
   round += 1;
   history = [];
+  log = [];
+  storage.remove(CHAT_KEY);
   cards = new Map();
   setWaiting(false);
   $('#chat-log').innerHTML = '';
   $('[data-new]', panel).hidden = true;
   renderStart();
+}
+
+// ---------- Lưu và dựng lại đoạn chat ----------
+
+function save() {
+  storage.set(CHAT_KEY, { owner: accountId, at: Date.now(), history, log: log.slice(-MAX_SAVED) });
+}
+
+function record(entry) {
+  log.push(entry);
+  save();
+}
+
+// Câu hỏi chưa được trả lời thì bỏ khỏi bản lưu khi báo lỗi hoặc gửi lại, để không hiện hai lần.
+function dropUnanswered() {
+  if (log.at(-1)?.type !== 'user') return;
+  log.pop();
+  save();
+}
+
+function restore() {
+  const saved = storage.get(CHAT_KEY);
+  // Đoạn tra cứu lúc chưa đăng nhập thì ai mở tiếp trên máy này cũng thấy; đoạn của tài khoản nào chỉ tài khoản đó thấy.
+  if (!Array.isArray(saved?.log) || !saved.log.length || (saved.owner && saved.owner !== accountId)) return;
+  if (Date.now() - saved.at > KEEP_MS) {
+    storage.remove(CHAT_KEY);
+    return;
+  }
+  ({ log, history } = saved);
+  try {
+    for (const entry of log) renderSaved(entry);
+  } catch {
+    // Bản lưu từ phiên bản cũ, không còn đọc được.
+    reset();
+    return;
+  }
+  const last = log.at(-1);
+  if (last.type === 'user') addMessage('cat', `<p>Câu này chưa có câu trả lời vì trang được tải lại hoặc mất mạng.</p>${retryHtml('again', last.text)}`);
+}
+
+function renderSaved(entry) {
+  if (entry.type === 'user') addMessage('user', `<p>${escapeHtml(entry.text)}</p>`);
+  else if (entry.type === 'answer') addMessage('cat', answerHtml(entry));
+  else {
+    const reply = renderCard(entry);
+    $('[data-books]', reply).innerHTML = booksHtml(entry);
+  }
 }
 
 // ---------- Ngữ cảnh và gợi ý mở đầu ----------
@@ -162,7 +230,7 @@ function playContext() {
 }
 
 function starters(context) {
-  if (mode === 'lookup') return ['Cơ nhị đầu cánh tay', 'Xương đùi', 'Thần kinh giữa'];
+  if (mode === 'lookup') return ['Cơ nhị đầu cánh tay', 'Thần kinh giữa', 'Huyệt Hợp cốc'];
   if (context?.kind === 'question') {
     return state.current === 'result' ? ['Giải thích các câu mình sai', 'Cho mình mẹo nhớ các câu này']
       : [context.wrong ? 'Vì sao mình sai câu này?' : 'Giải thích kỹ hơn câu này', 'Cho mình mẹo nhớ câu này'];
@@ -174,7 +242,7 @@ function starters(context) {
 function startHtml() {
   const context = mode === 'ask' ? currentContext() : null;
   return `<p>${mode === 'ask' ? `${context ? `Mình thấy bạn đang xem <b>${escapeHtml(context.label)}</b>. ` : ''}Bạn cứ hỏi, mình tìm trong sách rồi trả lời kèm số trang.`
-    : 'Gõ tên một bộ phận hoặc bài học, mình trả về định nghĩa ngắn và trang sách.'}</p>
+    : 'Gõ tên một bộ phận, huyệt hoặc bài học, mình trả về định nghĩa ngắn và nguồn.'}</p>
     <div class="study-pills">${starters(context).map((text) => `<button type="button" class="preset-pill" data-say="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('')}</div>`;
 }
 
@@ -219,7 +287,8 @@ function say(text) {
 async function ask(text) {
   const seq = round;
   addMessage('user', `<p>${escapeHtml(text)}</p>`);
-  const reply = addMessage('cat', '<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách...</p>');
+  record({ type: 'user', text });
+  const reply = addMessage('cat', '<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách, thường mất 10 đến 30 giây...</p>');
   setWaiting(true);
   const context = currentContext();
   try {
@@ -230,12 +299,13 @@ async function ask(text) {
     if (seq !== round) return;
     history.push({ role: 'user', text }, { role: 'assistant', text: res.reply.text });
     history = history.slice(-6);
+    record({ type: 'answer', reply: res.reply, remaining: res.remaining, at: Date.now() });
     reply.innerHTML = answerHtml(res);
   } catch (err) {
     if (seq !== round) return;
-    reply.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
+    if (err.status) dropUnanswered();   // mất mạng hoặc tải lại trang giữa chừng: giữ câu hỏi để gửi lại
     const button = err.status === 401 ? ['login', 'Đăng nhập'] : err.retryable || err.status >= 500 || err.status === 409 ? ['again', 'Gửi lại'] : ['lookup', 'Tra trong sách'];
-    reply.insertAdjacentHTML('beforeend', `<div class="chat-actions"><button type="button" class="btn btn-ghost btn-small" data-${button[0]}="${escapeHtml(text)}">${button[1]}</button></div>`);
+    reply.innerHTML = `<p>${escapeHtml(err.message)}</p>${retryHtml(button[0], text, button[1])}`;
   } finally {
     if (seq === round) {
       setWaiting(false);
@@ -243,6 +313,8 @@ async function ask(text) {
     }
   }
 }
+
+const retryHtml = (action, text, label = 'Gửi lại') => `<div class="chat-actions"><button type="button" class="btn btn-ghost btn-small" data-${action}="${escapeHtml(text)}">${label}</button></div>`;
 
 function setWaiting(on) {
   waiting = on;
@@ -252,8 +324,8 @@ function setWaiting(on) {
 // ---------- Tra cứu ----------
 
 async function loadIndex() {
-  index ??= Promise.all(['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-joints'].map((name) => api(`/data/${name}.json`)))
-    .then(([roadmap, mapping, muscles, joints]) => ({ ...buildLookup({ roadmap, nodes: mapping.nodes, muscles, joints }), books: roadmap.books }));
+  index ??= Promise.all([...['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-joints'].map((name) => api(`/data/${name}.json`)), api('/api/acupoints').catch(() => ({}))])
+    .then(([roadmap, mapping, muscles, joints, points]) => ({ ...buildLookup({ roadmap, nodes: mapping.nodes, muscles, joints, ...points }), books: roadmap.books }));
   try {
     return await index;
   } catch (err) {
@@ -290,45 +362,64 @@ async function lookUpText(text) {
 // item: mục có sẵn trong MedFai (có thể không có), rồi thêm các đoạn sách nói về từ đó.
 async function showCard(asked, item, others, query) {
   const seq = round;
+  const entry = { type: 'card', asked, item, others };
+  const reply = renderCard(entry);
+  const box = $('[data-books]', reply);
+  if (item?.type === 'point') entry.own = item.source;
+  else if (item?.source) entry.own = { title: (await loadIndex()).books[item.source.book], pageFrom: item.source.page, printed: true };
+  if (item?.type === 'point') entry.passages = [];
+  else if (!getAccount()) entry.guest = true;
+  else {
+    try {
+      ({ passages: entry.passages } = await api(`/api/chat/passages?q=${encodeURIComponent(query)}`));
+    } catch (err) {
+      entry.error = err.message;
+    }
+  }
+  if (seq !== round) return;
+  box.innerHTML = booksHtml(entry);
+  record(entry);
+  reveal(reply);
+}
+
+function renderCard({ asked, item, others }) {
   addMessage('user', `<p>${escapeHtml(asked)}</p>`);
   const id = String(serial += 1);
   cards.set(id, { item, others });
-  const reply = addMessage('cat', `
+  return addMessage('cat', `
     ${item ? `<p><b>${escapeHtml(item.name)}</b> <i>(${escapeHtml(item.latin)})</i></p>
       ${item.rows.map(([label, text]) => `<p><b>${escapeHtml(label)}:</b> ${escapeHtml(text)}</p>`).join('')}` : ''}
     <div class="chat-sources" data-books><p class="chat-wait"><span class="spinner"></span>Đang tìm trang sách...</p></div>
     <div class="chat-actions">
-      ${item ? `<button type="button" class="btn btn-ghost btn-small" data-open-card="${id}">${item.type === 'part' ? 'Xem trên mô hình 3D' : 'Mở bài'}</button>` : ''}
+      ${item && item.type !== 'point' ? `<button type="button" class="btn btn-ghost btn-small" data-open-card="${id}">${item.type === 'part' ? 'Xem trên mô hình 3D' : 'Mở bài'}</button>` : ''}
       <button type="button" class="btn btn-ghost btn-small" data-ask-about="${escapeHtml(item?.name || asked)}">Hỏi AI thêm</button>
     </div>
     ${others.length ? `<p class="hint">Có thể bạn tìm</p><div class="study-pills">${others.map((o, i) => `<button type="button" class="preset-pill" data-other="${id}:${i}">${escapeHtml(o.name)}</button>`).join('')}</div>` : ''}`);
-  const box = $('[data-books]', reply);
-  const own = item?.source ? sourceHtml({ title: (await loadIndex()).books[item.source.book], pageFrom: item.source.page }) : '';
-  if (!getAccount()) {
-    box.innerHTML = `${own}<p class="hint">Đăng nhập để xem đoạn sách kèm số trang.</p><button type="button" class="btn btn-ghost btn-small" data-login>Đăng nhập</button>`;
-  } else {
-    try {
-      const { passages } = await api(`/api/chat/passages?q=${encodeURIComponent(query)}`);
-      box.innerHTML = own + (passages.length ? passages.map((p, i) => sourceHtml(p, 0, !i && !item?.rows.length)).join('')   // chưa có định nghĩa sẵn thì mở luôn đoạn sách đầu
-        : `<p class="hint">${item ? 'Chưa thấy đoạn sách nào nói riêng về phần này.' : 'Chưa thấy từ này trong sách. Bạn thử tên khác hoặc hỏi AI.'}</p>`);
-    } catch (err) {
-      box.innerHTML = `${own}<p class="hint">${escapeHtml(err.message)}</p>`;
-    }
-  }
-  if (seq === round) reveal(reply);
+}
+
+function booksHtml({ asked, item, own, passages, guest, error }) {
+  const first = own ? sourceHtml(own) : '';
+  if (item?.type === 'point') return `${first}<p class="hint">Tóm tắt bằng tiếng Việt từ bài nghiên cứu, chờ giảng viên duyệt. Chỉ để học vị trí, không thay hướng dẫn châm cứu.</p>`;
+  if (!item && /^huy[eệ]t\s/i.test(asked.normalize('NFC'))) return '<p class="hint">MedFai chưa có huyệt này. Kho mới có các huyệt thường gặp, bạn thử tên khác hoặc mã quốc tế như LI4.</p>';
+  if (guest) return `${first}<p class="hint">Đăng nhập để xem đoạn sách kèm số trang.</p><button type="button" class="btn btn-ghost btn-small" data-login>Đăng nhập</button>`;
+  if (error) return `${first}<p class="hint">${escapeHtml(error)}</p>`;
+  if (passages.length) return first + passages.map((p, i) => sourceHtml(p, 0, !i && !item?.rows.length)).join('');   // chưa có định nghĩa sẵn thì mở luôn đoạn sách đầu
+  return `${first}<p class="hint">${item ? 'Chưa thấy đoạn sách nào nói riêng về phần này.' : 'Chưa thấy từ này trong sách. Bạn thử tên khác hoặc hỏi AI.'}</p>`;
 }
 
 // ---------- Hiển thị ----------
 
-function pageText({ pageFrom, pageTo, section }) {
-  if (pageFrom) return ` - tr.\u00a0${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom}`;
+// Chưa biết số in trên sách thì nói rõ là trang của file PDF.
+function pageText({ pageFrom, pageTo, section, printed }) {
+  if (pageFrom) return ` - ${printed ? 'tr.' : 'trang PDF'}\u00a0${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom}`;
   return section ? ` - ${section}` : '';
 }
 
 function sourceHtml(source, number = 0, isOpen = false) {
   const label = `${number ? `[${number}] ` : ''}Nguồn: ${source.title}${pageText(source)}`;
-  return source.text ? `<details class="chat-source"${isOpen ? ' open' : ''}><summary>${escapeHtml(label)}</summary><p>${escapeHtml(source.text)}</p></details>`
-    : `<p class="chat-source">${escapeHtml(label)}</p>`;
+  const link = /^https:\/\//.test(source.url || '') ? `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">Mở bài gốc</a>` : '';
+  return source.text ? `<details class="chat-source"${isOpen ? ' open' : ''}><summary>${escapeHtml(label)}</summary><p>${escapeHtml(source.text)}</p>${link}</details>`
+    : `<p class="chat-source">${escapeHtml(label)}</p>${link}`;
 }
 
 const inline = (text) => escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
@@ -350,11 +441,12 @@ function richText(text) {
     : `<${tag}${start > 1 ? ` start="${start}"` : ''}>${lines.map((l) => `<li>${inline(l)}</li>`).join('')}</${tag}>`)).join('');
 }
 
-function answerHtml({ reply, remaining }) {
+// at: chỉ có ở câu trả lời dựng lại từ bản lưu, khi đó số lượt còn lại đã cũ.
+function answerHtml({ reply, remaining, at }) {
   const sources = reply.sources.length
     ? reply.sources.map((s, i) => sourceHtml(s, i + 1)).join('')
     : `<p class="chat-nosource">${reply.searchFailed ? 'Lúc này chưa tìm được trong sách, câu trên là kiến thức chung của AI.' : 'Không dẫn được trang sách nào. Nếu là kiến thức y khoa, hãy đối chiếu giáo trình.'}</p>`;
-  return `${richText(reply.text)}<div class="chat-sources">${sources}</div><p class="hint">Hôm nay còn ${remaining} câu.</p>`;
+  return `${richText(reply.text)}<div class="chat-sources">${sources}</div>${at ? '' : `<p class="hint">Hôm nay còn ${remaining} câu.</p>`}`;
 }
 
 function addMessage(who, html) {
@@ -426,6 +518,7 @@ function onClick(e) {
     const failed = btn.closest('.chat-msg');
     failed.previousElementSibling.remove();
     failed.remove();
+    dropUnanswered();
     ask(again);
   } else if (lookup) {
     setMode('lookup');

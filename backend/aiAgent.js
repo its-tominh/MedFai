@@ -4,6 +4,8 @@ import { recordTokens } from './aiUsage.js';
 import { countKnowledgeChunks, getChunkTexts, searchKnowledgeText } from './db.js';
 import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides } from './vietnameseText.js';
+import { acupointPassage, findAcupoints } from './acupoints.js';
+import { withPrintedPages } from './bookPages.js';
 import { CHAT_INSTRUCTION, chatPrompt, chatQueries, linkSources } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
@@ -30,6 +32,9 @@ const KEYWORD_LIMIT = 30;
 const SPARE_CONTEXTS = 2;   // tìm theo nghĩa có thể trả về đoạn trắc nghiệm hoặc danh mục tham khảo, bỏ đi vẫn còn đủ đoạn
 const SEARCH_FAILED_WARNING = 'Không tìm được trong tài liệu ôn tập lúc này — AI dùng kiến thức chung, chưa dựa trên tài liệu của bạn.';
 const RETRY_DELAYS_MS = [1500, 4000];
+// Motapis gói miễn phí chỉ nhận 2 yêu cầu cùng lúc và trả 429 cho yêu cầu thứ ba: xếp hàng chờ, khác với hết hạn mức.
+const BUSY_RE = /same time|concurren/i;
+const BUSY_DELAYS_MS = [2000, 3000, 4000, 5000, 6000, 8000];
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 const UNSPLASH_CACHE_TTL_MS = 10 * 60 * 1000;
 // Kết quả cũ (tối đa 24 giờ) vẫn được trả khi Unsplash hết hạn mức hoặc mất mạng, để admin vẫn chọn được ảnh.
@@ -547,8 +552,10 @@ export async function findPassages(documents, queries, budget, { byMeaning = sea
   const lists = [meaning, keyword].filter((r) => r.status === 'fulfilled').map((r) => r.value);
   const picked = pickContexts(fuseRankings(lists), budget.maxContexts + SPARE_CONTEXTS);
   const contexts = picked.length ? await withStoredText(picked, loadText) : [];
+  const shared = new Set(documents.filter((d) => d.shared).map((d) => d.id));
   return {
-    contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts),
+    contexts: contexts.filter((c) => passageQuality(c.text, c.section) > 0).slice(0, budget.maxContexts)
+      .map((c) => (shared.has(c.docId) ? withPrintedPages(c) : c)),
     failed: [meaning, keyword].some((r) => r.status === 'rejected'),
   };
 }
@@ -616,10 +623,10 @@ async function retrieveContexts(topic, documents, count, warnings) {
   }
 }
 
-// Nhãn nguồn: "Tên tài liệu (trang PDF 12)"; nguồn không chia trang thì ghi tên chương/bài. Trang tính theo file,
-// có thể lệch với số in trên giấy nên phải nói rõ là trang PDF.
-export function sourceLabel({ title, pageFrom, pageTo, section }) {
-  if (pageFrom) return `${title} (trang PDF ${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom})`;
+// Nhãn nguồn: "Tên tài liệu (trang 12)"; nguồn không chia trang thì ghi tên chương/bài. Chưa biết số in trên giấy
+// (`printed`) thì trang tính theo file, có thể lệch nên phải nói rõ là trang PDF.
+export function sourceLabel({ title, pageFrom, pageTo, section, printed }) {
+  if (pageFrom) return `${title} (trang ${printed ? '' : 'PDF '}${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom})`;
   if (!section) return title;
   return `${title} (${section.length > 60 ? `${section.slice(0, 57).trim()}...` : section})`;
 }
@@ -839,6 +846,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
       response_format: { type: 'json_object' },
     };
 
+    let busy = 0;
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
       try {
         const res = await fetch(endpoint, {
@@ -866,6 +874,13 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
         lastError = err;
         console.warn(`[aiAgent] Motapis ${model} lỗi (lần ${attempt + 1}):`, err.status || '', err.message);
         if ([400, 401, 403].includes(err.status)) throw err;
+        if (err.status === 429 && BUSY_RE.test(err.message)) {
+          if (busy === BUSY_DELAYS_MS.length) throw Object.assign(err, { busy: true });
+          await sleep(BUSY_DELAYS_MS[busy]);
+          busy += 1;
+          attempt -= 1;
+          continue;
+        }
         const transient = !err.status || TRANSIENT_STATUSES.has(err.status);
         if (!transient || attempt === RETRY_DELAYS_MS.length) break;
         await sleep(RETRY_DELAYS_MS[attempt]);
@@ -911,6 +926,7 @@ function toGenerationAppError(err) {
   const providerName = GENERATION_PROVIDER === 'motapis' ? 'Motapis' : 'Gemini';
   const keyName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_API_KEY' : 'GEMINI_API_KEY';
   const modelName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_MODEL' : 'GEMINI_MODEL';
+  if (err.busy) return new AppError(503, 'Đang có nhiều người dùng AI cùng lúc. Bạn đợi một chút rồi thử lại nhé.');
   if (err.status === 429) return new AppError(429, `${providerName} hết hạn mức. Vui lòng thử lại sau ít phút.`);
   if ([400, 401, 403].includes(err.status)) return new AppError(502, `${providerName} từ chối yêu cầu. Kiểm tra lại ${keyName} và tên model.`);
   if (err.status === 404) return new AppError(502, `Model ${providerName} đang cấu hình không còn dùng được. Hãy đổi ${modelName} trong file .env.`);
@@ -1055,8 +1071,10 @@ const CHAT_MAX_TOKENS = 1200;
 const LOOKUP_PASSAGES = 3;
 const CHAT_SCHEMA = { type: Type.OBJECT, properties: { answer: { type: Type.STRING } }, required: ['answer'] };
 
-// Số trang tính theo file PDF, có thể lệch với số in trên giấy. Tài liệu không chia trang thì dẫn tên chương, bài.
-const toSource = ({ title, pageFrom, pageTo, section, text }) => ({ title, pageFrom: pageFrom || null, pageTo: pageTo || null, section: section || null, text });
+// `printed`: số trang là số in trên sách; không có thì là số trang của file PDF. Tài liệu không chia trang thì dẫn tên chương, bài.
+const toSource = ({ title, pageFrom, pageTo, section, text, printed, url }) => ({
+  title, pageFrom: pageFrom || null, pageTo: pageTo || null, printed: Boolean(printed), section: section || null, text, ...(url && { url }),
+});
 
 // Chỉ tìm theo từ khoá trong PostgreSQL: không gọi AI nên không tốn tiền và không tính vào lượt hỏi.
 export async function lookUpBooks(queryText, documents) {
@@ -1076,6 +1094,7 @@ export async function answerChat(chat, documents) {
     passages = compressContexts(found.contexts, queries.join(' '), CHAT_BUDGET).map((c) => ({ ...c, prompt: textWithSection(c) }));
     searchFailed = found.failed && !passages.length;
   }
+  passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
   let response;
   try {
     response = await generateWithFallback({
@@ -1086,6 +1105,7 @@ export async function answerChat(chat, documents) {
     });
   } catch (err) {
     console.error('[aiAgent] Gọi AI trò chuyện thất bại:', err.status || '', err.message);
+    if (err.busy) throw toGenerationAppError(err);
     // Người học không sửa được khoá hay tên model, nên không nhắc tới như lúc soạn quiz.
     throw new AppError(502, 'Mình chưa gọi được AI lúc này. Bạn thử lại sau ít phút, hoặc dùng "Tra cứu". Lượt này không bị tính.');
   }

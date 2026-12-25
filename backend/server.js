@@ -20,6 +20,7 @@ import { buildFigureQuiz } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { normalizeChat } from './chatRules.js';
+import { ACUPOINTS, CUN_NOTE } from './acupoints.js';
 import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, searchUnsplashPhotos } from './aiAgent.js';
 import {
   assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
@@ -1040,7 +1041,7 @@ const documentNamespace = (d) => d.vector_namespace || namespaceFor(d.owner_id);
 
 async function searchableDocuments(ownerId) {
   const rows = await db.listSearchableDocuments(ownerId);
-  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded }));
+  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded, shared: d.shared }));
 }
 
 const toPublicDocument = (d) => ({
@@ -1187,6 +1188,11 @@ app.get('/api/chat/passages', requireAdmin, playLimiter, async (req, res) => {
   const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
   if (q.length < 2 || q.length > 150) throw new AppError(400, 'Từ khoá phải dài từ 2 đến 150 ký tự.');
   res.json({ passages: await lookUpBooks(q, await searchableDocuments(req.admin.id)) });
+});
+
+// Tra cứu của mèo bác sĩ dùng được khi chưa đăng nhập, giống các file dữ liệu trong frontend/data.
+app.get('/api/acupoints', playLimiter, (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600').json({ acupoints: ACUPOINTS, cunNote: CUN_NOTE });
 });
 
 app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) => {

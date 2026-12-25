@@ -677,7 +677,7 @@ export async function listSharedKnowledgeDocuments() {
 // Tài liệu AI được dùng khi tạo quiz: của chính tài khoản và của kho chung; ownerId null thì chỉ kho chung.
 export async function listSearchableDocuments(ownerId) {
   const { rows } = await query(
-    `SELECT id, owner_id, vector_namespace, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
+    `SELECT id, owner_id, vector_namespace, scope = 'shared' AS shared, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
       WHERE scope = 'shared' OR owner_id = $1
       ORDER BY created_at DESC LIMIT 1000`,
     [ownerId]
