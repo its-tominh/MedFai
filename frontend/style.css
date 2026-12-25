@@ -4217,8 +4217,8 @@ body[data-flow="study"] { overflow-x: clip; }
 .focus3d-side .study-card-face { min-height: 112px; padding: 14px 16px; }
 .study-versus { width: 100%; margin: 10px 0 14px; table-layout: fixed; border-collapse: collapse; }
 .study-versus thead th { padding: 0 3px 4px; }
-.study-versus button { width: 100%; min-height: 48px; padding: 6px 8px; font: 700 14px/1.25 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
-.study-versus button[aria-pressed="true"] { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
+.study-versus thead button { width: 100%; min-height: 48px; padding: 6px 8px; font: 700 14px/1.25 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.study-versus thead button[aria-pressed="true"] { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
 .study-versus tbody th { padding: 10px 6px 2px; text-align: left; font: 700 13px/1.3 var(--font-body); color: var(--accent-ink); }
 .study-versus td { width: 50%; padding: 2px 6px 10px; vertical-align: top; font: 500 14.5px/1.45 var(--font-body); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .study-versus td + td { border-left: 1px solid var(--line); }
@@ -5089,6 +5089,13 @@ p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-sources a { display: inline-block; padding: 11px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-nosource { padding: 8px 12px; border-radius: 12px; background: var(--butter-bg); font-weight: 600; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+div.chat-nosource { margin-bottom: 10px; }
+.chat-log { overflow-anchor: none; }   /* companionChat.js tự giữ chỗ đang đọc khi chữ hiện dần */
+.chat-log .study-versus { margin: 0 0 10px; }
+.chat-log .study-versus thead th { padding: 0 6px 6px; text-align: left; vertical-align: bottom; font: 700 15px/1.3 var(--font-body); }
+.chat-log .study-versus td { width: auto; }
+.chat-msg .study-quiz-options { margin: 8px 0; }
+:is(.chat-question, .chat-verdict):focus { outline: none; }
 .chat-hints { display: flex; gap: 6px; padding: 8px 14px 0; overflow-x: auto; }
 .chat-hints .preset-pill { flex: none; }
 .chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 6px; }

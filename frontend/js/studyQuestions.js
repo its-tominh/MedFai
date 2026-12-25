@@ -150,3 +150,30 @@ export function quizById(lesson, facts, id) {
   if (!id.includes(':')) return lessonQuizzes(lesson)[id];
   return muscleQuiz(facts, ...id.split(':'));
 }
+
+// Câu hỏi về những chỗ vừa nói tới trong khung chat, places = [{ name, lessonId, base }]. Trả về [{ id, title, qid, quiz, order, choice: null }].
+// Câu nhắc thẳng tới bộ phận đó trước, rồi mới tới câu khác cùng bài; trong mỗi nhóm, câu chưa từng trả lời đúng trước. Các chỗ được chia đều.
+export function questionsAbout(places, { lessons, muscles }, { count, seen = {}, skip = [] }) {
+  const ranked = places.filter((place) => lessons.has(place.lessonId)).flatMap(({ name, lessonId, base }) => {
+    const lesson = lessons.get(lessonId);
+    const label = name.replace(/\s*\([^)]*\)/g, '').toLowerCase();
+    const isNear = (quiz) => !base || `${quiz.question} ${quiz.options[quiz.answer]} ${quiz.explain}`.toLowerCase().includes(label);
+    const ids = [...lessonQuizzes(lesson).map((quiz, i) => ({ qid: String(i), near: isNear(quiz) })),
+      ...(muscles[base] ? muscleQuizIds(muscles, [base]).map((qid) => ({ qid, near: true })) : [])];
+    const turns = [0, 0, 0, 0];
+    return shuffle(ids).map(({ qid, near }) => {
+      const rank = (near ? 0 : 2) + (seen[lessonId]?.includes(qid) ? 1 : 0);
+      return { id: lessonId, title: lesson.title, qid, rank, turn: (turns[rank] += 1) };
+    });
+  }).sort((a, b) => a.rank - b.rank || a.turn - b.turn);
+  const used = new Set(skip);
+  const items = [];
+  for (const { id, title, qid } of ranked) {
+    const quiz = !used.has(`${id}:${qid}`) && quizById(lessons.get(id), muscles, qid);
+    if (!quiz) continue;
+    used.add(`${id}:${qid}`);
+    items.push({ id, title, qid, quiz, order: shuffle(quiz.options.map((_, i) => i)), choice: null });
+    if (items.length === count) break;
+  }
+  return items;
+}

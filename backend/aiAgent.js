@@ -1150,7 +1150,7 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   let response;
   try {
     response = await generateWithFallback({
-      contents: chatPrompt(chat, passages),
+      contents: chatPrompt(chat, passages, { searchFailed }),
       config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3 },
       maxTokens: CHAT_MAX_TOKENS,
       models: CHAT_MODELS,

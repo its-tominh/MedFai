@@ -26,6 +26,8 @@ test('câu tìm sách bỏ lời nói thường ngày; câu trỏ tới bài đa
   assert.deepEqual(chatQueries(ask('động mạch cánh tay chia thành những nhánh nào', { context })), ['động mạch cánh tay chia thành những nhánh nào']);
   const followUp = normalizeChat({ messages: [{ role: 'user', text: 'Tam giác đùi gồm những gì?' }, { role: 'assistant', text: '...' }, { role: 'user', text: 'còn ống khép?' }] });
   assert.deepEqual(chatQueries(followUp), ['còn ống khép', 'Tam giác đùi gồm những gì']);
+  assert.deepEqual(chatQueries(ask('Mẹo nhớ 12 dây thần kinh sọ')), ['12 dây thần kinh sọ']);
+  assert.deepEqual(chatQueries(ask('Cho mình mẹo nhớ nhanh các cơ chóp xoay với')), ['các cơ chóp xoay với']);
 });
 
 test('câu so sánh được tách thành hai vế nối bằng "và" để tìm sách cho từng vế', () => {
@@ -54,6 +56,7 @@ test('nguồn được đánh lại số theo thứ tự dẫn, số không có 
 
 test('lời nhắc nói rõ khi không tìm thấy sách', () => {
   assert.match(chatPrompt(ask('điện tâm đồ'), []), /không tìm thấy đoạn nào/);
+  assert.match(chatPrompt(ask('điện tâm đồ'), [], { searchFailed: true }), /đang lỗi/);
 });
 
 test('câu gõ tắt hoặc không dấu được tìm theo tên có dấu trước', () => {
