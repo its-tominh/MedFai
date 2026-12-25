@@ -1069,7 +1069,7 @@ export async function generateDailyQuiz(topicObj, dailyNumber, sharedDocuments =
 
 const CHAT_BUDGET = { maxTotalChars: 4500, maxPerChunk: 900, maxContexts: 6 };
 const COMPARE_BUDGET = { maxTotalChars: 6000, maxPerChunk: 900, maxContexts: 8 };   // câu nhiều vế cần đủ đoạn cho từng vế
-const CHAT_MAX_TOKENS = 4000;   // chỉ là trần: model suy luận tính cả phần nghĩ vào đây, trần thấp thì câu khó bị cắt trước khi có câu trả lời
+const CHAT_MAX_TOKENS = 8000;   // chỉ là trần: model suy luận tính cả phần nghĩ vào đây (đã đo có câu dùng gần 4000), trần thấp thì câu khó bị cắt trước khi có câu trả lời
 const LOOKUP_PASSAGES = 3;
 const CHAT_SCHEMA = { type: Type.OBJECT, properties: { answer: { type: Type.STRING } }, required: ['answer'] };
 

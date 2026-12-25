@@ -7,6 +7,7 @@ import * as guessing from './guessing.js';
 import * as study from './study.js';
 
 const CHAT_TIMEOUT_MS = 150_000;   // AI thường mất 10 đến 30 giây, nhưng có lúc Motapis chậm tới gần 2 phút
+const SLOW_AFTER_MS = 35_000;
 const CHAT_KEY = 'qlv_chat';
 const MAX_SAVED = 30;
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -290,6 +291,10 @@ async function ask(text) {
   record({ type: 'user', text });
   const reply = addMessage('cat', '<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách, thường mất 10 đến 30 giây...</p>');
   setWaiting(true);
+  const slow = setTimeout(() => {
+    const line = seq === round && reply.querySelector('.chat-wait');
+    if (line) line.lastChild.textContent = 'AI đang trả lời chậm hơn thường lệ. Bạn đợi thêm chút nhé, có khi mất hơn 1 phút...';
+  }, SLOW_AFTER_MS);
   const context = currentContext();
   try {
     const res = await api('/api/chat', {
@@ -310,6 +315,7 @@ async function ask(text) {
     const button = err.status === 401 ? ['login', 'Đăng nhập'] : err.retryable || err.status >= 500 || err.status === 409 ? ['again', 'Gửi lại'] : ['lookup', 'Tra trong sách'];
     reply.innerHTML = `<p>${escapeHtml(err.message)}</p>${retryHtml(button[0], text, button[1])}`;
   } finally {
+    clearTimeout(slow);
     if (seq === round) {
       setWaiting(false);
       reveal(reply);
