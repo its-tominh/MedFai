@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
-  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairSpacing,
+  dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairFives, repairSpacing,
 } from '../vietnameseText.js';
 import { attachSources, buildPrompt, compressContexts, contextBudget, normalizeQuizShape, quoteInText, sourceLabel, suspectAnswers } from '../aiAgent.js';
 
@@ -275,6 +275,15 @@ test('dropMisreadAsides bỏ tên Latin đọc sai và số hình, giữ phần 
   assert.equal(dropMisreadAsides(kept), 'Cơ khép (trừ cơ thon) do thần kinh bịt chi phối, ép tim (CPR) sâu (khoảng 5 cm).');
   const clean = 'Suy tim (heart failure) và hội chứng Ménière (Ménière) xem thêm (H.3.6).';
   assert.equal(dropMisreadAsides(clean), clean);
+});
+
+test('repairFives sửa số 5 bị đọc thành "ð", không đụng vào chữ và số hình', () => {
+  assert.equal(repairFives('đường kính là 4,0 - 4,ð5mm; dày ð,7 mm; tạo nên (7ð%); có ð4 trường hợp; ngón 4 và 5ð; dài khoảng ð00 m'),
+    'đường kính là 4,0 - 4,5mm; dày 5,7 mm; tạo nên (75%); có 54 trường hợp; ngón 4 và 5; dài khoảng 500 m');
+  assert.equal(repairFives('ð.2.5. Khe phụ'), '5.2.5. Khe phụ');
+  assert.equal(repairFives('dạng ngón ð và; xương sườn ð đến 6; thần kinh thắt lưng\n4, ð và; có ð xương đốt bàn; chia làm ð nhánh'),
+    'dạng ngón 5 và; xương sườn 5 đến 6; thần kinh thắt lưng\n4, 5 và; có 5 xương đốt bàn; chia làm 5 nhánh');
+  for (const text of ['Tð đến 1/3 giữa', 'ðộng mạch 5 nhánh', '(H.ð5.1), (H.5ð2.1), Hình ð1.2 : Sơ đồ', 'dài 5 cm, rộng 1,5 cm', 'rắn độc cắn… ð Tuy nhiên', 'giảm tưới máu ð thiếu oxy']) assert.equal(repairFives(text), text);
 });
 
 test('dropQuizBlock bỏ câu hỏi kiểu Word và bảng Đúng/Sai, giữ đề mục A, B, C của bài', () => {

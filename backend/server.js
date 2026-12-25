@@ -19,7 +19,9 @@ import {
 import { buildFigureQuiz } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
-import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
+import { normalizeChat } from './chatRules.js';
+import { ACUPOINTS, CUN_NOTE } from './acupoints.js';
+import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, searchUnsplashPhotos } from './aiAgent.js';
 import {
   assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
 } from './vectorDb.js';
@@ -60,6 +62,7 @@ app.use((req, res, next) => ((req.method === 'POST' && req.path === KNOWLEDGE_UP
 const limiter = (windowMs, limit, message) =>
   rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: message } });
 const aiLimiter = limiter(60_000, 6, 'Bạn gọi AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.');
+const chatLimiter = limiter(60_000, 10, 'Bạn hỏi nhanh quá, đợi mình một phút nhé.');
 const ingestLimiter = limiter(60_000, 60, 'Đang nạp tài liệu quá nhanh. Vui lòng đợi ít phút rồi thử lại.');
 const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
 const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
@@ -1038,7 +1041,7 @@ const documentNamespace = (d) => d.vector_namespace || namespaceFor(d.owner_id);
 
 async function searchableDocuments(ownerId) {
   const rows = await db.listSearchableDocuments(ownerId);
-  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded }));
+  return rows.map((d) => ({ id: d.id, namespace: documentNamespace(d), embedded: d.embedded, shared: d.shared }));
 }
 
 const toPublicDocument = (d) => ({
@@ -1169,6 +1172,42 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
   await removeVectors(doc);
   await db.deleteKnowledgeDocument(doc.id);
   res.json({ ok: true });
+});
+
+// ---------- Mèo bác sĩ ----------
+
+app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
+  const chat = normalizeChat(req.body);
+  const { chatDailyLimit: limit } = readAiPolicy();
+  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, rồi { done } hoặc { error, status }.
+  const send = (event) => {
+    if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
+    res.write(`${JSON.stringify(event)}\n`);
+  };
+  const onFound = req.body.progress === true ? (found) => send({ found }) : undefined;
+  try {
+    const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
+      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), onFound), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+    if (!res.headersSent) return res.json(answer);
+    send({ done: answer });
+  } catch (err) {
+    if (!res.headersSent) throw err;
+    // Đã gửi mã 200 nên lỗi phải nằm trong nội dung.
+    if (!(err instanceof AppError)) console.error('[server] Lỗi khi trả lời trò chuyện:', err);
+    send(err instanceof AppError ? { error: err.message, status: err.status } : { error: 'Máy chủ gặp sự cố. Vui lòng thử lại sau.', status: 500 });
+  }
+  res.end();
+});
+
+app.get('/api/chat/passages', requireAdmin, playLimiter, async (req, res) => {
+  const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
+  if (q.length < 2 || q.length > 150) throw new AppError(400, 'Từ khoá phải dài từ 2 đến 150 ký tự.');
+  res.json({ passages: await lookUpBooks(q, await searchableDocuments(req.admin.id)) });
+});
+
+// Tra cứu của mèo bác sĩ dùng được khi chưa đăng nhập, giống các file dữ liệu trong frontend/data.
+app.get('/api/acupoints', playLimiter, (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600').json({ acupoints: ACUPOINTS, cunNote: CUN_NOTE });
 });
 
 app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) => {

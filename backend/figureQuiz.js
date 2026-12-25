@@ -1,6 +1,7 @@
 // Câu hỏi "che tên" từ hình trong sách: một tên trên hình thành dấu "?", người chơi chọn tên đúng.
 // Hàm thuần, không gọi AI. Hình là PNG 4 mức xám (2 bit/điểm) do scripts/importFigures.js nạp vào bảng book_figures.
 import { deflateSync, inflateSync } from 'node:zlib';
+import { withPrintedPages } from './bookPages.js';
 import { AppError } from './errors.js';
 import { MIN_QUESTION_COUNT, OPTION_COUNT } from './quizRules.js';
 
@@ -292,6 +293,7 @@ export function planFigureQuestions(figures, count, random = Math.random) {
 
 export function toFigureQuestion({ figure, target, distractors, options }, png) {
   const title = figure.caption ? `${figure.number ? `Hình ${figure.number}` : 'Hình'}: ${figure.caption}.` : '';
+  const { pageFrom, printed } = withPrintedPages({ title: figure.book, pageFrom: figure.page });   // hình chỉ cắt từ sách trong kho chung
   return {
     questionType: 'single',
     question: 'Dấu "?" trên hình chỉ cấu trúc nào?',
@@ -299,7 +301,7 @@ export function toFigureQuestion({ figure, target, distractors, options }, png) 
     correctIndex: options.indexOf(target.name),
     explanation: `Dấu "?" chỉ ${target.name}. ${title}`.trim(),
     imageUrl: `data:image/png;base64,${maskFigure(png, target, distractors).toString('base64')}`,
-    sources: [`${figure.book} (trang PDF ${figure.page})`],
+    sources: [`${figure.book} (trang ${printed ? '' : 'PDF '}${pageFrom})`],
   };
 }
 

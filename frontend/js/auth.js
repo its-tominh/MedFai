@@ -1,5 +1,5 @@
 // Quản lý tài khoản và đăng nhập dùng chung toàn ứng dụng (Google OAuth, Email OTP 6 số, Mật khẩu, Quên mật khẩu, Liên kết email).
-import { $, api, escapeHtml, isPlayerMode, setBusy, showScreen, toast, toastError } from './app.js';
+import { $, api, escapeHtml, isPlayerMode, setBusy, showScreen, storage, toast, toastError } from './app.js';
 import { startProgressSync, stopProgressSync } from './progressSync.js';
 
 const IN_APP_BROWSER_RE = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger/i;
@@ -522,6 +522,7 @@ async function onLogout() {
   try { await api('/api/admin/logout', { method: 'POST', admin: true }); }
   finally {
     stopProgressSync();
+    storage.remove('qlv_chat');   // khung chat có thể chưa từng được mở nên không tự xoá được
     renderAccount(null);
     toggleAccountMenu(false);
     toast('Đã đăng xuất.', 'success');

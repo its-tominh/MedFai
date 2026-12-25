@@ -33,7 +33,7 @@ async function query(text, params, client = getPool()) {
   } catch (err) {
     if (err instanceof AppError) throw err;
     console.error('[db] Truy vấn thất bại:', err.code, err.message);
-    if (err.code === '42P01' || err.code === '42703') {
+    if (err.code === '42P01' || err.code === '42703' || err.constraint === 'ai_usage_kind_check') {
       throw Object.assign(new AppError(503, 'Chưa tạo hoặc cập nhật bảng dữ liệu. Hãy chạy "npm run db:init" trong thư mục backend.'), { missingSchema: true });
     }
     if (['ECONNREFUSED', 'ENOTFOUND', '28P01', '3D000', 'ETIMEDOUT'].includes(err.code)) {
@@ -677,7 +677,7 @@ export async function listSharedKnowledgeDocuments() {
 // Tài liệu AI được dùng khi tạo quiz: của chính tài khoản và của kho chung; ownerId null thì chỉ kho chung.
 export async function listSearchableDocuments(ownerId) {
   const { rows } = await query(
-    `SELECT id, owner_id, vector_namespace, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
+    `SELECT id, owner_id, vector_namespace, scope = 'shared' AS shared, COALESCE(embedded_count, chunk_count) > 0 AS embedded FROM knowledge_documents
       WHERE scope = 'shared' OR owner_id = $1
       ORDER BY created_at DESC LIMIT 1000`,
     [ownerId]
@@ -869,8 +869,9 @@ export async function startAiUsage({ accountId, kind, policy, since }) {
     if (accountId) await run("SELECT pg_advisory_xact_lock(hashtext('ai:' || $1::text))", [accountId]);
     const { rows: [{ spent }] } = await run('SELECT COALESCE(SUM(cost_vnd), 0)::float8 AS spent FROM ai_usage WHERE created_at >= $1', [since.day]);
     if (policy.dailyBudgetVnd !== null && spent >= policy.dailyBudgetVnd) {
-      throw new AppError(429, 'AI đã dùng hết ngân sách hôm nay. Vui lòng thử lại vào ngày mai hoặc tự soạn quiz.');
+      throw new AppError(429, 'AI đã dùng hết ngân sách hôm nay. Vui lòng thử lại vào ngày mai.');
     }
+    let usedToday = 0;
     if (accountId) {
       const { rows: [used] } = await run(
         `SELECT COUNT(*) FILTER (WHERE status = 'running')::int AS running,
@@ -886,9 +887,18 @@ export async function startAiUsage({ accountId, kind, policy, since }) {
         }
         if (policy.limitsEnabled) await checkQuizLimits(run, accountId, used, policy);
       }
+      if (kind === 'chat') {
+        if (used.running > 0) throw new AppError(409, 'Mình đang trả lời câu trước. Bạn đợi một chút nhé.');
+        if (used.today >= policy.chatDailyLimit) {
+          throw new AppError(429, policy.chatDailyLimit > 0
+            ? `Bạn đã hỏi hết ${policy.chatDailyLimit} câu hôm nay, mai mình trả lời tiếp. Tra nhanh và tìm trong sách vẫn dùng được.`
+            : 'Phần hỏi AI đang tạm tắt. Tra nhanh và tìm trong sách vẫn dùng được.');
+        }
+      }
+      usedToday = used.today;
     }
     const { rows: [row] } = await run("INSERT INTO ai_usage (account_id, kind, status) VALUES ($1, $2, 'running') RETURNING id", [accountId, kind]);
-    return { id: row.id, spentToday: spent };
+    return { id: row.id, spentToday: spent, usedToday };
   });
 }
 

@@ -324,7 +324,7 @@ ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_status_check;
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_status_check CHECK (status IN ('running', 'ok', 'failed'));
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_kind_check;
-ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'daily_quiz'));
+ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'daily_quiz', 'chat'));
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage (created_at DESC);
 
 -- Hình tách từ sách giải phẫu để làm câu hỏi "che tên". image = PNG xám 2 bit; labels = [{ name, boxes: [[x0, y0, x1, y1]] }] theo điểm ảnh; context = tên bài chứa hình.

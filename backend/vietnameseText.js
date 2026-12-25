@@ -196,6 +196,13 @@ export function dropFigureLabels(text) {
   return lines.filter((_, i) => !drop.has(i)).join('\n');
 }
 
+// ---------- Số 5 máy đọc thành "ð" ----------
+
+// Có chỗ đọc cả hai lần: "4,ð5 mm" là 4,5 mm. Để nguyên thì AI phải đoán con số. Số hình không sửa vì "H.ð5.1" có thể là 55.1.
+// "ð" đứng một mình chỉ sửa sau vài chữ chắc chắn đi với số, vì trong file Word nó thường là dấu mũi tên.
+const MISREAD_FIVE_RE = /(?<!(?:H\.|Hình)\s?[\d.]*)(?:5ð|ð5|(?<=\d[.,]?)ð|(?<!\p{L})ð(?=[.,]?\d)|(?<=(?:ngón|sườn|\d,)\s)ð(?=\s\p{Ll})|(?<=(?:có|làm)\s)ð(?=\s(?:xương|nhánh)))/gu;
+export const repairFives = (text) => text.replace(MISREAD_FIVE_RE, '5');
+
 // ---------- Tên Latin máy đọc sai trong ngoặc ----------
 
 const FIGURE_REF_RE = /\s*\((?:xem\s+)?(?:(?:H|Hình)\.?\s*\d+(?:\.\d+)*[A-Z]?[\s,;.và]*)+\)/giu;

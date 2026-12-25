@@ -1,6 +1,6 @@
 // Trang Study: lộ trình học giải phẫu dạng sơ đồ nhánh, liên kết hai chiều với mô hình cơ thể 3D.
 // Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Chỗ bám và vai trò của dây chằng, sụn, bao khớp, dây thần kinh lớn: /data/study-joints.json. Các cặp dễ nhầm: /data/study-compare.json.
-import { $, api, debounce, escapeHtml, showScreen, storage, toast, toastError } from './app.js';
+import { $, api, debounce, escapeHtml, showScreen, state, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { isLiteModel, setModelQuality } from './modelQuality.js';
@@ -94,6 +94,8 @@ let mapObserver = null;
 let drawFrame = 0;
 let escListener = null;
 let pendingLesson = null;      // bài được mở sẵn từ màn khác (ca trực)
+let pendingPart = null;        // bộ phận mèo bác sĩ yêu cầu mở, chờ mô hình 3D tải xong
+let answered = null;           // câu tự kiểm tra vừa trả lời trong bài: { id, quiz, choice }, để hỏi mèo bác sĩ
 
 export function init() {
   // Tiến độ từ tài khoản vừa về: nạp lại, nếu không lần lưu sau sẽ ghi đè bằng bản cũ trong bộ nhớ.
@@ -326,6 +328,52 @@ async function start() {
   else resumeMock();
   pendingLesson = null;
   startViewer();
+}
+
+// ---------- Mèo bác sĩ (companionChat.js) ----------
+
+// Mở bài, và nếu có thì cả bộ phận (khóa không kèm bên) từ khung chat, dù đang ở màn nào.
+export function openFromChat(id, base = null) {
+  pendingPart = base && { id, base };
+  if (active && roadmap) {
+    openLesson(id, { scrollToNode: true });
+    openPendingPart();
+  } else if (state.current === 'study') pendingLesson = id;   // đang ở Study nhưng nội dung chưa tải xong
+  else showScreen('study', { lesson: id });
+}
+
+function openPendingPart() {
+  if (!pendingPart || !viewerReady) return;
+  const { id, base } = pendingPart;
+  pendingPart = null;
+  if (selectedId !== id || part?.base === base || !partsOf(meshMap[id].meshes).some((p) => p.base === base)) return;
+  pickTab('parts');
+  selectPart(base);
+  showPartCard();
+}
+
+const quizText = ({ quiz, choice }) => [`Câu hỏi: ${quiz.question}`, `Lựa chọn: ${quiz.options.join('; ')}`, `Đáp án đúng: ${quiz.options[quiz.answer]}`,
+  `Người học chọn: ${quiz.options[choice]}`, `Giải thích: ${quiz.explain}`].join('\n');
+
+// Thứ người học đang xem. Câu chưa trả lời hoặc thẻ còn úp thì không gửi, để mèo không thành chỗ xem đáp án.
+export function chatContext() {
+  if (!active || cards || compare?.quiz) return null;
+  if (review) {
+    const item = review.items[review.at];
+    return item && item.choice !== null
+      ? { kind: 'question', wrong: item.choice !== item.quiz.answer, label: 'câu vừa làm', topic: lessons.get(item.id).title, text: quizText(item) }
+      : null;
+  }
+  const lesson = lessons.get(selectedId);
+  if (!lesson || mode === 'memory') return null;
+  if (answered?.id === selectedId) {
+    return { kind: 'question', wrong: answered.choice !== answered.quiz.answer, label: 'câu vừa làm', topic: lesson.title, text: `${quizText(answered)}\n\nBài: ${lesson.title}\n${lesson.overview}` };
+  }
+  const chosen = part && partsOf().find((p) => p.base === part.base);
+  const facts = chosen && (muscles[chosen.base] || joints[chosen.base]);
+  const text = [`Bài: ${lesson.title}`, lesson.overview, lesson.location, lesson.function, `Lâm sàng: ${lesson.clinical}`];
+  if (chosen) text.unshift(`Bộ phận đang chọn: ${chosen.name}`, ...(facts ? [...FACT_ROWS, ...JOINT_ROWS].filter(([f]) => facts[f]).map(([f, label]) => `${label}: ${facts[f]}`) : []));
+  return { kind: 'lesson', label: chosen?.name || lesson.title, topic: chosen?.name || lesson.title, text: text.join('\n') };
 }
 
 function indexData(content, nodes) {
@@ -781,6 +829,8 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   const byKeyboard = usingKeyboard();
   leaveReview();
   selectedId = id;
+  answered = null;
+  if (pendingPart?.id !== id) pendingPart = null;
   setMode('body');
   tab = pickedPart ? 'parts' : 'summary';
   part = pickedPart;
@@ -934,7 +984,8 @@ function renderDetail() {
         <button type="button" data-guessing><b>${practiceOf(lesson) ? 'Đoán trên mô hình' : 'Mở Guessing'}</b><span>Trả lời bằng cách bấm vào cơ thể</span></button>
         <button type="button" data-make-quiz><b>Tạo quiz</b><span>Nhờ AI soạn quiz về chủ đề này</span></button>
       </div>`)}
-    <div class="study-detail-links">${step(order[at - 1], 'Bài trước')}${step(order[at + 1], 'Bài tiếp')}</div>`;
+    <div class="study-detail-links">${step(order[at - 1], 'Bài trước')}${step(order[at + 1], 'Bài tiếp')}
+      <button type="button" class="btn btn-ghost btn-small" data-ask-cat>Hỏi mèo bác sĩ</button></div>`;
   box.scrollTop = 0;
   syncTab();
   renderParts();
@@ -1699,7 +1750,8 @@ function renderReview() {
       <div class="study-quiz">${quizHtml(item.quiz, item.order, 'study-detail-title', item.choice)}</div>
       ${done ? `<div class="study-detail-links">
         <button type="button" class="btn btn-primary btn-small" data-review-next>${at + 1 < items.length ? 'Câu tiếp theo' : 'Xem kết quả'}</button>
-        <button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(item.id)}">Mở bài này</button></div>` : ''}`;
+        <button type="button" class="btn btn-ghost btn-small" data-open="${escapeHtml(item.id)}">Mở bài này</button>
+        <button type="button" class="btn btn-ghost btn-small" data-ask-cat>Hỏi mèo bác sĩ</button></div>` : ''}`;
   }
   box.scrollTop = 0;
 }
@@ -1735,6 +1787,7 @@ function onDetailClick(e) {
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
   else if (btn.dataset.tab) pickTab(btn.dataset.tab);
+  else if ('askCat' in btn.dataset) document.dispatchEvent(new CustomEvent('qlv:companion-open', { detail: { about: true } }));
   else if ('hardToggle' in btn.dataset) toggleHard(btn);
   else if ('guide' in btn.dataset) startGuide();
   else if ('guideNext' in btn.dataset) nextGuideStep();
@@ -1813,6 +1866,7 @@ function answerQuiz(btn) {
     if (i === quiz.answer) option.classList.add('is-right');
     else if (i === choice) option.classList.add('is-wrong');
   });
+  answered = { id: lesson.id, quiz, choice };
   const result = $('.study-quiz-result', box);
   result.textContent = verdict(quiz, choice);
   result.scrollIntoView({ block: 'nearest' });
@@ -1941,6 +1995,7 @@ async function showOnBody(options = {}) {
   renderLayers();
   renderParts();
   renderPartHits();
+  openPendingPart();
 }
 
 function renderLayers() {

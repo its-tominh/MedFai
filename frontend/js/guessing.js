@@ -1,7 +1,7 @@
 // Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh), phần Khám phá và phần Mô phỏng.
 // File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; ba tab còn lại nằm ở partGame.js, caseGame.js và simTab.js.
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
-import { $, debounce, escapeHtml, toast } from './app.js';
+import { $, debounce, escapeHtml, showScreen, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { isLiteModel, isPlainModel, setModelQuality } from './modelQuality.js';
@@ -43,6 +43,7 @@ let sliceView = null;          // sliceView.js, chỉ nạp khi bấm "Lát cắ
 let sliceOn = false;
 let soloSystem = null;
 let selectedKey = null;
+let pendingPart = null;        // bộ phận mèo bác sĩ yêu cầu mở, chờ mô hình tải xong
 let layerVisible = { skin: true, muscles: true, skeleton: true, organs: true, vessels: true, nerves: true, joints: false };
 
 // Phần khung 3D mà hai trò chơi được dùng.
@@ -142,13 +143,17 @@ export function init() {
   });
 }
 
-// guessSet: Study mở thẳng một bộ câu hỏi của "Đoán bộ phận".
-export function enter({ guessSet } = {}) {
+// guessSet: Study mở thẳng một bộ câu hỏi của "Đoán bộ phận". part: khung chat mở một bộ phận trong Khám phá.
+export function enter({ guessSet, part } = {}) {
   document.title = PAGE_TITLE;
   active = true;
   if (guessSet) {
     tab = 'parts';
     partGame.requestSet(guessSet);
+  }
+  if (part) {
+    tab = 'explore';
+    pendingPart = part;
   }
   renderTab();
   TABS[tab]?.enter();
@@ -158,12 +163,39 @@ export function enter({ guessSet } = {}) {
 export function leave() {
   closeModelFocus({ instant: true });
   active = false;
+  pendingPart = null;
   sessionSeq += 1;
   onSearchInput.cancel();
   closeSlice();
   TABS[tab]?.leave();
   closeCelebration(true);
   dispose3D();
+}
+
+// base: khóa không kèm bên trái, phải.
+export function openPart(base) {
+  if (!active) {
+    showScreen('guessing', { part: base });
+    return;
+  }
+  pendingPart = base;
+  if (tab !== 'explore') selectTab('explore');
+  else showPendingPart();
+  revealStage();
+}
+
+function showPendingPart() {
+  if (!pendingPart || !stage.viewer) return;
+  const key = [pendingPart, `${pendingPart}_l`].find((k) => viewer.info(k));
+  pendingPart = null;
+  if (key) selectAndFocusPart(key);
+  else toast('Mô hình đang mở không có bộ phận này.');
+}
+
+// Bộ phận đang chọn trong Khám phá, để hỏi mèo bác sĩ. Các trò chơi không cho biết gì vì đó là đáp án.
+export function chatContext() {
+  const info = active && modelReady && tab === 'explore' && selectedKey ? viewer.info(selectedKey) : null;
+  return info && { kind: 'part', label: info.viName, topic: info.viName.replace(/ \((trái|phải)\)$/, ''), text: `Bộ phận đang chọn: ${info.viName} (${info.enName}), thuộc ${info.groupVi || info.systemVi}` };
 }
 
 // ---------- Tab ----------
@@ -381,6 +413,7 @@ function startExplore() {
     sliceView.select(null);
     sliceView.attach(viewer);
   }
+  showPendingPart();
 }
 
 // ---------- Lát cắt ----------
