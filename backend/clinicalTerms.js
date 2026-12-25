@@ -14,6 +14,9 @@ const SAME_MEANING = [
   ['động mạch khoeo', 'động mạch kheo'],
   ['tĩnh mạch khoeo', 'tĩnh mạch kheo'],
   ['xương bả vai', 'xương vai'],
+  ['khớp cổ tay', 'khớp quay cổ tay'],
+  ['đám rối cánh tay', 'đám rối thần kinh cánh tay'],
+  ['đám rối thắt lưng', 'đám rối thần kinh thắt lưng'],
   ['đại tràng', 'kết tràng'],
   ['ruột non', 'hỗng tràng hồi tràng'],
   ['lá lách', 'lách'],
@@ -27,6 +30,7 @@ const SAME_MEANING = [
   ['túi cùng douglas', 'túi cùng trực tràng tử cung'],
   ['màng tim', 'màng ngoài tim'],
   ['thủy tinh thể', 'thấu kính'],
+  ['động mạch vành', 'mạch vành của tim'],
   ['bó his', 'bó nhĩ thất'],
   ['nút xoang', 'nút xoang nhĩ'],
   ['cơ delta', 'cơ đenta'],
@@ -142,6 +146,7 @@ const CLINICAL = [
   ['cpr', ['hồi sinh tim phổi', 'ép tim']],
   ['hóc dị vật', ['dị vật đường thở']],
   ['heimlich', ['dị vật đường thở']],
+  ['thoát vị bẹn', ['ống bẹn']],
   ['thoát vị đùi', ['tam giác đùi', 'dây chằng bẹn']],
   ['thoát vị hoành', ['cơ hoành', 'lỗ thực quản']],
   ['trào ngược dạ dày', ['tâm vị', 'thực quản']],
@@ -274,7 +279,7 @@ const REGION_RE = /(?<!\p{L})(chi trên|chi dưới|ổ bụng|lồng ngực|đ�
 // Từ chỉ dạng nội dung hoặc từ gom nhóm đứng đầu một vế, không giúp tìm đoạn.
 const PART_HEAD_RE = /^(?:(?:và|về|các|những|giải phẫu|sinh lý|cấu tạo|đặc điểm|chức năng|hình thể|đường đi|cơ quan|hệ|của|cơ bản)(?!\p{L})\s*)+/u;
 // Từ một tiếng đứng riêng thường quá mơ hồ ("cổ", "ngực"); chỉ giữ tên cơ quan.
-const ONE_WORD_ORGANS = new Set(['tim', 'phổi', 'gan', 'thận', 'tụy', 'lách', 'hầu', 'lưỡi', 'mắt', 'tai', 'da']);
+export const ONE_WORD_ORGANS = new Set(['tim', 'phổi', 'gan', 'thận', 'tụy', 'lách', 'hầu', 'lưỡi', 'mắt', 'tai', 'da']);
 // Vế chỉ nêu vùng rộng hoặc gom chung, tìm riêng thì ra đoạn lạc ("đầu cổ" ra đầu và cổ của xương sườn).
 const VAGUE_PARTS = new Set(['đầu cổ', 'đầu mặt cổ', 'động mạch lớn', 'tĩnh mạch lớn', 'mạch máu lớn']);
 const MAX_PARTS = 5;

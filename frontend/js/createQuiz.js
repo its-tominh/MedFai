@@ -224,6 +224,17 @@ export function enter(opts = {}) {
   }
 }
 
+// Mở form AI với chủ đề điền sẵn từ màn khác (Study, khung chat). Chữ người dùng đang soạn thì giữ nguyên.
+let filledTopic = '';
+export function openWithTopic(topic) {
+  const input = $('#ai-topic');
+  if (!input.value.trim() || input.value === filledTopic) {
+    filledTopic = topic;
+    input.value = topic;
+  } else if (input.value !== topic) toast('Ô chủ đề đang có chữ bạn soạn nên được giữ nguyên.');
+  showScreen('create', { tab: 'ai' });
+}
+
 export function leave() {
   clearInterval(aiStepTimer);
   onMineSearch.cancel();

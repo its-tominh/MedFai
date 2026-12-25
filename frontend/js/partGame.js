@@ -5,7 +5,7 @@ import { $, api, escapeHtml, storage, toast } from './app.js';
 import { openCelebration } from './celebrate.js';
 import * as fx from './fx.js';
 import * as station from './stationGame.js';
-import { answerName, hitsSpot, nearSpot, shuffled } from './stationRules.js';
+import { answerName, askedAbout, hitsSpot, nearSpot, shuffled } from './stationRules.js';
 
 const DATA_URL = '/data/guess-parts.json';
 const BEST_KEY = 'qlv_guess_best';
@@ -187,6 +187,18 @@ function startStations(setId) {
 
 // Chỉ hỏi lại các câu chưa đúng; không ghi vào điểm cao nhất vì lượt này ngắn hơn và đã biết đáp án.
 const missedItems = () => round.items.filter((it) => it.status === 'bad');
+
+// Câu vừa trả lời, hoặc các câu sai khi đã xong cả lượt, để hỏi mèo bác sĩ. Câu đang mở thì không cho biết gì vì đó là đáp án.
+export function chatContext() {
+  if (station.isOpen()) return station.chatContext();
+  const item = round?.items[round.index];
+  if (!item || item.status === 'open') return null;
+  const missed = round.done ? missedItems() : [];
+  return askedAbout((missed.length ? missed : [item]).map(({ q, wrong, status }) => ({
+    question: q.question, answer: answerName(q, nameOf), explain: q.explain, right: status === 'good',
+    picked: wrong.map((key) => (q.spot && q.keys.includes(key) ? 'đúng xương nhưng sai chỗ' : nameOf(key))).join(', '),
+  })));
+}
 
 function redoMissed() {
   if (round?.done && missedItems().length) beginRound(round.setId, shuffled(missedItems()), true);
@@ -435,7 +447,8 @@ function renderQuestion() {
     note = `<p class="feedback ${item.status} feedback-reveal">${escapeHtml(head)}<small>${escapeHtml(item.q.explain)}</small></p>`;
     const open = items.some((it) => it.status === 'open');
     actions = `<button type="button" class="btn btn-primary btn-small" data-act="next">${round.done ? 'Chọn bộ khác' : open ? 'Câu tiếp theo' : 'Xem kết quả'}</button>${round.done && missedItems().length
-      ? `<button type="button" class="btn btn-ghost btn-small" data-act="redo">Luyện lại ${missedItems().length} câu sai</button>` : ''}`;
+      ? `<button type="button" class="btn btn-ghost btn-small" data-act="redo">Luyện lại ${missedItems().length} câu sai</button>` : ''}${item.status === 'bad' || (round.done && missedItems().length)
+      ? '<button type="button" class="btn btn-ghost btn-small" data-ask-cat>Hỏi mèo bác sĩ</button>' : ''}`;
   }
   $('#part-prompt').innerHTML = `
     <div class="guess-meta"><span class="chip">Câu ${index + 1}/${items.length}</span><span class="chip">${score} điểm</span></div>

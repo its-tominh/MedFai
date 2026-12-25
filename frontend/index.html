@@ -1154,16 +1154,23 @@
   </main>
 
   <!-- ===== LINH VẬT MÈO TAM THỂ 3D ĐỒNG HÀNH GÓC MÀN HÌNH (INTERACTIVE 3D WIDGET) ===== -->
-  <!-- Bấm để mở khung chat (js/companionChat.js), thỉnh thoảng tự nêu một mẹo nhỏ; kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại -->
+  <!-- Bấm để mở khung chat (js/companionChat.js), thỉnh thoảng tự nêu một mẹo nhỏ; kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại.
+       Điện thoại: mèo là nút tròn nhỏ sát mép, lánh đi khi cuộn xuống; lời nhắn là dải mỏng ở đáy, có nút đóng. -->
   <div id="floating-companion" class="floating-companion">
     <button type="button" class="companion-cat" id="companion-cat" aria-haspopup="dialog" aria-label="Hỏi mèo bác sĩ: bấm để mở khung chat, kéo hoặc dùng phím mũi tên để di chuyển">
       <span class="mini-clay-cat" id="mini-clay-cat" aria-hidden="true">
-        <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
+        <picture>
+          <source media="(max-width: 640px), (max-height: 480px) and (pointer: coarse)" srcset="mascot-logo.svg">
+          <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
+        </picture>
       </span>
-      <span class="companion-tag" aria-hidden="true">Hỏi mình</span>
+      <span class="companion-tag" aria-hidden="true">Hỏi<span> mình</span></span>
     </button>
     <button type="button" class="companion-hide" id="companion-hide" aria-label="Ẩn mèo bác sĩ" title="Ẩn mèo bác sĩ"><span aria-hidden="true">×</span></button>
-    <span class="companion-tooltip" id="companion-bubble" role="status" hidden></span>
+    <div class="companion-tooltip" id="companion-bubble" hidden>
+      <span class="companion-text" id="companion-text" role="status"></span>
+      <button type="button" class="companion-close" id="companion-close" aria-label="Đóng lời nhắn"><span aria-hidden="true">×</span></button>
+    </div>
   </div>
   <button type="button" class="companion-show" id="companion-show" aria-label="Hiện mèo bác sĩ" title="Hiện mèo bác sĩ" hidden>
     <img src="mascot-logo.svg" alt="" width="36" height="36" draggable="false">
@@ -1711,7 +1718,9 @@
       const companion = document.getElementById('floating-companion');
       const companionCat = document.getElementById('companion-cat');
       const companionBubble = document.getElementById('companion-bubble');
+      const companionText = document.getElementById('companion-text');
       const companionShow = document.getElementById('companion-show');
+      const smallScreen = matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');   // trùng với style.css mục 20
       const tipsByFlow = {
         study: [
           'Bí chỗ nào cứ bấm vào mình. Mình tìm trong sách và trả lời kèm số trang.',
@@ -1741,20 +1750,29 @@
       const TIP_EVERY_MS = 4 * 60 * 1000;  // sau đó thưa thớt để không làm phiền
       const MIN_BUBBLE = 130;
       const EDGE = 12;           // khoảng cách tối thiểu tới mép màn hình
+      const STRIP_EDGE = 8;      // dải lời nhắn ở đáy màn hình điện thoại
+      const STRIP_MAX = 460;
+      const SCROLL_TURN = 24;    // cuộn quá chừng này theo một chiều mới tính là đổi ý
       const DRAG_THRESHOLD = 6;  // dưới ngưỡng này là bấm, không phải kéo
       const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
-      let companionState = { hidden: false, rx: 0, ry: 1 };
+      // Điện thoại có chỗ đứng riêng, mặc định góc phải vì chữ bắt đầu từ bên trái.
+      let companionState = { hidden: false, rx: 0, ry: 1, small: { rx: 1, ry: 1 } };
       let companionSeen = false;
       let companionPos = { x: 0, y: 0 };
       let companionDrag = null;
       let skipCompanionClick = false;
       let bubbleTimer = 0;
       let tipTimer = 0;
+      let tipsOff = false;    // đã bấm đóng một lời nhắn: thôi nêu mẹo tới khi tải lại trang
+      let scrollTurn = 0;     // chỗ bắt đầu đoạn cuộn cùng chiều
+      let scrollLast = 0;
       const tipCursor = {};   // mẹo kế tiếp của từng luồng
       try {
         const saved = JSON.parse(localStorage.getItem(COMPANION_KEY));
-        if (saved && Number.isFinite(saved.rx) && Number.isFinite(saved.ry)) {
-          companionState = { hidden: saved.hidden === true, rx: clamp(saved.rx, 0, 1), ry: clamp(saved.ry, 0, 1) };
+        const isSpot = (spot) => Number.isFinite(spot?.rx) && Number.isFinite(spot?.ry);
+        const readSpot = ({ rx, ry }) => ({ rx: clamp(rx, 0, 1), ry: clamp(ry, 0, 1) });
+        if (isSpot(saved)) {
+          companionState = { hidden: saved.hidden === true, ...readSpot(saved), small: readSpot(isSpot(saved.small) ? saved.small : companionState.small) };
           companionSeen = true;
         }
       } catch { /* dữ liệu hỏng hoặc trình duyệt chặn bộ nhớ: dùng mặc định */ }
@@ -1764,6 +1782,7 @@
         try { localStorage.setItem(COMPANION_KEY, JSON.stringify(companionState)); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
       }
 
+      const companionSpot = () => (smallScreen.matches ? companionState.small : companionState);
       const companionRoom = () => ({
         w: Math.max(1, document.documentElement.clientWidth - companion.offsetWidth - EDGE * 2),
         h: Math.max(1, window.innerHeight - companion.offsetHeight - EDGE * 2)
@@ -1772,27 +1791,45 @@
       function moveCompanion(x, y) {
         const room = companionRoom();
         companionPos = { x: clamp(x, EDGE, EDGE + room.w), y: clamp(y, EDGE, EDGE + room.h) };
-        companionState.rx = (companionPos.x - EDGE) / room.w;
-        companionState.ry = (companionPos.y - EDGE) / room.h;
-        companion.style.transform = `translate(${companionPos.x}px, ${companionPos.y}px)`;
+        const spot = companionSpot();
+        spot.rx = (companionPos.x - EDGE) / room.w;
+        spot.ry = (companionPos.y - EDGE) / room.h;
+        // Neo theo đáy: thanh công cụ của trình duyệt điện thoại co giãn thì mèo đi theo ngay, không đợi sự kiện resize.
+        companion.style.transform = `translate(${companionPos.x}px, ${companionPos.y + companion.offsetHeight - window.innerHeight}px)`;
         placeBubble();
       }
 
       function placeCompanion() {
-        companion.hidden = companionState.hidden;
-        companionShow.hidden = !companionState.hidden;
+        // Điện thoại: nút mèo đã nhỏ bằng nút gọi lại nên luôn có mặt; ai từng ẩn mèo thì mèo chỉ im lặng.
+        companion.hidden = companionState.hidden && !smallScreen.matches;
+        companionShow.hidden = !companionState.hidden || smallScreen.matches;
         if (companion.hidden || !companion.offsetWidth) return;
         const room = companionRoom();
-        moveCompanion(EDGE + companionState.rx * room.w, EDGE + companionState.ry * room.h);
+        const { rx, ry } = companionSpot();
+        moveCompanion(EDGE + rx * room.w, EDGE + ry * room.h);
       }
 
       // Bong bóng nằm trên đầu mèo, hết chỗ thì xuống dưới; luôn nằm gọn trong bề ngang màn hình.
       // Lề trang đủ rộng thì bong bóng thu vừa lề để không đè lên nội dung.
       function placeBubble() {
         if (companionBubble.hidden) return;
-        const page = document.querySelector('main > section:not([hidden])')?.getBoundingClientRect();
         const viewWidth = document.documentElement.clientWidth;
         const onLeft = companionPos.x + companion.offsetWidth / 2 < viewWidth / 2;
+        Object.assign(companionBubble.style, { width: '', maxWidth: '', top: '', bottom: '' });
+        companionBubble.classList.remove('cat-left', 'cat-right');
+        if (smallScreen.matches) {
+          // Dải mỏng sát đáy; mèo đứng cùng hàng thì dải chừa chỗ, mèo ở cao hơn thì dải dùng cả bề ngang.
+          const strip = Math.min(viewWidth - STRIP_EDGE * 2, STRIP_MAX);
+          const catBottom = companionPos.y + companion.offsetHeight;
+          companionBubble.style.width = `${strip}px`;
+          companionBubble.style.left = `${(onLeft ? STRIP_EDGE : viewWidth - STRIP_EDGE - strip) - companionPos.x}px`;
+          companionBubble.style.bottom = `${catBottom - window.innerHeight + STRIP_EDGE}px`;
+          const side = onLeft ? 'cat-left' : 'cat-right';
+          companionBubble.classList.add(side);
+          if (catBottom <= window.innerHeight - STRIP_EDGE - companionBubble.offsetHeight) companionBubble.classList.remove(side);
+          return;
+        }
+        const page = document.querySelector('main > section:not([hidden])')?.getBoundingClientRect();
         const gutter = page ? (onLeft ? page.left : viewWidth - page.right) - EDGE - 8 : 0;
         companionBubble.style.maxWidth = gutter >= MIN_BUBBLE ? `${Math.min(260, gutter)}px` : '';
         const w = companionBubble.offsetWidth;
@@ -1806,20 +1843,22 @@
       function closeBubble() {
         clearTimeout(bubbleTimer);
         companionBubble.hidden = true;
+        companionBubble.querySelector('.btn')?.remove();
       }
 
       // action = { label, onClick }: thêm một nút trong bong bóng, khi đó để lâu hơn cho kịp bấm.
       function openBubble(text, action = null) {
-        clearTimeout(bubbleTimer);
+        closeBubble();
+        companion.classList.remove('is-away');
         companionBubble.hidden = false;
-        companionBubble.textContent = text;
+        companionText.textContent = text;
         if (action) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-primary btn-small';
           btn.textContent = action.label;
           btn.addEventListener('click', () => { closeBubble(); action.onClick(); });
-          companionBubble.append(btn);
+          companionText.after(btn);
         }
         placeBubble();
         bubbleTimer = setTimeout(closeBubble, action ? BUBBLE_MS * 2 : BUBBLE_MS);
@@ -1840,9 +1879,10 @@
       // Mẹo nhỏ khi khung chat chưa mở. Điện thoại chật nên mỗi lần vào trang chỉ nêu một lần, sau khi đã cuộn.
       function scheduleTip(delay) {
         clearTimeout(tipTimer);
+        if (tipsOff) return;
         tipTimer = setTimeout(() => {
           const flow = document.body.dataset.flow;
-          const small = window.innerWidth <= 640;
+          const small = smallScreen.matches;
           if (!document.hidden && canCompanionTalk() && !(small && !window.scrollY)) {
             const tips = tipsByFlow[flow] || tipsByFlow.quiz;
             tipCursor[flow] = ((tipCursor[flow] ?? -1) + 1) % tips.length;
@@ -1856,11 +1896,23 @@
       function greetCompanion() {
         if (companionSeen || companionState.hidden) return;
         // Điện thoại: lúc vừa mở trang, bong bóng che đúng nút "Bắt đầu học", nên đợi người dùng cuộn rồi mới chào.
-        if (window.innerWidth <= 640 && !window.scrollY) {
+        if (smallScreen.matches && !window.scrollY) {
           window.addEventListener('scroll', greetCompanion, { once: true, passive: true });
           return;
         }
-        openBubble('Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.');
+        openBubble(smallScreen.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.');
+      }
+
+      // Điện thoại: cuộn xuống là đang đọc nên mèo lánh đi, cuộn lên hoặc về đầu trang thì trở lại. Đang nói thì đứng yên.
+      function followScroll() {
+        // Chặn hai đầu trang: iOS kéo quá đà rồi bật lại, nếu không sẽ tưởng là đổi chiều.
+        const y = clamp(window.scrollY, 0, document.documentElement.scrollHeight - window.innerHeight);
+        if (y === scrollLast) return;
+        if ((y > scrollLast) !== (scrollLast > scrollTurn)) scrollTurn = scrollLast;
+        scrollLast = y;
+        if (!smallScreen.matches || !companionBubble.hidden || companionDrag) return;
+        if (y < SCROLL_TURN || scrollTurn - y > SCROLL_TURN) companion.classList.remove('is-away');
+        else if (y - scrollTurn > SCROLL_TURN) companion.classList.add('is-away');
       }
 
       function setCompanionHidden(hidden) {
@@ -1892,12 +1944,22 @@
         companion.classList.add('is-dragging');
         moveCompanion(companionDrag.from.x + dx, companionDrag.from.y + dy);
       });
+      // Điện thoại: thả tay ở đâu thì mèo cũng về mép gần nhất, không đứng giữa nội dung.
+      function settleCompanion() {
+        const onLeft = companionPos.x + companion.offsetWidth / 2 < document.documentElement.clientWidth / 2;
+        companion.classList.add('is-settling');
+        moveCompanion(onLeft ? 0 : window.innerWidth, companionPos.y);
+        setTimeout(() => companion.classList.remove('is-settling'), 300);
+      }
       const endCompanionDrag = (e) => {
         if (!companionDrag || e.pointerId !== companionDrag.id) return;
         skipCompanionClick = companionDrag.moved && e.type === 'pointerup';
-        if (companionDrag.moved) saveCompanion();
-        companionDrag = null;
         companion.classList.remove('is-dragging');
+        if (companionDrag.moved) {
+          if (smallScreen.matches) settleCompanion();
+          saveCompanion();
+        }
+        companionDrag = null;
       };
       companionCat.addEventListener('pointerup', endCompanionDrag);
       companionCat.addEventListener('pointercancel', endCompanionDrag);
@@ -1906,14 +1968,23 @@
         const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
         if (!step) return;
         e.preventDefault();
-        moveCompanion(companionPos.x + step[0], companionPos.y + step[1]);
+        moveCompanion(companionPos.x + step[0] * (smallScreen.matches ? window.innerWidth : 1), companionPos.y + step[1]);
         saveCompanion();
       });
       document.getElementById('companion-hide').addEventListener('click', () => setCompanionHidden(true));
       companionShow.addEventListener('click', () => setCompanionHidden(false));
+      document.getElementById('companion-close').addEventListener('click', () => {
+        tipsOff = true;
+        clearTimeout(tipTimer);
+        closeBubble();
+        companionCat.focus({ preventScroll: true });
+      });
+      companionCat.addEventListener('focus', () => companion.classList.remove('is-away'));
+      window.addEventListener('scroll', followScroll, { passive: true });
       window.addEventListener('resize', placeCompanion, { passive: true });
       let companionFlow = null;
       document.addEventListener('qlv:screen', () => {
+        companion.classList.remove('is-away');
         placeCompanion();
         const flow = document.body.dataset.flow;
         if (companionFlow !== flow) { closeBubble(); scheduleTip(TIP_DELAY_MS); }

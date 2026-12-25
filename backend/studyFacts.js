@@ -1,0 +1,52 @@
+// Kiến thức có sẵn trong MedFai (thẻ cơ, dây thần kinh, bài Study, cặp dễ nhầm) gửi kèm câu hỏi cho mèo bác sĩ:
+// sách hay chỉ nhắc tên cấu trúc mà không nói động tác hay chi phối, để AI tự nhớ thì dễ sai.
+import { readFile } from 'node:fs/promises';
+import { ABOUT_MUSCLES_RE } from './chatRules.js';
+
+const MAX_ASKED = 4;
+const MAX_MUSCLES = 8;
+const MAX_CHARS = 2600;
+
+const json = async (url) => JSON.parse(await readFile(url, 'utf8'));
+let loading;
+
+// Nạp khi có câu hỏi đầu tiên. Đường dẫn viết liền để Vercel nhận ra và đóng gói kèm các file này.
+function load() {
+  loading ??= (async () => {
+    const [lookup, roadmap, { nodes }, muscles, joints, partLessons, pairs] = await Promise.all([
+      import('../frontend/js/companionLookup.js'),
+      json(new URL('../frontend/data/study-roadmap.json', import.meta.url)),
+      json(new URL('../frontend/data/study-mesh-map.json', import.meta.url)),
+      json(new URL('../frontend/data/study-muscles.json', import.meta.url)),
+      json(new URL('../frontend/data/study-joints.json', import.meta.url)),
+      json(new URL('../frontend/data/part-lessons.json', import.meta.url)),
+      json(new URL('../frontend/data/study-compare.json', import.meta.url)),
+    ]);
+    const lessons = new Map(roadmap.stages.flatMap((stage) => [stage, ...stage.topics]).map((l) => [l.id, l]));
+    return { ...lookup, lessons, pairs, data: lookup.buildLookup({ roadmap, nodes, muscles, joints, partLessons }) };
+  })().catch((err) => {
+    loading = null;
+    throw err;
+  });
+  return loading;
+}
+
+// question: câu hỏi kèm chủ đề đang nói tới. passages: các đoạn sách tìm được, [{ text }]. Trả về các dòng chữ, có thể rỗng.
+// Câu hỏi về cơ thì lấy thêm thẻ của các cơ mà đoạn sách nhắc tên.
+export async function studyFacts(question, passages) {
+  const { data, lessons, pairs, definedIn, partsNamed, pairIn } = await load();
+  const pair = pairIn(question, pairs);
+  const asked = definedIn(question, data, MAX_ASKED);
+  const muscles = ABOUT_MUSCLES_RE.test(question)
+    ? partsNamed(passages.map((p) => p.text).join(' . '), data).filter((item) => item.rows.some(([label]) => label === 'Động tác')).slice(0, MAX_MUSCLES)
+    : [];
+  const lines = pair ? [`${pair.a.name} và ${pair.b.name}: ${pair.rows.map(({ label, a, b }) => `${label}: ${a} / ${b}`).join('; ')}`] : [];
+  for (const item of new Set([...asked, ...muscles])) {
+    const lesson = item.type === 'lesson' && lessons.get(item.lessonId);
+    const facts = item.rows.map(([label, text]) => `${label}: ${text}`);
+    if (lesson) facts.push(...(lesson.landmarks || []), ...(lesson.clinical ? [`Lâm sàng: ${lesson.clinical}`] : []));
+    lines.push(`${item.name}: ${facts.map((fact) => fact.replace(/\.$/, '')).join('; ')}`);
+  }
+  let room = MAX_CHARS;
+  return lines.filter((line) => (room -= line.length) >= 0);
+}

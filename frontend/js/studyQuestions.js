@@ -52,7 +52,7 @@ const SHAFTS = [['xương cánh tay', /(?:mặt|nửa)[^;:]*xương cánh tay/i]
 const NERVES = [['quay', /quay/], ['giữa', /giữa/], ['trụ', /trụ/], ['cơ bì', /cơ bì/], ['nách', /nách/], ['trên vai', /trên vai/], ['dưới vai', /dưới vai/],
   ['ngực', /ngực (trong|ngoài)/], ['ngực dài', /ngực dài/], ['ngực lưng', /ngực lưng/], ['dưới đòn', /dưới đòn/], ['phụ', /dây xi/], ['v3', /v3/], ['vii', /vii|thần kinh mặt/],
   ['cổ', /quai cổ|hạ thiệt|nhánh trước (c|thần kinh gai sống cổ)|lưng vai|hoành|c3/], ['nhánh sau', /nhánh sau/], ['liên sườn', /liên sườn|dưới sườn|ngực bụng/],
-  ['cùng', /thẹn|s\d/], ['mông trên', /mông trên/], ['mông dưới', /mông dưới/], ['thắt lưng', /(?<!vuông )đùi|l1/], ['vuông đùi', /vuông đùi/],
+  ['cùng', /thẹn|s\d/], ['mông trên', /mông trên/], ['mông dưới', /mông dưới/], ['thắt lưng', /(?:^.{0,5}|(?!vuông ).{6})đùi|l1/], ['vuông đùi', /vuông đùi/],
   ['bịt trong', /bịt trong/], ['bịt', /bịt(?! trong)/], ['gan chân trong', /chày|gan chân trong/], ['gan chân ngoài', /chày|gan chân ngoài/],
   ['mác sâu', /mác (sâu|chung)/], ['mác nông', /mác (nông|chung)/]];
 
@@ -70,7 +70,7 @@ export function marksOf(field, text) {
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 function metaBones(text) {
   const found = new Set();
-  for (const [, from, to] of text.matchAll(/(?<!\p{L})(IV|V|I{1,3})(?:–(IV|V|I{1,3}))?(?!\p{L})/gu)) {
+  for (const [, from, to] of text.matchAll(/(?:^|[^\p{L}])(IV|V|I{1,3})(?:–(IV|V|I{1,3}))?(?!\p{L})/gu)) {
     const start = ROMAN.indexOf(from);
     for (let i = start; i <= (to ? ROMAN.indexOf(to) : start); i += 1) found.add(`đốt bàn ${i + 1}`);
   }
@@ -149,4 +149,31 @@ export const muscleQuizIds = (facts, keys) =>
 export function quizById(lesson, facts, id) {
   if (!id.includes(':')) return lessonQuizzes(lesson)[id];
   return muscleQuiz(facts, ...id.split(':'));
+}
+
+// Câu hỏi về những chỗ vừa nói tới trong khung chat, places = [{ name, lessonId, base }]. Trả về [{ id, title, qid, quiz, order, choice: null }].
+// Câu nhắc thẳng tới bộ phận đó trước, rồi mới tới câu khác cùng bài; trong mỗi nhóm, câu chưa từng trả lời đúng trước. Các chỗ được chia đều.
+export function questionsAbout(places, { lessons, muscles }, { count, seen = {}, skip = [] }) {
+  const ranked = places.filter((place) => lessons.has(place.lessonId)).flatMap(({ name, lessonId, base }) => {
+    const lesson = lessons.get(lessonId);
+    const label = name.replace(/\s*\([^)]*\)/g, '').toLowerCase();
+    const isNear = (quiz) => !base || `${quiz.question} ${quiz.options[quiz.answer]} ${quiz.explain}`.toLowerCase().includes(label);
+    const ids = [...lessonQuizzes(lesson).map((quiz, i) => ({ qid: String(i), near: isNear(quiz) })),
+      ...(muscles[base] ? muscleQuizIds(muscles, [base]).map((qid) => ({ qid, near: true })) : [])];
+    const turns = [0, 0, 0, 0];
+    return shuffle(ids).map(({ qid, near }) => {
+      const rank = (near ? 0 : 2) + (seen[lessonId]?.includes(qid) ? 1 : 0);
+      return { id: lessonId, title: lesson.title, qid, rank, turn: (turns[rank] += 1) };
+    });
+  }).sort((a, b) => a.rank - b.rank || a.turn - b.turn);
+  const used = new Set(skip);
+  const items = [];
+  for (const { id, title, qid } of ranked) {
+    const quiz = !used.has(`${id}:${qid}`) && quizById(lessons.get(id), muscles, qid);
+    if (!quiz) continue;
+    used.add(`${id}:${qid}`);
+    items.push({ id, title, qid, quiz, order: shuffle(quiz.options.map((_, i) => i)), choice: null });
+    if (items.length === count) break;
+  }
+  return items;
 }

@@ -16,7 +16,7 @@ import {
   isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
   sendAuthCodeEmail,
 } from './authProvider.js';
-import { buildFigureQuiz } from './figureQuiz.js';
+import { buildFigureQuiz, figuresNaming } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { normalizeChat } from './chatRules.js';
@@ -1179,15 +1179,15 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
   const { chatDailyLimit: limit } = readAiPolicy();
-  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, rồi { done } hoặc { error, status }.
+  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, { text, order } nhiều lần khi AI đang viết, rồi { done } hoặc { error, status }.
   const send = (event) => {
     if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
     res.write(`${JSON.stringify(event)}\n`);
   };
-  const onFound = req.body.progress === true ? (found) => send({ found }) : undefined;
+  const live = req.body.progress === true ? { onFound: (found) => send({ found }), onText: send } : {};
   try {
     const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
-      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), onFound), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), live), limit, remaining: Math.max(0, limit - usedToday - 1) }));
     if (!res.headersSent) return res.json(answer);
     send({ done: answer });
   } catch (err) {
@@ -1203,6 +1203,24 @@ app.get('/api/chat/passages', requireAdmin, playLimiter, async (req, res) => {
   const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
   if (q.length < 2 || q.length > 150) throw new AppError(400, 'Từ khoá phải dài từ 2 đến 150 ký tự.');
   res.json({ passages: await lookUpBooks(q, await searchableDocuments(req.admin.id)) });
+});
+
+// Danh sách hình (không kèm ảnh) hiếm khi đổi, nên giữ lại để không đọc cả bảng cho từng câu hỏi.
+const FIGURES_KEPT_MS = 10 * 60_000;
+let keptFigures = { until: 0, rows: [] };
+
+app.get('/api/chat/figures', requireAdmin, playLimiter, async (req, res) => {
+  const names = [req.query?.q ?? []].flat().slice(0, 3).map((q) => String(q).replace(/\s+/g, ' ').trim()).filter((q) => q.length > 1 && q.length <= 100);
+  if (!names.length) throw new AppError(400, 'Thiếu tên bộ phận cần xem hình.');
+  if (Date.now() > keptFigures.until) keptFigures = { until: Date.now() + FIGURES_KEPT_MS, rows: await db.listBookFigures() };
+  res.json({ figures: figuresNaming(keptFigures.rows, names) });
+});
+
+app.get('/api/chat/figures/:id', requireAdmin, playLimiter, async (req, res) => {
+  const { id } = req.params;
+  const image = UUID_RE.test(id) && (await db.getBookFigureImages([id])).get(id);
+  if (!image) throw new AppError(404, 'Không tìm thấy hình này.');
+  res.set('Cache-Control', 'private, max-age=604800').type('png').send(image);
 });
 
 // Tra cứu của mèo bác sĩ dùng được khi chưa đăng nhập, giống các file dữ liệu trong frontend/data.

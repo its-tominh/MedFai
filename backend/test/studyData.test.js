@@ -11,7 +11,7 @@ const { DETAIL_VI, MUSCLE_VI, PART_VI, SYSTEM_ORDER } = await import(`data:text/
 const lessons = stages.flatMap((stage) => [stage, ...stage.topics]);
 // Trình duyệt nạp studyQuestions.js như ES module; ở đây ghép sẵn anatomyVi.js vì data: URL không import được đường dẫn tương đối.
 const questionSource = (await read('js/studyQuestions.js')).replace(/from '\.\/anatomyVi\.js'/, `from 'data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}'`);
-const { lessonQuizzes, marksOf, muscleQuiz, muscleQuizIds } = await import(`data:text/javascript,${encodeURIComponent(questionSource)}`);
+const { lessonQuizzes, marksOf, muscleQuiz, muscleQuizIds, questionsAbout } = await import(`data:text/javascript,${encodeURIComponent(questionSource)}`);
 
 describe('Dữ liệu trang Study', () => {
   test('mỗi bài có id riêng, đủ nội dung và mức độ hợp lệ', () => {
@@ -115,6 +115,27 @@ describe('Dữ liệu trang Study', () => {
         for (const wrong of quiz.options.slice(1)) assert.ok(!marksOf(field, wrong).some((mark) => right.includes(mark)), `${id}: "${wrong}" trùng mốc với đáp án`);
       }
     }
+  });
+
+  test('câu kiểm tra nhanh trong khung chat hỏi đúng bộ phận vừa nói tới, chia đều, không lặp lại', async () => {
+    const data = { lessons: new Map(lessons.map((l) => [l.id, l])), muscles: JSON.parse(await read('data/study-muscles.json')) };
+    const biceps = { name: 'Cơ nhị đầu cánh tay', lessonId: 'co-canh-tay', base: 'biceps_brachii' };
+    const about = ({ qid, quiz }) => qid.startsWith('biceps_brachii:') || JSON.stringify(quiz).toLowerCase().includes('cơ nhị đầu');
+    const first = questionsAbout([biceps], data, { count: 3 });
+    assert.ok(first.length === 3 && first.every(about), JSON.stringify(first));
+    for (const { quiz, order, choice } of first) assert.ok(choice === null && order.length === quiz.options.length);
+
+    const keys = (items) => items.map(({ id, qid }) => `${id}:${qid}`);
+    const second = questionsAbout([biceps], data, { count: 3, skip: keys(first) });
+    assert.equal(new Set([...keys(first), ...keys(second)]).size, 6);
+    // Câu đã trả lời đúng thì để sau câu chưa làm.
+    const seen = { [biceps.lessonId]: first.map(({ qid }) => qid) };
+    assert.deepEqual(keys(questionsAbout([biceps], data, { count: 1, seen })).filter((key) => keys(first).includes(key)), []);
+
+    const heart = lessons.find((l) => l.id === 'tim');
+    const mixed = questionsAbout([biceps, { name: heart.title, lessonId: heart.id, base: null }], data, { count: 4 });
+    assert.deepEqual(mixed.map(({ id }) => id).sort(), ['co-canh-tay', 'co-canh-tay', 'tim', 'tim']);
+    assert.deepEqual(questionsAbout([{ name: 'Huyệt Hợp cốc', lessonId: null, base: null }], data, { count: 3 }), []);
   });
 
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {

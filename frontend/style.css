@@ -1308,7 +1308,7 @@ label.check input {
    ========================================================================== */
 .floating-companion {
   position: fixed;
-  top: 0;
+  bottom: 0;
   left: 0;
   z-index: 45;
   view-transition-name: floating-companion;
@@ -1398,6 +1398,7 @@ label.check input {
   box-shadow: var(--shadow-subtle);
   pointer-events: none;
 }
+.companion-close { display: none; }
 
 /* ==========================================================================
    6. HƯỚNG DẪN & SPOTLIGHT
@@ -1860,8 +1861,6 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .tabs, .kb-modes { width: 100%; }
   .tab { flex: 1 1 calc(50% - 4px); padding: 0 10px; }
   .brand-text small { display: none; }
-  /* Linh vật nhỏ lại để bớt che nội dung trên màn 375px */
-  .mini-clay-cat { width: 56px; height: 68px; }
   .sk-rules { grid-template-columns: minmax(0, 1fr); }
   .sk-tile { height: 64px; }
   .account-btn.btn { width: auto; max-width: 150px; }
@@ -4310,8 +4309,8 @@ body[data-flow="study"] { overflow-x: clip; }
 .focus3d-side .study-card-face { min-height: 112px; padding: 14px 16px; }
 .study-versus { width: 100%; margin: 10px 0 14px; table-layout: fixed; border-collapse: collapse; }
 .study-versus thead th { padding: 0 3px 4px; }
-.study-versus button { width: 100%; min-height: 48px; padding: 6px 8px; font: 700 14px/1.25 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
-.study-versus button[aria-pressed="true"] { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
+.study-versus thead button { width: 100%; min-height: 48px; padding: 6px 8px; font: 700 14px/1.25 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.study-versus thead button[aria-pressed="true"] { color: var(--on-ink); background: var(--accent); border-color: var(--accent); }
 .study-versus tbody th { padding: 10px 6px 2px; text-align: left; font: 700 13px/1.3 var(--font-body); color: var(--accent-ink); }
 .study-versus td { width: 50%; padding: 2px 6px 10px; vertical-align: top; font: 500 14.5px/1.45 var(--font-body); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .study-versus td + td { border-left: 1px solid var(--line); }
@@ -5182,6 +5181,16 @@ p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-sources a { display: inline-block; padding: 11px 0; font-weight: 700; color: var(--accent-ink); }
 .chat-nosource { padding: 8px 12px; border-radius: 12px; background: var(--butter-bg); font-weight: 600; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+div.chat-nosource { margin-bottom: 10px; }
+.chat-source.is-figure a { position: relative; display: block; min-height: 120px; margin-bottom: 8px; padding: 0; }
+.chat-source.is-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.chat-mark { position: absolute; box-sizing: content-box; margin: -5px; padding: 3px; border: 2px solid var(--accent); border-radius: 6px; }
+.chat-log { overflow-anchor: none; }   /* companionChat.js tự giữ chỗ đang đọc khi chữ hiện dần */
+.chat-log .study-versus { margin: 0 0 10px; }
+.chat-log .study-versus thead th { padding: 0 6px 6px; text-align: left; vertical-align: bottom; font: 700 15px/1.3 var(--font-body); }
+.chat-log .study-versus td { width: auto; }
+.chat-msg .study-quiz-options { margin: 8px 0; }
+:is(.chat-question, .chat-verdict):focus { outline: none; }
 .chat-hints { display: flex; gap: 6px; padding: 8px 14px 0; overflow-x: auto; }
 .chat-hints .preset-pill { flex: none; }
 .chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 6px; }
@@ -5205,8 +5214,52 @@ p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
     border-radius: var(--radius) var(--radius) 0 0;
   }
   .chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  .companion-tooltip { max-width: 210px; }
+
+  /* Mèo thu thành nút tròn sát mép; cuộn xuống thì trượt khỏi màn hình (is-away) để không che bài. */
+  .companion-cat { position: relative; z-index: 1; transition: transform 0.25s var(--ease), opacity 0.2s ease-out; }
+  .mini-clay-cat { width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-solid); }
+  .companion-tag { width: fit-content; margin: -13px auto 0; padding: 1px 7px; font-size: 12px; line-height: 1.3; }
+  .companion-tag span, .companion-hide { display: none; }
+  .floating-companion.is-away { pointer-events: none; }
+  .is-away .companion-cat { opacity: 0; transform: translateY(72px); }
+  .floating-companion.is-settling { transition: transform 0.25s var(--ease); }
+
+  /* Lời nhắn của mèo: dải mỏng ở đáy, bọc lấy nút mèo khi hai bên cùng hàng */
+  .companion-tooltip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    max-width: none;
+    min-height: 60px;
+    padding: 7px 4px 7px 14px;
+    border-radius: 28px;
+    pointer-events: auto;
+    animation: rise 0.3s var(--ease) both;
+  }
+  .companion-tooltip.cat-right { padding-right: 58px; }
+  .companion-tooltip.cat-left { padding-left: 64px; }
+  .companion-text { flex: 1 1 130px; line-height: 1.35; }
+  .companion-tooltip .btn { flex: none; width: auto; margin: 0; }
+  .companion-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: 600 22px/1 var(--font-body);
+    cursor: pointer;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .companion-chat { animation-name: fade; }
+  .companion-chat, .companion-tooltip { animation-name: fade; }
+  .companion-cat { transition: opacity 0.2s linear; }
+  .is-away .companion-cat { transform: none; }
+  .floating-companion.is-settling { transition: none; }
 }

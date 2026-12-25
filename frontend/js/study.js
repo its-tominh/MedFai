@@ -17,6 +17,7 @@ import { addToLog, markWrong } from './studyStats.js';
 import { isSoundOn, playSound, toggleSound } from './studySound.js';
 import { dayText, lastReviewOf, memoryLabel, memoryOf, nextReview, regionOwners } from './studyMemory.js';
 import { lessonQuizzes, muscleName, muscleQuizIds, quizById, shuffle } from './studyQuestions.js';
+import { openWithTopic } from './createQuiz.js';
 
 const PAGE_TITLE = 'Study — Lộ trình giải phẫu | MedFai';
 const PROGRESS_KEY = 'qlv_study_progress';   // { [nodeId]: 'learning' | 'known' }; không có = chưa học
@@ -94,7 +95,7 @@ let mapObserver = null;
 let drawFrame = 0;
 let escListener = null;
 let pendingLesson = null;      // bài được mở sẵn từ màn khác (ca trực)
-let pendingPart = null;        // bộ phận mèo bác sĩ yêu cầu mở, chờ mô hình 3D tải xong
+let wanted = null;             // thứ mèo bác sĩ yêu cầu mở: { id, base?, pair?, model? }, chờ nội dung và mô hình 3D tải xong
 let answered = null;           // câu tự kiểm tra vừa trả lời trong bài: { id, quiz, choice }, để hỏi mèo bác sĩ
 
 export function init() {
@@ -284,6 +285,7 @@ export function leave() {
   dropCards();
   guide = null;
   compare = null;
+  wanted = null;
   active = false;
   session += 1;
   onSearch.cancel();
@@ -324,7 +326,8 @@ async function start() {
   renderMap();
   renderProgress();
   renderDetail();
-  if (pendingLesson) openLesson(pendingLesson, { scrollToNode: true });
+  if (wanted) openWanted();
+  else if (pendingLesson) openLesson(pendingLesson, { scrollToNode: true });
   else resumeMock();
   pendingLesson = null;
   startViewer();
@@ -332,24 +335,31 @@ async function start() {
 
 // ---------- Mèo bác sĩ (companionChat.js) ----------
 
-// Mở bài, và nếu có thì cả bộ phận (khóa không kèm bên) từ khung chat, dù đang ở màn nào.
-export function openFromChat(id, base = null) {
-  pendingPart = base && { id, base };
-  if (active && roadmap) {
-    openLesson(id, { scrollToNode: true });
-    openPendingPart();
-  } else if (state.current === 'study') pendingLesson = id;   // đang ở Study nhưng nội dung chưa tải xong
-  else showScreen('study', { lesson: id });
+// Mở bài từ khung chat, dù đang ở màn nào. base: bộ phận (khóa không kèm bên). pair: cặp dễ nhầm. model: màn hẹp thì đưa cả mô hình lên cạnh bài.
+export function openFromChat(id, { base, pair, model } = {}) {
+  wanted = { id, base, pair, model };
+  if (active && roadmap) openWanted();
+  else if (state.current !== 'study') showScreen('study', { lesson: id });   // đang ở Study mà nội dung chưa tải xong thì start() mở
 }
 
-function openPendingPart() {
-  if (!pendingPart || !viewerReady) return;
-  const { id, base } = pendingPart;
-  pendingPart = null;
-  if (selectedId !== id || part?.base === base || !partsOf(meshMap[id].meshes).some((p) => p.base === base)) return;
-  pickTab('parts');
-  selectPart(base);
-  showPartCard();
+function openWanted() {
+  const { id, pair } = wanted;
+  openLesson(id, { scrollToNode: true });
+  if (pair) startCompare(pair);
+}
+
+// Phần cần mô hình 3D, gọi mỗi khi mô hình vừa hiện xong.
+function showWanted() {
+  if (!wanted || !viewerReady) return;
+  const { id, base, model } = wanted;
+  wanted = null;
+  if (selectedId !== id) return;
+  if (base && part?.base !== base && partsOf(meshMap[id].meshes).some((p) => p.base === base)) {
+    pickTab('parts');
+    selectPart(base);
+    showPartCard();
+  }
+  if (model) showBesideModel();
 }
 
 const quizText = ({ quiz, choice }) => [`Câu hỏi: ${quiz.question}`, `Lựa chọn: ${quiz.options.join('; ')}`, `Đáp án đúng: ${quiz.options[quiz.answer]}`,
@@ -534,6 +544,13 @@ export function recordOutsideAnswer(id, correct) {
   progress = storage.get(PROGRESS_KEY) || {};
   reviews = storage.get(REVIEW_KEY) || {};
   recordAnswer(id, correct);
+}
+
+// Câu kiểm tra nhanh trong khung chat của mèo bác sĩ tính như câu làm trong Study: lịch ôn, sổ câu sai, số câu hôm nay.
+export function recordChatAnswer(id, correct, qid, originEl) {
+  loadProgress();
+  recordAnswer(id, correct, qid);
+  cheerAnswer(correct, originEl);
 }
 
 function renderProgress() {
@@ -830,7 +847,7 @@ function openLesson(id, { part: pickedPart = null, scrollToNode = false } = {}) 
   leaveReview();
   selectedId = id;
   answered = null;
-  if (pendingPart?.id !== id) pendingPart = null;
+  if (wanted?.id !== id) wanted = null;
   setMode('body');
   tab = pickedPart ? 'parts' : 'summary';
   part = pickedPart;
@@ -1787,7 +1804,6 @@ function onDetailClick(e) {
   if ('close' in btn.dataset) closeLesson();
   else if (btn.dataset.open) openLesson(btn.dataset.open, { scrollToNode: true });
   else if (btn.dataset.tab) pickTab(btn.dataset.tab);
-  else if ('askCat' in btn.dataset) document.dispatchEvent(new CustomEvent('qlv:companion-open', { detail: { about: true } }));
   else if ('hardToggle' in btn.dataset) toggleHard(btn);
   else if ('guide' in btn.dataset) startGuide();
   else if ('guideNext' in btn.dataset) nextGuideStep();
@@ -1876,17 +1892,7 @@ function answerQuiz(btn) {
   $(`#study-detail [name="study-status"][value="${statusOf(lesson.id)}"]`).checked = true;
 }
 
-// Chỉ điền sẵn chủ đề khi ô còn trống hoặc do Study điền trước đó, để không ghi đè chữ người dùng đang soạn.
-let filledTopic = '';
-function makeQuiz() {
-  const input = $('#ai-topic');
-  const lesson = lessons.get(selectedId);
-  if (!input.value.trim() || input.value === filledTopic) {
-    filledTopic = `Giải phẫu: ${lesson.title}`;
-    input.value = filledTopic;
-  }
-  showScreen('create', { tab: 'ai' });
-}
+const makeQuiz = () => openWithTopic(`Giải phẫu: ${lessons.get(selectedId).title}`);
 
 // ---------- Mô hình 3D ----------
 
@@ -1995,7 +2001,7 @@ async function showOnBody(options = {}) {
   renderLayers();
   renderParts();
   renderPartHits();
-  openPendingPart();
+  showWanted();
 }
 
 function renderLayers() {

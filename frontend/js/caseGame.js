@@ -220,6 +220,16 @@ export function placeMarkers() {
 
 // ---------- Ca bệnh ----------
 
+// Ca vừa đoán xong, để hỏi mèo bác sĩ. Ca đang đoán thì không cho biết gì vì đó là đáp án.
+export function chatContext() {
+  if (!play || play.status === 'open') return null;
+  const { patient, clues, disease, explain } = play.info;
+  return {
+    kind: 'case', label: disease, topic: disease,
+    text: [`Ca bệnh giả định: ${patient}`, ...clues.map(({ title, text }) => `${title}: ${text}`), `Chẩn đoán: ${disease}`, explain].join('\n'),
+  };
+}
+
 const solved = () => storage.get(SAVE_KEY, {}) || {};
 
 function nextCaseId() {
@@ -333,7 +343,8 @@ function render() {
   if (!found.size) note = '<p class="hint">Tìm ít nhất 1 dấu hiệu để bắt đầu đoán. Tìm đủ thì điểm cao hơn.</p>';
   else if (open && wrong.length) note = '<p class="feedback bad">Chưa đúng. Bạn còn 1 lần đoán, thử tìm thêm dấu hiệu.</p>';
   else if (!open) note = `<p class="feedback ${status}">${status === 'good' ? 'Chính xác!' : `Đáp án: ${escapeHtml(info.disease)}.`}<small>${escapeHtml(info.explain)}</small></p>
-    <button type="button" class="btn btn-primary" data-next>Ca tiếp theo</button>`;
+    <button type="button" class="btn btn-primary" data-next>Ca tiếp theo</button>
+    <button type="button" class="btn btn-ghost" data-ask-cat>Hỏi mèo bác sĩ</button>`;
 
   const done = solved();
   const cards = data.cases.map((c, i) => {

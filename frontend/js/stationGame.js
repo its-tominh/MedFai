@@ -2,7 +2,7 @@
 // Hết giờ thì tự sang trạm sau, không quay lại, chỉ biết đúng sai khi xong. partGame.js gọi các hàm ở đây khi lượt thi đang mở.
 import { $, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
-import { answerName, stationChoices, stationSide } from './stationRules.js';
+import { answerName, askedAbout, stationChoices, stationSide } from './stationRules.js';
 
 const BEST_KEY = 'qlv_guess_best';
 export const STATION_PREFIX = 'tram-';
@@ -125,6 +125,15 @@ function next() {
 
 const isRight = (item) => item.choice === item.answer;
 
+// Các trạm sai của lượt vừa nộp, để hỏi mèo bác sĩ. Đang thi thì không cho biết gì.
+export function chatContext() {
+  if (!exam.done) return null;
+  const missed = exam.items.filter((item) => !isRight(item));
+  return askedAbout((missed.length ? missed : [current()]).map((item) => ({
+    question: 'Cấu trúc được đánh dấu trên mô hình tên là gì?', answer: item.answer, picked: item.choice, explain: item.q.explain, right: isRight(item),
+  })));
+}
+
 function finish() {
   exam.done = true;
   const { items, setId, title } = exam;
@@ -188,7 +197,8 @@ function render() {
       <div class="guess-meta"><span class="chip">Trạm ${index + 1}/${items.length}</span><span class="chip">Đúng ${items.filter(isRight).length}/${items.length}</span></div>
       <p class="feedback ${right ? 'good' : 'bad'}">${escapeHtml(`${right ? 'Đúng' : 'Đáp án'}: ${item.answer}.${yours}`)}<small>${escapeHtml(item.q.explain)}</small></p>
       <div class="guess-actions"><button type="button" class="btn btn-primary btn-small" data-station-act="replay">Thi lượt khác</button>
-        <button type="button" class="btn btn-ghost btn-small" data-station-act="exit">Chọn bộ khác</button></div>`;
+        <button type="button" class="btn btn-ghost btn-small" data-station-act="exit">Chọn bộ khác</button>${items.every(isRight) ? ''
+    : '<button type="button" class="btn btn-ghost btn-small" data-ask-cat>Hỏi mèo bác sĩ</button>'}</div>`;
   } else {
     $('#part-prompt').innerHTML = `
       <div class="guess-meta station-meta"><span class="chip">Trạm ${index + 1}/${items.length}</span><span class="chip station-clock" id="station-clock" role="timer" aria-live="off">${STATION_SECONDS} giây</span>
