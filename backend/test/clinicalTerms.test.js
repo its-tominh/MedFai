@@ -32,6 +32,8 @@ test('passageQuality loại danh mục tham khảo, hạ bảng mục tiêu bài
   assert.equal(passageQuality('TÀI LIỆU THAM KHẢO\n1. Bộ Y tế (2013)'), 0);
   assert.equal(passageQuality('(A) và (B) đúng. Nếu mệnh đề (A) sai thì chọn d'), 0);
   assert.equal(passageQuality('138. Cơ nào dưới đây thuộc lớp cơ giữa của gan chân : a) Cơ vuông gan chân. b) Cơ dạng ngón cái.'), 0);
+  assert.equal(passageQuality('64. Thần kinh giữa :\n1. Được tạo bởi hai rễ.\n2. Bắt chéo động mạch.\n3. Không chi phối cơ gấp cổ tay quay.\n4. Cảm giác 3 ngón rưỡi.'), 0);
+  assert.equal(passageQuality('2. Các bước sơ cứu : 1. Gọi 115. 2. Kiểm tra đường thở. 3. Ép tim ngoài lồng ngực.'), 1);
   assert.equal(passageQuality('Trong các trường hợp sau đây, cần gọi cấp cứu ngay.'), 1);
   assert.ok(passageQuality('1. Mô tả được tim. 2. Vẽ được sơ đồ. 3. Nêu được các nhánh.') < 1);
   assert.equal(passageQuality('Động mạch vành phải tách từ cung động mạch chủ. Có thể xác định được vị trí.'), 1);

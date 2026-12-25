@@ -61,6 +61,8 @@ const REFERENCES_RE = /^\s*(?:\d+\.? *)?tài liệu tham khảo/iu;
 const CITATION_RE = /\bet al\b|\bdoi\b|https?:|\b10\.\d{4,}\//giu;
 // Câu trắc nghiệm có cả ý sai: đưa vào prompt thì AI có thể chép ý sai làm kiến thức.
 const QUIZ_RE = /^\s*phần câu hỏi ôn tập của sách đã được bỏ|mệnh đề \([ab]\)|chọn câu (?:sai|đúng|trả lời)|(?<!\p{L})nào (?:dưới|sau) đây[^.?]{0,120}[:?]|đúng hay sai \?/iu;
+// Câu hỏi của sách liệt kê mệnh đề để chọn, có cả mệnh đề sai ("64. Thần kinh giữa : 1. ... 2. ... 3. ..."). Danh sách thường hiếm khi mang số từ 20 trở lên.
+const STATEMENTS_RE = /(?:^|\s)(?:[2-9]\d|\d{3})\s?\.\s[^.:\n]{3,110}:\s+1\s?\.\s[\s\S]{4,400}?\s2\s?\.\s[\s\S]{4,400}?\s3\s?\.\s/u;
 const GOAL_RE = /(?<!\p{L})(?:(?:thực hiện|ý thức) được|(?:trình bày|mô tả|nhận biết|nêu|kể|vẽ|liệt kê|xác định|nhận định|biết|phân biệt|lược tả|chỉ|chú thích)(?: tên)?(?: đúng)?(?: được| các| sơ đồ| tên| vị trí))(?!\p{L})/giu;
 const CLOSING_RE = /^\s*(?:\d+\.? *)?(?:kết luận|ghi hồ sơ)(?!\p{L})/iu;
 const MIN_GOALS = 3;
@@ -75,7 +77,7 @@ const MIN_WORDS_TO_JUDGE = 15;
 const CAPTION_FACTOR = 0.6;
 export function passageQuality(text, section) {
   const value = String(text ?? '').normalize('NFC');
-  if (REFERENCES_RE.test(value) || QUIZ_RE.test(value) || (value.match(CITATION_RE) || []).length >= 3) return 0;
+  if (REFERENCES_RE.test(value) || QUIZ_RE.test(value) || STATEMENTS_RE.test(value) || (value.match(CITATION_RE) || []).length >= 3) return 0;
   const goals = Math.max((value.match(GOAL_RE) || []).length, (value.match(NUMBERED_GOAL_RE) || []).length);
   if (CLOSING_RE.test(value) || goals >= MIN_GOALS || GOALS_SECTION_RE.test(section || '')) return WEAK_FACTOR;
   const words = value.toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
