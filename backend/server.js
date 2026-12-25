@@ -28,7 +28,7 @@ import {
 import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages, MAX_TEXT_CHARS } from './knowledgeSources.js';
 import {
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
-  computeScore, normalizePhone, normalizeName, normalizePlayId, maskPhone, toPublicQuiz, normalizeHashtags,
+  computeScore, normalizeName, normalizePlayId, playerKey, toPublicQuiz, normalizeHashtags,
   normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic, usesLibraryTopic,
   isQuizOwner, normalizeChoice, answerResult, pickFiftyFiftyWrongIndices, inferQuestionType, NEXT_QUESTION_DELAY_MS, TIME_LIMIT_MS,
 } from './quizRules.js';
@@ -1018,7 +1018,7 @@ async function updateQuizHandler(req, res) {
 app.put('/api/quizzes/:id', requireAdmin, jsonQuiz, loadQuiz, updateQuizHandler);
 app.post('/api/quizzes/:id', requireAdmin, jsonQuiz, loadQuiz, updateQuizHandler);
 
-// Xoá vĩnh viễn (kèm lượt chơi và SĐT khách): chỉ chủ quiz, kể cả quiz cũ chưa có chủ cũng không cho xoá.
+// Xoá vĩnh viễn (kèm lượt chơi và điểm người chơi): chỉ chủ quiz, kể cả quiz cũ chưa có chủ cũng không cho xoá.
 app.delete('/api/quizzes/:id', requireAdmin, loadQuiz, async (req, res) => {
   if (!isQuizOwner(req.quiz, req.admin.id)) throw new AppError(403, 'Bạn không có quyền xoá quiz này.');
   if (!(await db.deleteQuiz(req.quiz.id, req.admin.id))) throw new AppError(404, 'Không tìm thấy quiz để xoá.');
@@ -1225,7 +1225,7 @@ app.get('/api/acupoints', playLimiter, (_req, res) => {
 });
 
 app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) => {
-  // Chỉ chủ quiz được tải SĐT khách; trả 404 để không lộ quiz của tài khoản khác.
+  // Chỉ chủ quiz được tải danh sách người chơi; trả 404 để không lộ quiz của tài khoản khác.
   if (!isQuizOwner(req.quiz, req.admin.id)) throw new AppError(404, 'Không tìm thấy quiz.');
   const leads = await db.getLeads(req.quiz.id);
   // Chặn CSV/formula injection khi mở bằng Excel.
@@ -1234,9 +1234,9 @@ app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) =
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return `"${s.replace(/"/g, '""')}"`;
   };
-  const header = ['Họ tên', 'Số điện thoại', 'Điểm cao nhất', 'Số câu đúng', 'Thời gian (giây)', 'Số lượt chơi', 'Lần đầu', 'Lần cuối'];
+  const header = ['Họ tên', 'Điểm cao nhất', 'Số câu đúng', 'Thời gian (giây)', 'Số lượt chơi', 'Lần đầu', 'Lần cuối'];
   const lines = leads.map((l) =>
-    [l.full_name, l.phone, l.score, l.correct_count, l.completion_time, l.play_count, l.created_at, l.updated_at].map(cell).join(',')
+    [l.full_name, l.score, l.correct_count, l.completion_time, l.play_count, l.created_at, l.updated_at].map(cell).join(',')
   );
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="leads-${req.quiz.id}.csv"`);
@@ -1384,17 +1384,16 @@ app.post('/api/quizzes/:id/preview-score', playLimiter, loadQuiz, async (req, re
   await countPlay(req.quiz.id, attemptId, result);
   const { rank, total } = await db.getRank(req.quiz.id, result.score, result.completionTime);
   // Người đã có tên trên bảng (trình duyệt báo returning) không được tính thêm lần nữa.
-  // Không nhận SĐT ở đây để route công khai này không thành công cụ dò "SĐT X đã chơi quiz Y chưa".
   const returning = req.body?.returning === true;
   res.json({ ...result, rank, totalPlayers: returning ? Math.max(total, rank) : total + 1 });
 });
 
 app.post('/api/quizzes/:id/leads', leadLimiter, loadQuiz, async (req, res) => {
   const fullName = normalizeName(req.body?.fullName);
-  const phone = normalizePhone(req.body?.phone);
+  const player = playerKey(req.quiz.id, req.body?.playerId);
   const { attemptId, result } = await getCompletedAttempt(req);
   await countPlay(req.quiz.id, attemptId, result);
-  const best = await db.saveLeadScore({ quizId: req.quiz.id, fullName, phone, ...result });
+  const best = await db.saveLeadScore({ quizId: req.quiz.id, fullName, player, ...result });
   const { rank, total } = await db.getRank(req.quiz.id, best.score, best.completion_time);
   res.status(201).json({
     current: result,
@@ -1406,13 +1405,14 @@ app.post('/api/quizzes/:id/leads', leadLimiter, loadQuiz, async (req, res) => {
 });
 
 app.get('/api/quizzes/:id/leaderboard', playLimiter, loadQuiz, async (req, res) => {
+  const player = req.query.player ? playerKey(req.quiz.id, req.query.player) : null;
   const rows = await db.getLeaderboard(req.quiz.id);
   res.json({
     quiz: { id: req.quiz.id, title: req.quiz.title },
     leaderboard: rows.map((r, i) => ({
       rank: i + 1,
       fullName: r.full_name,
-      phoneMasked: maskPhone(r.phone),
+      isYou: r.player === player,
       score: r.score,
       correctCount: r.correct_count,
       completionTime: r.completion_time,

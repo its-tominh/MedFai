@@ -6,9 +6,9 @@ import { AppError } from '../errors.js';
 import { compressContextText, compressContexts, cleanExplanation, normalizeQuizShape } from '../aiAgent.js';
 import {
   shuffleOptions,
-  gracePeriodMs, pointsFor, streakBonusFor, computeScore, normalizePhone, normalizeName, normalizePlayId,
+  gracePeriodMs, pointsFor, streakBonusFor, computeScore, playerKey, normalizeName, normalizePlayId,
   validateQuestions, validateQuestionImage, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
-  maskPhone, toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
+  toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
   pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
   normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, usesLibraryTopic, DAILY_QUIZ_TOPICS,
@@ -212,18 +212,19 @@ describe('pickFiftyFiftyWrongIndices & validateQuestionImage — Boost 50/50 và
   });
 });
 
-describe('normalizePhone — số di động Việt Nam', () => {
-  test('chấp nhận 0xxxxxxxxx, +84, 84 và dấu cách/chấm/gạch', () => {
-    assert.equal(normalizePhone('0912345678'), '0912345678');
-    assert.equal(normalizePhone('+84912345678'), '0912345678');
-    assert.equal(normalizePhone('84912345678'), '0912345678');
-    assert.equal(normalizePhone('091 234-56.78'), '0912345678');
-    assert.equal(normalizePhone('0387654321'), '0387654321');
+describe('playerKey — mã người chơi ẩn danh', () => {
+  const id = '3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6b';
+  test('ổn định, khác nhau giữa các quiz, vừa cột 15 ký tự và không để lộ mã gốc', () => {
+    const key = playerKey('quiz-a', id);
+    assert.equal(key, playerKey('quiz-a', id.toUpperCase()));
+    assert.notEqual(key, playerKey('quiz-b', id));
+    assert.match(key, /^p[\w-]{14}$/);
+    assert.ok(!key.includes(id.slice(0, 8)));
   });
 
-  test('từ chối số quá ngắn, quá dài, đầu số không phải di động hoặc có chữ', () => {
-    for (const bad of ['123', '', '09123456789', '0212345678', '0112345678', '09123abc78', null]) {
-      assert.throws(() => normalizePhone(bad), appError(400, /Số điện thoại không hợp lệ/), `phải từ chối "${bad}"`);
+  test('từ chối số điện thoại và mã sai định dạng', () => {
+    for (const bad of ['0912345678', '', null, undefined, ['x'], 'abc']) {
+      assert.throws(() => playerKey('quiz-a', bad), appError(400, /tải lại trang/));
     }
   });
 });
@@ -460,10 +461,6 @@ describe('Trạng thái và thời hạn mở quiz (draft/published, startsAt/en
 });
 
 describe('Hàm phụ trợ', () => {
-  test('maskPhone che 4 số giữa', () => {
-    assert.equal(maskPhone('0912345678'), '091****678');
-  });
-
   test('validateTitle 3–200 ký tự', () => {
     assert.equal(validateTitle('  Quiz   mùa hè '), 'Quiz mùa hè');
     assert.throws(() => validateTitle('ab'), appError(400, /Tên quiz/));

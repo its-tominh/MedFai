@@ -54,26 +54,21 @@ function stop() {
   timer = 0;
 }
 
-// So khớp người chơi hiện tại theo số điện thoại đã che (3 số đầu + 3 số cuối).
-function isMe(masked) {
-  const phone = storage.get('qlv_lead')?.phone;
-  return Boolean(phone) && masked === `${phone.slice(0, 3)}****${phone.slice(-3)}`;
-}
-
 async function refresh() {
   stop();
   if (!state.quiz || !active) return;
   const quizId = state.quiz.id;
+  const playerId = storage.get('qlv_lead')?.playerId;
   try {
-    const { leaderboard, updatedAt } = await api(`/api/quizzes/${quizId}/leaderboard`);
+    const { leaderboard, updatedAt } = await api(`/api/quizzes/${quizId}/leaderboard${playerId ? `?player=${playerId}` : ''}`);
     if (!active || state.quiz?.id !== quizId) return;
     $('#lb-list').innerHTML = leaderboard.length
       ? leaderboard.map((p) => `
-        <li class="lb-row ${isMe(p.phoneMasked) ? 'me' : ''}">
+        <li class="lb-row ${p.isYou ? 'me' : ''}">
           <span class="lb-rank">${p.rank}</span>
           <span>
-            <span class="lb-name">${escapeHtml(p.fullName)}${isMe(p.phoneMasked) ? ' (bạn)' : ''}</span>
-            <span class="lb-meta">${escapeHtml(p.phoneMasked)} · ${p.correctCount}/${state.quiz.questions.length} câu · ${formatSeconds(p.completionTime)}</span>
+            <span class="lb-name">${escapeHtml(p.fullName)}${p.isYou ? ' (bạn)' : ''}</span>
+            <span class="lb-meta">${p.correctCount}/${state.quiz.questions.length} câu · ${formatSeconds(p.completionTime)}</span>
           </span>
           <span class="lb-score">${p.score.toLocaleString('vi-VN')}</span>
         </li>`).join('')

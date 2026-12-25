@@ -1,0 +1,16 @@
+# Ca kiểm thử chạy tay
+
+Kiểm thử tự động nằm trong `backend/test/`, chạy bằng `npm test`. Bảng dưới ghi các ca đã chạy thật; TC01, TC02 và TC04 đến TC09 lấy từ hồ sơ LaziFai.
+
+| Mã ca | Loại ca | Dữ liệu và bước thử | Kỳ vọng | Kết quả thực tế | Đạt/Chưa đạt |
+|---|---|---|---|---|---|
+| TC01 | Bình thường | Đúng cả 5 câu, mỗi câu 1 giây | 1.950 điểm (2.130 điểm khi bật thưởng chuỗi) | `{ score: 1950, correctCount: 5, completionTime: 5 }` | Đạt |
+| TC02 | Bình thường | So `pointsFor` frontend và backend ở 121 mốc thời gian (đọc đề 1–4s) | Luôn khớp | Khớp toàn bộ | Đạt |
+| TC03 | Không hợp lệ | Lưu điểm với mã người chơi trống, sai định dạng hoặc là số điện thoại (thay ca kiểm tra số điện thoại cũ, 25/12/2026) | 400, nhắc tải lại trang | Từ chối cả 6 giá trị trong test tự động | Đạt |
+| TC04 | Không hợp lệ | Quiz có 2 đáp án trùng, thiếu đáp án đúng, chỉ 4 câu | 400, chỉ rõ câu sai | "Câu 4: các đáp án không được trùng nhau." ... | Đạt |
+| TC05 | Biên | Câu 1 hết giờ, 4 câu còn lại đúng sau 1 giây (trong thời gian đọc đề) | 1.560 điểm, tổng 34 giây | Đúng như kỳ vọng | Đạt |
+| TC06 | Biên / gian lận | `elapsedMs` = -50000, 999999, "abc"; `choice` = 9 | Kẹp về 0–30.000 ms, không sập | Đúng như kỳ vọng | Đạt |
+| TC07 | Streak & Boost | Chuỗi đúng ≥ 3, Boost `freeze`, `shield`, `50/50` và ảnh câu hỏi | Thưởng +30/+60/+90; `freeze` = 390đ; `shield` giữ chuỗi; `50/50` loại 2 câu sai cho `single` | 45/45 test tự động đều đạt | Đạt |
+| TC08 | Không hợp lệ | Gửi JSON hỏng tới `/preview-score` | 400 | `{"error":"Dữ liệu gửi lên không đúng định dạng JSON."}` | Đạt |
+| TC09 | Sự cố | Gửi body khoảng 300 KB | 413 | `{"error":"Dữ liệu gửi lên quá lớn."}` | Đạt |
+| TC10 | Bình thường | Chơi và lưu điểm ở cỡ 1440px và 375px: lưu lần đầu, chơi lại cùng tên, rồi đổi sang tên khác trên cùng máy (25/12/2026, máy thử) | Chơi lại cùng tên vẫn một dòng; tên khác thành dòng mới; dòng của mình có chữ "(bạn)" | Đúng như kỳ vọng, không cuộn ngang | Đạt |

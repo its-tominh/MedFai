@@ -162,12 +162,12 @@ CREATE TABLE IF NOT EXISTS knowledge_upload_parts (
     PRIMARY KEY (upload_id, part_index)
 );
 
--- Mỗi số điện thoại có 1 dòng / quiz; khi chơi lại chỉ giữ thành tích tốt nhất.
+-- Mỗi người chơi có 1 dòng / quiz; khi chơi lại chỉ giữ thành tích tốt nhất.
 CREATE TABLE IF NOT EXISTS leads_scores (
     id               BIGSERIAL     PRIMARY KEY,
     quiz_id          UUID          NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
     full_name        VARCHAR(100)  NOT NULL,
-    phone            VARCHAR(15)   NOT NULL,
+    phone            VARCHAR(15)   NOT NULL,  -- tên cũ: nay là mã người chơi ẩn danh, app không thu số điện thoại
     score            INTEGER       NOT NULL CHECK (score >= 0),
     correct_count    SMALLINT      NOT NULL CHECK (correct_count BETWEEN 0 AND 10),
     completion_time  NUMERIC(7,2)  NOT NULL CHECK (completion_time >= 0),  -- tổng số giây trả lời các câu
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS leads_scores (
 -- Phục vụ truy vấn bảng xếp hạng: ORDER BY score DESC, completion_time ASC LIMIT 10
 CREATE INDEX IF NOT EXISTS idx_leads_scores_rank ON leads_scores (quiz_id, score DESC, completion_time ASC);
 
--- Mỗi lượt chơi hoàn thành, kể cả khách KHÔNG để lại SĐT: dùng để tính tỷ lệ để lại SĐT.
+-- Mỗi lượt chơi hoàn thành, kể cả khách không lưu điểm: dùng để tính tỷ lệ lưu điểm.
 -- id = playId do trình duyệt sinh cho mỗi lượt, nên gọi lại /preview-score (bấm Back, tải lại) không bị đếm trùng.
 CREATE TABLE IF NOT EXISTS quiz_plays (
     id             UUID         PRIMARY KEY,

@@ -149,9 +149,9 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
   return rows[0] || null;
 }
 
-// leads_scores giữ 1 dòng / SĐT / quiz: số dòng = số SĐT duy nhất.
+// leads_scores giữ 1 dòng / người chơi / quiz: số dòng = số người đã lưu điểm.
 // Lượt chơi = số dòng quiz_plays; lấy GREATEST với tổng play_count vì lượt chơi trước khi có quiz_plays
-// chỉ còn lại trong leads_scores — nhờ vậy lượt chơi luôn ≥ số SĐT và tỷ lệ không vượt 100%.
+// chỉ còn lại trong leads_scores — nhờ vậy lượt chơi luôn ≥ số người lưu điểm và tỷ lệ không vượt 100%.
 export async function listQuizzes(ownerId, limit = 200) {
   await ensureQuizSchema();
   const { rows } = await query(
@@ -376,7 +376,8 @@ export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, an
 const BETTER = `(EXCLUDED.score > leads_scores.score
    OR (EXCLUDED.score = leads_scores.score AND EXCLUDED.completion_time < leads_scores.completion_time))`;
 
-export async function saveLeadScore({ quizId, fullName, phone, score, correctCount, completionTime }) {
+// Cột phone (tên cũ) nay giữ mã người chơi ẩn danh từ playerKey(), không phải số điện thoại.
+export async function saveLeadScore({ quizId, fullName, player, score, correctCount, completionTime }) {
   const { rows } = await query(
     `INSERT INTO leads_scores (quiz_id, full_name, phone, score, correct_count, completion_time)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -388,7 +389,7 @@ export async function saveLeadScore({ quizId, fullName, phone, score, correctCou
        correct_count   = CASE WHEN ${BETTER} THEN EXCLUDED.correct_count   ELSE leads_scores.correct_count   END,
        completion_time = CASE WHEN ${BETTER} THEN EXCLUDED.completion_time ELSE leads_scores.completion_time END
      RETURNING score, correct_count, completion_time::float AS completion_time, play_count`,
-    [quizId, fullName, phone, score, correctCount, completionTime]
+    [quizId, fullName, player, score, correctCount, completionTime]
   );
   return rows[0];
 }
@@ -407,7 +408,7 @@ export async function getRank(quizId, score, completionTime) {
 
 export async function getLeaderboard(quizId) {
   const { rows } = await query(
-    `SELECT full_name, phone, score, correct_count, completion_time::float AS completion_time, updated_at
+    `SELECT full_name, phone AS player, score, correct_count, completion_time::float AS completion_time, updated_at
        FROM leads_scores
       WHERE quiz_id = $1
       ORDER BY score DESC, completion_time ASC
@@ -419,7 +420,7 @@ export async function getLeaderboard(quizId) {
 
 export async function getLeads(quizId) {
   const { rows } = await query(
-    `SELECT full_name, phone, score, correct_count, completion_time::float AS completion_time,
+    `SELECT full_name, score, correct_count, completion_time::float AS completion_time,
             play_count, created_at, updated_at
        FROM leads_scores
       WHERE quiz_id = $1

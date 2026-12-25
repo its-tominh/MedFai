@@ -6,22 +6,30 @@ import {
 import { openCelebration, closeCelebration } from './celebrate.js';
 import { getAccount } from './auth.js';
 
-const PHONE_RE = /^0[35789]\d{8}$/;
-const LEAD_FIELDS = ['#lead-name', '#lead-phone', '#lead-consent'];
+const LEAD_FIELDS = ['#lead-name', '#lead-consent'];
 let displayedScore = 0;
 
-export function normalizePhone(raw) {
-  const d = String(raw || '').replace(/[\s.\-()]/g, '');
-  if (d.startsWith('+84')) return `0${d.slice(3)}`;
-  if (d.startsWith('84') && d.length === 11) return `0${d.slice(2)}`;
-  return d;
+// Như crypto.randomUUID(), nhưng chạy được cả trên Safari trước 15.4.
+function newPlayerId() {
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+// Mã ngẫu nhiên để máy chủ nhận ra cùng một người chơi khi chơi lại. Đổi tên thì coi là người khác,
+// để hai bạn dùng chung một máy không ghi đè điểm của nhau.
+function playerIdFor(fullName) {
+  const saved = storage.get('qlv_lead');
+  const sameName = saved?.fullName?.toLowerCase() === fullName.toLowerCase();
+  return (sameName && saved.playerId) || newPlayerId();
 }
 
 export function init() {
+  // Bản cũ từng lưu số điện thoại trên máy người chơi: xoá đi khi mở lại trang.
+  const saved = storage.get('qlv_lead');
+  if (saved?.phone) storage.set('qlv_lead', { fullName: saved.fullName });
   $('#lead-form').addEventListener('submit', onSubmitLead);
   // Sửa lại ô đang báo lỗi thì bỏ trạng thái lỗi ngay, không đợi bấm gửi lần nữa.
   $('#lead-name').addEventListener('input', (e) => clearLeadError(e.target));
-  $('#lead-phone').addEventListener('input', (e) => clearLeadError(e.target));
   $('#lead-consent').addEventListener('change', (e) => clearLeadError(e.target));
   $('#share-copy').addEventListener('click', onCopyShare);
   $('#share-fb').addEventListener('click', onShareFacebook);
@@ -55,7 +63,6 @@ export async function enter() {
   const saved = storage.get('qlv_lead');
   const account = getAccount();
   $('#lead-name').value = saved?.fullName || account?.displayName || '';
-  $('#lead-phone').value = saved?.phone || '';
 
   setScore(state.lastPlay.localScore);
   $('#result-detail').textContent = 'Đang tính điểm...';
@@ -173,19 +180,17 @@ async function onSubmitLead(e) {
   e.preventDefault();
   const err = $('#lead-error');
   const fullName = $('#lead-name').value.replace(/\s+/g, ' ').trim();
-  const phone = normalizePhone($('#lead-phone').value);
 
   if (fullName.length < 2) return showLeadError('#lead-name', 'Vui lòng nhập họ và tên (ít nhất 2 ký tự).');
-  if (!PHONE_RE.test(phone)) return showLeadError('#lead-phone', 'Số điện thoại không hợp lệ. Vui lòng nhập số di động 10 chữ số, VD: 0912345678.');
   if (!$('#lead-consent').checked) return showLeadError('#lead-consent', 'Vui lòng đồng ý để người tạo quiz lưu thông tin của bạn.');
   clearLeadErrors();
 
-  const lead = { fullName, phone };
+  const lead = { fullName, playerId: playerIdFor(fullName) };
   const btn = $('#lead-submit');
   setBusy(btn, true, 'Đang gửi...');
   try {
     const r = await api(`/api/quizzes/${state.quiz.id}/leads`, {
-      method: 'POST', body: { fullName, phone, attemptId: state.lastPlay.attemptId },
+      method: 'POST', body: { ...lead, attemptId: state.lastPlay.attemptId },
     });
     saveLocal(lead, true);
     const improved = r.best.score === r.current.score && r.best.completionTime === r.current.completionTime;
