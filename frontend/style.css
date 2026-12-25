@@ -1308,7 +1308,7 @@ label.check input {
    ========================================================================== */
 .floating-companion {
   position: fixed;
-  top: 0;
+  bottom: 0;
   left: 0;
   z-index: 45;
   view-transition-name: floating-companion;
@@ -1398,6 +1398,7 @@ label.check input {
   box-shadow: var(--shadow-subtle);
   pointer-events: none;
 }
+.companion-close { display: none; }
 
 /* ==========================================================================
    6. HƯỚNG DẪN & SPOTLIGHT
@@ -1860,8 +1861,6 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .tabs, .kb-modes { width: 100%; }
   .tab { flex: 1 1 calc(50% - 4px); padding: 0 10px; }
   .brand-text small { display: none; }
-  /* Linh vật nhỏ lại để bớt che nội dung trên màn 375px */
-  .mini-clay-cat { width: 56px; height: 68px; }
   .sk-rules { grid-template-columns: minmax(0, 1fr); }
   .sk-tile { height: 64px; }
   .account-btn.btn { width: auto; max-width: 150px; }
@@ -5215,8 +5214,52 @@ div.chat-nosource { margin-bottom: 10px; }
     border-radius: var(--radius) var(--radius) 0 0;
   }
   .chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  .companion-tooltip { max-width: 210px; }
+
+  /* Mèo thu thành nút tròn sát mép; cuộn xuống thì trượt khỏi màn hình (is-away) để không che bài. */
+  .companion-cat { position: relative; z-index: 1; transition: transform 0.25s var(--ease), opacity 0.2s ease-out; }
+  .mini-clay-cat { width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-solid); }
+  .companion-tag { width: fit-content; margin: -13px auto 0; padding: 1px 7px; font-size: 12px; line-height: 1.3; }
+  .companion-tag span, .companion-hide { display: none; }
+  .floating-companion.is-away { pointer-events: none; }
+  .is-away .companion-cat { opacity: 0; transform: translateY(72px); }
+  .floating-companion.is-settling { transition: transform 0.25s var(--ease); }
+
+  /* Lời nhắn của mèo: dải mỏng ở đáy, bọc lấy nút mèo khi hai bên cùng hàng */
+  .companion-tooltip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    max-width: none;
+    min-height: 60px;
+    padding: 7px 4px 7px 14px;
+    border-radius: 28px;
+    pointer-events: auto;
+    animation: rise 0.3s var(--ease) both;
+  }
+  .companion-tooltip.cat-right { padding-right: 58px; }
+  .companion-tooltip.cat-left { padding-left: 64px; }
+  .companion-text { flex: 1 1 130px; line-height: 1.35; }
+  .companion-tooltip .btn { flex: none; width: auto; margin: 0; }
+  .companion-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: 600 22px/1 var(--font-body);
+    cursor: pointer;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .companion-chat { animation-name: fade; }
+  .companion-chat, .companion-tooltip { animation-name: fade; }
+  .companion-cat { transition: opacity 0.2s linear; }
+  .is-away .companion-cat { transform: none; }
+  .floating-companion.is-settling { transition: none; }
 }

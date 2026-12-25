@@ -19,12 +19,10 @@ const GENERATION_PROVIDER = String(
   (process.env.MOTAPIS_API_KEY ? 'motapis' : 'gemini')
 ).trim().toLowerCase();
 
-const MODEL = GENERATION_PROVIDER === 'motapis'
-  ? (process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6')
-  : (process.env.GEMINI_MODEL || 'gemini-3.5-flash');
-const FALLBACK_MODEL = GENERATION_PROVIDER === 'motapis'
-  ? (process.env.MOTAPIS_FALLBACK_MODEL || '')
-  : (process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite');
+const GEMINI_MODELS = [process.env.GEMINI_MODEL || 'gemini-3.5-flash', process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite'];
+const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis'
+  ? [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', process.env.MOTAPIS_FALLBACK_MODEL || '']
+  : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
 const CHAT_MODELS = [...new Set([process.env.AI_CHAT_MODEL, MODEL, FALLBACK_MODEL].filter(Boolean))];
 const MAX_ATTEMPTS = 2;
@@ -179,6 +177,10 @@ function getClient() {
     }
     return null;
   }
+  return geminiClient();
+}
+
+function geminiClient() {
   if (!isGeminiConfigured()) {
     throw new AppError(503, 'Máy chủ chưa cấu hình Gemini (thiếu GEMINI_API_KEY trong file .env).');
   }
@@ -858,6 +860,10 @@ async function readMotapisStream(res, onText) {
   return { choices: [{ message: { content }, finish_reason: finish }], usage };
 }
 
+// Ngày 25/12/2026 Motapis có lúc trả mã 200 kèm một câu tiếng Trung "chỉ phục vụ công cụ lập trình" thay cho câu trả lời.
+// Mọi yêu cầu của mình đều xin JSON tiếng Việt, nên chữ trơn không có dấu tiếng Việt nào chắc chắn không phải câu trả lời.
+export const isProviderNotice = (text) => /\p{L}/u.test(text) && !text.includes('{') && !/[ăâđêôơưạ-ỹ]/i.test(text.normalize('NFC'));
+
 // onText (không bắt buộc): xin Motapis trả lời dần. Gọi lại sau lỗi thì chữ bắt đầu lại từ đầu.
 async function generateWithMotapis({ contents, systemInstruction: instruction, temperature, maxTokens = 1800, onText, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))] }) {
   const baseUrl = (process.env.MOTAPIS_BASE_URL || 'https://motapis.com/v1').replace(/\/$/, '');
@@ -903,6 +909,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
         if (data?.choices?.[0]?.finish_reason === 'length') console.warn(`[aiAgent] Motapis ${model} bị cắt vì hết ${maxTokens} token.`);
         const text = normalizeAiContent(data?.choices?.[0]?.message?.content || data?.content || data?.message?.content || raw);
         if (!text) throw new Error('Motapis không trả về nội dung JSON hợp lệ.');
+        if (isProviderNotice(text)) throw Object.assign(new Error(text.slice(0, 200)), { status: 403, refused: true });
         return { text };
       } catch (err) {
         lastError = err;
@@ -925,8 +932,9 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
 }
 
 async function generateWithFallback(request) {
-  if (GENERATION_PROVIDER === 'motapis') {
-    return generateWithMotapis({
+  if (GENERATION_PROVIDER !== 'motapis') return generateWithGemini(request);
+  try {
+    return await generateWithMotapis({
       contents: request.contents,
       systemInstruction: request.config?.systemInstruction || systemInstruction(DEFAULT_QUESTION_COUNT),
       temperature: request.config?.temperature ?? 0.7,
@@ -934,14 +942,26 @@ async function generateWithFallback(request) {
       models: request.models,
       onText: request.onText,
     });
+  } catch (err) {
+    // Motapis từ chối phục vụ ứng dụng của mình: gọi lại cũng vô ích, nên nhờ Gemini nếu máy chủ có khoá.
+    if (!err.refused || !isGeminiConfigured()) throw err;
+    console.warn('[aiAgent] Motapis từ chối phục vụ, chuyển sang Gemini.');
+    try {
+      return await generateWithGemini({ ...request, models: GEMINI_MODELS.filter(Boolean) });
+    } catch {
+      throw err;
+    }
   }
+}
+
+async function generateWithGemini(request) {
   // maxTokens và onText chỉ dành cho Motapis
   const { maxTokens, onText, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
       try {
-        const response = await getClient().models.generateContent({ ...geminiRequest, model });
+        const response = await geminiClient().models.generateContent({ ...geminiRequest, model });
         recordGeminiTokens(model, response);
         return response;
       } catch (err) {
@@ -961,6 +981,7 @@ function toGenerationAppError(err) {
   const providerName = GENERATION_PROVIDER === 'motapis' ? 'Motapis' : 'Gemini';
   const keyName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_API_KEY' : 'GEMINI_API_KEY';
   const modelName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_MODEL' : 'GEMINI_MODEL';
+  if (err.refused) return new AppError(502, 'Dịch vụ AI đang từ chối yêu cầu từ MedFai. Bạn thử lại sau, hoặc tạo quiz bằng cách tự soạn hay từ hình trong sách.');
   if (err.busy) return new AppError(503, 'Đang có nhiều người dùng AI cùng lúc. Bạn đợi một chút rồi thử lại nhé.');
   if (err.status === 429) return new AppError(429, `${providerName} hết hạn mức. Vui lòng thử lại sau ít phút.`);
   if ([400, 401, 403].includes(err.status)) return new AppError(502, `${providerName} từ chối yêu cầu. Kiểm tra lại ${keyName} và tên model.`);

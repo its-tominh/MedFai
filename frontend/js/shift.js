@@ -14,6 +14,7 @@ const LOG_KEY = 'qlv_shift';
 const RUN_KEY = 'qlv_shift_run';          // ca đang làm dở, để tải lại trang vẫn làm tiếp được
 const REMIND_KEY = 'qlv_shift_reminded';   // { day, flows }: mỗi luồng chỉ nhắc một lần trong ngày
 const REMIND_DELAY_MS = 1500;
+const smallScreen = matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');
 const MAX_TRIES = 2;
 const LOCATE_POINTS = [100, 50];
 const ANSWER_POINTS = 100;
@@ -65,6 +66,7 @@ export function init() {
   });
   document.addEventListener('qlv:screen', (e) => {
     clearTimeout(remindTimer);
+    window.removeEventListener('scroll', remind);
     if (e.detail.name === 'study') renderCard();
     else if (e.detail.name !== 'shift') remindTimer = setTimeout(remind, REMIND_DELAY_MS);
   });
@@ -175,6 +177,11 @@ function remind() {
   const saved = storage.get(REMIND_KEY);
   const flows = saved?.day === today ? saved.flows : [];
   if (isPlayerMode() || document.hidden || isDone(readLog(), today) || flows.includes(flow)) return;
+  // Điện thoại chật: đợi người dùng cuộn rồi mới nhắc, để không che nút ngay lúc vừa mở trang.
+  if (smallScreen.matches && !window.scrollY) {
+    window.addEventListener('scroll', remind, { once: true, passive: true });
+    return;
+  }
   const streak = streakOf(readLog(), today);
   const text = streak ? `Chuỗi ${streak} ngày của bạn đang chờ ca hôm nay. Ghé qua khoảng 5 phút nhé?`
     : 'Hôm nay bạn chưa trực ca nào. Ghé qua khoảng 5 phút nhé?';
