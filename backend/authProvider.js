@@ -97,7 +97,11 @@ export function isResendConfigured() {
 export function resolveAppBaseUrl(req) {
   const configured = String(process.env.APP_BASE_URL || '').trim().replace(/\/+$/, '');
   if (configured) return configured;
-  return `${req.protocol}://${req.get('host')}`;
+  const forwardedProto = String(req.get?.('x-forwarded-proto') || '').split(',')[0].trim();
+  const forwardedHost = String(req.get?.('x-forwarded-host') || '').split(',')[0].trim();
+  const proto = forwardedProto || req.protocol || 'http';
+  const host = forwardedHost || req.get?.('host') || 'localhost:3000';
+  return `${proto}://${host}`;
 }
 
 export function buildGoogleAuthUrl({

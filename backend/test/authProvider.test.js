@@ -11,6 +11,7 @@ import {
   canAutoLinkByEmail,
   sanitizeReturnTo,
   createPkcePair,
+  resolveAppBaseUrl,
   buildGoogleAuthUrl,
   parseGoogleIdToken,
   buildAuthEmailContent,
@@ -137,5 +138,25 @@ test('buildAuthEmailContent chèn mã 6 số vào tiêu đề và nội dung cho
     assert.ok(content.subject.includes('654321'));
     assert.ok(content.text.includes('654321'));
     assert.ok(content.html.includes('654321'));
+  }
+});
+
+test('resolveAppBaseUrl tôn trọng x-forwarded-proto trên proxy/Vercel khi chưa đặt APP_BASE_URL', () => {
+  const prev = process.env.APP_BASE_URL;
+  delete process.env.APP_BASE_URL;
+  try {
+    const reqVercel = {
+      protocol: 'http',
+      get: (h) => ({ 'x-forwarded-proto': 'https', host: 'med-fai.vercel.app' })[h.toLowerCase()] || '',
+    };
+    assert.equal(resolveAppBaseUrl(reqVercel), 'https://med-fai.vercel.app');
+
+    const reqLocal = {
+      protocol: 'http',
+      get: (h) => ({ host: 'localhost:3000' })[h.toLowerCase()] || '',
+    };
+    assert.equal(resolveAppBaseUrl(reqLocal), 'http://localhost:3000');
+  } finally {
+    if (prev !== undefined) process.env.APP_BASE_URL = prev;
   }
 });
