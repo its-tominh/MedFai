@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { breakLines, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -96,6 +96,9 @@ test('đọc phần câu trả lời đang viết dở, bỏ mẩu cuối chưa 
   const done = 'Van "hai lá" có **2 lá** [1].\n- Lá trước [2, 3]';
   assert.equal(partialAnswer(full), done);
   assert.equal(partialAnswer('\u200b{"answer"'), '');
+  assert.equal(partialAnswer('Cơ delta **dạng vai** [1'), 'Cơ delta **dạng vai**');
+  assert.equal(partialAnswer('Cơ delta dạng vai [1].\nnext: ["Cơ'), 'Cơ delta dạng vai [1].');
+  assert.equal(partialAnswer('```json'), '');
   assert.equal(partialAnswer('{"answer": "Van \\"hai lá\\" có **2 l'), 'Van "hai lá" có **2 l**');
   assert.equal(partialAnswer('{"answer": "Van hai lá [1'), 'Van hai lá');
   // Cắt ở bất kỳ chỗ nào cũng không lộ dấu ngoặc, dấu sao lẻ hay phần "next"
@@ -113,6 +116,7 @@ test('đọc câu trả lời JSON hoặc chữ thường, JSON bị cắt thì 
   assert.equal(read('```json\n{"answer": "Cơ delta"}\n```'), 'Cơ delta');
   assert.equal(read('Cơ delta dạng vai [1].'), 'Cơ delta dạng vai [1].');
   assert.equal(read('{"answer": "Cơ del'), '');
+  assert.deepEqual(readChatAnswer('Cơ delta dạng vai [1].\n\nnext: ["Cơ trên gai?", "Cơ dưới vai?"]'), { answer: 'Cơ delta dạng vai [1].', next: ['Cơ trên gai?', 'Cơ dưới vai?'] });
   // Dấu nháy hoặc chỗ xuống dòng chưa được thoát đúng kiểu JSON thì vẫn đọc được
   assert.equal(read('{"answer": "Van "mũ ni" [1].\n- Lá trước\\n- Lá sau"}'), 'Van "mũ ni" [1].\n- Lá trước\n- Lá sau');
   assert.deepEqual(readChatAnswer('{"answer": "Van "mũ ni" [1].\n| A | B |", "next": ["Van ba lá?"]}'), { answer: 'Van "mũ ni" [1].\n| A | B |', next: ['Van ba lá?'] });
@@ -147,6 +151,7 @@ test('số nguồn ghi lệch được dời sang đoạn thật sự nói ý đ
 test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo loại câu hỏi', () => {
   assert.equal(tidyAnswer('Chào bạn, cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
   assert.equal(tidyAnswer('Chào bạn, mình giải thích giúp bạn nhé. Cơ delta giạng vai [1] [kiến thức có sẵn].'), 'Cơ delta giạng vai [1].');
+  assert.equal(tidyAnswer('Mình chia sẻ với bạn rằng cơ delta giạng cánh tay.'), 'Cơ delta giạng cánh tay.');
   assert.equal(tidyAnswer('Chào bạn,'), '');   // chữ mới hiện tới đây
   assert.equal(tidyAnswer('Cơ delta. Chào bạn, hẹn gặp lại.'), 'Cơ delta. Chào bạn, hẹn gặp lại.');
   const prompt = (question, facts) => chatPrompt(normalizeChat({ messages: [{ role: 'user', text: question }] }), [], { facts });
@@ -155,4 +160,19 @@ test('bỏ câu chào đầu câu trả lời, nhắc lại lời dặn theo lo�
   assert.match(prompt('Cơ nào giạng vai?'), /NHẮC LẠI: .*kể riêng từng cơ/);
   assert.doesNotMatch(prompt('Cơ chế đông máu'), /kể riêng từng cơ/);
   assert.match(prompt('Cơ delta làm gì?', ['Cơ delta: Động tác: Giạng cánh tay']), /KIẾN THỨC CÓ SẴN TRONG MEDFAI:\n- Cơ delta: /);
+});
+
+test('bảng và danh sách viết trên một dòng được chia lại dòng', () => {
+  const table = '| Điểm so sánh | A | B |\n| Vị trí | trái [1] | phải |\nKhác nhau ở vị trí.';
+  assert.equal(breakLines('| Điểm so sánh | A | B | | Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines('| Điểm so sánh | A | B || Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines('| Điểm so sánh | A | B | Vị trí | trái [1] | phải | Khác nhau ở vị trí.'), table);
+  assert.equal(breakLines(table), table);
+  assert.equal(breakLines(`Hai dây khác nhau: ${table.replaceAll('\n', ' ')}`), `Hai dây khác nhau:\n${table}`);
+  const wide = '| Điểm | A | B | C |\n| Vị trí | trái |  | phải |\n\nMẹo nhớ.';
+  assert.equal(breakLines(wide), wide);
+  assert.equal(breakLines('Có hai bước: 1. Gấp khuỷu. 2. Xoay ngoài.'), 'Có hai bước:\n1. Gấp khuỷu.\n2. Xoay ngoài.');
+  assert.equal(breakLines('Xem hình 7.21. 2 cơ này bám ở củ lớn.'), 'Xem hình 7.21. 2 cơ này bám ở củ lớn.');
+  assert.equal(breakLines('Có ba nhóm: - **Cảm giác**: I, II [1]. - Vận động: III [2]. Mẹo: nhớ theo nhóm.'), 'Có ba nhóm:\n- **Cảm giác**: I, II [1].\n- Vận động: III [2].\nMẹo: nhớ theo nhóm.');
+  assert.equal(breakLines('Cơ gấp - duỗi cổ tay.'), 'Cơ gấp - duỗi cổ tay.');
 });
