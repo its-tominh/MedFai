@@ -1468,26 +1468,49 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }));
   });
 
-  // Có mặt phẳng cắt thì mọi vật liệu dùng một bộ shader khác. Biên dịch xong rồi mới cắt, để trang không đứng hình lúc chờ.
-  function compileCut(plane) {
-    const { clippingPlanes } = renderer;
+  // Có mặt phẳng cắt thì mọi vật liệu dùng một bộ shader khác. Biên dịch xong rồi mới cắt, mỗi lượt một vật liệu
+  // để trang không đứng hình: thứ đang hiện trước (ready), lớp đang ẩn biên dịch tiếp sau đó.
+  function compileCut(plane, isCurrent) {
     const target = new THREE.WebGLRenderTarget(1, 1);
-    // compile() lấy số mặt phẳng cắt của lần vẽ gần nhất, nên vẽ một cảnh trống ra ngoài màn hình trước.
-    renderer.clippingPlanes = [plane];
-    renderer.setRenderTarget(target);
-    renderer.render(new THREE.Scene(), camera);
-    renderer.setRenderTarget(null);
-    const programs = [...renderer.compile(scene, camera)].map((material) => renderer.properties.get(material).currentProgram);
-    renderer.clippingPlanes = clippingPlanes;
-    target.dispose();
+    const blank = new THREE.Scene();
+    const shown = new Map([[slice.cap.material, slice.cap]]);
+    const all = new Map();
+    const collect = (found) => (mesh) => { if (mesh.isMesh && mesh.material && !found.has(mesh.material)) found.set(mesh.material, mesh); };
+    scene.traverseVisible(collect(shown));
+    scene.traverse(collect(all));
     const until = performance.now() + WARM_WAIT_MS;
-    return new Promise((resolve) => {
-      const check = () => {
-        if (disposed || performance.now() > until || programs.every((program) => program?.isReady() !== false)) resolve();
-        else setTimeout(check, 16);
-      };
-      check();
-    });
+    const start = (mesh) => {
+      const { clippingPlanes } = renderer;
+      // compile() lấy số mặt phẳng cắt của lần vẽ gần nhất, nên vẽ một cảnh trống ra ngoài màn hình trước.
+      renderer.clippingPlanes = [plane];
+      renderer.setRenderTarget(target);
+      renderer.render(blank, camera);
+      renderer.setRenderTarget(null);
+      const batch = new THREE.Group();
+      batch.children = [mesh];   // không dùng add(): lưới vẫn thuộc nhóm cũ
+      const programs = [...renderer.compile(batch, camera, scene)].map((material) => renderer.properties.get(material).currentProgram);
+      renderer.clippingPlanes = clippingPlanes;
+      return programs;
+    };
+    const pause = () => new Promise((resolve) => { setTimeout(resolve); });
+    const run = async (meshes, inTime) => {
+      const programs = new Set();
+      for (const mesh of meshes) {
+        if (disposed || !isCurrent()) return;
+        for (const program of start(mesh)) if (program) programs.add(program);
+        await pause();
+      }
+      for (const program of programs) {
+        while (!disposed && isCurrent() && inTime() && !program.isReady()) await new Promise((resolve) => { setTimeout(resolve, 16); });
+        if (disposed || !isCurrent()) return;
+        program.getUniforms();   // hỏi danh sách biến ngay ở đây, nếu không lần vẽ đầu tiên phải hỏi hết một lượt
+        await pause();
+      }
+    };
+    const ready = run(shown.values(), () => performance.now() < until);
+    ready.then(() => run([...all].filter(([material]) => !shown.has(material)).map(([, mesh]) => mesh), () => true))
+      .finally(() => target.dispose());
+    return ready;
   }
 
   // Cắt cơ thể tại tọa độ at của trục axis (0 = x, 1 = y, 2 = z), bỏ nửa phía dương và dán ảnh lát cắt lên mặt vừa lộ ra.
@@ -1516,7 +1539,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       cap.visible = false;
       scene.add(cap);
       const mine = slice;
-      compileCut(slice.plane).then(() => {
+      compileCut(slice.plane, () => slice === mine).then(() => {
         if (slice !== mine) return;
         renderer.clippingPlanes = [mine.plane];
         cap.visible = true;
