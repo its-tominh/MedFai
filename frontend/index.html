@@ -19,9 +19,10 @@
   <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
   <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
   <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/jakarta-latin.woff2?v=12" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="preload" href="fonts/jakarta-vi.woff2?v=12" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="preload" href="fonts/fraunces-latin.woff2?v=40" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="preload" href="fonts/fraunces-vi.woff2?v=40" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <link rel="stylesheet" href="style.css">
   <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing hoặc Study -->
   <script type="importmap">
@@ -168,7 +169,7 @@
       <div class="account-area" id="account-area">
         <button type="button" class="btn btn-primary btn-small account-btn" id="account-btn"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">Đăng nhập</button>
-        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" hidden>
+        <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" tabindex="-1" hidden>
           <!-- Khi chưa đăng nhập -->
           <div id="auth-guest-view" class="stack">
             <div id="auth-main-panel" class="stack">
@@ -1031,14 +1032,14 @@
 
       <div id="play-stage" hidden>
         <div class="hud">
-          <span class="hud-item">Câu hỏi <b id="q-number">1</b>/<span id="q-total">5</span></span>
+          <span class="hud-item"><span class="hud-label">Câu hỏi</span> <b id="q-number">1</b>/<span id="q-total">5</span></span>
           <div class="hud-streak-wrap" id="streak-pill" title="Trả lời đúng từ 3 câu liên tiếp trở lên để nhận điểm thưởng chuỗi!">
             <span class="streak-shield-bubble" id="streak-shield-bubble" aria-hidden="true"></span>
             <span class="streak-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.2c.3 2.7-1.7 4.2-1.7 6.5 0 1.4 1.1 2.4 2.4 2.4 1.6 0 2.3-1.4 2.1-3.1 2.2 1.6 3.5 4 3.5 6.4A6.8 6.8 0 0 1 10 21a6.8 6.8 0 0 1-6.8-6.6c0-3.7 2.8-6.4 4.8-8.2.9 1.6 2.5 2.2 2.5-4Z"/></svg></span>
             <span class="streak-label">Chuỗi <b id="q-streak">0</b></span>
             <span class="streak-bonus-tag" id="q-streak-bonus" hidden>+30</span>
           </div>
-          <span class="hud-item">Tổng điểm <b id="q-score">0</b></span>
+          <span class="hud-item"><span class="hud-label">Tổng điểm</span> <b id="q-score">0</b></span>
         </div>
         <div class="question-progress" aria-label="Tiến độ quiz">
           <div class="question-progress-bar" id="question-progress-bar"></div>

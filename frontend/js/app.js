@@ -350,6 +350,17 @@ async function onPopState(e) {
   showScreen(target, { history: 'none', tab });
 }
 
+// Phông tiêu đề tới sau tên quiz thì tiêu đề xuống dòng khác đi, nút "Bắt đầu" nhảy chỗ ngay lúc người chơi định bấm.
+// Khung chờ đang hiện sẵn nên đợi thêm một chút, quá FONT_WAIT_MS thì thôi.
+const FONT_WAIT_MS = 700;
+function titleFont() {
+  if (!document.fonts?.load) return null;
+  return Promise.race([
+    document.fonts.load('600 1em Fraunces', 'aấ').catch(() => {}),
+    new Promise((resolve) => { setTimeout(resolve, FONT_WAIT_MS); }),
+  ]);
+}
+
 async function boot() {
   for (const mod of Object.values(SCREENS)) mod.init?.();
 
@@ -392,11 +403,13 @@ async function boot() {
       ? 'leaderboard'
       : 'play';
     showScreen(loadingScreen, { loading: true, history: 'replace', adminContext });
+    const fontReady = titleFont();
     try {
       await loadQuiz(id);
     } catch (err) {
       toastError(err, () => location.reload());
     }
+    await fontReady;
   }
   if (!isPlayerMode() && location.hash === '#bo-cau-hoi') return showScreen('bank', { history: 'replace' });
   if (wantsBoard && state.quiz) return showScreen('leaderboard', { history: 'replace' });

@@ -26,11 +26,13 @@ test('Tệp có phiên bản được giữ lâu, tệp khác luôn được h�
   const script = path.join(dir, 'a.js');
   writeFileSync(script, 'let a = 1;');
   writeFileSync(path.join(dir, 'body.glb'), 'glTF');
+  writeFileSync(path.join(dir, 'chu.woff2'), 'wOF2');
   const server = express().use(staticFiles(dir)).listen(0);
   t.after(() => { server.close(); rmSync(dir, { recursive: true, force: true }); });
   const get = (url, headers) => fetch(`http://127.0.0.1:${server.address().port}/${url}`, { headers });
 
   assert.match((await get('body.glb?v=1')).headers.get('cache-control'), /max-age=31536000.*immutable/);
+  assert.match((await get('chu.woff2?v=1')).headers.get('cache-control'), /max-age=31536000.*immutable/);
   assert.match((await get('body.glb')).headers.get('cache-control'), /max-age=0/);
 
   const first = await get('a.js');

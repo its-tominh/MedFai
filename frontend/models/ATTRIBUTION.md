@@ -19,7 +19,7 @@ Bốn tệp `more-male.glb`, `more-male-lite.glb`, `more-female.glb`, `more-fema
 - Tách các nhóm thành từng cơ, xương, mạch máu, dây thần kinh và phần nội tạng riêng theo tên trong dữ liệu BodyParts3D của `@dagno/anatomy-model`.
 - Chuyển về đúng hệ cơ những cơ bị nguồn xếp vào xương (cơ chày trước, chày sau, các cơ mác, cơ dưới vai, cơ nâng vai, dải chậu chày, cơ hai bụng) và tô lại màu.
 - Thêm các phần bên trong lấy từ cùng nguồn: nhân nền và não thất, van tim, cây phế quản, thể thủy tinh, dải thị giác, tinh hoàn; ở cơ thể nữ các phần này được co giãn theo cơ quan chứa chúng.
-- Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại yếu.
+- Bản nhẹ giảm tam giác với sai số khoảng 1 mm cho điện thoại; tọa độ làm tròn tới 0,2 mm, pháp tuyến và màu còn 7 bit để tải nhanh hơn.
 - Tô màu theo loại mô, tô nhạt hai đầu gân, tính sẵn bóng khe vào màu đỉnh; tô lại mỡ dọc mạch vành, dải cơ dọc đại tràng, lách và túi mật.
 - Phổi là khối dựng mô phỏng, không phải bề mặt trong dữ liệu gốc: lấp khoang trong khung sườn quanh cây phế quản, trên cơ hoành và ngoài tim, rồi chia 3 thùy bên phải, 2 thùy bên trái theo vị trí thường gặp của khe chếch và khe ngang.
 - Mặt khớp được tô màu sụn ở chỗ hai xương nằm sát và đối mặt nhau. Đây là vùng ước tính từ hình dạng xương, không phải dữ liệu quét.

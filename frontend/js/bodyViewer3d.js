@@ -55,6 +55,10 @@ const MARKS = {
   hint: { color: 0xf0a51e, power: 0.7, line: 0x8a5200 },
   focus: { color: 0xc81e3a, power: 0.12 },
 };
+const WARM_FIRST = ['muscles', 'skeleton'];                                        // lớp hiện ra đầu tiên ở Study và Guessing
+const WARM_LATER = ['organs', 'vessels', 'nerves', 'skin'];
+const WARM_PAUSE_MS = 30;
+const WARM_WAIT_MS = 4000;      // máy biên dịch quá chậm thì cứ hiện mô hình, phần thiếu sẽ biên dịch lúc vẽ
 const KEY_POWER = 1.75;         // đèn chính, cũng là đèn đổ bóng khi đứng yên (stillRender.js)
 const OUTLINE_PX = 2.5;
 const OUTLINE_LIFT_M = 0.002;   // kéo viền về phía mắt để không chìm vào cơ kề bên
@@ -256,12 +260,15 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let sharpRatio = capRatio(bestSharp, SHARP_PIXELS);
   let movingRatio = capRatio(bestMoving, MOVING_PIXELS);
   renderer.setPixelRatio(sharpRatio);
+  // Đọc nhật ký lỗi shader bắt trình duyệt đứng chờ biên dịch xong. Chỉ kiểm tra khi chạy trên máy lập trình.
+  renderer.debug.checkShaderErrors = location.hostname === 'localhost';
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement;
   host.replaceChildren(canvas);
 
   const scene = new THREE.Scene();
+  scene.matrixAutoUpdate = false;   // gốc không bao giờ dời; để bật thì mỗi khung hình tính lại chỗ đứng của cả nghìn bộ phận
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const envTarget = pmrem.fromScene(room, 0.04);
@@ -328,6 +335,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let hoverFrame = 0;
   let sharpTimer = 0;
   let warmTimer = 0;
+  let warmed = null;              // { rich, lite, ready, dispose } của shader biên dịch sẵn
   let loadSeq = 0;
   let dragging = false;
   let live = false;               // mô phỏng đang chạy: vẽ liên tục ở mức thưa
@@ -371,7 +379,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     renderer.render(scene, camera);
     callbacks.onFrame?.();
     const moving = glide || glowing || tinting || spreading || dragging || coarse || frame || live;
-    if (still && parts.size) still.afterRender(stillStamp(), controls.target, !moving && !slice, !liteLoaded);
+    if (still && parts.size && !(moving && liteLoaded)) still.afterRender(stillStamp(), controls.target, !moving && !slice, !liteLoaded);
     if (glide || glowing || tinting || spreading) invalidate();
     else if (coarse && !dragging && !live && !sharpTimer) sharpenSoon();
   }
@@ -593,6 +601,69 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     material.stencilZPass = THREE.ReplaceStencilOp;
     mesh.userData[slot] = material;
     return material;
+  }
+
+  // Biên dịch shader trong lúc còn chờ tải mô hình, bằng một hình tam giác tí hon cho mỗi lớp. Để tới lúc vẽ mới biên dịch
+  // thì điện thoại đứng hình vài trăm mili giây ở lần đầu hiện một lớp, mở một bài hoặc chọn một bộ phận.
+  // ready: xong các lớp hiện ra đầu tiên; các lớp còn lại biên dịch tiếp, mỗi lần một nhóm để không chặn thao tác.
+  function warmShaders(lite) {
+    if (warmed?.rich === rich && warmed.lite === lite) return warmed.ready;
+    warmed?.dispose();
+    const dummies = [...WARM_FIRST, ...WARM_LATER].map((system) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Int16Array(12), 4, true));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true));
+      geometry.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(12), 4, true));
+      geometry.setIndex([0, 1, 2]);
+      const mesh = new THREE.Mesh(geometry, null);
+      const zero = new THREE.Vector4();
+      const values = { partTone: zero, memTint: zero, partGlow: zero, grainFiber: zero, grainFlat: zero, grainLook: zero };
+      mesh.receiveShadow = true;
+      mesh.userData.look = { system, size: 1, values };
+      return mesh;
+    });
+    const bulks = createPartBatches(dummies.filter((mesh) => mesh.userData.look.system !== 'skin')
+      .map((mesh, i) => ({ mesh, id: i + 1, ...mesh.userData.look })), { surface, orderOf });
+    for (const mesh of dummies) bulks.show(mesh, 1);
+    bulks.flush();
+    const line = new THREE.Mesh(dummies[0].geometry, outlineMaterial(0));
+    const own = (ghost) => (mesh) => new THREE.Mesh(mesh.geometry, ownMaterial(mesh, ghost));
+    const [skin] = dummies.filter((mesh) => mesh.userData.look.system === 'skin');
+    const isFirst = (mesh) => WARM_FIRST.some((system) => mesh.renderOrder === orderOf(system, false));
+    const layers = [...bulks.group.children];
+    const queue = [
+      ...layers.filter((mesh) => !isFirst(mesh)), own(true)(skin), line, ...dummies.map(own(false)),
+    ];
+    let timer = 0;
+    const run = { rich, lite, ready: null, dispose: null };
+    // Hỏi trạng thái thay vì chờ: three.js có compileAsync() nhưng nó báo lỗi khi khung 3D bị đóng giữa chừng.
+    const compile = (meshes) => {
+      const batch = new THREE.Group();
+      batch.children = meshes;   // không dùng add(): lưới vẫn thuộc nhóm cũ
+      const waiting = [...renderer.compile(batch, camera, scene)];
+      return new Promise((resolve) => {
+        const check = () => {
+          if (disposed || warmed !== run || waiting.every((material) => renderer.properties.get(material).currentProgram?.isReady() !== false)) resolve();
+          else timer = setTimeout(check, 16);
+        };
+        check();
+      });
+    };
+    const next = () => {
+      const mesh = queue.shift();
+      if (!mesh || disposed || warmed !== run) return;
+      compile([mesh]).then(() => { if (warmed === run) timer = setTimeout(next, WARM_PAUSE_MS); });
+    };
+    run.dispose = () => {
+      clearTimeout(timer);
+      if (warmed === run) warmed = null;
+      bulks.dispose();
+      line.material.dispose();
+      dummies.forEach(disposeTree);
+    };
+    warmed = run;
+    run.ready = compile(layers.filter(isFirst)).then(() => { if (warmed === run) timer = setTimeout(next, WARM_PAUSE_MS); });
+    return run.ready;
   }
 
   // Viền dày đều theo pixel: vẽ mặt sau của chính bộ phận, nới ra theo pháp tuyến. Stencil chặn viền ở phần
@@ -1083,6 +1154,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     if (url === loadedUrl && model && rich === (!plain && !lowPower)) return true;
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
+    if (!model) {
+      rich = !plain && !lowPower;
+      still?.setShadows(!lite);
+    }
+    const shadersReady = model ? null : warmShaders(lite);
     const [gltf, more] = await Promise.all([
       loader.loadAsync(url, (e) => {
         if (seq === loadSeq && !disposed) callbacks.onProgress?.(e.loaded, e.total);
@@ -1092,6 +1168,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         console.warn('[bodyViewer3d] Không tải được các cơ bổ sung:', err.message);
         return null;
       }),
+      Promise.race([shadersReady, new Promise((resolve) => { setTimeout(resolve, WARM_WAIT_MS); })]),
     ]);
     if (more) {
       // Bộ phận có trong cả hai tệp (cơ chéo bụng ngoài đã mở bao cơ thẳng bụng) thì dùng bản trong tệp bổ sung.
@@ -1125,6 +1202,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     loadedUrl = url;
     liteLoaded = lite;
     rich = !plain && !lowPower;
+    still?.setShadows(!lite);
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
@@ -1151,6 +1229,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }
     scene.add(model);
     model.updateMatrixWorld(true);
+    model.traverse((node) => { node.matrixAutoUpdate = false; });   // như trên; applySpread() tự báo khi một bộ phận dời chỗ
     for (const part of parts.values()) for (const { geometry } of part.meshes) {
       if (geometry.userData.far) geometry.setDrawRange(0, geometry.userData.far);
     }
@@ -1186,6 +1265,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     applySpread();
     paint();
     warmPicking();
+    warmShaders(lite);
     return true;
   }
 
@@ -1388,6 +1468,28 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     }));
   });
 
+  // Có mặt phẳng cắt thì mọi vật liệu dùng một bộ shader khác. Biên dịch xong rồi mới cắt, để trang không đứng hình lúc chờ.
+  function compileCut(plane) {
+    const { clippingPlanes } = renderer;
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    // compile() lấy số mặt phẳng cắt của lần vẽ gần nhất, nên vẽ một cảnh trống ra ngoài màn hình trước.
+    renderer.clippingPlanes = [plane];
+    renderer.setRenderTarget(target);
+    renderer.render(new THREE.Scene(), camera);
+    renderer.setRenderTarget(null);
+    const programs = [...renderer.compile(scene, camera)].map((material) => renderer.properties.get(material).currentProgram);
+    renderer.clippingPlanes = clippingPlanes;
+    target.dispose();
+    const until = performance.now() + WARM_WAIT_MS;
+    return new Promise((resolve) => {
+      const check = () => {
+        if (disposed || performance.now() > until || programs.every((program) => program?.isReady() !== false)) resolve();
+        else setTimeout(check, 16);
+      };
+      check();
+    });
+  }
+
   // Cắt cơ thể tại tọa độ at của trục axis (0 = x, 1 = y, 2 = z), bỏ nửa phía dương và dán ảnh lát cắt lên mặt vừa lộ ra.
   // image: canvas; u, v, width, height: tâm và cỡ của ảnh (mét, theo chiều của ảnh, xem PLANES trong bodySlice.js).
   function setSlice(next) {
@@ -1411,8 +1513,15 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       map.minFilter = THREE.LinearFilter;
       const cap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, toneMapped: false }));
       slice = { plane: new THREE.Plane(), cap, keyAt };
+      cap.visible = false;
       scene.add(cap);
-      renderer.clippingPlanes = [slice.plane];
+      const mine = slice;
+      compileCut(slice.plane).then(() => {
+        if (slice !== mine) return;
+        renderer.clippingPlanes = [mine.plane];
+        cap.visible = true;
+        invalidate();
+      });
     }
     const { plane, cap } = slice;
     plane.normal.set(axis === 0 ? -1 : 0, axis === 1 ? -1 : 0, axis === 2 ? -1 : 0);
@@ -1631,6 +1740,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       disposed = true;
       loadSeq += 1;
       still?.dispose();
+      warmed?.dispose();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(hoverFrame);
       clearTimeout(sharpTimer);

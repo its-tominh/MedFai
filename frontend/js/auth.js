@@ -57,7 +57,9 @@ export function toggleAccountMenu(open = $('#account-menu')?.hidden) {
       : activeAuthMode === 'otp'
         ? ($('#otp-verify-form')?.hidden ? $('#otp-email') : $('#otp-code'))
         : $('#admin-username');
-  focusTarget?.focus();
+  // Màn cảm ứng: focus vào ô nhập sẽ bật bàn phím và cuộn mất nút "Tiếp tục với Google" ở đầu khung.
+  if (window.matchMedia('(pointer: coarse)').matches) menu.focus({ preventScroll: true });
+  else focusTarget?.focus();
 }
 
 function setStatus(text = '') {

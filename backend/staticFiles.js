@@ -19,8 +19,8 @@ function tagOf(filePath, stat) {
 }
 
 function setHeaders(res, filePath, stat) {
-  // Địa chỉ mô hình 3D có ?v= đổi theo nội dung (frontend/js/modelFiles.js) nên không bao giờ phải hỏi lại.
-  if (filePath.endsWith('.glb') && res.req.query.v) {
+  // Mô hình 3D (frontend/js/modelFiles.js) và phông chữ (đầu style.css) có ?v= đổi theo nội dung nên không bao giờ phải hỏi lại.
+  if (/\.(?:glb|woff2)$/.test(filePath) && res.req.query.v) {
     res.set('Cache-Control', `public, max-age=${YEAR_SECONDS}, s-maxage=${YEAR_SECONDS}, immutable`);
     return;
   }
