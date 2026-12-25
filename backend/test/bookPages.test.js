@@ -9,7 +9,8 @@ test('đổi trang PDF sang số in, kể cả chỗ sách bị quét trùng tra
   assert.deepEqual([72, 73, 251, 252, 253].map((p) => printedPage(GIAN_YEU, p)), [73, 70, 248, 248, 249]);
   assert.equal(printedPage('Bài giảng Giải phẫu học, Tập 1', 78), 77);
   assert.equal(printedPage('Bài giảng Giải phẫu học, Tập 2', 1), null);   // trang bìa chưa đánh số
-  assert.equal(printedPage('Giáo trình cấp cứu thông thường', 37), null);
+  assert.deepEqual([5, 20, 37, 60].map((p) => printedPage('Giáo trình cấp cứu thông thường', p)), [null, 14, 31, 54]);
+  assert.equal(printedPage('Sách chưa có mốc', 37), null);
 });
 
 test('chưa biết số in thì giữ nguyên trang PDF', () => {

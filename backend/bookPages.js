@@ -5,6 +5,7 @@ const SHIFTS = {
   'Giản yếu giải phẫu người': [[1, -1], [73, 3], [252, 4]],
   'Bài giảng Giải phẫu học, Tập 1': [[1, 1]],
   'Bài giảng Giải phẫu học, Tập 2': [[1, 1]],
+  'Giáo trình cấp cứu thông thường': [[1, 6]],
 };
 
 // null khi chưa biết số in của sách, hoặc trang nằm trước chỗ sách bắt đầu đánh số.
