@@ -6,7 +6,7 @@ import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, linkSources } from './chatRules.js';
+import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, partialAnswer, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -167,9 +167,9 @@ export function getGenerationProvider() {
 
 export function getAiGenerationStatus() {
   if (GENERATION_PROVIDER === 'motapis') {
-    return isMotapisConfigured() ? { ok: true, provider: 'motapis', model: MODEL } : { ok: false, provider: 'motapis', message: 'Chưa cấu hình MOTAPIS_API_KEY' };
+    return isMotapisConfigured() ? { ok: true, provider: 'motapis', model: MODEL, chatModel: CHAT_MODELS[0] } : { ok: false, provider: 'motapis', message: 'Chưa cấu hình MOTAPIS_API_KEY' };
   }
-  return isGeminiConfigured() ? { ok: true, provider: 'gemini', model: MODEL } : { ok: false, provider: 'gemini', message: 'Chưa cấu hình GEMINI_API_KEY' };
+  return isGeminiConfigured() ? { ok: true, provider: 'gemini', model: MODEL, chatModel: CHAT_MODELS[0] } : { ok: false, provider: 'gemini', message: 'Chưa cấu hình GEMINI_API_KEY' };
 }
 
 function getClient() {
@@ -829,7 +829,37 @@ export function normalizeQuizShape(data) {
   return { ...quiz, questions };
 }
 
-async function generateWithMotapis({ contents, systemInstruction: instruction, temperature, maxTokens = 1800, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))] }) {
+// Đọc câu trả lời gửi dần (SSE). onText nhận toàn bộ chữ đã có sau mỗi khối; trả về cùng dạng với câu trả lời gửi một lần.
+async function readMotapisStream(res, onText) {
+  const decoder = new TextDecoder();
+  let rest = '';
+  let content = '';
+  let usage = null;
+  let finish = null;
+  const take = (line) => {
+    if (!line.startsWith('data:')) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === '[DONE]') return;
+    const data = JSON.parse(payload);
+    if (data.error) throw Object.assign(new Error(data.error.message || 'Motapis dừng giữa chừng.'), { status: Number(data.error.status) || undefined });
+    usage = data.usage || usage;
+    const choice = data.choices?.[0];
+    finish = choice?.finish_reason || finish;
+    if (!choice?.delta?.content) return;
+    content += choice.delta.content;
+    onText(content);
+  };
+  for await (const chunk of res.body) {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split(/\r?\n/);
+    rest = lines.pop();
+    lines.forEach(take);
+  }
+  take(rest);
+  return { choices: [{ message: { content }, finish_reason: finish }], usage };
+}
+
+// onText (không bắt buộc): xin Motapis trả lời dần. Gọi lại sau lỗi thì chữ bắt đầu lại từ đầu.
+async function generateWithMotapis({ contents, systemInstruction: instruction, temperature, maxTokens = 1800, onText, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))] }) {
   const baseUrl = (process.env.MOTAPIS_BASE_URL || 'https://motapis.com/v1').replace(/\/$/, '');
   const endpoint = `${baseUrl}/chat/completions`;
   let lastError = null;
@@ -844,6 +874,7 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
       temperature,
       max_tokens: maxTokens,
       response_format: { type: 'json_object' },
+      ...(onText && { stream: true, stream_options: { include_usage: true } }),
     };
 
     let busy = 0;
@@ -857,9 +888,11 @@ async function generateWithMotapis({ contents, systemInstruction: instruction, t
           },
           body: JSON.stringify(payload),
         });
-        const raw = await res.text();
+        const streamed = res.ok && onText && (res.headers.get('content-type') || '').includes('text/event-stream');
+        const raw = streamed ? '' : await res.text();
         let data = null;
-        try { data = raw ? JSON.parse(raw) : null; } catch { data = { raw }; }
+        if (streamed) data = await readMotapisStream(res, onText);
+        else try { data = raw ? JSON.parse(raw) : null; } catch { data = { raw }; }
         if (!res.ok) {
           const message = data?.error?.message || data?.message || raw || `HTTP ${res.status}`;
           const err = new Error(message);
@@ -899,10 +932,11 @@ async function generateWithFallback(request) {
       temperature: request.config?.temperature ?? 0.7,
       maxTokens: request.maxTokens,
       models: request.models,
+      onText: request.onText,
     });
   }
-  // maxTokens chỉ dành cho Motapis
-  const { maxTokens, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
+  // maxTokens và onText chỉ dành cho Motapis
+  const { maxTokens, onText, models = [...new Set([MODEL, FALLBACK_MODEL].filter(Boolean))], ...geminiRequest } = request;
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
@@ -1071,7 +1105,11 @@ const CHAT_BUDGET = { maxTotalChars: 4500, maxPerChunk: 900, maxContexts: 6 };
 const COMPARE_BUDGET = { maxTotalChars: 6000, maxPerChunk: 900, maxContexts: 8 };   // câu nhiều vế cần đủ đoạn cho từng vế
 const CHAT_MAX_TOKENS = 8000;   // chỉ là trần: model suy luận tính cả phần nghĩ vào đây (đã đo có câu dùng gần 4000), trần thấp thì câu khó bị cắt trước khi có câu trả lời
 const LOOKUP_PASSAGES = 3;
-const CHAT_SCHEMA = { type: Type.OBJECT, properties: { answer: { type: Type.STRING } }, required: ['answer'] };
+const PARTIAL_EVERY_MS = 400;
+const CHAT_SCHEMA = {
+  type: Type.OBJECT, required: ['answer'], propertyOrdering: ['answer', 'next'],
+  properties: { answer: { type: Type.STRING }, next: { type: Type.ARRAY, items: { type: Type.STRING } } },
+};
 
 // `printed`: số trang là số in trên sách; không có thì là số trang của file PDF. Tài liệu không chia trang thì dẫn tên chương, bài.
 const toSource = ({ title, pageFrom, pageTo, section, text, printed, url }) => ({
@@ -1087,7 +1125,8 @@ export async function lookUpBooks(queryText, documents) {
 
 // chat: kết quả của normalizeChat(). Tìm sách hỏng thì vẫn trả lời, và nói rõ là chưa dựa trên sách.
 // onFound (không bắt buộc) nhận các đoạn sách tìm được trước khi gọi AI, để người hỏi đọc trong lúc chờ.
-export async function answerChat(chat, documents, onFound) {
+// onText (không bắt buộc) nhận phần câu trả lời đã viết: { text, order }, order = số thứ tự của nguồn [1], [2]... trong các đoạn đã đưa cho onFound.
+export async function answerChat(chat, documents, { onFound, onText } = {}) {
   getClient();
   const queries = chatQueries(chat);
   let passages = [];
@@ -1100,6 +1139,14 @@ export async function answerChat(chat, documents, onFound) {
   }
   passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
   if (passages.length) onFound?.(passages.map(toSource));
+  let sentAt = 0;
+  const onRaw = onText && ((raw) => {
+    if (Date.now() - sentAt < PARTIAL_EVERY_MS) return;
+    const { text, order } = linkSources(partialAnswer(raw), passages);
+    if (!text) return;
+    sentAt = Date.now();
+    onText({ text, order });
+  });
   let response;
   try {
     response = await generateWithFallback({
@@ -1107,6 +1154,7 @@ export async function answerChat(chat, documents, onFound) {
       config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3 },
       maxTokens: CHAT_MAX_TOKENS,
       models: CHAT_MODELS,
+      onText: onRaw,
     });
   } catch (err) {
     console.error('[aiAgent] Gọi AI trò chuyện thất bại:', err.status || '', err.message);
@@ -1114,23 +1162,23 @@ export async function answerChat(chat, documents, onFound) {
     // Người học không sửa được khoá hay tên model, nên không nhắc tới như lúc soạn quiz.
     throw new AppError(502, 'Mình chưa gọi được AI lúc này. Bạn thử lại sau ít phút, hoặc dùng "Tra cứu". Lượt này không bị tính.');
   }
-  const answer = readChatAnswer(response.text);
+  const { answer, next } = readChatAnswer(response.text);
   if (!answer) {
     console.error(`[aiAgent] Không đọc được câu trả lời của mèo (${response.text.length} ký tự).`);
     throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
   }
   const { text, sources } = linkSources(answer, passages);
-  return { text, sources: sources.map(toSource), searchFailed };
+  return { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
 }
 
-const LOOSE_ANSWER_RE = /^(?:```(?:json)?\s*)?\{\s*"answer"\s*:\s*"([\s\S]*)"\s*\}\s*(?:```)?$/i;
+const LOOSE_ANSWER_RE = /^(?:```(?:json)?\s*)?\{\s*"answer"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"next"\s*:\s*(\[[^\]]*\])\s*)?\}\s*(?:```)?$/i;
 
-// Có model trả lời thẳng bằng chữ thay vì JSON, hoặc để nguyên dấu nháy và chỗ xuống dòng trong JSON; JSON bị cắt giữa chừng thì coi như hỏng.
+// Trả về { answer, next }. Có model trả lời thẳng bằng chữ thay vì JSON, hoặc để nguyên dấu nháy và chỗ xuống dòng trong JSON; JSON bị cắt giữa chừng thì coi như hỏng (answer rỗng).
 export function readChatAnswer(raw) {
-  const text = String(raw ?? '').trim();
-  const answer = extractJsonPayload(text)?.answer;
-  if (typeof answer === 'string') return answer.trim();
-  const loose = text.match(LOOSE_ANSWER_RE)?.[1];
-  if (loose) return loose.replace(/\\(["\\/nt])/g, (_, c) => ({ n: '\n', t: ' ' }[c] ?? c)).trim();
-  return /^(?:```|[{[]\s*")/.test(text) ? '' : text;
+  const text = String(raw ?? '').replace(/^[\s\u200b\ufeff]+/, '').trim();
+  const json = extractJsonPayload(text);
+  if (typeof json?.answer === 'string') return { answer: json.answer.trim(), next: json.next };
+  const [, loose, next] = text.match(LOOSE_ANSWER_RE) || [];
+  if (loose) return { answer: unescapeJson(loose).trim(), next: extractJsonPayload(`{"next":${next || '[]'}}`)?.next };
+  return { answer: /^(?:```|[{[]\s*")/.test(text) ? '' : text, next: [] };
 }

@@ -1179,15 +1179,15 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
   const { chatDailyLimit: limit } = readAiPolicy();
-  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, rồi { done } hoặc { error, status }.
+  // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, { text, order } nhiều lần khi AI đang viết, rồi { done } hoặc { error, status }.
   const send = (event) => {
     if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
     res.write(`${JSON.stringify(event)}\n`);
   };
-  const onFound = req.body.progress === true ? (found) => send({ found }) : undefined;
+  const live = req.body.progress === true ? { onFound: (found) => send({ found }), onText: send } : {};
   try {
     const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
-      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), onFound), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+      { reply: await answerChat(chat, await searchableDocuments(req.admin.id), live), limit, remaining: Math.max(0, limit - usedToday - 1) }));
     if (!res.headersSent) return res.json(answer);
     send({ done: answer });
   } catch (err) {

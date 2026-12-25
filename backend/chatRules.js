@@ -7,10 +7,15 @@ const MAX_HISTORY = 6;            // số lời gần nhất gửi kèm để AI
 const MAX_HISTORY_CHARS = 900;
 const MAX_CONTEXT_CHARS = 2000;
 const MAX_TOPIC_CHARS = 200;
+const MAX_TERMS = 3;              // tên bộ phận trình duyệt nhận ra khi câu hỏi gõ tắt hoặc không dấu
+const MAX_TERM_CHARS = 100;
+const MAX_NEXT = 3;
+const MAX_NEXT_CHARS = 90;
+const MAX_QUIZ_TOPIC = 150;       // giới hạn chủ đề của /api/quizzes/generate
 
 const clean = (value, max) => String(value ?? '').normalize('NFC').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
-// body: { messages: [{ role: 'user' | 'assistant', text }], context?: { topic, text } }, lời cuối là câu đang hỏi.
+// body: { messages: [{ role: 'user' | 'assistant', text }], context?: { topic, text }, terms?: [tên bộ phận] }, lời cuối là câu đang hỏi.
 export function normalizeChat(body) {
   const list = Array.isArray(body?.messages) ? body.messages : [];
   const last = list.at(-1);
@@ -21,7 +26,8 @@ export function normalizeChat(body) {
     .map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: clean(m?.text, MAX_HISTORY_CHARS) }))
     .filter((m) => m.text);
   const context = { topic: clean(body?.context?.topic, MAX_TOPIC_CHARS), text: clean(body?.context?.text, MAX_CONTEXT_CHARS) };
-  return { question: clean(question, MAX_QUESTION_CHARS), history, context: context.text ? context : null };
+  const terms = (Array.isArray(body.terms) ? body.terms : []).slice(0, MAX_TERMS).map((term) => clean(term, MAX_TERM_CHARS)).filter(Boolean);
+  return { question: clean(question, MAX_QUESTION_CHARS), history, context: context.text ? context : null, terms };
 }
 
 // Lời nói thường ngày không giúp tìm sách, còn làm loãng từ khoá.
@@ -43,20 +49,22 @@ function joinSides(text) {
 }
 
 // Câu hỏi trỏ tới thứ đang xem ("cơ này", "vì sao sai") hoặc quá ngắn thì tìm thêm theo bài đang mở, không có thì theo câu hỏi trước.
-export function chatQueries({ question, history, context }) {
+// Câu gõ tắt hoặc không dấu ("than kinh quay o dau") thì tìm theo tên có dấu trước, vì sách không có chữ nào khớp với câu ấy.
+export function chatQueries({ question, history, context, terms = [] }) {
   const strip = (text) => joinSides(text.replace(CHATTER_RE, ' ').replace(/[?!]+/g, ' ').replace(/\s+/g, ' ').trim());
   const own = strip(question);
-  const vague = POINTING_RE.test(question) || own.split(' ').length <= FEW_WORDS || isGeneric(own);
+  const vague = !terms.length && (POINTING_RE.test(question) || own.split(' ').length <= FEW_WORDS || isGeneric(own));
   const before = history.findLast((m) => m.role === 'user')?.text;
   const hint = vague ? context?.topic || (before && strip(before)) : '';
-  const queries = [own && !isGeneric(own) ? own : '', hint || ''].filter(Boolean);
+  const queries = [terms.join(' và '), own && !isGeneric(own) ? own : '', hint || ''].filter(Boolean);
   return [...new Set(queries.length ? queries : [question])].map((q) => q.slice(0, MAX_TOPIC_CHARS));
 }
 
 export const CHAT_INSTRUCTION = [
   'Bạn là mèo bác sĩ của MedFai, trợ giảng y khoa cho sinh viên y Việt Nam. Xưng "mình", gọi người học là "bạn".',
   'Bạn giải thích cơ chế, so sánh các cấu trúc dễ nhầm và gợi mẹo nhớ ngắn khi được hỏi. Mẹo nhớ tự nghĩ ra thì không ghi [n].',
-  'Trả lời bằng tiếng Việt có dấu, đi thẳng vào ý chính, thường 3 đến 8 câu hoặc vài gạch đầu dòng "- ". Được in đậm **từ khoá**; không dùng tiêu đề, bảng hay emoji.',
+  'Trả lời bằng tiếng Việt có dấu, đi thẳng vào ý chính, thường 3 đến 8 câu hoặc vài gạch đầu dòng "- ". Được in đậm **từ khoá**; không dùng tiêu đề hay emoji.',
+  'Câu hỏi so sánh, phân biệt: trình bày bằng một bảng, mỗi dòng của bảng là một dòng chữ: dòng đầu "| Điểm so sánh | A | B |", rồi 3 đến 6 dòng như "| Nguyên ủy | ... [2] | ... [5] |". Mỗi ô ngắn gọn, dưới 25 từ, [n] ghi ngay trong ô. Trước bảng chỉ một câu nêu khác biệt chính, sau bảng tối đa 2 câu. Câu hỏi khác thì không dùng bảng.',
   'NGUỒN:',
   '- Kiến thức y khoa BẮT BUỘC dẫn nguồn: lấy ý từ TÀI LIỆU THAM KHẢO trước và ghi [n] ngay sau ý đó. Chỉ ghi [n] khi đoạn [n] thật sự nói ý ấy. Khi so sánh, nêu đủ các điểm khác nhau có trong tài liệu (vị trí, cấu tạo, tên từng phần, liên quan, chức năng) và ghi nguồn riêng cho từng vế, ví dụ "A bám vào X [2], còn B bám vào Y [5]"; vế nào không đoạn nào nói tới thì vế đó không có [n]. Không tự viết tên sách hay số trang, MedFai sẽ điền.',
   '- Ý không có trong tài liệu thì không ghi [n]. Nếu tài liệu không nói tới câu hỏi, nói rõ là chưa thấy trong sách rồi mới trả lời bằng kiến thức đã được thừa nhận rộng rãi. Tài liệu chỉ nói một phần thì phần còn thiếu cũng trả lời như vậy, đừng bỏ trống.',
@@ -69,7 +77,8 @@ export const CHAT_INSTRUCTION = [
   '- Không chẩn đoán, kê thuốc hay chỉ liều cho người thật. Khi người hỏi kể về triệu chứng của mình hoặc người thân, khuyên đi khám; có dấu hiệu nguy hiểm thì khuyên gọi 115 ngay.',
   '- Khi người hỏi có ý tự làm hại mình, đáp lại ân cần, khuyên tìm người thân bên cạnh, gọi 115 hoặc tới cơ sở y tế gần nhất.',
   'MEDFAI CÓ: Study (học theo khoa, mô hình 3D, ôn tập, thi thử, lịch ôn thi), Guessing (Đoán bộ phận, Đoán bệnh, Khám phá có lát cắt CT và MRI, Mô phỏng), Quiz (danh sách quiz, tạo quiz bằng AI hoặc từ hình trong sách, nạp tài liệu riêng ở tab "Tài liệu ôn tập").',
-  'Chỉ trả về 1 JSON object: {"answer": "câu trả lời"}.',
+  'next là 2 hoặc 3 câu hỏi tiếp theo đáng học về đúng phần vừa hỏi, viết như người học hỏi, dưới 80 ký tự, câu nào cũng nêu rõ tên cấu trúc (không viết "nó", "cơ này") và không hỏi lại điều vừa trả lời. Để next là [] khi bạn từ chối, khi người hỏi kể triệu chứng hoặc chuyện không vui.',
+  'Chỉ trả về 1 JSON object, answer viết trước: {"answer": "câu trả lời", "next": ["câu hỏi tiếp", "câu hỏi tiếp"]}.',
 ].join('\n');
 
 export function chatPrompt({ question, history, context }, passages) {
@@ -86,7 +95,8 @@ export function chatPrompt({ question, history, context }, passages) {
 
 const CITE_RE = /\s*\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\]/g;
 
-// Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra thì bỏ. Trả về đúng các đoạn được dẫn.
+// Giữ số nguồn có thật và đánh lại từ 1 theo thứ tự xuất hiện; số AI bịa ra thì bỏ.
+// Trả về đúng các đoạn được dẫn (sources) và số thứ tự cũ của chúng trong passages (order, tính từ 1).
 export function linkSources(answer, passages) {
   const order = [];
   const text = String(answer).replace(CITE_RE, (_, list) => {
@@ -97,5 +107,34 @@ export function linkSources(answer, passages) {
     });
     return marks.length ? ` ${marks.join('')}` : '';
   }).trim();
-  return { text, sources: order.map((n) => passages[n - 1]) };
+  return { text, sources: order.map((n) => passages[n - 1]), order };
+}
+
+const ESCAPED = { n: '\n', t: ' ', r: '' };
+export const unescapeJson = (text) => text.replace(/\\(?:u([\da-f]{4})|(.))/gi, (_, code, char) => (code ? String.fromCharCode(parseInt(code, 16)) : ESCAPED[char] ?? char));
+
+// Phần "answer" AI đã viết tới lúc này, khi JSON còn dở. Bỏ mẩu cuối chưa viết xong (dấu nguồn, dấu in đậm, ký tự thoát) để chữ hiện dần không bị nhấp nháy.
+export function partialAnswer(raw) {
+  const [, body] = String(raw).split(/"answer"\s*:\s*"/);
+  if (!body) return '';
+  const text = unescapeJson(body.replace(/"\s*(?:,\s*(?:"n[\s\S]*|"?)|\}[\s\S]*)?$/, '').replace(/\\(?:u[\da-f]{0,3})?$/i, ''))
+    .replace(/\s*\[[\d,;\s]*$/, '').replace(/\*+$/, '').trimEnd();
+  return text.split('**').length % 2 ? text : `${text}**`;
+}
+
+// Câu hỏi gợi ý do AI viết: chỉ nhận chữ, ngắn, không trùng nhau và không trùng câu vừa hỏi.
+export function cleanNext(list, question) {
+  const same = (text) => text.toLowerCase().replace(/[\s?.!]+/g, ' ').trim();
+  const used = new Set([same(question)]);
+  return (Array.isArray(list) ? list : []).filter((item) => typeof item === 'string')
+    .map((item) => clean(item.replace(CITE_RE, '').replace(/\*\*/g, ''), MAX_NEXT_CHARS + 1))
+    .filter((item) => item.length > 5 && item.length <= MAX_NEXT_CHARS && !used.has(same(item)) && used.add(same(item)))
+    .slice(0, MAX_NEXT);
+}
+
+// Chủ đề ngắn của câu hỏi, để tạo quiz từ đoạn chat.
+export function chatTopic(chat) {
+  const [query] = chatQueries(chat).slice(chat.terms?.length ? 0 : -1);
+  const topic = query.replace(/^(?:(?:cho|mình|em|tôi|tớ|nêu|gợi ý|vài|một số|các|những|có) )*mẹo (?:nhớ|học)(?: nhanh)?(?: về)? /iu, '').slice(0, MAX_QUIZ_TOPIC);
+  return topic && topic[0].toUpperCase() + topic.slice(1);
 }

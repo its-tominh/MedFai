@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatPrompt, chatQueries, linkSources, normalizeChat } from '../chatRules.js';
+import { chatPrompt, chatQueries, chatTopic, cleanNext, linkSources, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
@@ -49,20 +49,63 @@ test('nguồn được đánh lại số theo thứ tự dẫn, số không có 
   const { text, sources } = linkSources('Ý một [3]. Ý hai [1, 3] và ý ba [9].', passages);
   assert.equal(text, 'Ý một [1]. Ý hai [2][1] và ý ba.');
   assert.deepEqual(sources.map((s) => s.title), ['C', 'A']);
-  assert.deepEqual(linkSources('Không có trong sách [1].', []), { text: 'Không có trong sách.', sources: [] });
+  assert.deepEqual(linkSources('Không có trong sách [1].', []), { text: 'Không có trong sách.', sources: [], order: [] });
 });
 
 test('lời nhắc nói rõ khi không tìm thấy sách', () => {
   assert.match(chatPrompt(ask('điện tâm đồ'), []), /không tìm thấy đoạn nào/);
 });
 
+test('câu gõ tắt hoặc không dấu được tìm theo tên có dấu trước', () => {
+  assert.deepEqual(chatQueries(ask('than kinh quay chay o dau', { terms: ['Thần kinh quay'] })), ['Thần kinh quay', 'than kinh quay chay o dau']);
+  assert.deepEqual(chatQueries(ask('đm vành trái khác đm vành phải', { terms: ['Động mạch vành trái', 'Động mạch vành phải'] })),
+    ['Động mạch vành trái và Động mạch vành phải', 'đm vành trái và đm vành phải']);
+  assert.deepEqual(ask('cơ delta', { terms: ['a', 'b', 'c', 'd'] }).terms, ['a', 'b', 'c']);
+  assert.deepEqual(ask('cơ delta', { terms: 'x' }).terms, []);
+  assert.equal(ask('cơ delta', { terms: ['x'.repeat(900)] }).terms[0].length, 100);
+});
+
+test('chủ đề để tạo quiz lấy từ câu hỏi, câu nối tiếp thì lấy theo câu trước hoặc bài đang mở', () => {
+  assert.equal(chatTopic(ask('Thần kinh giữa khác gì thần kinh trụ?')), 'Thần kinh giữa và thần kinh trụ');
+  assert.equal(chatTopic(ask('Cho mình mẹo nhớ 12 dây thần kinh sọ')), '12 dây thần kinh sọ');
+  assert.equal(chatTopic(ask('Vì sao mình sai câu này?', { context: { topic: 'Cơ hoành', text: 'Câu hỏi...' } })), 'Cơ hoành');
+  assert.equal(chatTopic(ask('than kinh quay o dau', { terms: ['Thần kinh quay'] })), 'Thần kinh quay');
+  assert.ok(chatTopic(ask(`cơ ${'x '.repeat(200)}`)).length <= 150);
+});
+
+test('câu hỏi gợi ý: bỏ câu trùng, câu quá dài, thứ không phải chữ', () => {
+  assert.deepEqual(cleanNext(['Cơ delta do thần kinh nào chi phối?', 'cơ delta do thần kinh nào chi phối', 5, null, 'x'.repeat(200), 'Cơ **trên gai** bám vào đâu [2]?'], 'Cơ delta ở đâu?'),
+    ['Cơ delta do thần kinh nào chi phối?', 'Cơ trên gai bám vào đâu?']);
+  assert.deepEqual(cleanNext(['Cơ delta ở đâu'], 'Cơ delta ở đâu?'), []);
+  assert.deepEqual(cleanNext('không phải mảng', 'a'), []);
+  assert.equal(cleanNext(['Câu số một?', 'Câu số hai?', 'Câu số ba?', 'Câu số bốn?'], 'a').length, 3);
+});
+
+test('đọc phần câu trả lời đang viết dở, bỏ mẩu cuối chưa trọn', () => {
+  const full = '{"answer": "Van \\"hai lá\\" có **2 lá** [1].\\n- Lá trước [2, 3]", "next": ["Van ba lá có mấy lá?"]}';
+  const done = 'Van "hai lá" có **2 lá** [1].\n- Lá trước [2, 3]';
+  assert.equal(partialAnswer(full), done);
+  assert.equal(partialAnswer('\u200b{"answer"'), '');
+  assert.equal(partialAnswer('{"answer": "Van \\"hai lá\\" có **2 l'), 'Van "hai lá" có **2 l**');
+  assert.equal(partialAnswer('{"answer": "Van hai lá [1'), 'Van hai lá');
+  // Cắt ở bất kỳ chỗ nào cũng không lộ dấu ngoặc, dấu sao lẻ hay phần "next"
+  for (let i = 0; i < full.length; i += 1) {
+    const text = partialAnswer(full.slice(0, i));
+    assert.doesNotMatch(text, /\\|next|\[[^\]]*$/, full.slice(0, i));
+    assert.equal(text.split('**').length % 2, 1, full.slice(0, i));
+  }
+});
+
 test('đọc câu trả lời JSON hoặc chữ thường, JSON bị cắt thì bỏ', () => {
-  assert.equal(readChatAnswer('{"answer": "Cơ delta"}'), 'Cơ delta');
-  assert.equal(readChatAnswer('```json\n{"answer": "Cơ delta"}\n```'), 'Cơ delta');
-  assert.equal(readChatAnswer('Cơ delta dạng vai [1].'), 'Cơ delta dạng vai [1].');
-  assert.equal(readChatAnswer('{"answer": "Cơ del'), '');
+  const read = (raw) => readChatAnswer(raw).answer;
+  assert.deepEqual(readChatAnswer('\u200b{"answer": "Cơ delta", "next": ["Cơ trên gai?"]}'), { answer: 'Cơ delta', next: ['Cơ trên gai?'] });
+  assert.equal(read('{"answer": "Cơ delta"}'), 'Cơ delta');
+  assert.equal(read('```json\n{"answer": "Cơ delta"}\n```'), 'Cơ delta');
+  assert.equal(read('Cơ delta dạng vai [1].'), 'Cơ delta dạng vai [1].');
+  assert.equal(read('{"answer": "Cơ del'), '');
   // Dấu nháy hoặc chỗ xuống dòng chưa được thoát đúng kiểu JSON thì vẫn đọc được
-  assert.equal(readChatAnswer('{"answer": "Van "mũ ni" [1].\n- Lá trước\\n- Lá sau"}'), 'Van "mũ ni" [1].\n- Lá trước\n- Lá sau');
+  assert.equal(read('{"answer": "Van "mũ ni" [1].\n- Lá trước\\n- Lá sau"}'), 'Van "mũ ni" [1].\n- Lá trước\n- Lá sau');
+  assert.deepEqual(readChatAnswer('{"answer": "Van "mũ ni" [1].\n| A | B |", "next": ["Van ba lá?"]}'), { answer: 'Van "mũ ni" [1].\n| A | B |', next: ['Van ba lá?'] });
   // Hết giới hạn token: máy chủ AI trả về nội dung rỗng, chỉ còn phần vỏ của phản hồi
-  assert.equal(readChatAnswer('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'), '');
+  assert.equal(read('{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'), '');
 });
