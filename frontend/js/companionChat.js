@@ -1,0 +1,434 @@
+// Khung chat của mèo bác sĩ. Hai chế độ: "Tra cứu" (dữ liệu có sẵn và tìm chữ trong sách, không gọi AI) và "Hỏi đáp" (AI, có giới hạn lượt mỗi ngày).
+// Nạp bằng import() khi bấm mèo lần đầu. Đoạn chat chỉ nằm trong bộ nhớ: tải lại trang hoặc đổi tài khoản là hết.
+import { $, api, debounce, escapeHtml, state } from './app.js';
+import { getAccount, openAccountMenu } from './auth.js';
+import { buildLookup, lookUp } from './companionLookup.js';
+import * as guessing from './guessing.js';
+import * as study from './study.js';
+
+const CHAT_TIMEOUT_MS = 60_000;
+const MAX_QUESTION = 500;
+const MAX_LOOKUP = 150;
+const MAX_WRONG = 3;               // số câu sai của lượt chơi gửi kèm khi hỏi ở màn kết quả
+const HINT_MS = 120;
+const narrow = window.matchMedia('(max-width: 640px)');
+const touch = window.matchMedia('(pointer: coarse)');
+
+let panel = null;
+let mode = 'ask';                  // 'lookup' = Tra cứu, 'ask' = Hỏi đáp
+let index = null;                  // dữ liệu tra cứu, tải một lần
+let history = [];                  // [{ role, text }] gửi kèm để AI hiểu câu nối tiếp
+let waiting = false;
+let accountId = null;
+let round = 0;                     // đổi khi xoá đoạn chat: câu trả lời về muộn thì bỏ
+let hints = [];
+let cards = new Map();             // mã thẻ -> mục tra cứu, cho các nút trong thẻ
+let serial = 0;
+
+const isOpen = () => Boolean(panel) && !panel.hidden;
+
+// about: mở từ nút "Hỏi mèo bác sĩ" trong bài, nên gợi ý luôn câu hỏi về thứ đang xem.
+export function open({ about = false } = {}) {
+  if (!panel) build();
+  if (about) offerContext();
+  if (isOpen()) return;
+  const cat = $('#floating-companion').getBoundingClientRect();
+  panel.classList.toggle('is-right', cat.left + cat.width / 2 > innerWidth / 2);
+  panel.hidden = false;
+  document.body.classList.add('has-chat');
+  loadIndex().catch(() => {});
+  if (!$('.chat-msg', panel)) renderStart();
+  fitKeyboard();
+  $('#chat-log').scrollTop = $('#chat-log').scrollHeight;
+  // Màn cảm ứng: không mở bàn phím ngay, để thấy các gợi ý trước.
+  (touch.matches ? $('#chat-title') : $('#chat-input')).focus({ preventScroll: true });
+}
+
+function close() {
+  panel.hidden = true;
+  document.body.classList.remove('has-chat');
+  const cat = $('#companion-cat');
+  (cat.offsetWidth ? cat : $('#companion-show')).focus({ preventScroll: true });
+}
+
+function build() {
+  panel = document.createElement('section');
+  panel.className = 'companion-chat';
+  panel.id = 'companion-chat';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-labelledby', 'chat-title');
+  panel.innerHTML = `
+    <header class="chat-head">
+      <img src="/mascot-logo.svg" alt="" width="36" height="36">
+      <h2 id="chat-title" tabindex="-1">Mèo bác sĩ</h2>
+      <button type="button" class="btn btn-ghost btn-small" data-new hidden>Đoạn mới</button>
+      <button type="button" class="chat-close" data-close aria-label="Đóng khung chat"><span aria-hidden="true">×</span></button>
+    </header>
+    <div class="kb-modes chat-modes" role="radiogroup" aria-label="Cách hỏi">
+      <label class="kb-mode"><input type="radio" name="chat-mode" value="lookup"> Tra cứu</label>
+      <label class="kb-mode"><input type="radio" name="chat-mode" value="ask"> Hỏi đáp AI</label>
+    </div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite" tabindex="0" aria-label="Đoạn chat"></div>
+    <div class="chat-hints" id="chat-hints" aria-label="Kết quả tra nhanh" hidden></div>
+    <form class="chat-form" id="chat-form">
+      <textarea id="chat-input" rows="1" maxlength="${MAX_QUESTION}" enterkeyhint="send"></textarea>
+      <button type="submit" class="btn btn-primary btn-small">Gửi</button>
+    </form>
+    <p class="hint chat-foot" id="chat-foot"></p>`;
+  document.body.append(panel);
+
+  accountId = getAccount()?.id || null;
+  setMode(accountId ? 'ask' : 'lookup');
+  panel.addEventListener('click', onClick);
+  panel.addEventListener('change', (e) => { if (e.target.name === 'chat-mode') setMode(e.target.value); });
+  // Esc chỉ đóng khung chat, không đóng luôn bài học phía sau.
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    close();
+  });
+  $('#chat-form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+  $('#chat-input').addEventListener('input', () => { growInput(); showHints(); });
+  $('#chat-input').addEventListener('keydown', (e) => {
+    // Bộ gõ tiếng Việt cũng dùng Enter để chốt chữ đang gõ.
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    submit();
+  });
+  document.addEventListener('qlv:auth-changed', (e) => {
+    const id = e.detail.account?.id || null;
+    if (id === accountId) return;
+    const wasGuest = !accountId;
+    accountId = id;
+    if (wasGuest) setMode('ask');
+    else reset();
+  });
+  document.addEventListener('qlv:screen', () => { if ($('.chat-start', panel)) renderStart(); });
+  window.visualViewport?.addEventListener('resize', fitKeyboard);
+  window.visualViewport?.addEventListener('scroll', fitKeyboard);
+}
+
+// Bàn phím ảo che đáy màn hình mà không đổi innerHeight (iOS), nên đẩy khung lên đúng phần bị che.
+function fitKeyboard() {
+  const view = window.visualViewport;
+  if (!view || !isOpen()) return;
+  panel.style.setProperty('--chat-lift', `${narrow.matches ? Math.max(0, Math.round(innerHeight - view.height - view.offsetTop)) : 0}px`);
+  panel.style.setProperty('--chat-room', `${Math.round(view.height)}px`);
+}
+
+function setMode(next) {
+  mode = next;
+  $(`[name="chat-mode"][value="${mode}"]`, panel).checked = true;
+  const input = $('#chat-input');
+  input.placeholder = mode === 'ask' ? 'Hỏi cơ chế, so sánh, mẹo nhớ...' : 'Tên cơ, xương, dây thần kinh...';
+  input.setAttribute('aria-label', mode === 'ask' ? 'Câu hỏi cho mèo bác sĩ' : 'Từ cần tra');
+  $('#chat-foot').textContent = mode === 'ask'
+    ? 'AI có thể sai, hãy đối chiếu sách. Không dùng để chẩn đoán hay điều trị.'
+    : 'Tra cứu không tốn lượt AI. Số trang tính theo file PDF của sách.';
+  if ($('.chat-start', panel)) renderStart();
+}
+
+function reset() {
+  round += 1;
+  history = [];
+  cards = new Map();
+  setWaiting(false);
+  $('#chat-log').innerHTML = '';
+  $('[data-new]', panel).hidden = true;
+  renderStart();
+}
+
+// ---------- Ngữ cảnh và gợi ý mở đầu ----------
+
+function currentContext() {
+  if (state.current === 'study') return study.chatContext();
+  if (state.current === 'guessing') return guessing.chatContext();
+  if (state.current === 'result') return playContext();
+  return null;
+}
+
+// Lượt chơi quiz vừa xong: các câu sai kèm đáp án máy chủ đã trả về.
+function playContext() {
+  const { quiz, lastPlay } = state;
+  if (!quiz || lastPlay?.quizId !== quiz.id) return null;
+  const wrong = lastPlay.answers.map((a, i) => ({ a, q: quiz.questions[i] })).filter(({ a, q }) => q && a.correct === false && a.correctIndices);
+  if (!wrong.length) return null;
+  return {
+    kind: 'question', wrong: true, label: 'các câu sai', topic: wrong[0].q.question,
+    text: wrong.slice(0, MAX_WRONG).map(({ a, q }) =>
+      `Câu hỏi: ${q.question}\nLựa chọn: ${q.options.join('; ')}\nĐáp án đúng: ${a.correctIndices.map((i) => q.options[i]).join('; ')}\nGiải thích: ${a.explanation}`).join('\n\n'),
+  };
+}
+
+function starters(context) {
+  if (mode === 'lookup') return ['Cơ nhị đầu cánh tay', 'Xương đùi', 'Thần kinh giữa'];
+  if (context?.kind === 'question') {
+    return state.current === 'result' ? ['Giải thích các câu mình sai', 'Cho mình mẹo nhớ các câu này']
+      : [context.wrong ? 'Vì sao mình sai câu này?' : 'Giải thích kỹ hơn câu này', 'Cho mình mẹo nhớ câu này'];
+  }
+  if (context) return [`Tóm tắt ${context.label}`, `Mẹo nhớ nhanh ${context.label}`, `Liên hệ lâm sàng của ${context.label}`];
+  return ['Phân biệt cơ nhị đầu và cơ cánh tay', 'Vì sao gãy thân xương cánh tay dễ liệt thần kinh quay?', 'Mẹo nhớ 12 dây thần kinh sọ'];
+}
+
+function startHtml() {
+  const context = mode === 'ask' ? currentContext() : null;
+  return `<p>${mode === 'ask' ? `${context ? `Mình thấy bạn đang xem <b>${escapeHtml(context.label)}</b>. ` : ''}Bạn cứ hỏi, mình tìm trong sách rồi trả lời kèm số trang.`
+    : 'Gõ tên một bộ phận hoặc bài học, mình trả về định nghĩa ngắn và trang sách.'}</p>
+    <div class="study-pills">${starters(context).map((text) => `<button type="button" class="preset-pill" data-say="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join('')}</div>`;
+}
+
+function renderStart() {
+  $('#chat-log').innerHTML = `<div class="chat-start">${startHtml()}</div>`;
+}
+
+function offerContext() {
+  setMode('ask');
+  if (!$('.chat-msg', panel) || waiting) return;
+  $('.chat-offer', panel)?.remove();
+  addMessage('cat', startHtml()).classList.add('chat-offer');
+}
+
+// ---------- Gửi ----------
+
+function submit() {
+  const input = $('#chat-input');
+  const text = input.value.trim();
+  if (!text || waiting) return;
+  if (say(text)) {
+    input.value = '';
+    growInput();
+    hideHints();
+  }
+}
+
+// Trả về false khi chưa gửi được (chưa đăng nhập), để giữ lại chữ đang gõ.
+function say(text) {
+  if (mode === 'lookup') {
+    lookUpText(text);
+    return true;
+  }
+  if (!getAccount()) {
+    loginNote('Phần hỏi AI cần đăng nhập. Bạn vẫn dùng "Tra cứu" được ngay.');
+    return false;
+  }
+  ask(text);
+  return true;
+}
+
+async function ask(text) {
+  const seq = round;
+  addMessage('user', `<p>${escapeHtml(text)}</p>`);
+  const reply = addMessage('cat', '<p class="chat-wait"><span class="spinner"></span>Mình đang lật sách...</p>');
+  setWaiting(true);
+  const context = currentContext();
+  try {
+    const res = await api('/api/chat', {
+      method: 'POST', timeoutMs: CHAT_TIMEOUT_MS,
+      body: { messages: [...history, { role: 'user', text }], context: context ? { topic: context.topic, text: context.text } : undefined },
+    });
+    if (seq !== round) return;
+    history.push({ role: 'user', text }, { role: 'assistant', text: res.reply.text });
+    history = history.slice(-6);
+    reply.innerHTML = answerHtml(res);
+  } catch (err) {
+    if (seq !== round) return;
+    reply.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
+    const button = err.status === 401 ? ['login', 'Đăng nhập'] : err.retryable || err.status >= 500 || err.status === 409 ? ['again', 'Gửi lại'] : ['lookup', 'Tra trong sách'];
+    reply.insertAdjacentHTML('beforeend', `<div class="chat-actions"><button type="button" class="btn btn-ghost btn-small" data-${button[0]}="${escapeHtml(text)}">${button[1]}</button></div>`);
+  } finally {
+    if (seq === round) {
+      setWaiting(false);
+      reveal(reply);
+    }
+  }
+}
+
+function setWaiting(on) {
+  waiting = on;
+  $('#chat-form button').disabled = on;
+}
+
+// ---------- Tra cứu ----------
+
+async function loadIndex() {
+  index ??= Promise.all(['study-roadmap', 'study-mesh-map', 'study-muscles', 'study-joints'].map((name) => api(`/data/${name}.json`)))
+    .then(([roadmap, mapping, muscles, joints]) => ({ ...buildLookup({ roadmap, nodes: mapping.nodes, muscles, joints }), books: roadmap.books }));
+  try {
+    return await index;
+  } catch (err) {
+    index = null;
+    throw err;
+  }
+}
+
+const showHints = debounce(async () => {
+  const query = $('#chat-input').value.trim();
+  const data = query.length < 2 ? null : await loadIndex().catch(() => null);
+  if ($('#chat-input').value.trim() !== query) return;
+  hints = data ? lookUp(query, data, 3) : [];
+  const box = $('#chat-hints');
+  box.hidden = !hints.length;
+  box.innerHTML = hints.map((item, i) => `<button type="button" class="preset-pill" data-hint="${i}">${escapeHtml(item.name)}</button>`).join('');
+}, HINT_MS);
+
+function hideHints() {
+  showHints.cancel();
+  hints = [];
+  $('#chat-hints').hidden = true;
+}
+
+async function lookUpText(text) {
+  const seq = round;
+  const query = text.slice(0, MAX_LOOKUP);
+  const data = await loadIndex().catch(() => null);
+  if (seq !== round) return;
+  const [first, ...others] = data ? lookUp(query, data) : [];
+  showCard(text, first, others, first ? first.name : query);
+}
+
+// item: mục có sẵn trong MedFai (có thể không có), rồi thêm các đoạn sách nói về từ đó.
+async function showCard(asked, item, others, query) {
+  const seq = round;
+  addMessage('user', `<p>${escapeHtml(asked)}</p>`);
+  const id = String(serial += 1);
+  cards.set(id, { item, others });
+  const reply = addMessage('cat', `
+    ${item ? `<p><b>${escapeHtml(item.name)}</b> <i>(${escapeHtml(item.latin)})</i></p>
+      ${item.rows.map(([label, text]) => `<p><b>${escapeHtml(label)}:</b> ${escapeHtml(text)}</p>`).join('')}` : ''}
+    <div class="chat-sources" data-books><p class="chat-wait"><span class="spinner"></span>Đang tìm trang sách...</p></div>
+    <div class="chat-actions">
+      ${item ? `<button type="button" class="btn btn-ghost btn-small" data-open-card="${id}">${item.type === 'part' ? 'Xem trên mô hình 3D' : 'Mở bài'}</button>` : ''}
+      <button type="button" class="btn btn-ghost btn-small" data-ask-about="${escapeHtml(item?.name || asked)}">Hỏi AI thêm</button>
+    </div>
+    ${others.length ? `<p class="hint">Có thể bạn tìm</p><div class="study-pills">${others.map((o, i) => `<button type="button" class="preset-pill" data-other="${id}:${i}">${escapeHtml(o.name)}</button>`).join('')}</div>` : ''}`);
+  const box = $('[data-books]', reply);
+  const own = item?.source ? sourceHtml({ title: (await loadIndex()).books[item.source.book], pageFrom: item.source.page }) : '';
+  if (!getAccount()) {
+    box.innerHTML = `${own}<p class="hint">Đăng nhập để xem đoạn sách kèm số trang.</p><button type="button" class="btn btn-ghost btn-small" data-login>Đăng nhập</button>`;
+  } else {
+    try {
+      const { passages } = await api(`/api/chat/passages?q=${encodeURIComponent(query)}`);
+      box.innerHTML = own + (passages.length ? passages.map((p, i) => sourceHtml(p, 0, !i && !item?.rows.length)).join('')   // chưa có định nghĩa sẵn thì mở luôn đoạn sách đầu
+        : `<p class="hint">${item ? 'Chưa thấy đoạn sách nào nói riêng về phần này.' : 'Chưa thấy từ này trong sách. Bạn thử tên khác hoặc hỏi AI.'}</p>`);
+    } catch (err) {
+      box.innerHTML = `${own}<p class="hint">${escapeHtml(err.message)}</p>`;
+    }
+  }
+  if (seq === round) reveal(reply);
+}
+
+// ---------- Hiển thị ----------
+
+function pageText({ pageFrom, pageTo, section }) {
+  if (pageFrom) return ` - tr.\u00a0${pageTo > pageFrom ? `${pageFrom}-${pageTo}` : pageFrom}`;
+  return section ? ` - ${section}` : '';
+}
+
+function sourceHtml(source, number = 0, isOpen = false) {
+  const label = `${number ? `[${number}] ` : ''}Nguồn: ${source.title}${pageText(source)}`;
+  return source.text ? `<details class="chat-source"${isOpen ? ' open' : ''}><summary>${escapeHtml(label)}</summary><p>${escapeHtml(source.text)}</p></details>`
+    : `<p class="chat-source">${escapeHtml(label)}</p>`;
+}
+
+const inline = (text) => escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/\[(\d{1,2})\]/g, '<button type="button" class="chat-cite" data-cite="$1" aria-label="Xem nguồn $1">$1</button>');
+
+// Chỉ hiểu đoạn văn, gạch đầu dòng, danh sách số và chữ đậm; mọi chữ của AI đều qua escapeHtml().
+function richText(text) {
+  const blocks = [];
+  for (const line of text.split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+    const [, bullet, item] = line.match(/^([-*•]|\d+[.)])\s+(.+)$/) || [];
+    if (!item) blocks.push({ tag: 'p', lines: [line.replace(/^#+\s*/, '')] });
+    else {
+      const tag = /\d/.test(bullet) ? 'ol' : 'ul';
+      if (blocks.at(-1)?.tag === tag) blocks.at(-1).lines.push(item);
+      else blocks.push({ tag, lines: [item], start: parseInt(bullet, 10) || 1 });
+    }
+  }
+  return blocks.map(({ tag, lines, start }) => (tag === 'p' ? `<p>${inline(lines[0])}</p>`
+    : `<${tag}${start > 1 ? ` start="${start}"` : ''}>${lines.map((l) => `<li>${inline(l)}</li>`).join('')}</${tag}>`)).join('');
+}
+
+function answerHtml({ reply, remaining }) {
+  const sources = reply.sources.length
+    ? reply.sources.map((s, i) => sourceHtml(s, i + 1)).join('')
+    : `<p class="chat-nosource">${reply.searchFailed ? 'Lúc này chưa tìm được trong sách, câu trên là kiến thức chung của AI.' : 'Không dẫn được trang sách nào. Nếu là kiến thức y khoa, hãy đối chiếu giáo trình.'}</p>`;
+  return `${richText(reply.text)}<div class="chat-sources">${sources}</div><p class="hint">Hôm nay còn ${remaining} câu.</p>`;
+}
+
+function addMessage(who, html) {
+  $('.chat-start', panel)?.remove();
+  $('[data-new]', panel).hidden = false;
+  const el = document.createElement('div');
+  el.className = `chat-msg is-${who}`;
+  el.innerHTML = html;
+  $('#chat-log').append(el);
+  $('#chat-log').scrollTop = $('#chat-log').scrollHeight;
+  return el;
+}
+
+// Câu trả lời dài hơn khung: cho thấy từ đầu câu hỏi, không nhảy thẳng xuống cuối.
+function reveal(el) {
+  const log = $('#chat-log');
+  const from = el.previousElementSibling || el;
+  log.scrollTop += from.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+}
+
+function loginNote(text) {
+  addMessage('cat', `<p>${escapeHtml(text)}</p><div class="chat-actions"><button type="button" class="btn btn-primary btn-small" data-login>Đăng nhập</button></div>`);
+}
+
+function growInput() {
+  const input = $('#chat-input');
+  input.style.height = 'auto';
+  input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+}
+
+function openItem(item) {
+  if (narrow.matches) close();
+  if (item.lessonId) study.openFromChat(item.lessonId, item.base);
+  else guessing.openPart(item.base);
+}
+
+function onClick(e) {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const { say: text, hint, openCard, other, askAbout, cite, again, lookup } = btn.dataset;
+  if ('close' in btn.dataset) close();
+  else if ('new' in btn.dataset) { reset(); $('#chat-input').focus({ preventScroll: true }); }
+  else if ('login' in btn.dataset) { close(); openAccountMenu('Đăng nhập để hỏi mèo bác sĩ.'); }
+  else if (cite) {
+    const source = btn.closest('.chat-msg').querySelectorAll('.chat-source')[cite - 1];
+    if (!source) return;
+    source.open = true;
+    source.scrollIntoView({ block: 'nearest' });
+    $('summary', source).focus({ preventScroll: true });
+  } else if (openCard) openItem(cards.get(openCard).item);
+  else if (askAbout) {
+    setMode('ask');
+    $('#chat-input').value = `${askAbout}: `;
+    growInput();
+    $('#chat-input').focus({ preventScroll: true });
+  } else if (waiting) return;
+  else if (text) say(text);
+  else if (hint) {
+    const item = hints[hint];
+    $('#chat-input').value = '';
+    growInput();
+    hideHints();
+    showCard(item.name, item, [], item.name);
+  } else if (other) {
+    const [id, i] = other.split(':');
+    const item = cards.get(id).others[i];
+    showCard(item.name, item, [], item.name);
+  } else if (again) {
+    const failed = btn.closest('.chat-msg');
+    failed.previousElementSibling.remove();
+    failed.remove();
+    ask(again);
+  } else if (lookup) {
+    setMode('lookup');
+    lookUpText(lookup);
+  }
+}

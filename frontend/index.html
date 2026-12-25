@@ -1161,17 +1161,18 @@
   </main>
 
   <!-- ===== LINH VẬT MÈO TAM THỂ 3D ĐỒNG HÀNH GÓC MÀN HÌNH (INTERACTIVE 3D WIDGET) ===== -->
-  <!-- Bấm để xem mẹo, kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại -->
+  <!-- Bấm để mở khung chat (js/companionChat.js), thỉnh thoảng tự nêu một mẹo nhỏ; kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại -->
   <div id="floating-companion" class="floating-companion">
-    <button type="button" class="companion-cat" id="companion-cat" aria-label="Mèo gợi ý: bấm để xem mẹo, kéo hoặc dùng phím mũi tên để di chuyển">
+    <button type="button" class="companion-cat" id="companion-cat" aria-haspopup="dialog" aria-label="Hỏi mèo bác sĩ: bấm để mở khung chat, kéo hoặc dùng phím mũi tên để di chuyển">
       <span class="mini-clay-cat" id="mini-clay-cat" aria-hidden="true">
         <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
       </span>
+      <span class="companion-tag" aria-hidden="true">Hỏi mình</span>
     </button>
-    <button type="button" class="companion-hide" id="companion-hide" aria-label="Ẩn mèo gợi ý" title="Ẩn mèo gợi ý"><span aria-hidden="true">×</span></button>
+    <button type="button" class="companion-hide" id="companion-hide" aria-label="Ẩn mèo bác sĩ" title="Ẩn mèo bác sĩ"><span aria-hidden="true">×</span></button>
     <span class="companion-tooltip" id="companion-bubble" role="status" hidden></span>
   </div>
-  <button type="button" class="companion-show" id="companion-show" aria-label="Hiện mèo gợi ý" title="Hiện mèo gợi ý" hidden>
+  <button type="button" class="companion-show" id="companion-show" aria-label="Hiện mèo bác sĩ" title="Hiện mèo bác sĩ" hidden>
     <img src="mascot-logo.svg" alt="" width="36" height="36" draggable="false">
   </button>
 
@@ -1712,7 +1713,7 @@
         });
       });
 
-      /* Mèo gợi ý: có mặt ở mọi trang của người tạo quiz, mẹo đổi theo trang; kéo để dời chỗ, ẩn/hiện tuỳ ý.
+      /* Mèo bác sĩ: có mặt ở mọi trang của người tạo quiz. Bấm thì mở khung chat, chưa mở thì thỉnh thoảng nêu mẹo theo trang; kéo để dời chỗ, ẩn/hiện tuỳ ý.
          Vị trí lưu theo tỉ lệ khoảng trống (0..1) nên đổi cỡ cửa sổ mèo vẫn nằm trong màn hình. */
       const companion = document.getElementById('floating-companion');
       const companionCat = document.getElementById('companion-cat');
@@ -1720,6 +1721,7 @@
       const companionShow = document.getElementById('companion-show');
       const tipsByFlow = {
         study: [
+          'Bí chỗ nào cứ bấm vào mình. Mình tìm trong sách và trả lời kèm số trang.',
           'Mẹo: bấm một bộ phận trên mô hình 3D để mở bài học tương ứng.',
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
           'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
@@ -1727,12 +1729,14 @@
           'Mẹo: mở một bài rồi bấm "Tách rời" để xếp các bộ phận của bài thành bảng mẫu vật.'
         ],
         guessing: [
+          'Quên tên cơ hay xương nào thì bấm vào mình để tra nhanh.',
           'Mẹo: xoay và phóng to mô hình trước khi bấm để chọn trúng bộ phận.',
           'Mẹo: ở "Đoán bệnh", tìm đủ dấu hiệu rồi mới đoán thì điểm cao hơn.',
           'Mẹo: vào "Khám phá" để xem tên từng bộ phận trước khi chơi.',
           'Mẹo: trong "Khám phá", bấm "Lát cắt" để tập nhận ra các tạng trên ảnh CT và MRI.'
         ],
         quiz: [
+          'Chưa hiểu vì sao sai? Làm xong quiz rồi bấm vào mình để hỏi.',
           'Mẹo: nạp bài giảng hoặc giáo trình để câu hỏi sát với nội dung bạn học.',
           'Mẹo: đối chiếu đáp án với giáo trình và cài thời hạn mở trước khi bấm Công khai quiz.',
           'Mẹo: vào "Quiz của tôi" để lọc, tìm kiếm và tải kết quả của người đã lưu điểm.'
@@ -1740,6 +1744,9 @@
       };
       const COMPANION_KEY = 'qlv_companion';
       const BUBBLE_MS = 8000;
+      const TIP_DELAY_MS = 6000;           // vào trang mới một lúc rồi mới nêu mẹo
+      const TIP_EVERY_MS = 4 * 60 * 1000;  // sau đó thưa thớt để không làm phiền
+      const MIN_BUBBLE = 130;
       const EDGE = 12;           // khoảng cách tối thiểu tới mép màn hình
       const DRAG_THRESHOLD = 6;  // dưới ngưỡng này là bấm, không phải kéo
       const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
@@ -1749,7 +1756,8 @@
       let companionDrag = null;
       let skipCompanionClick = false;
       let bubbleTimer = 0;
-      let tipCursor = -1;
+      let tipTimer = 0;
+      const tipCursor = {};   // mẹo kế tiếp của từng luồng
       try {
         const saved = JSON.parse(localStorage.getItem(COMPANION_KEY));
         if (saved && Number.isFinite(saved.rx) && Number.isFinite(saved.ry)) {
@@ -1786,8 +1794,14 @@
       }
 
       // Bong bóng nằm trên đầu mèo, hết chỗ thì xuống dưới; luôn nằm gọn trong bề ngang màn hình.
+      // Lề trang đủ rộng thì bong bóng thu vừa lề để không đè lên nội dung.
       function placeBubble() {
         if (companionBubble.hidden) return;
+        const page = document.querySelector('main > section:not([hidden])')?.getBoundingClientRect();
+        const viewWidth = document.documentElement.clientWidth;
+        const onLeft = companionPos.x + companion.offsetWidth / 2 < viewWidth / 2;
+        const gutter = page ? (onLeft ? page.left : viewWidth - page.right) - EDGE - 8 : 0;
+        companionBubble.style.maxWidth = gutter >= MIN_BUBBLE ? `${Math.min(260, gutter)}px` : '';
         const w = companionBubble.offsetWidth;
         const h = companionBubble.offsetHeight;
         const left = clamp(companionPos.x, EDGE, document.documentElement.clientWidth - w - EDGE);
@@ -1819,13 +1833,32 @@
       }
 
       // Lời nhắc từ các màn (shift.js). preventDefault() báo lại là mèo đã nói; mèo ẩn hoặc đang có lớp phủ thì bỏ qua.
+      const isCompanionCovered = () => (introEl.isConnected && introEl.style.display !== 'none') || !onboardingModal.hidden || !tourPopover.hidden
+        || Boolean(document.querySelector('.celebrate-overlay')) || document.body.classList.contains('has-focus3d');
+      // Khung chat đang mở hoặc đang làm bài tính giờ thì style.css cho mèo visibility: hidden.
+      const canCompanionTalk = () => !companionState.hidden && companion.offsetWidth > 0 && companionBubble.hidden
+        && getComputedStyle(companion).visibility === 'visible' && !isCompanionCovered();
       document.addEventListener('qlv:companion-say', (e) => {
-        const covered = (introEl.isConnected && introEl.style.display !== 'none') || !onboardingModal.hidden || !tourPopover.hidden
-          || document.querySelector('.celebrate-overlay');
-        if (companionState.hidden || !companion.offsetWidth || !companionBubble.hidden || covered) return;
+        if (!canCompanionTalk()) return;
         e.preventDefault();
         openBubble(e.detail.text, e.detail);
       });
+
+      // Mẹo nhỏ khi khung chat chưa mở. Điện thoại chật nên mỗi lần vào trang chỉ nêu một lần, sau khi đã cuộn.
+      function scheduleTip(delay) {
+        clearTimeout(tipTimer);
+        tipTimer = setTimeout(() => {
+          const flow = document.body.dataset.flow;
+          const small = window.innerWidth <= 640;
+          if (!document.hidden && canCompanionTalk() && !(small && !window.scrollY)) {
+            const tips = tipsByFlow[flow] || tipsByFlow.quiz;
+            tipCursor[flow] = ((tipCursor[flow] ?? -1) + 1) % tips.length;
+            openBubble(tips[tipCursor[flow]]);
+            if (small) return;
+          }
+          scheduleTip(TIP_EVERY_MS);
+        }, delay);
+      }
 
       function greetCompanion() {
         if (companionSeen || companionState.hidden) return;
@@ -1834,7 +1867,7 @@
           window.addEventListener('scroll', greetCompanion, { once: true, passive: true });
           return;
         }
-        openBubble('Bấm vào mèo để xem mẹo nhỏ, kéo để đổi chỗ, bấm × để ẩn.');
+        openBubble('Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.');
       }
 
       function setCompanionHidden(hidden) {
@@ -1847,10 +1880,9 @@
 
       companionCat.addEventListener('click', () => {
         if (skipCompanionClick) { skipCompanionClick = false; return; }
-        const tips = tipsByFlow[document.body.dataset.flow] || tipsByFlow.quiz;
-        tipCursor = (tipCursor + 1) % tips.length;
-        openBubble(tips[tipCursor]);
+        closeBubble();
         saveCompanion();
+        document.dispatchEvent(new CustomEvent('qlv:companion-open'));
       });
       companionCat.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || companionDrag) return;
@@ -1891,7 +1923,7 @@
       document.addEventListener('qlv:screen', () => {
         placeCompanion();
         const flow = document.body.dataset.flow;
-        if (companionFlow && companionFlow !== flow) { closeBubble(); tipCursor = -1; }
+        if (companionFlow !== flow) { closeBubble(); scheduleTip(TIP_DELAY_MS); }
         companionFlow = flow;
       });
       placeCompanion();

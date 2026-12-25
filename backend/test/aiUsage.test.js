@@ -17,12 +17,12 @@ test('chi phí tính theo 1 triệu token, thiếu giá hoặc token thì không
 });
 
 test('mặc định chỉ chặn chạy trùng, không có hạn mức hay trần chi tiêu; số ghi sai thì báo lỗi', (t) => {
-  const names = ['AI_BLOCK_PARALLEL', 'AI_LIMITS_ENABLED', 'AI_DAILY_LIMIT', 'AI_MONTHLY_LIMIT', 'AI_DAILY_BUDGET_VND', 'AI_PRICE_INPUT_VND', 'AI_PRICE_OUTPUT_VND'];
+  const names = ['AI_BLOCK_PARALLEL', 'AI_LIMITS_ENABLED', 'AI_DAILY_LIMIT', 'AI_MONTHLY_LIMIT', 'AI_CHAT_DAILY_LIMIT', 'AI_DAILY_BUDGET_VND', 'AI_PRICE_INPUT_VND', 'AI_PRICE_OUTPUT_VND'];
   const before = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   t.after(() => names.forEach((name) => { if (before[name] === undefined) delete process.env[name]; else process.env[name] = before[name]; }));
   names.forEach((name) => delete process.env[name]);
   assert.deepEqual(readAiPolicy(), {
-    blockParallel: true, limitsEnabled: false, dailyLimit: null, monthlyLimit: null, dailyBudgetVnd: null, inputPrice: null, outputPrice: null,
+    blockParallel: true, limitsEnabled: false, dailyLimit: null, monthlyLimit: null, chatDailyLimit: 20, dailyBudgetVnd: null, inputPrice: null, outputPrice: null,
   });
   process.env.AI_DAILY_LIMIT = '3 lượt';
   assert.throws(readAiPolicy, /AI_DAILY_LIMIT/);

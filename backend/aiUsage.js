@@ -6,6 +6,7 @@ import * as db from './db.js';
 const current = new AsyncLocalStorage();
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const BUDGET_WARNING = 0.8;
+const DEFAULT_CHAT_LIMIT = 20;
 
 const isOn = (value, fallback) => (value === undefined || value === '' ? fallback : String(value).trim().toLowerCase() === 'true');
 
@@ -24,6 +25,7 @@ export function readAiPolicy() {
     limitsEnabled: isOn(process.env.AI_LIMITS_ENABLED, false),
     dailyLimit: amount('AI_DAILY_LIMIT'),
     monthlyLimit: amount('AI_MONTHLY_LIMIT'),
+    chatDailyLimit: amount('AI_CHAT_DAILY_LIMIT') ?? DEFAULT_CHAT_LIMIT,
     dailyBudgetVnd: amount('AI_DAILY_BUDGET_VND'),
     inputPrice: amount('AI_PRICE_INPUT_VND'),
     outputPrice: amount('AI_PRICE_OUTPUT_VND'),
@@ -58,13 +60,17 @@ function warnBudget(spent, budget) {
   }
 }
 
+// run nhận { usedToday }: số lượt cùng loại hôm nay của tài khoản, không tính lượt này.
 export async function withAiUsage({ accountId = null, kind }, run) {
   const policy = readAiPolicy();
-  const enforced = policy.limitsEnabled || policy.dailyBudgetVnd !== null;
+  // Trò chuyện luôn có trần lượt mỗi ngày, nên không đếm được thì không cho gọi.
+  const enforced = kind === 'chat' || policy.limitsEnabled || policy.dailyBudgetVnd !== null;
   let id = null;
+  let usedToday = 0;
   try {
     const started = await db.startAiUsage({ accountId, kind, policy, since: vnPeriodStarts() });
     id = started.id;
+    usedToday = started.usedToday;
     warnBudget(started.spentToday, policy.dailyBudgetVnd);
   } catch (err) {
     // Chưa chạy db:init mà cũng chưa bật giới hạn nào: vẫn soạn quiz như trước, chỉ không đo được.
@@ -75,7 +81,7 @@ export async function withAiUsage({ accountId = null, kind }, run) {
   const usage = { model: null, inputTokens: null, outputTokens: null };
   let status = 'failed';
   try {
-    const result = await current.run(usage, run);
+    const result = await current.run(usage, run, { usedToday });
     status = 'ok';
     return result;
   } finally {

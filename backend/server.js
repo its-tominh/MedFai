@@ -19,7 +19,8 @@ import {
 import { buildFigureQuiz } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
-import { generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, searchUnsplashPhotos } from './aiAgent.js';
+import { normalizeChat } from './chatRules.js';
+import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, searchUnsplashPhotos } from './aiAgent.js';
 import {
   assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
 } from './vectorDb.js';
@@ -60,6 +61,7 @@ app.use((req, res, next) => ((req.method === 'POST' && req.path === KNOWLEDGE_UP
 const limiter = (windowMs, limit, message) =>
   rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: message } });
 const aiLimiter = limiter(60_000, 6, 'Bạn gọi AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.');
+const chatLimiter = limiter(60_000, 10, 'Bạn hỏi nhanh quá, đợi mình một phút nhé.');
 const ingestLimiter = limiter(60_000, 60, 'Đang nạp tài liệu quá nhanh. Vui lòng đợi ít phút rồi thử lại.');
 const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
 const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
@@ -1169,6 +1171,22 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
   await removeVectors(doc);
   await db.deleteKnowledgeDocument(doc.id);
   res.json({ ok: true });
+});
+
+// ---------- Mèo bác sĩ ----------
+
+app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
+  const chat = normalizeChat(req.body);
+  const { chatDailyLimit: limit } = readAiPolicy();
+  const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
+    { reply: await answerChat(chat, await searchableDocuments(req.admin.id)), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+  res.json(answer);
+});
+
+app.get('/api/chat/passages', requireAdmin, playLimiter, async (req, res) => {
+  const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
+  if (q.length < 2 || q.length > 150) throw new AppError(400, 'Từ khoá phải dài từ 2 đến 150 ký tự.');
+  res.json({ passages: await lookUpBooks(q, await searchableDocuments(req.admin.id)) });
 });
 
 app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) => {

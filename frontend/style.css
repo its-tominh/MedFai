@@ -1304,6 +1304,20 @@ label.check input {
 }
 .companion-show img { display: block; border-radius: 999px; }
 
+/* Nhãn cho biết mèo là nút mở khung chat, không chỉ là hình trang trí */
+.companion-tag {
+  display: block;
+  margin-top: -10px;
+  position: relative;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-ink);
+  font: 700 12.5px/1.4 var(--font-body);
+  text-align: center;
+  white-space: nowrap;
+}
+
 .companion-tooltip {
   position: absolute;
   width: max-content;
@@ -1484,7 +1498,7 @@ label.check input {
   pointer-events: none;
 }
 /* Mèo và bong bóng lời nhắc có thể nằm đè lên lỗ sáng nên ẩn tạm khi đang xem hướng dẫn */
-body:has(> .spotlight-veil:not([hidden])) :is(.floating-companion, .companion-show) { visibility: hidden; }
+body:has(> .spotlight-veil:not([hidden])) :is(.floating-companion, .companion-show, .companion-chat) { visibility: hidden; }
 
 /* ----- Toast ----- */
 .toasts {
@@ -4385,7 +4399,7 @@ body[data-flow="study"] { overflow-x: clip; }
 .shift-panel .shift-week { margin: 0 0 14px; }
 
 body.is-shift { overflow: hidden; }
-body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none; }
+body.is-shift :is(.topbar, .floating-companion, .companion-show, .companion-chat) { display: none; }
 #screen-shift {
   position: fixed;
   inset: 0;
@@ -5016,3 +5030,83 @@ body.is-shift :is(.topbar, .floating-companion, .companion-show) { display: none
 /* Phóng gần chỗ bệnh thì cơ quan nằm ngay sau vòng chọn lớp, nên nền phải đặc để đọc được chữ. */
 .lesion-bar:not([hidden]) ~ .layer-picker .layer-roller { background: var(--surface-solid); }
 .lesion-bar:not([hidden]) ~ .layer-picker .layer-picker-label { visibility: hidden; }
+
+/* ==========================================================================
+   20. KHUNG CHAT CỦA MÈO BÁC SĨ (companionChat.js)
+   ========================================================================== */
+.companion-chat {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: min(600px, calc(100dvh - 100px));
+  overflow: hidden;
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elevated);
+  view-transition-name: companion-chat;
+  animation: rise 0.3s var(--ease) both;
+}
+.companion-chat.is-right { left: auto; right: 12px; }
+.companion-chat[hidden], .companion-chat [hidden] { display: none; }
+body.has-chat :is(.floating-companion, .companion-show) { visibility: hidden; }
+/* Đang làm bài tính giờ: mèo và khung chat tạm lánh đi. */
+body:has(#screen-study.is-mock:not([hidden]), #screen-create:not([hidden]) #panel-play:not([hidden]) #play-stage:not([hidden]))
+  :is(.floating-companion, .companion-show, .companion-chat) { visibility: hidden; }
+::view-transition-group(companion-chat) { z-index: 10000; }
+::view-transition-old(companion-chat),
+::view-transition-new(companion-chat) { animation: none; }
+
+.chat-head { display: flex; align-items: center; gap: 10px; padding: 10px 8px 6px 14px; }
+.chat-head img { border-radius: 999px; }
+.chat-head h2 { flex: 1; margin: 0; font: 600 20px/1.2 var(--font-display); }
+.chat-head h2:focus-visible { outline: none; }
+.chat-close { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--text); font: 600 26px/1 var(--font-body); cursor: pointer; }
+.chat-modes { display: flex; width: auto; margin: 0 14px 10px; }
+.chat-modes .kb-mode { flex: 1; justify-content: center; white-space: nowrap; }
+.chat-log { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); background: var(--bg); font-size: 15px; line-height: 1.55; }
+.chat-log:focus-visible { outline-offset: -3px; }
+.chat-log p, .chat-log ul, .chat-log ol { margin: 0 0 8px; }
+.chat-log ul, .chat-log ol { padding-left: 20px; }
+.chat-log li { margin-bottom: 4px; }
+.chat-start .preset-pill { background: var(--surface-solid); }
+.companion-chat .preset-pill { padding-block: 8px; line-height: 1.35; text-align: left; }
+.chat-msg { width: fit-content; max-width: 94%; margin-bottom: 12px; padding: 11px 14px; border-radius: 18px; overflow-wrap: anywhere; animation: fade 0.2s ease-out both; }
+.chat-msg > :last-child { margin-bottom: 0; }
+.chat-msg.is-user { margin-left: auto; background: var(--text); color: var(--on-ink); border-bottom-right-radius: 6px; }
+.chat-msg.is-cat { background: var(--surface-solid); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.chat-wait { display: flex; align-items: center; }
+.chat-cite { position: relative; min-width: 20px; height: 20px; margin: 0 1px; padding: 0 5px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent-ink); font: 700 12px/20px var(--font-body); cursor: pointer; }
+.chat-cite::after { content: ""; position: absolute; inset: -12px -6px; }
+.chat-sources { margin: 10px 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.chat-source summary { display: list-item; min-height: 44px; padding: 11px 0; font-weight: 700; line-height: 1.6; color: var(--accent-ink); cursor: pointer; }
+p.chat-source { padding: 6px 0; font-weight: 700; color: var(--accent-ink); }
+.chat-source p { white-space: pre-line; }
+.chat-nosource { padding: 8px 12px; border-radius: 12px; background: var(--butter-bg); font-weight: 600; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chat-hints { display: flex; gap: 6px; padding: 8px 14px 0; overflow-x: auto; }
+.chat-hints .preset-pill { flex: none; }
+.chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 6px; }
+.chat-form textarea { flex: 1; min-height: 48px; max-height: 132px; padding: 11px 15px; line-height: 1.5; resize: none; }
+.companion-chat .btn { flex: none; width: auto; }
+.chat-form .btn { min-height: 48px; }
+.chat-foot { padding: 0 14px 10px; font-size: 12.5px; line-height: 1.4; }
+@media (max-width: 640px) {
+  .companion-chat, .companion-chat.is-right {
+    left: 0;
+    right: 0;
+    bottom: var(--chat-lift, 0px);
+    width: auto;
+    height: min(86dvh, calc(var(--chat-room, 100dvh) - 12px));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .companion-tooltip { max-width: 210px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-chat { animation-name: fade; }
+}
