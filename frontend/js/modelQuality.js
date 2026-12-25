@@ -29,8 +29,8 @@ let preloaded = false;
 export function preloadBody(sex = 'male') {
   if (preloaded) return;
   preloaded = true;
-  const lite = isLiteModel();
-  for (const href of [bodyUrl(sex, lite), moreUrl(sex, lite)]) {
+  // Mọi máy đều hiện bản nhẹ trước; bản nét tải sau khi đã thấy mô hình (load() trong bodyViewer3d.js).
+  for (const href of [bodyUrl(sex, true), moreUrl(sex, true)]) {
     const link = document.createElement('link');
     Object.assign(link, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href });
     document.head.append(link);

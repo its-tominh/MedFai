@@ -1,6 +1,7 @@
 // Gửi các tệp của frontend/ kèm chỉ dẫn lưu đệm cho trình duyệt và CDN.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 
 const YEAR_SECONDS = 31_536_000;
@@ -29,4 +30,21 @@ function setHeaders(res, filePath, stat) {
   res.set('ETag', tagOf(filePath, stat));
 }
 
-export const staticFiles = (dir) => express.static(dir, { extensions: ['html'], setHeaders });
+// ?part=0&of=2: một đoạn của tệp mô hình. CDN không giữ phản hồi trên 10 MB, nên tệp lớn phải đi từng đoạn.
+const MAX_PIECES = 8;
+const modelPiece = (dir) => (req, res, next) => {
+  const name = /^\/models\/([\w-]+\.glb)$/.exec(req.path)?.[1];
+  const of = Number(req.query.of);
+  const part = Number(req.query.part);
+  if (!name || !Number.isInteger(of) || !Number.isInteger(part) || of < 1 || of > MAX_PIECES || part < 0 || part >= of) return next();
+  const file = path.join(dir, 'models', name);
+  const stat = statSync(file, { throwIfNoEntry: false });
+  if (!stat) return next();
+  const step = Math.ceil(stat.size / of);
+  setHeaders(res, file, stat);
+  return res.sendFile(name, {
+    root: path.join(dir, 'models'), cacheControl: false, start: part * step, end: Math.min(stat.size, (part + 1) * step) - 1,
+  }, (err) => { if (err && !res.headersSent) next(err); });
+};
+
+export const staticFiles = (dir) => express.Router().use(modelPiece(dir), express.static(dir, { extensions: ['html'], setHeaders }));
