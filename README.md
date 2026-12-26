@@ -118,6 +118,8 @@ Vài nguyên tắc khi sửa code:
 - Điểm và đồng hồ do máy chủ tính. Đáp án không gửi xuống trình duyệt trước khi người chơi trả lời.
 - Tên sách và số trang do máy chủ ghi từ đoạn sách tìm được, không để AI tự viết.
 - MedFai không thu số điện thoại. Người chơi quiz được nhận ra bằng một mã ngẫu nhiên lưu trên trình duyệt.
+- Giới hạn thao tác đếm theo từng người, không theo mạng, để cả lớp dùng chung một Wi-Fi vẫn chơi được.
+- Máy chủ không tự sửa bảng dữ liệu. Bản cập nhật có thêm cột thì chạy `npm run db:init` trước khi đưa lên mạng.
 - Khoá API chỉ nằm trong `.env` hoặc trên Vercel. Không đưa khoá hay mật khẩu lên GitHub, không gửi qua chat.
 
 ## Bảo mật dữ liệu
