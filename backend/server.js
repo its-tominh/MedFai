@@ -13,7 +13,8 @@ import {
   EMAIL_RE, USERNAME_RE, normalizeEmail, deriveUsernameFromEmail, deriveDisplayNameFromEmail,
   hashPassword, verifyPassword, verifyBearerSecret,
   generateOtpCode, hashOtpCode, verifyOtpCode, canAutoLinkByEmail, sanitizeReturnTo, createPkcePair,
-  isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
+  isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl,
+  exchangeGoogleCode as defaultExchangeGoogleCode,
   sendAuthCodeEmail as defaultSendAuthCodeEmail,
 } from './authProvider.js';
 import { buildFigureQuiz, figuresNaming } from './figureQuiz.js';
@@ -80,6 +81,7 @@ function securityHeaders(req, res, next) {
 export function createApp(deps = {}) {
 const db = deps.db || defaultDb;
 const sendAuthCodeEmail = deps.sendAuthCodeEmail || defaultSendAuthCodeEmail;
+const exchangeGoogleCode = deps.exchangeGoogleCode || defaultExchangeGoogleCode;
 const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
 app.disable('x-powered-by');
@@ -293,7 +295,9 @@ async function createAccountWithUniqueUsername({
         passwordHash,
       });
     } catch (err) {
-      if (err?.code === '23505' && !preferredUsername && err?.constraint !== 'idx_admin_accounts_email_lower' && attempt < 5) continue;
+      // Chỉ thử lại khi trùng tên đăng nhập tự sinh (admin_accounts_username_key);
+      // trùng uq_admin_accounts_email (sql/schema.sql) hoặc ràng buộc 23505 khác thì dừng ngay.
+      if (err?.code === '23505' && !preferredUsername && err?.constraint === 'admin_accounts_username_key' && attempt < 5) continue;
       if (err?.code === '23505') throw new AppError(409, 'Tên đăng nhập hoặc email này đã được sử dụng.');
       throw err;
     }
@@ -301,7 +305,7 @@ async function createAccountWithUniqueUsername({
   throw new AppError(500, 'Không tạo được tên tài khoản duy nhất. Vui lòng thử lại.');
 }
 
-async function issueOtpChallenge({ purpose, email, accountId = null }) {
+async function issueOtpChallenge({ purpose, email, accountId = null, throwOnCooldown = true }) {
   await db.deleteExpiredAuthChallenges().catch(() => {});
   const id = randomUUID();
   const code = generateOtpCode();
@@ -311,6 +315,7 @@ async function issueOtpChallenge({ purpose, email, accountId = null }) {
     id, purpose, email, accountId, codeHash, expiresAt, cooldownMs: OTP_RESEND_COOLDOWN_MS,
   });
   if (!created.ok) {
+    if (!throwOnCooldown) return { sent: false, waitSec: created.waitSec };
     throw new AppError(429, `Vui lòng đợi ${created.waitSec} giây trước khi gửi lại mã.`);
   }
   try {
@@ -319,6 +324,7 @@ async function issueOtpChallenge({ purpose, email, accountId = null }) {
     await db.consumeAuthChallenge(id).catch(() => {});
     throw err;
   }
+  return { sent: true };
 }
 
 async function verifyOtpChallenge({ purpose, email, code, expectedAccountId = null }) {
@@ -618,7 +624,13 @@ app.post('/api/auth/password-reset/request', otpLimiter, async (req, res) => {
   }
   const account = await db.getAdminAccountByIdentifier(identifier);
   if (account?.is_active && account.email) {
-    await issueOtpChallenge({ purpose: 'password_reset', email: account.email, accountId: account.id });
+    // Không trả 429 khi còn thời gian chờ gửi lại để phản hồi luôn đồng nhất, tránh lộ sự tồn tại của tài khoản/email.
+    await issueOtpChallenge({
+      purpose: 'password_reset',
+      email: account.email,
+      accountId: account.id,
+      throwOnCooldown: false,
+    });
   }
   res.json({
     ok: true,
