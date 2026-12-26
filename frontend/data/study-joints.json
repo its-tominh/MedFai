@@ -93,11 +93,11 @@
     }
   },
   "annular_ligament_of_radius": {
-    "place": "Vòng quanh cổ xương quay, bám vào bờ trước và bờ sau khuyết quay của xương trụ",
-    "role": "Có sụn bọc ở trong nên được coi như một diện khớp của khớp quay trụ trên",
+    "place": "Vòng quanh chỏm xương quay, hai đầu bám vào bờ trước và bờ sau khuyết quay của xương trụ",
+    "role": "Giữ chỏm xương quay áp vào khuyết quay của xương trụ",
     "source": {
-      "book": "t1",
-      "page": 48
+      "book": "hn",
+      "page": 424
     }
   },
   "wrist_disc": {
@@ -208,19 +208,19 @@
     }
   },
   "anterior_cruciate_ligament": {
-    "place": "Trong khớp gối, bắt chéo dây chằng chéo sau thành hình chữ X",
-    "role": "Giữ khớp gối khỏi trật theo chiều trước sau; đứt thì khám có dấu hiệu ngăn kéo",
+    "place": "Trong khớp gối, ở hố gian lồi cầu, bám vào phần sau lồi cầu ngoài xương đùi",
+    "role": "Ngăn xương đùi trượt ra sau trên xương chày (tức xương chày trượt ra trước), hạn chế duỗi gối quá mức",
     "source": {
-      "book": "t1",
-      "page": 149
+      "book": "hn",
+      "page": 451
     }
   },
   "posterior_cruciate_ligament": {
-    "place": "Trong khớp gối, bắt chéo dây chằng chéo trước thành hình chữ X",
-    "role": "Giữ khớp gối khỏi trật theo chiều trước sau; đứt thì khám có dấu hiệu ngăn kéo",
+    "place": "Trong khớp gối, nối xương đùi với xương chày",
+    "role": "Ngăn xương đùi trượt ra trước trên xương chày (tức xương chày trượt ra sau) khi gối gấp",
     "source": {
-      "book": "t1",
-      "page": 149
+      "book": "hn",
+      "page": 451
     }
   },
   "tibial_collateral_ligament": {
@@ -328,18 +328,18 @@
   },
   "calcaneofibular_ligament": {
     "place": "Mặt ngoài cổ chân, từ xương mác tới xương gót",
-    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "role": "Là một phần của dây chằng bên ngoài; có thể rách khi bàn chân nghiêng mạnh vào trong",
     "source": {
-      "book": "t1",
-      "page": 151
+      "book": "hn",
+      "page": 453
     }
   },
   "deltoid_ligament": {
-    "place": "Mặt trong cổ chân",
-    "role": "Giữ xương sên không trượt ra trước hay ra sau, vẫn cho cổ chân gấp duỗi",
+    "place": "Mặt trong cổ chân, là phần bên trong dày lên của bao khớp",
+    "role": "Gồm bốn phần: chày sên trước, chày thuyền, chày gót và chày sên sau",
     "source": {
-      "book": "t1",
-      "page": 151
+      "book": "hn",
+      "page": 451
     }
   },
   "anterior_longitudinal_ligament": {

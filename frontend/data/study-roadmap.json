@@ -8,7 +8,8 @@
     "gy": "Giản yếu giải phẫu người",
     "t1": "Bài giảng Giải phẫu học, Tập 1",
     "t2": "Bài giảng Giải phẫu học, Tập 2",
-    "cc": "Giáo trình cấp cứu thông thường"
+    "cc": "Giáo trình cấp cứu thông thường",
+    "hn": "Giải phẫu người, Đại học Y Hà Nội"
   },
   "stages": [
     {
@@ -252,7 +253,11 @@
                 "Đứng dọc"
               ],
               "answer": 3,
-              "explain": "Gấp và duỗi đưa đoạn chi ra trước hoặc ra sau, tức là trong mặt phẳng đứng dọc."
+              "explain": "Gấp và duỗi đưa đoạn chi ra trước hoặc ra sau, tức là trong mặt phẳng đứng dọc.",
+              "source": {
+                "book": "hn",
+                "page": 21
+              }
             },
             {
               "question": "Dạng cánh tay sang ngang diễn ra trong mặt phẳng nào?",
@@ -1086,7 +1091,7 @@
           "location": "Bao quanh tim, phổi và che phần trên của gan, lách.",
           "function": "Bảo vệ tạng ngực và thay đổi thể tích để thông khí.",
           "landmarks": [
-            "Sườn 1–7 là sườn thật, 8–10 là sườn giả, 11–12 là sườn cụt.",
+            "Sườn 1–7 là sườn thật, 8–12 là sườn giả, trong đó 11–12 còn gọi là sườn cụt.",
             "Góc ức ngang mức sụn sườn 2, là mốc để đếm khoang liên sườn.",
             "Bó mạch thần kinh liên sườn chạy ở bờ dưới xương sườn."
           ],
@@ -1403,7 +1408,11 @@
                 "Do đứt nguồn mạch nuôi chỏm"
               ],
               "answer": 3,
-              "explain": "Các nhánh nuôi chỏm đi dọc cổ xương đùi nên dễ đứt khi gãy di lệch."
+              "explain": "Các nhánh nuôi chỏm đi dọc cổ xương đùi nên dễ đứt khi gãy di lệch.",
+              "source": {
+                "book": "hn",
+                "page": 454
+              }
             },
             {
               "question": "Khi ngồi, trọng lượng thân dồn chủ yếu lên phần nào của xương chậu?",
@@ -1696,7 +1705,11 @@
                 "Xương đòn"
               ],
               "answer": 2,
-              "explain": "Bốn cơ chóp xoay kéo chỏm xương cánh tay áp vào ổ chảo."
+              "explain": "Bốn cơ chóp xoay kéo chỏm xương cánh tay áp vào ổ chảo.",
+              "source": {
+                "book": "hn",
+                "page": 68
+              }
             },
             {
               "question": "Khớp vai thuộc kiểu khớp hoạt dịch nào?",
@@ -1776,7 +1789,11 @@
               "Dây chằng quạ cùng vai"
             ],
             "answer": 1,
-            "explain": "Chỏm xương quay trượt một phần khỏi dây chằng vòng khi cẳng tay bị kéo."
+            "explain": "Chỏm xương quay trượt một phần khỏi dây chằng vòng khi cẳng tay bị kéo.",
+            "source": {
+              "book": "hn",
+              "page": 424
+            }
           },
           "moreQuiz": [
             {
@@ -1899,7 +1916,11 @@
               "Thần kinh ngồi"
             ],
             "answer": 3,
-            "explain": "Thần kinh ngồi nằm ngay sau khớp háng nên có thể bị chỏm đùi đè vào khi trật ra sau."
+            "explain": "Thần kinh ngồi nằm ngay sau khớp háng nên có thể bị chỏm đùi đè vào khi trật ra sau.",
+            "source": {
+              "book": "hn",
+              "page": 151
+            }
           },
           "moreQuiz": [
             {
@@ -2031,7 +2052,11 @@
                 "Giữ xương bánh chè tại chỗ"
               ],
               "answer": 2,
-              "explain": "Dây chằng chéo trước thì giữ xương chày không trượt ra trước."
+              "explain": "Dây chằng chéo trước thì giữ xương chày không trượt ra trước.",
+              "source": {
+                "book": "hn",
+                "page": 451
+              }
             },
             {
               "question": "Vì sao sụn chêm trong hay rách hơn sụn chêm ngoài?",
@@ -2042,7 +2067,11 @@
                 "Vì kém di động hơn"
               ],
               "answer": 3,
-              "explain": "Sụn chêm trong dính với bao khớp và dây chằng bên chày nên khó tránh lực xoắn."
+              "explain": "Sụn chêm trong dính với bao khớp và dây chằng bên chày nên khó tránh lực xoắn.",
+              "source": {
+                "book": "hn",
+                "page": 438
+              }
             },
             {
               "question": "Mạch đập ở hố khoeo là của động mạch nào?",
@@ -2312,7 +2341,11 @@
           "Cơ vòng"
         ],
         "answer": 1,
-        "explain": "Cơ đối vận có động tác ngược chiều, ví dụ cơ tam đầu so với cơ nhị đầu khi gấp khuỷu."
+        "explain": "Cơ đối vận (sách còn gọi là cơ đối kháng) có động tác ngược chiều, ví dụ cơ tam đầu so với cơ nhị đầu khi gấp khuỷu.",
+        "source": {
+          "book": "hn",
+          "page": 26
+        }
       },
       "clinical": "Sức cơ thường được chấm từ 0 đến 5. Bậc 3 nghĩa là cơ nâng được chi thắng trọng lực nhưng không thắng được sức cản của người khám.",
       "clinicalQuiz": {
@@ -2517,7 +2550,11 @@
               "Không quay"
             ],
             "answer": 1,
-            "explain": "Cơ co một bên làm đầu nghiêng cùng bên và mặt quay sang bên đối diện."
+            "explain": "Cơ co một bên làm đầu nghiêng cùng bên và mặt quay sang bên đối diện.",
+            "source": {
+              "book": "hn",
+              "page": 34
+            }
           },
           "clinical": "Thần kinh phụ (dây XI) chạy nông qua tam giác cổ sau nên có thể bị tổn thương khi sinh thiết hạch cổ. Khi đó vai xệ và khó nhún vai.",
           "clinicalQuiz": {
@@ -2889,7 +2926,11 @@
                 "Các thần kinh liên sườn"
               ],
               "answer": 2,
-              "explain": "Hai thần kinh này xuất phát từ bó trong và bó ngoài đám rối cánh tay."
+              "explain": "Hai thần kinh này xuất phát từ bó trong và bó ngoài đám rối cánh tay.",
+              "source": {
+                "book": "hn",
+                "page": 469
+              }
             },
             {
               "question": "Cơ ngực bé bám tận ở đâu?",
@@ -3292,7 +3333,7 @@
           "function": "Cơ delta là cơ dạng cánh tay chính; chóp xoay giữ chỏm xương cánh tay áp vào ổ chảo.",
           "landmarks": [
             "Cơ delta do thần kinh nách chi phối.",
-            "Cơ trên gai khởi động động tác dạng và là gân chóp xoay hay rách nhất.",
+            "Cơ trên gai dạng cánh tay và là gân chóp xoay hay rách nhất.",
             "Cơ dưới vai xoay trong; cơ dưới gai và tròn bé xoay ngoài."
           ],
           "quiz": {
@@ -3306,7 +3347,7 @@
             "answer": 0,
             "explain": "Gân cơ trên gai chạy dưới vòm cùng quạ nên dễ bị chèn ép và rách."
           },
-          "clinical": "Rách gân cơ trên gai gây đau và yếu khi bắt đầu dạng cánh tay. Đau trong khoảng dạng 60 đến 120 độ gợi ý hội chứng chèn ép dưới mỏm cùng vai.",
+          "clinical": "Rách gân cơ trên gai gây đau và yếu khi dạng cánh tay. Đau trong khoảng dạng 60 đến 120 độ gợi ý hội chứng chèn ép dưới mỏm cùng vai.",
           "clinicalQuiz": {
             "question": "Đau khi dạng vai trong khoảng 60 đến 120 độ gợi ý điều gì?",
             "options": [
@@ -3329,7 +3370,7 @@
                 "Cơ trên gai"
               ],
               "answer": 2,
-              "explain": "Cơ dưới gai và cơ tròn bé xoay ngoài, cơ trên gai khởi động dạng.",
+              "explain": "Cơ dưới gai và cơ tròn bé xoay ngoài, cơ trên gai dạng cánh tay.",
               "source": {
                 "book": "t1",
                 "page": 58
@@ -4558,7 +4599,11 @@
               "Mũi ức"
             ],
             "answer": 2,
-            "explain": "Tiếng van hai lá truyền rõ nhất ra mỏm tim."
+            "explain": "Tiếng van hai lá truyền rõ nhất ra mỏm tim.",
+            "source": {
+              "book": "hn",
+              "page": 221
+            }
           },
           "moreQuiz": [
             {
@@ -4825,7 +4870,11 @@
                 "Động mạch vành phải"
               ],
               "answer": 1,
-              "explain": "Theo thứ tự là thân cánh tay đầu, cảnh chung trái, dưới đòn trái."
+              "explain": "Theo thứ tự là thân cánh tay đầu, cảnh chung trái, dưới đòn trái.",
+              "source": {
+                "book": "hn",
+                "page": 205
+              }
             },
             {
               "question": "Ba nhánh tạng đơn của động mạch chủ bụng nuôi chủ yếu cơ quan nào?",
@@ -4836,7 +4885,11 @@
                 "Tủy sống"
               ],
               "answer": 1,
-              "explain": "Thân tạng, mạc treo tràng trên và mạc treo tràng dưới nuôi ruột trước, ruột giữa và ruột sau."
+              "explain": "Thân tạng, mạc treo tràng trên và mạc treo tràng dưới nuôi ruột trước, ruột giữa và ruột sau.",
+              "source": {
+                "book": "hn",
+                "page": 206
+              }
             },
             {
               "question": "Khối đập theo nhịp mạch ở giữa bụng người lớn tuổi hút thuốc gợi ý bệnh nào?",
@@ -5163,7 +5216,7 @@
           "function": "Đưa máu nghèo oxy về tim.",
           "landmarks": [
             "Hai tĩnh mạch cánh tay đầu hợp thành tĩnh mạch chủ trên.",
-            "Hai tĩnh mạch chậu chung hợp thành tĩnh mạch chủ dưới, ngang L5."
+            "Hai tĩnh mạch chậu chung hợp thành tĩnh mạch chủ dưới, ngang L4."
           ],
           "quiz": {
             "question": "Tĩnh mạch chủ dưới qua cơ hoành ngang mức nào?",
@@ -6654,10 +6707,10 @@
                 "Chậu trong"
               ],
               "answer": 2,
-              "explain": "Phần còn lại của đại tràng chủ yếu do động mạch mạc treo tràng dưới nuôi.",
+              "explain": "Động mạch này còn nuôi phần lớn đại tràng ngang. Động mạch mạc treo tràng dưới nuôi khoảng một phần ba trái của đại tràng ngang và toàn bộ phần đại tràng còn lại.",
               "source": {
-                "book": "gy",
-                "page": 298
+                "book": "hn",
+                "page": 272
               }
             }
           ]
@@ -6696,7 +6749,11 @@
               "Động mạch lách"
             ],
             "answer": 1,
-            "explain": "Tĩnh mạch cửa mang máu giàu chất dinh dưỡng từ ống tiêu hóa, chiếm phần lớn lưu lượng."
+            "explain": "Tĩnh mạch cửa mang máu giàu chất dinh dưỡng từ ống tiêu hóa, chiếm phần lớn lưu lượng.",
+            "source": {
+              "book": "hn",
+              "page": 486
+            }
           },
           "clinical": "Nghiệm pháp Murphy dương tính khi người bệnh ngừng hít vào vì đau lúc người khám ấn vùng túi mật. Dấu hiệu này gợi ý viêm túi mật cấp.",
           "clinicalQuiz": {
@@ -6830,7 +6887,11 @@
               "PP"
             ],
             "answer": 1,
-            "explain": "Tế bào beta tiết insulin làm hạ đường huyết."
+            "explain": "Tế bào beta tiết insulin làm hạ đường huyết.",
+            "source": {
+              "book": "hn",
+              "page": 386
+            }
           },
           "clinical": "Viêm tụy cấp thường gây đau thượng vị dữ dội lan ra sau lưng. Hai nguyên nhân hay gặp nhất là sỏi mật và rượu.",
           "clinicalQuiz": {
@@ -6869,7 +6930,11 @@
                 "Glucagon"
               ],
               "answer": 3,
-              "explain": "Glucagon làm tăng đường huyết, ngược với insulin."
+              "explain": "Glucagon làm tăng đường huyết, ngược với insulin.",
+              "source": {
+                "book": "hn",
+                "page": 386
+              }
             },
             {
               "question": "Đuôi tụy hướng về cơ quan nào?",
@@ -7238,7 +7303,7 @@
             "niệu đạo"
           ],
           "level": "trung-cap",
-          "overview": "Niệu quản là ống cơ dài khoảng 25–30 cm dẫn nước tiểu xuống bàng quang; bàng quang là túi cơ chứa nước tiểu.",
+          "overview": "Niệu quản là ống cơ dài khoảng 25–28 cm dẫn nước tiểu xuống bàng quang; bàng quang là túi cơ chứa nước tiểu.",
           "location": "Niệu quản chạy trước cơ thắt lưng lớn; bàng quang nằm sau xương mu.",
           "function": "Dẫn, chứa và tống xuất nước tiểu.",
           "landmarks": [
@@ -7432,7 +7497,11 @@
                 "Niệu đạo"
               ],
               "answer": 1,
-              "explain": "Tinh trùng được tạo ở tinh hoàn rồi sang mào tinh."
+              "explain": "Tinh trùng được tạo ở tinh hoàn rồi sang mào tinh.",
+              "source": {
+                "book": "hn",
+                "page": 298
+              }
             },
             {
               "question": "Túi tinh có vai trò gì?",
@@ -7903,7 +7972,11 @@
                 "Thùy chẩm"
               ],
               "answer": 3,
-              "explain": "Nhồi máu động mạch não sau có thể gây mất thị trường đối bên."
+              "explain": "Nhồi máu động mạch não sau có thể gây mất thị trường đối bên.",
+              "source": {
+                "book": "hn",
+                "page": 337
+              }
             },
             {
               "question": "Người bệnh hiểu lời nói nhưng nói khó, câu ngắn, ngắt quãng. Tổn thương ở vùng nào?",
@@ -8163,7 +8236,11 @@
                 "Có trung tâm ngôn ngữ"
               ],
               "answer": 1,
-              "explain": "Hành não điều hòa nhịp thở, nhịp tim và huyết áp."
+              "explain": "Hành não điều hòa nhịp thở, nhịp tim và huyết áp.",
+              "source": {
+                "book": "hn",
+                "page": 329
+              }
             },
             {
               "question": "Cống não nối hai cấu trúc nào?",
@@ -8402,7 +8479,11 @@
                 "Cùng bên phải ở hai mắt"
               ],
               "answer": 0,
-              "explain": "Các sợi từ võng mạc phía mũi bắt chéo ở giao thoa, nhận hình ảnh phía thái dương."
+              "explain": "Các sợi từ võng mạc phía mũi bắt chéo ở giao thoa, nhận hình ảnh phía thái dương.",
+              "source": {
+                "book": "hn",
+                "page": 337
+              }
             },
             {
               "question": "Dây thần kinh sọ nào chi phối cơ chéo trên của mắt?",
@@ -9236,7 +9317,11 @@
               "Tuyến thượng thận"
             ],
             "answer": 2,
-            "explain": "ADH do vùng hạ đồi tổng hợp rồi đưa xuống thùy sau tuyến yên để dự trữ."
+            "explain": "ADH do vùng hạ đồi tổng hợp rồi đưa xuống thùy sau tuyến yên để dự trữ.",
+            "source": {
+              "book": "hn",
+              "page": 385
+            }
           },
           "clinical": "U tuyến yên tiết prolactin là loại u tuyến yên có chức năng hay gặp nhất, có thể gây mất kinh, tiết sữa bất thường và giảm ham muốn.",
           "clinicalQuiz": {
@@ -9471,7 +9556,11 @@
               "Tiểu cầu"
             ],
             "answer": 1,
-            "explain": "Tiền thân lympho T từ tủy xương di chuyển đến tuyến ức để trưởng thành."
+            "explain": "Tiền thân lympho T từ tủy xương di chuyển đến tuyến ức để trưởng thành.",
+            "source": {
+              "book": "hn",
+              "page": 387
+            }
           },
           "clinical": "Người bệnh nhược cơ thường được chụp CT ngực để tìm u tuyến ức. Yếu cơ trong bệnh này tăng khi vận động và giảm khi nghỉ, hay bắt đầu bằng sụp mi.",
           "clinicalQuiz": {
@@ -9525,7 +9614,11 @@
                 "Bạch cầu trung tính"
               ],
               "answer": 0,
-              "explain": "Thiếu lympho T làm trẻ dễ nhiễm virus, nấm và vi sinh vật cơ hội."
+              "explain": "Thiếu lympho T làm trẻ dễ nhiễm virus, nấm và vi sinh vật cơ hội.",
+              "source": {
+                "book": "hn",
+                "page": 387
+              }
             },
             {
               "question": "Tuyến ức phát triển nhất ở lứa tuổi nào?",
@@ -9604,7 +9697,11 @@
                 "Rốn lách"
               ],
               "answer": 2,
-              "explain": "Tủy đỏ lọc máu và loại hồng cầu già."
+              "explain": "Tủy đỏ lọc máu và loại hồng cầu già.",
+              "source": {
+                "book": "hn",
+                "page": 213
+              }
             },
             {
               "question": "Chấn thương hạ sườn trái, đau bụng và tụt huyết áp gợi ý vỡ tạng nào?",

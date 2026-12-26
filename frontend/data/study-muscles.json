@@ -15,7 +15,7 @@
   },
   "brachialis": {
     "group": "upper_arm_muscles",
-    "origin": "Nửa dưới mặt trước xương cánh tay",
+    "origin": "Hai phần ba dưới mặt trước xương cánh tay",
     "insertion": "Mỏm vẹt và lồi củ xương trụ",
     "nerve": "Cơ bì (một phần nhỏ do thần kinh quay)",
     "action": "Gấp khuỷu"
@@ -161,7 +161,7 @@
     "action": "Dạng và duỗi ngón cái"
   },
   "extensor_pollicis_brevis": {
-    "group": "hand_muscles",
+    "group": "forearm_muscles",
     "origin": "Mặt sau xương quay và màng gian cốt",
     "insertion": "Mặt mu nền đốt gần ngón cái",
     "nerve": "Gian cốt sau (nhánh thần kinh quay)",
@@ -177,7 +177,7 @@
   "flexor_pollicis_brevis": {
     "group": "hand_muscles",
     "origin": "Đầu nông: mạc giữ gân gấp và củ xương thang; đầu sâu: xương thê và xương cả",
-    "insertion": "Mặt ngoài nền đốt gần ngón cái",
+    "insertion": "Nền đốt gần ngón cái",
     "nerve": "Đầu nông: thần kinh giữa; đầu sâu: thần kinh trụ",
     "action": "Gấp đốt gần ngón cái"
   },
@@ -241,7 +241,7 @@
     "group": "neck_muscles",
     "origin": "Đầu ức: mặt trước cán ức; đầu đòn: một phần ba trong xương đòn",
     "insertion": "Mỏm chũm và nửa ngoài đường gáy trên",
-    "nerve": "Phụ (dây XI)",
+    "nerve": "Phụ (dây XI vận động, nhánh C2 dẫn cảm giác bản thể)",
     "action": "Một bên: nghiêng đầu cùng bên, quay mặt sang bên đối diện; hai bên: gấp cổ"
   },
   "digastric": {
@@ -480,7 +480,7 @@
     "origin": "Mặt trước xương cùng (S2–S4)",
     "insertion": "Bờ trên mấu chuyển lớn xương đùi",
     "nerve": "Thần kinh cơ hình lê (S1–S2)",
-    "action": "Xoay ngoài đùi khi háng duỗi"
+    "action": "Dạng và xoay ngoài đùi"
   },
   "gemelli": {
     "group": "gluteal",
@@ -536,7 +536,7 @@
     "origin": "Hố trên gai xương vai",
     "insertion": "Diện trên củ lớn xương cánh tay",
     "nerve": "Trên vai",
-    "action": "Khởi động dạng cánh tay"
+    "action": "Dạng cánh tay, giữ vững khớp vai"
   },
   "infraspinatus": {
     "group": "rotator_cuff",
@@ -585,7 +585,7 @@
     "origin": "Mặt sau góc dưới xương vai",
     "insertion": "Mép trong rãnh gian củ xương cánh tay",
     "nerve": "Dưới vai dưới",
-    "action": "Khép và xoay trong cánh tay"
+    "action": "Duỗi, khép và xoay trong cánh tay"
   },
   "rhomboid_major": {
     "group": "shoulder_muscles",
@@ -603,15 +603,15 @@
   },
   "serratus_posterior_superior": {
     "group": "shoulder_muscles",
-    "origin": "Phần dưới dây chằng gáy, mỏm gai C7–T3",
-    "insertion": "Bờ trên các xương sườn 2–5",
+    "origin": "Mỏm gai các đốt sống C6–T2",
+    "insertion": "Bốn xương sườn trên cùng",
     "nerve": "Các thần kinh liên sườn trên",
     "action": "Nâng các xương sườn trên"
   },
   "serratus_posterior_inferior": {
     "group": "shoulder_muscles",
-    "origin": "Mỏm gai các đốt sống T11–L2",
-    "insertion": "Bờ dưới các xương sườn 9–12",
+    "origin": "Mỏm gai các đốt sống T11–L3",
+    "insertion": "Bốn xương sườn dưới cùng",
     "nerve": "Các thần kinh liên sườn dưới và dưới sườn",
     "action": "Hạ các xương sườn dưới"
   },
@@ -788,14 +788,14 @@
     "origin": "Chỏm và hai phần ba trên mặt ngoài xương mác",
     "insertion": "Nền xương đốt bàn chân I và xương chêm trong (mặt gan chân)",
     "nerve": "Mác nông",
-    "action": "Nghiêng ngoài bàn chân, nâng đỡ vòm ngang"
+    "action": "Gấp gan chân, nghiêng ngoài bàn chân, nâng đỡ vòm gan chân"
   },
   "fibularis_brevis": {
     "group": "shin_muscles",
     "origin": "Hai phần ba dưới mặt ngoài xương mác",
     "insertion": "Lồi củ nền xương đốt bàn chân V",
     "nerve": "Mác nông",
-    "action": "Nghiêng ngoài bàn chân"
+    "action": "Gấp gan chân, nghiêng ngoài bàn chân"
   },
   "fibularis_tertius": {
     "group": "shin_muscles",
@@ -904,7 +904,7 @@
   },
   "chest_muscles": {
     "group": "chest_muscles",
-    "origin": "Nửa trong xương đòn, mặt trước xương ức, các sụn sườn trên và cân cơ chéo bụng ngoài",
+    "origin": "Hai phần ba trong xương đòn, mặt trước xương ức, các sụn sườn trên và cân cơ chéo bụng ngoài",
     "insertion": "Mép ngoài rãnh gian củ xương cánh tay (mào củ lớn)",
     "nerve": "Ngực ngoài và ngực trong",
     "action": "Khép và xoay trong cánh tay; phần đòn giúp gấp cánh tay"
@@ -932,7 +932,7 @@
   },
   "latissimus_dorsi": {
     "group": "back_muscles",
-    "origin": "Mỏm gai các đốt sống T7–L5 và xương cùng (qua mạc ngực thắt lưng), phần sau mào chậu, các xương sườn 9–12",
+    "origin": "Mỏm gai các đốt sống T6–L5 và xương cùng (qua mạc ngực thắt lưng), phần sau mào chậu, các xương sườn 9–12",
     "insertion": "Đáy rãnh gian củ xương cánh tay",
     "nerve": "Ngực lưng (C6–C8)",
     "action": "Duỗi, khép và xoay trong cánh tay; kéo thân lên khi tay được cố định"
