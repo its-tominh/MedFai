@@ -4,6 +4,7 @@ Phông chữ, mô hình 3D và nội dung mà MedFai sử dụng.
 
 - Phông chữ Fraunces, Plus Jakarta Sans (giấy phép SIL OFL 1.1, xem `frontend/fonts/OFL.txt`), lấy từ Google Fonts.
 - Vị trí huyệt của mèo bác sĩ: bảng huyệt trong các bài báo truy cập mở (CC BY) trên Trials, Chinese Medicine, BMC và Frontiers, tóm tắt lại bằng tiếng Việt; link từng bài nằm trong `backend/acupoints.js` và hiện cạnh mỗi huyệt.
+- Thư viện vẽ 3D: [Three.js](https://github.com/mrdoob/three.js) 0.170.0 (giấy phép MIT), bản sao nằm trong `frontend/vendor/`.
 - Mô hình 3D: [open-anatomy-3d](https://github.com/MervinR07/open-anatomy-3d) (mã MIT, mô hình CC BY 4.0, từ BodyParts3D, Human Reference Atlas và MakeHuman).
 - Mô hình 3D chi tiết của Guessing và Study: BodyParts3D © The Database Center for Life Science (CC BY 4.0), lấy qua gói npm `@dagno/anatomy-model@0.1.2` (CC BY 4.0).
 - Cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng, mu chân, dây chằng, sụn và bao khớp, tủy sống, thần kinh ngoại biên và các dây thần kinh sọ, các xoang tĩnh mạch màng cứng và một phần mạch máu vùng cổ, mặt (`more-*.glb`): [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (CC BY-SA 4.0). Được dùng cả khi ứng dụng có thu phí, nhưng phải ghi công và mọi bản chỉnh sửa của các tệp này cũng phải phát hành theo CC BY-SA 4.0; mã nguồn ứng dụng không bị ràng buộc. Chi tiết ở `frontend/models/ATTRIBUTION.md`.

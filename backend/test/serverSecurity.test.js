@@ -659,7 +659,7 @@ test('SEC-06: Security headers, CSP tương thích 3D/WASM, cookie % hỏng khô
     assert.ok(apiRes.headers.get('permissions-policy'));
     const csp = apiRes.headers.get('content-security-policy') || '';
     assert.match(csp, /script-src[^;]*'wasm-unsafe-eval'/);
-    assert.match(csp, /script-src[^;]*https:\/\/cdn\.jsdelivr\.net/);
+    assert.doesNotMatch(csp, /(?:script|connect)-src[^;]*https:/, 'mã và dữ liệu chỉ lấy từ máy chủ của MedFai');
     assert.match(csp, /worker-src[^;]*blob:/);
     assert.match(csp, /child-src[^;]*blob:/);
     assert.match(csp, /frame-src 'none'/);

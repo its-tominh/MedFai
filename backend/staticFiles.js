@@ -7,6 +7,7 @@ import express from 'express';
 
 const YEAR_SECONDS = 31_536_000;
 const CDN_SECONDS = 86_400;
+const VENDOR_FILE = /[\\/]vendor[\\/][^\\/]+-\d+\.\d+\.\d+[\\/]/;
 // Không băm đồng bộ file lớn (> 512 KB, ví dụ .glb không gắn ?v=) để tránh chặn event loop của Node.js.
 const MAX_HASH_BYTES = 512 * 1024;
 
@@ -28,8 +29,9 @@ function tagOf(filePath, stat) {
 }
 
 function setHeaders(res, filePath, stat) {
-  // Mô hình 3D (frontend/js/modelFiles.js) và phông chữ (đầu style.css) có ?v= đổi theo nội dung nên không bao giờ phải hỏi lại.
-  if (/\.(?:glb|woff2|webp)$/.test(filePath) && res.req.query.v) {
+  // Mô hình 3D (frontend/js/modelFiles.js) và phông chữ (đầu style.css) có ?v= đổi theo nội dung,
+  // thư viện ở vendor/ có số phiên bản trong tên thư mục, nên không bao giờ phải hỏi lại.
+  if ((/\.(?:glb|woff2|webp)$/.test(filePath) && res.req.query.v) || VENDOR_FILE.test(filePath)) {
     res.set('Cache-Control', `public, max-age=${YEAR_SECONDS}, s-maxage=${YEAR_SECONDS}, immutable`);
     return;
   }

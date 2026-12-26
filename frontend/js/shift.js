@@ -6,7 +6,7 @@ import { closeCelebration, openCelebration } from './celebrate.js';
 import { createLesionStage } from './lesionStage.js';
 import { closeModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
-import { isLiteModel, isPlainModel, preloadBody, setModelQuality } from './modelQuality.js';
+import { isLiteModel, isPlainModel, loadLibrary, preloadBody, setModelQuality } from './modelQuality.js';
 import { closeShift, dayKey, emptyLog, isDone, lastWeek, pickCase, streakOf } from './shiftLog.js';
 import { recordOutsideAnswer } from './study.js';
 
@@ -532,7 +532,7 @@ async function startViewer() {
   setLoading('Đang nạp thư viện 3D...');
   let lib;
   try {
-    lib = await import('./bodyViewer3d.js');
+    lib = await loadLibrary(import('./bodyViewer3d.js'));
   } catch {
     libFailed = true;
     if (seq === session) show3dError('Không tải được thư viện 3D. Kiểm tra mạng rồi bấm "Thử lại".');

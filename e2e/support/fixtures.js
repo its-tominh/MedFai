@@ -1,14 +1,9 @@
 // Phần dùng chung của mọi test: trình duyệt cách ly khỏi Internet, tài khoản mẫu, quiz mẫu và các thao tác lặp lại.
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
 
 export { expect };
 
-const MODULES = fileURLToPath(new URL('../node_modules/', import.meta.url));
-const CDN = 'https://cdn.jsdelivr.net/npm/';
 const PASSWORD = 'mat-khau-test-123';
 // Bấm đáp án ngay khi câu vừa hiện thì trang cố ý bỏ qua (chống bấm đúp).
 const STRAY_CLICK_MS = 450;
@@ -20,19 +15,9 @@ function nextIp(workerIndex) {
   return `10.${workerIndex % 250}.${Math.floor(ipSeq / 250)}.${(ipSeq % 250) + 1}`;
 }
 
-async function serveCdn(route) {
-  const match = /^((?:@[^/]+\/)?[^@/]+)@([^/]+)\/([^?]+)/.exec(route.request().url().slice(CDN.length));
-  const [, name, version, file] = match || [];
-  const installed = name && JSON.parse(await readFile(path.join(MODULES, name, 'package.json'), 'utf8').catch(() => '{}')).version;
-  if (installed !== version) throw new Error(`Trang cần ${name}@${version} nhưng e2e/package.json đang có ${installed || 'không có gì'}. Hãy cài đúng phiên bản đó trong e2e/.`);
-  const contentType = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream';
-  await route.fulfill({ path: path.join(MODULES, name, file), contentType, headers: { 'access-control-allow-origin': '*' } });
-}
-
-// Chuẩn bị một trình duyệt: thư viện 3D lấy từ node_modules, mọi địa chỉ ngoài khác bị chặn.
+// Chuẩn bị một trình duyệt: mọi địa chỉ ngoài bị chặn, vì trang phải chạy được chỉ với máy chủ của MedFai.
 export async function prepareContext(context, baseURL, errors) {
-  await context.route((url) => url.origin !== new URL(baseURL).origin && /^https?:$/.test(url.protocol), (route) => (
-    route.request().url().startsWith(CDN) ? serveCdn(route) : route.abort()));
+  await context.route((url) => url.origin !== new URL(baseURL).origin && /^https?:$/.test(url.protocol), (route) => route.abort());
   await context.addInitScript(() => {
     if (!location.protocol.startsWith('http')) return;    // trang trắng lúc mới mở không có localStorage
     localStorage.setItem('qlv_intro_seen', 'true');       // bỏ màn chào và lời mời xem hướng dẫn
