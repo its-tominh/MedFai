@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../server.js';
 import { pgSslConfig } from '../db.js';
@@ -25,6 +26,8 @@ function createMemoryDb() {
   const plays = new Set();
   const locks = new Map();
   let forceEmailConflictOnce = false;
+  let forcedCreateConflict = null;
+  let createAccountCalls = 0;
 
   async function withLock(key, fn) {
     const prev = locks.get(key) || Promise.resolve();
@@ -65,11 +68,21 @@ function createMemoryDb() {
   const db = {
     dailyId,
     setForceEmailConflictOnce() { forceEmailConflictOnce = true; },
+    // Giữ lỗi 23505 liên tục cho tới khi xoá, mô phỏng đúng race condition khi bản ghi cạnh tranh đã commit vào DB.
+    setForceCreateConflict(constraint) { forcedCreateConflict = constraint === null ? null : { constraint }; },
+    getCreateAccountCalls() { return createAccountCalls; },
+    resetCreateAccountCalls() { createAccountCalls = 0; },
+    setAccountActive(id, isActive) {
+      const acc = accounts.get(id);
+      if (acc) acc.is_active = Boolean(isActive);
+    },
     isDbConfigured: () => true,
     async checkDb() { return { ok: true }; },
     async deleteExpiredAdminSessions() {},
     async deleteExpiredAuthChallenges() {},
     async listAccountIdentities() { return []; },
+    async findAccountIdentity() { return null; },
+    async linkAccountIdentity() { return null; },
     async getAdminAccountByIdentifier(identifier) {
       const id = identifier.toLowerCase();
       for (const acc of accounts.values()) {
@@ -88,9 +101,25 @@ function createMemoryDb() {
       return null;
     },
     async createAdminAccount({ username, email = null, emailVerifiedAt = null, displayName, avatarUrl = null, passwordHash = null }) {
+      createAccountCalls += 1;
+      if (forcedCreateConflict) {
+        throw Object.assign(new AppError(500, 'Lỗi cơ sở dữ liệu.'), {
+          code: '23505',
+          constraint: forcedCreateConflict.constraint,
+        });
+      }
       for (const acc of accounts.values()) {
-        if (acc.username.toLowerCase() === username.toLowerCase() || (email && acc.email?.toLowerCase() === email.toLowerCase())) {
-          throw Object.assign(new AppError(500, 'Lỗi cơ sở dữ liệu.'), { code: '23505' });
+        if (email && acc.email?.toLowerCase() === email.toLowerCase()) {
+          throw Object.assign(new AppError(500, 'Lỗi cơ sở dữ liệu.'), {
+            code: '23505',
+            constraint: 'uq_admin_accounts_email',
+          });
+        }
+        if (acc.username.toLowerCase() === username.toLowerCase()) {
+          throw Object.assign(new AppError(500, 'Lỗi cơ sở dữ liệu.'), {
+            code: '23505',
+            constraint: 'admin_accounts_username_key',
+          });
         }
       }
       const acc = {
@@ -107,6 +136,18 @@ function createMemoryDb() {
       };
       accounts.set(acc.id, acc);
       return acc;
+    },
+    async updateAdminAccountPassword(accountId, passwordHash) {
+      const acc = accounts.get(accountId);
+      if (!acc) return null;
+      acc.password_hash = passwordHash;
+      acc.has_password = Boolean(passwordHash);
+      return { id: acc.id };
+    },
+    async deleteAllAdminSessions(accountId) {
+      for (const [tokenHash, session] of sessions.entries()) {
+        if (session.account_id === accountId) sessions.delete(tokenHash);
+      }
     },
     async updateAdminAccountEmail(accountId, email, emailVerifiedAt) {
       if (forceEmailConflictOnce) {
@@ -664,5 +705,326 @@ test('SEC-06: Security headers, CSP tương thích 3D/WASM, cookie % hỏng khô
     else delete process.env.GOOGLE_CLIENT_ID;
     if (prevGoogleSecret !== undefined) process.env.GOOGLE_CLIENT_SECRET = prevGoogleSecret;
     else delete process.env.GOOGLE_CLIENT_SECRET;
+  }
+});
+
+test('Đăng ký tự động: chỉ thử lại khi trùng admin_accounts_username_key, dừng ngay khi trùng uq_admin_accounts_email hoặc 23505 khác', async (t) => {
+  const schemaSql = readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8');
+  assert.match(schemaSql, /username\s+VARCHAR\(50\)\s+NOT NULL\s+UNIQUE\b/);
+  assert.match(schemaSql, /CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_accounts_email\b/);
+
+  const { db, sentEmails, req } = startTestServer(t, {
+    exchangeGoogleCode: async () => ({
+      sub: 'google-sub-race-1',
+      email: 'race.google@medfai.edu.vn',
+      emailVerified: true,
+      name: 'Học viên Google Race',
+      picture: null,
+    }),
+  });
+
+  // Tạo sẵn tài khoản có username "bac_si_an" nhưng email khác để kích hoạt trùng username tự sinh
+  const existing = await req('/api/admin/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'bac_si_an',
+      email: 'khac@medfai.edu.vn',
+      displayName: 'Bác sĩ An',
+      password: 'Password123!',
+    }),
+  });
+  assert.equal(existing.status, 201);
+
+  // 1) Trùng username tự sinh (admin_accounts_username_key) -> thử lại với hậu tố ngẫu nhiên và tạo thành công (2 lần gọi DB)
+  db.resetCreateAccountCalls();
+  const retryUsername = await req('/api/admin/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'bac.si.an@medfai.edu.vn',
+      displayName: 'Bác sĩ An 2',
+      password: 'Password123!',
+    }),
+  });
+  assert.equal(retryUsername.status, 201);
+  const { account: retriedAccount } = await retryUsername.json();
+  assert.notEqual(retriedAccount.username, 'bac_si_an');
+  assert.match(retriedAccount.username, /^bac_si_an_[0-9a-f]{4}$/);
+  assert.equal(db.getCreateAccountCalls(), 2);
+
+  // 2) Trùng email do race condition (uq_admin_accounts_email) ở /api/admin/register -> dừng ngay sau 1 lần gọi DB và trả 409
+  db.resetCreateAccountCalls();
+  db.setForceCreateConflict('uq_admin_accounts_email');
+  try {
+    const registerRace = await req('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'race.register@medfai.edu.vn',
+        displayName: 'Người Dùng Race',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(registerRace.status, 409);
+    assert.equal(db.getCreateAccountCalls(), 1);
+  } finally {
+    db.setForceCreateConflict(null);
+  }
+
+  // 3) Trùng email do race condition (uq_admin_accounts_email) ở /api/auth/email-otp/verify -> dừng ngay sau 1 lần gọi DB và trả 409
+  const otpReq = await req('/api/auth/email-otp/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'race.otp@medfai.edu.vn' }),
+  });
+  assert.equal(otpReq.status, 200);
+  const otpCode = sentEmails.at(-1).code;
+  db.resetCreateAccountCalls();
+  db.setForceCreateConflict('uq_admin_accounts_email');
+  try {
+    const otpVerifyRace = await req('/api/auth/email-otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'race.otp@medfai.edu.vn', code: otpCode }),
+    });
+    assert.equal(otpVerifyRace.status, 409);
+    assert.equal(db.getCreateAccountCalls(), 1);
+  } finally {
+    db.setForceCreateConflict(null);
+  }
+
+  // 4) Trùng email do race condition (uq_admin_accounts_email) ở /api/auth/google/callback -> dừng ngay sau 1 lần gọi DB và chuyển hướng auth_error
+  const oauthPayload = Buffer.from(JSON.stringify({
+    state: 'google-race-state',
+    nonce: 'google-race-nonce',
+    codeVerifier: 'verifier',
+    returnTo: '/#study',
+    mode: 'login',
+    linkAccountId: null,
+  }), 'utf8').toString('base64url');
+  db.resetCreateAccountCalls();
+  db.setForceCreateConflict('uq_admin_accounts_email');
+  try {
+    const googleRace = await req('/api/auth/google/callback?code=fake-code&state=google-race-state', {
+      headers: { Cookie: `qlv_oauth_state=${oauthPayload}` },
+      redirect: 'manual',
+    });
+    assert.equal(googleRace.status, 302);
+    assert.match(googleRace.headers.get('location') || '', /auth_error=/);
+    assert.equal(db.getCreateAccountCalls(), 1);
+  } finally {
+    db.setForceCreateConflict(null);
+  }
+
+  // 5) Fail-closed: nếu DB trả về tên constraint 23505 khác (vd. index cũ hoặc undefined) cũng dừng ngay sau 1 lần gọi DB và trả 409
+  for (const constraint of ['idx_admin_accounts_email_lower', undefined]) {
+    db.resetCreateAccountCalls();
+    db.setForceCreateConflict(constraint);
+    try {
+      const res = await req('/api/admin/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: `legacy.${constraint || 'none'}@medfai.edu.vn`,
+          displayName: 'Người Dùng Legacy',
+          password: 'Password123!',
+        }),
+      });
+      assert.equal(res.status, 409);
+      assert.equal(db.getCreateAccountCalls(), 1);
+    } finally {
+      db.setForceCreateConflict(null);
+    }
+  }
+});
+
+test('POST /api/auth/password-reset/request: phản hồi đồng nhất 200 dù tài khoản tồn tại hay không, vẫn giữ cooldown gửi email', async (t) => {
+  const prevResendKey = process.env.RESEND_API_KEY;
+  const prevEmailFrom = process.env.EMAIL_FROM;
+  const { db, sentEmails, req } = startTestServer(t);
+
+  try {
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.EMAIL_FROM = 'MedFai <no-reply@medfai.edu.vn>';
+
+    // Định dạng identifier sai -> 400
+    const invalid = await req('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'a' }),
+    });
+    assert.equal(invalid.status, 400);
+
+    // Tạo 3 loại tài khoản: có email hoạt động, không có email, và bị khoá
+    const regActive = await req('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'reset_active',
+        email: 'reset.active@medfai.edu.vn',
+        displayName: 'Học viên Hoạt động',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regActive.status, 201);
+
+    const regNoEmail = await req('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'reset_no_email',
+        displayName: 'Học viên Không Email',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regNoEmail.status, 201);
+
+    const regInactive = await req('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'reset_inactive',
+        email: 'reset.inactive@medfai.edu.vn',
+        displayName: 'Học viên Bị Khoá',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regInactive.status, 201);
+    const { account: inactiveAcc } = await regInactive.json();
+    db.setAccountActive(inactiveAcc.id, false);
+
+    // Tài khoản tồn tại: gọi liên tiếp theo email, chữ hoa + field `email` và username -> đều trả 200 giống hệt nhau, chỉ gửi 1 email
+    const r1 = await req('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'reset.active@medfai.edu.vn' }),
+    });
+    const r2 = await req('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: '  RESET.ACTIVE@MEDFAI.EDU.VN  ' }),
+    });
+    const r3 = await req('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'reset_active' }),
+    });
+    assert.equal(r1.status, 200);
+    assert.equal(r2.status, 200);
+    assert.equal(r3.status, 200);
+    const body1 = await r1.json();
+    assert.deepEqual(await r2.json(), body1);
+    assert.deepEqual(await r3.json(), body1);
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].to, 'reset.active@medfai.edu.vn');
+    assert.equal(sentEmails[0].purpose, 'password_reset');
+
+    // Thiếu cấu hình gửi email -> 503 đồng nhất cho cả tài khoản tồn tại lẫn không tồn tại (dùng server riêng để không chạm otpLimiter 10/giờ)
+    const { req: unconfReq } = startTestServer(t, { db });
+    delete process.env.RESEND_API_KEY;
+    delete process.env.EMAIL_FROM;
+    const unconfExisting = await unconfReq('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'reset.active@medfai.edu.vn' }),
+    });
+    const unconfMissing = await unconfReq('/api/auth/password-reset/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'ghost@medfai.edu.vn' }),
+    });
+    assert.equal(unconfExisting.status, 503);
+    assert.equal(unconfMissing.status, 503);
+    assert.deepEqual(await unconfExisting.json(), await unconfMissing.json());
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.EMAIL_FROM = 'MedFai <no-reply@medfai.edu.vn>';
+
+    // Tài khoản không tồn tại, tài khoản không có email và tài khoản bị khoá -> đều trả 200 với nội dung giống hệt
+    for (const identifier of ['ghost@medfai.edu.vn', 'ghost_user', 'reset_no_email', 'reset.inactive@medfai.edu.vn']) {
+      const res = await req('/api/auth/password-reset/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier }),
+      });
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), body1);
+    }
+    assert.equal(sentEmails.length, 1);
+
+    // Mã OTP đã gửi ở lần đầu vẫn đặt lại mật khẩu thành công
+    const confirm = await req('/api/auth/password-reset/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        identifier: 'reset.active@medfai.edu.vn',
+        code: sentEmails[0].code,
+        newPassword: 'NewPassword456!',
+      }),
+    });
+    assert.equal(confirm.status, 200);
+
+    // Kiểm tra hồi quy: /api/auth/email/request-verify vẫn giữ cooldown 429 (không bị ảnh hưởng bởi throwOnCooldown: false)
+    const { req: verifyReq } = startTestServer(t);
+    const regVerify = await verifyReq('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'verify_cd',
+        displayName: 'Học viên Cooldown',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regVerify.status, 201);
+    const verifyCookie = extractCookie(regVerify, 'qlv_admin_session');
+    const vReq1 = await verifyReq('/api/auth/email/request-verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: verifyCookie },
+      body: JSON.stringify({ email: 'verify.cd@medfai.edu.vn' }),
+    });
+    const vReq2 = await verifyReq('/api/auth/email/request-verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: verifyCookie },
+      body: JSON.stringify({ email: 'verify.cd@medfai.edu.vn' }),
+    });
+    assert.equal(vReq1.status, 200);
+    assert.equal(vReq2.status, 429);
+
+    // Gọi song song 2 lần trên một tài khoản khác (server mới để không đụng otpLimiter 10/giờ) -> cả hai đều 200, chỉ gửi 1 email
+    const { sentEmails: raceEmails, req: raceReq } = startTestServer(t);
+    const regRace = await raceReq('/api/admin/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'reset_race',
+        email: 'reset.race@medfai.edu.vn',
+        displayName: 'Học viên Song Song',
+        password: 'Password123!',
+      }),
+    });
+    assert.equal(regRace.status, 201);
+
+    const [p1, p2] = await Promise.all([
+      raceReq('/api/auth/password-reset/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'reset.race@medfai.edu.vn' }),
+      }),
+      raceReq('/api/auth/password-reset/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: 'reset.race@medfai.edu.vn' }),
+      }),
+    ]);
+    assert.equal(p1.status, 200);
+    assert.equal(p2.status, 200);
+    assert.deepEqual(await p1.json(), body1);
+    assert.deepEqual(await p2.json(), body1);
+    assert.equal(raceEmails.length, 1);
+  } finally {
+    if (prevResendKey !== undefined) process.env.RESEND_API_KEY = prevResendKey;
+    else delete process.env.RESEND_API_KEY;
+    if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom;
+    else delete process.env.EMAIL_FROM;
   }
 });
