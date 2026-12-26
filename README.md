@@ -143,3 +143,5 @@ Danh sách đầy đủ: [docs/gioi-han.md](docs/gioi-han.md).
 - [Từng file làm gì](docs/context/source-tree.md)
 - [Ca kiểm thử chạy tay](docs/test-cases.md)
 - [Nguồn và giấy phép](docs/nguon-tham-khao.md). Mô hình 3D theo CC BY 4.0 và CC BY-SA 4.0, khi dùng lại phải ghi công theo [ATTRIBUTION.md](frontend/models/ATTRIBUTION.md).
+
+##Deploy lại trên vercel lần 1
