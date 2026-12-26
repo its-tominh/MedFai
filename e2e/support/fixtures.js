@@ -198,3 +198,15 @@ async function paintedPercent(page, locator) {
 export async function expectModelPainted(page, selector) {
   await expect.poll(() => paintedPercent(page, page.locator(selector)), { timeout: 90_000 }).toBeGreaterThan(MIN_PAINTED);
 }
+
+// Đợi camera bay tới vùng được hỏi: hai ảnh chụp cách nhau nửa giây phải giống hệt nhau.
+export async function waitForCamera(page) {
+  await page.waitForTimeout(2_000);
+  let last = null;
+  await expect.poll(async () => {
+    const shot = (await page.locator('#anatomy-canvas-host').screenshot()).toString('base64');
+    const still = shot === last;
+    last = shot;
+    return still;
+  }, { intervals: [500], timeout: 60_000 }).toBe(true);
+}

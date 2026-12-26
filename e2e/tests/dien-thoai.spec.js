@@ -1,9 +1,7 @@
 // Màn 375px với cảm ứng: phần lớn người chơi mở link quiz bằng điện thoại.
 import {
-  test, expect, createQuiz, expectModelPainted, leaveCelebration, playQuiz, waitForGuessModel, waitForStudyModel,
+  test, expect, createQuiz, expectModelPainted, leaveCelebration, playQuiz, waitForCamera, waitForGuessModel, waitForStudyModel,
 } from '../support/fixtures.js';
-
-test.describe.configure({ timeout: 300_000 });
 
 const SCREENS = ['#study', '#guessing', '#bo-cau-hoi', '#tao-quiz', '#ca-truc'];
 
@@ -53,7 +51,7 @@ test('Guessing: chạm vào mô hình để trả lời', async ({ page }) => {
   const prompt = page.locator('#part-prompt');
   await expect(prompt).toContainText('Câu 1/10');
   await page.locator('#anatomy-stage').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(2_000);   // camera bay tới vùng được hỏi
+  await waitForCamera(page);
   const box = await page.locator('#anatomy-canvas-host').boundingBox();
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.3);   // giữa ngực
   await expect(prompt).toContainText(/Chính xác!|Đó là .+ Bạn còn 1 lần bấm/);

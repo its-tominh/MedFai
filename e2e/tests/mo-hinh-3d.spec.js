@@ -1,10 +1,7 @@
 // Mô hình 3D trong Study và Guessing. Chạy trên WebGL thật (vẽ bằng bộ xử lý khi máy không có card đồ hoạ).
 import {
-  test, expect, expectModelPainted, leaveCelebration, waitForGuessModel, waitForStudyModel,
+  test, expect, expectModelPainted, leaveCelebration, waitForCamera, waitForGuessModel, waitForStudyModel,
 } from '../support/fixtures.js';
-
-// Vẽ 3D bằng bộ xử lý trên máy CI chậm hơn máy thường nhiều lần, nên các mốc chờ ở đây dài.
-test.describe.configure({ timeout: 300_000 });
 
 async function openGuessing(page, tab) {
   await page.goto('/#guessing');
@@ -122,7 +119,7 @@ test('Đoán bộ phận: bấm trúng được điểm, bấm sai được báo
   for (let i = 1; i <= 2; i += 1) {
     await expect(prompt).toContainText(`Câu ${i}/2`);
     await page.locator('#anatomy-stage').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2_000);   // camera bay tới vùng được hỏi
+    await waitForCamera(page);
     await clickMiddle(page, '#anatomy-canvas-host');
     if (await prompt.getByText('Hỏi xương ức?').count()) {
       await expect(prompt).toContainText(/Chính xác! .*xương ức/i);
