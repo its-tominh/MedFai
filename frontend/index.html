@@ -1749,6 +1749,7 @@
       const EDGE = 12;           // khoảng cách tối thiểu tới mép màn hình
       const STRIP_EDGE = 8;      // dải lời nhắn ở đáy màn hình điện thoại
       const STRIP_MAX = 460;
+      const BUBBLE_READ_MS = 3000;   // điện thoại: đã hiện chừng này mà người dùng cuộn đọc tiếp thì lời nhắn tự đóng
       const SCROLL_TURN = 24;    // cuộn quá chừng này theo một chiều mới tính là đổi ý
       const DRAG_THRESHOLD = 6;  // dưới ngưỡng này là bấm, không phải kéo
       const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
@@ -1759,6 +1760,7 @@
       let companionDrag = null;
       let skipCompanionClick = false;
       let bubbleTimer = 0;
+      let bubbleAt = 0;
       let tipTimer = 0;
       let tipsOff = false;    // đã bấm đóng một lời nhắn: thôi nêu mẹo tới khi tải lại trang
       let scrollTurn = 0;     // chỗ bắt đầu đoạn cuộn cùng chiều
@@ -1793,8 +1795,10 @@
         spot.ry = (companionPos.y - EDGE) / room.h;
         // Neo theo đáy: thanh công cụ của trình duyệt điện thoại co giãn thì mèo đi theo ngay, không đợi sự kiện resize.
         companion.style.transform = `translate(${companionPos.x}px, ${companionPos.y + companion.offsetHeight - window.innerHeight}px)`;
+        companion.classList.toggle('on-left', isCompanionLeft());
         placeBubble();
       }
+      const isCompanionLeft = () => companionPos.x + companion.offsetWidth / 2 < document.documentElement.clientWidth / 2;
 
       function placeCompanion() {
         // Điện thoại: nút mèo đã nhỏ bằng nút gọi lại nên luôn có mặt; ai từng ẩn mèo thì mèo chỉ im lặng.
@@ -1811,7 +1815,7 @@
       function placeBubble() {
         if (companionBubble.hidden) return;
         const viewWidth = document.documentElement.clientWidth;
-        const onLeft = companionPos.x + companion.offsetWidth / 2 < viewWidth / 2;
+        const onLeft = isCompanionLeft();
         Object.assign(companionBubble.style, { width: '', maxWidth: '', top: '', bottom: '' });
         companionBubble.classList.remove('cat-left', 'cat-right');
         if (smallScreen.matches) {
@@ -1848,6 +1852,7 @@
         closeBubble();
         companion.classList.remove('is-away');
         companionBubble.hidden = false;
+        bubbleAt = performance.now();
         companionText.textContent = text;
         if (action) {
           const btn = document.createElement('button');
@@ -1900,14 +1905,18 @@
         openBubble(smallScreen.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.');
       }
 
-      // Điện thoại: cuộn xuống là đang đọc nên mèo lánh đi, cuộn lên hoặc về đầu trang thì trở lại. Đang nói thì đứng yên.
+      // Điện thoại: cuộn xuống là đang đọc nên mèo lánh đi, cuộn lên hoặc về đầu trang thì trở lại. Đang nói thì đứng yên cho kịp đọc.
       function followScroll() {
         // Chặn hai đầu trang: iOS kéo quá đà rồi bật lại, nếu không sẽ tưởng là đổi chiều.
         const y = clamp(window.scrollY, 0, document.documentElement.scrollHeight - window.innerHeight);
         if (y === scrollLast) return;
         if ((y > scrollLast) !== (scrollLast > scrollTurn)) scrollTurn = scrollLast;
         scrollLast = y;
-        if (!smallScreen.matches || !companionBubble.hidden || companionDrag) return;
+        if (!smallScreen.matches || companionDrag) return;
+        if (!companionBubble.hidden) {
+          if (y - scrollTurn <= SCROLL_TURN || performance.now() - bubbleAt < BUBBLE_READ_MS) return;
+          closeBubble();
+        }
         if (y < SCROLL_TURN || scrollTurn - y > SCROLL_TURN) companion.classList.remove('is-away');
         else if (y - scrollTurn > SCROLL_TURN) companion.classList.add('is-away');
       }
@@ -1943,9 +1952,8 @@
       });
       // Điện thoại: thả tay ở đâu thì mèo cũng về mép gần nhất, không đứng giữa nội dung.
       function settleCompanion() {
-        const onLeft = companionPos.x + companion.offsetWidth / 2 < document.documentElement.clientWidth / 2;
         companion.classList.add('is-settling');
-        moveCompanion(onLeft ? 0 : window.innerWidth, companionPos.y);
+        moveCompanion(isCompanionLeft() ? 0 : window.innerWidth, companionPos.y);
         setTimeout(() => companion.classList.remove('is-settling'), 300);
       }
       const endCompanionDrag = (e) => {

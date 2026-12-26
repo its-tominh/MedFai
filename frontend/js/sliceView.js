@@ -88,6 +88,7 @@ export function createSliceView(hooks) {
   const pointers = new Map();
   let drag = null;
   let framedLevel = 0;
+  let turning = false;              // lượt vẽ tới phải đưa camera 3D về góc nhìn của hướng cắt
   let drawnSize = '';               // cỡ khung của lần vẽ gần nhất
 
   // ---------- Khung nhìn ----------
@@ -213,6 +214,24 @@ export function createSliceView(hooks) {
     const height = Math.max(1, Math.round(box.clientHeight * ratio));
     const view = { u: frames[plane].u, v: frames[plane].v, mpp: (scale() * box.clientWidth) / width };
     slicer.cut(plane, at[plane], view, width, height, sheet);
+    // Đứng yên thì chia việc ra nhiều khung hình: điện thoại yếu tính cả hai ảnh một lượt sẽ đứng hình.
+    if (resting) next(() => { drawSheet(); layNames(); next(() => { const image = cutCap(CAP_PIXELS); next(() => { pasteCap(image); turnBody(); }); }); });
+    else {
+      drawSheet();
+      names.replaceChildren();
+      pasteCap(cutCap(CAP_DRAG_PIXELS));
+    }
+  }
+
+  // Bước kế tiếp của lượt vẽ, bị bỏ khi có lượt vẽ mới.
+  const next = (step) => { frame = requestAnimationFrame(step); };
+
+  function turnBody() {
+    frameBody(turning);
+    turning = false;
+  }
+
+  function drawSheet() {
     // Chuột đứng yên mà lát cắt đổi thì tên đang hiện cũng phải đổi theo.
     if (mouse && !pointers.size) {
       hovered = keyUnder(mouse);
@@ -220,17 +239,6 @@ export function createSliceView(hooks) {
     }
     paint();
     renderText();
-    if (!resting) {
-      names.replaceChildren();
-      drawCap(CAP_DRAG_PIXELS);
-      return;
-    }
-    layNames();
-    // Ảnh dán lên mô hình để sang khung hình sau: điện thoại yếu tính cả hai ảnh một lượt thì đứng hình lâu gấp đôi.
-    frame = requestAnimationFrame(() => {
-      drawCap(CAP_PIXELS);
-      frameBody();
-    });
   }
 
   function paint() {
@@ -245,7 +253,7 @@ export function createSliceView(hooks) {
   }
 
   // Ảnh dán lên mặt cắt của mô hình 3D: luôn gồm cả lát cắt, không phụ thuộc mức phóng của ảnh 2D.
-  function drawCap(pixels) {
+  function cutCap(pixels) {
     const { u1, u2, v1, v2 } = extent();
     const wide = u2 - u1 + 0.01;
     const high = v2 - v1 + 0.01;
@@ -254,6 +262,10 @@ export function createSliceView(hooks) {
     const height = Math.round(high / mpp);
     const view = { u: (u1 + u2) / 2, v: (v1 + v2) / 2, mpp };
     slicer.cut(plane, at[plane], view, width, height, capSheet);
+    return { view, width, height, mpp };
+  }
+
+  function pasteCap({ view, width, height, mpp }) {
     if (cap.width !== width || cap.height !== height) {
       cap.width = width;
       cap.height = height;
@@ -598,7 +610,7 @@ export function createSliceView(hooks) {
       mouse = null;
       meetPicked();
       renderControls();
-      frameBody(true);
+      turning = true;           // xoay cơ thể sau khi ảnh cắt đã hiện, để hai việc nặng không trùng nhau
       requestDraw(true);
     },
     close() {
