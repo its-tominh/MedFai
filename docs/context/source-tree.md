@@ -87,6 +87,8 @@ backend/chatRules.js       doctor cat: input validation, search queries, prompt,
 backend/chatCache.js       answers of the doctor cat kept in memory for the exact same question (checked by chatRules.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
+backend/rateLimits.js      request limits in two layers: per person (account, attempt, login name) and a wide one per network (IP); `trustProxyHops()` (checked by rateLimits.test.js)
+backend/shortCache.js      remembers a database read for a few seconds and merges simultaneous reads (published quizzes for players, public quiz list)
 backend/staticFiles.js     express.static with cache headers: versioned .glb, .woff2 and .webp immutable for a year, small files revalidated by content ETag (files > 512 KB use weak size+mtime ETag to avoid blocking the event loop) and kept one day on the CDN; async `?part=&of=` sends one piece of a .glb with piece-specific weak ETag so the CDN can keep it
 backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) and runs the functions in Singapore (`regions`), next to the Neon database; other branches and PRs get no preview
 backend/sql/schema.sql     re-runnable DDL
