@@ -41,6 +41,11 @@ jobs:
   browser-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Mỗi nhóm một máy: phần 3D vẽ bằng bộ xử lý rất nặng, chạy chung sẽ làm các test khác quá giờ.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [may-tinh, mo-hinh-3d, dien-thoai]
     steps:
       - uses: actions/checkout@v4
 
@@ -65,13 +70,13 @@ jobs:
         working-directory: e2e
 
       - name: Run browser tests
-        run: npm test
+        run: npm test -- --project=${{ matrix.group }}
         working-directory: e2e
 
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-report
+          name: browser-test-report-${{ matrix.group }}
           path: e2e/playwright-report/
           retention-days: 7

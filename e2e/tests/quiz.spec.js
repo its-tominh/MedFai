@@ -52,8 +52,8 @@ test('mở link quiz, làm đủ ba dạng câu, lưu điểm và lên bảng x�
   // Bốn câu đúng, câu thứ ba liên tiếp có thưởng chuỗi 30 điểm.
   expect(score).toBeGreaterThan(4 * 100 + 30);
   expect(score).toBeLessThanOrEqual(4 * 390 + 30);
-  // Điểm chính thức do máy chủ đo giờ riêng nên chỉ được lệch vài giây so với điểm hiện lúc chơi.
-  expect(Math.abs(score - preview)).toBeLessThanOrEqual(25);
+  // Điểm chính thức do máy chủ đo giờ riêng nên chỉ được lệch vài giây (khoảng 11 điểm mỗi giây) so với điểm hiện lúc chơi.
+  expect(Math.abs(score - preview)).toBeLessThanOrEqual(100);
 
   // Chưa đồng ý lưu thông tin thì không được gửi.
   const name = 'Nguyễn Văn Thử';

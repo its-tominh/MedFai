@@ -1,12 +1,10 @@
 // Mô hình 3D trong Study và Guessing. Chạy trên WebGL thật (vẽ bằng bộ xử lý khi máy không có card đồ hoạ).
 import {
-  test, expect, leaveCelebration, paintedPercent, waitForGuessModel, waitForStudyModel,
+  test, expect, expectModelPainted, leaveCelebration, waitForGuessModel, waitForStudyModel,
 } from '../support/fixtures.js';
 
-test.describe.configure({ timeout: 150_000 });
-
-// Khung trống hoặc mô hình không vẽ được thì số này gần bằng 0.
-const MIN_PAINTED = 3;
+// Vẽ 3D bằng bộ xử lý trên máy CI chậm hơn máy thường nhiều lần, nên các mốc chờ ở đây dài.
+test.describe.configure({ timeout: 300_000 });
 
 async function openGuessing(page, tab) {
   await page.goto('/#guessing');
@@ -40,7 +38,7 @@ const visibleParts = async (page) => parseInt(await page.locator('#anatomy-visib
 test('Study: mô hình hiện lên, bấm vào cơ thể thì mở bài tương ứng', async ({ page }) => {
   await page.goto('/#study');
   await waitForStudyModel(page);
-  await expect.poll(() => paintedPercent(page, page.locator('#study-canvas-host'))).toBeGreaterThan(MIN_PAINTED);
+  await expectModelPainted(page, '#study-canvas-host');
   await page.locator('#study-stage').scrollIntoViewIfNeeded();
   await clickMiddle(page, '#study-canvas-host');
   await expect(page.locator('#study-detail-title')).not.toBeEmpty();
@@ -60,7 +58,7 @@ test('Study: tải mô hình hỏng thì báo lỗi, bài học vẫn mở đư�
 
 test('Khám phá: tìm bộ phận thì camera tới đúng chỗ, rê chuột vào giữa khung hiện đúng tên', async ({ page }) => {
   await openGuessing(page, 'explore');
-  await expect.poll(() => paintedPercent(page, page.locator('#anatomy-canvas-host'))).toBeGreaterThan(MIN_PAINTED);
+  await expectModelPainted(page, '#anatomy-canvas-host');
   await page.locator('[data-solo="skeleton"]').click();
   await searchPart(page, 'xương ức', 'Xương ức');
   await page.locator('#anatomy-stage').scrollIntoViewIfNeeded();
@@ -94,7 +92,7 @@ test('Lát cắt: ảnh cắt hiện ra, đổi kiểu CT và đổi hướng c�
   await expect(page.locator('#slice-view')).toBeVisible({ timeout: 60_000 });
   const title = page.locator('#slice-title');
   await expect(title).not.toBeEmpty({ timeout: 30_000 });
-  await expect.poll(() => paintedPercent(page, page.locator('#slice-canvas'))).toBeGreaterThan(MIN_PAINTED);
+  await expectModelPainted(page, '#slice-canvas');
   await page.locator('[data-look="ct"]').click();
   await expect(page.locator('[data-look="ct"]')).toHaveAttribute('aria-pressed', 'true');
   const before = await title.textContent();
@@ -201,7 +199,7 @@ test('chuyển qua lại Guessing và Study nhiều lần, khung 3D vẫn mở �
     await page.locator('[data-nav="study"]').click();
     await waitForStudyModel(page);
   }
-  await expect.poll(() => paintedPercent(page, page.locator('#study-canvas-host'))).toBeGreaterThan(MIN_PAINTED);
+  await expectModelPainted(page, '#study-canvas-host');
 });
 
 test('máy không có WebGL: báo rõ lý do, bài học vẫn dùng được', async ({ page }) => {

@@ -1,9 +1,9 @@
 // Màn 375px với cảm ứng: phần lớn người chơi mở link quiz bằng điện thoại.
 import {
-  test, expect, createQuiz, leaveCelebration, paintedPercent, playQuiz, waitForGuessModel, waitForStudyModel,
+  test, expect, createQuiz, expectModelPainted, leaveCelebration, playQuiz, waitForGuessModel, waitForStudyModel,
 } from '../support/fixtures.js';
 
-test.describe.configure({ timeout: 150_000 });
+test.describe.configure({ timeout: 300_000 });
 
 const SCREENS = ['#study', '#guessing', '#bo-cau-hoi', '#tao-quiz', '#ca-truc'];
 
@@ -37,7 +37,7 @@ test('Study: mô hình 3D hiện, mở được bài và quay lại', async ({ p
   await page.goto('/#study');
   await waitForStudyModel(page);
   await page.locator('#study-stage').scrollIntoViewIfNeeded();
-  await expect.poll(() => paintedPercent(page, page.locator('#study-canvas-host'))).toBeGreaterThan(3);
+  await expectModelPainted(page, '#study-canvas-host');
   await page.locator('#study-map [data-ward]').first().tap();
   await page.locator('#study-map [data-node]').first().tap();
   const title = page.locator('#study-detail-title');

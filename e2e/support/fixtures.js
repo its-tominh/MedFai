@@ -166,15 +166,18 @@ export const toNumber = (text) => Number(text.replace(/\D/g, ''));
 // ---------- Mô hình 3D ----------
 
 export async function waitForModel(page, { loading, error }) {
-  await expect(page.locator(loading)).toBeHidden({ timeout: 60_000 });
+  await expect(page.locator(loading)).toBeHidden({ timeout: 120_000 });
   await expect(page.locator(error)).toBeHidden();
 }
 
 export const waitForStudyModel = (page) => waitForModel(page, { loading: '#study-3d-loading', error: '#study-3d-error' });
 export const waitForGuessModel = (page) => waitForModel(page, { loading: '#anatomy-loading', error: '#anatomy-error' });
 
+// Khung trống hoặc mô hình không vẽ được thì tỉ lệ này gần bằng 0.
+const MIN_PAINTED = 3;
+
 // Phần trăm điểm ảnh khác màu nền trong vùng đang hiện: khung 3D trống thì gần bằng 0.
-export async function paintedPercent(page, locator) {
+async function paintedPercent(page, locator) {
   const shot = (await locator.screenshot()).toString('base64');
   return page.evaluate(async (data) => {
     const img = new Image();
@@ -190,4 +193,8 @@ export async function paintedPercent(page, locator) {
     }
     return (painted * 400) / px.length;
   }, shot);
+}
+
+export async function expectModelPainted(page, selector) {
+  await expect.poll(() => paintedPercent(page, page.locator(selector)), { timeout: 90_000 }).toBeGreaterThan(MIN_PAINTED);
 }

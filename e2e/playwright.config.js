@@ -24,8 +24,10 @@ export default defineConfig({
     launchOptions,
   },
   projects: [
-    { name: 'may-tinh', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: /dien-thoai/ },
-    { name: 'dien-thoai', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 740 } }, testMatch: /dien-thoai/ },
+    { name: 'may-tinh', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: /dien-thoai|mo-hinh-3d/ },
+    // Mỗi lúc một test 3D và khung nhỏ hơn: hai mô hình cùng vẽ bằng bộ xử lý sẽ làm nhau quá giờ.
+    { name: 'mo-hinh-3d', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } }, testMatch: /mo-hinh-3d/, workers: 1, expect: { timeout: 30_000 } },
+    { name: 'dien-thoai', use: { ...devices['Pixel 7'], viewport: { width: 375, height: 740 } }, testMatch: /dien-thoai/, expect: { timeout: 30_000 } },
   ],
   webServer: {
     command: 'node support/server.js',
