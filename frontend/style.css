@@ -5215,9 +5215,16 @@ div.chat-nosource { margin-bottom: 10px; }
   .chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 
   /* Mèo thu thành nút tròn sát mép; cuộn xuống thì trượt khỏi màn hình (is-away) để không che bài. */
-  .companion-cat { position: relative; z-index: 1; transition: transform 0.25s var(--ease), opacity 0.2s ease-out; }
+  .companion-cat { position: relative; z-index: 1; transition: transform 0.25s var(--ease), translate 0.25s var(--ease), opacity 0.2s ease-out; }
+  /* Lúc im lặng mèo nép vào mép, chỉ ló ra 30px nên nằm gọn trong lề của trang. Vùng chạm (::before) vẫn đủ 44px. */
+  .floating-companion:not(.is-dragging, :has(.companion-tooltip:not([hidden]))) .companion-cat:not(:focus-visible) { --tuck: 30px; --tag: 6px; }
+  .companion-cat { translate: var(--tuck, 0) 0; }
+  .on-left .companion-cat { translate: calc(-1 * var(--tuck, 0px)) 0; }
+  .companion-cat::before { content: ""; position: absolute; inset: 0 0 0 -14px; }
+  .on-left .companion-cat::before { inset: 0 -14px 0 0; }
   .mini-clay-cat { width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-solid); }
-  .companion-tag { width: fit-content; margin: -13px auto 0; padding: 1px 7px; font-size: 12px; line-height: 1.3; }
+  .companion-tag { width: fit-content; margin: -13px auto 0; translate: calc(-1 * var(--tag, 0px)) 0; padding: 1px 7px; font-size: 12px; line-height: 1.3; }
+  .on-left .companion-tag { translate: var(--tag, 0) 0; }
   .companion-tag span, .companion-hide { display: none; }
   .floating-companion.is-away { pointer-events: none; }
   .is-away .companion-cat { opacity: 0; transform: translateY(72px); }

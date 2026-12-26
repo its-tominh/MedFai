@@ -242,16 +242,8 @@ function renderTab() {
 
 // ---------- Nạp khung 3D ----------
 
-function hasWebGL() {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    // Trả context thử ngay để không chiếm một suất của mô hình thật.
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(gl);
-  } catch {
-    return false;
-  }
-}
+// Chỉ hỏi tên, không mở thử context: mở thử làm điện thoại đứng hình. Card đồ họa bị chặn thì createBodyViewer() báo lỗi.
+const hasWebGL = () => 'WebGL2RenderingContext' in window;
 
 function setLoading(visible, text = 'Đang tải mô hình 3D...', progress = 0.08) {
   $('#anatomy-loading').hidden = !visible;

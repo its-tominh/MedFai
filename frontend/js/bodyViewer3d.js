@@ -1,6 +1,6 @@
 // Khung cơ thể người 3D dùng chung cho Guessing (guessing.js) và Study (studyBody3d.js). Chỉ được import() động.
 // Mô hình ở frontend/models/: hình khối BodyParts3D (CC BY 4.0), màu và bóng khe đã tính sẵn vào từng đỉnh.
-// Chỉ vẽ khi có thay đổi (không có vòng lặp nền); dispose() trả lại WebGL context ngay.
+// Chỉ vẽ khi có thay đổi (không có vòng lặp nền). dispose() cất khung đi một lúc để màn 3D kế tiếp dùng lại (xem parked).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -61,6 +61,7 @@ const FRAME_60_MS = 1000 / 60;
 const VIEW_DIR = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
 const GLOW_MS = 160;
 const RELEASE_DELAY_MS = 600;
+const PARK_MS = 60_000;         // khung vừa rời màn được giữ lại chừng này
 // line: viền quanh bộ phận, để dấu đỏ vẫn thấy rõ trên cơ vốn cũng màu đỏ.
 const MARKS = {
   hover: { color: 0x7a2a14, power: 0.45 },
@@ -258,10 +259,63 @@ const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò
 // tableTop(): chiều cao hàng nút phía trên mà bảng mẫu vật phải tránh.
 // Khóa bộ phận là khóa trong catalog open-anatomy-3d hoặc khóa của từng cơ riêng (MUSCLE_VI). Khóa của nhóm cơ
 // (upper_arm_muscles_l...) vẫn dùng được ở mọi hàm và nghĩa là tất cả cơ trong nhóm.
-export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWidth = () => 0, tableTop = () => 0, waitForTwice = () => false } = {}) {
+export function createBodyViewer(host, callbacks, layout = {}) {
+  const reusable = parked;
+  parked = null;
+  clearTimeout(parkTimer);
+  let body = reusable;
+  if (!reusable?.lend(host, callbacks, layout)) {
+    reusable?.destroy();
+    body = buildViewer(host, callbacks, layout);
+  }
+  // Mỗi màn nhận một bộ hàm riêng: trả khung rồi thì lệnh tới muộn của màn cũ không chạm vào hình của màn mới.
+  let mine = true;
+  let opened = false;
+  const lease = {};
+  for (const [name, { value, get }] of Object.entries(Object.getOwnPropertyDescriptors(body.api))) {
+    if (get) Object.defineProperty(lease, name, { configurable: true, get: () => (mine ? get.call(body.api) : undefined) });
+    else lease[name] = typeof value === 'function' ? (...args) => (mine ? value.apply(body.api, args) : undefined) : value;
+  }
+  // Mô hình còn lại của màn trước chỉ được coi là có sau khi màn này gọi load().
+  Object.defineProperty(lease, 'sex', { get: () => (mine && opened ? body.api.sex : null) });
+  lease.load = async (...args) => {
+    const ready = mine && await body.api.load(...args) && mine;
+    if (ready) opened = true;
+    return ready;
+  };
+  lease.dispose = () => {
+    if (!mine) return;
+    mine = false;
+    if (!body.park()) {
+      body.destroy();
+      return;
+    }
+    parked = body;
+    parkTimer = setTimeout(dropParked, PARK_MS);
+  };
+  return lease;
+}
+
+// Khung của màn vừa rời. Dựng lại từ đầu (WebGL, shader, giải nén, gộp lưới) làm điện thoại đứng hình hơn một giây.
+let parked = null;
+let parkTimer = 0;
+function dropParked() {
+  clearTimeout(parkTimer);
+  parked?.destroy();
+  parked = null;
+}
+// Trang bị cất xuống nền thì trả bộ nhớ đồ họa, để điện thoại đỡ phải đóng cả trang.
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropParked(); });
+
+const PARKED_CALLBACKS = {};
+const LAYOUT = { barHeight: () => 0, sideWidth: () => 0, tableTop: () => 0, waitForTwice: () => false };
+
+function buildViewer(host, callbacks, layout) {
+  let { barHeight, sideWidth, tableTop, waitForTwice } = { ...LAYOUT, ...layout };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let strain = gpuStrain();
-  const lowPower = strain === MAX_STRAIN || document.documentElement.classList.contains('is-low-power');
+  const isLowPower = () => gpuStrain() === MAX_STRAIN || document.documentElement.classList.contains('is-low-power');
+  const lowPower = isLowPower();
   const abort = new AbortController();
   const on = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: abort.signal });
 
@@ -317,6 +371,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   let model = null;
   let batches = null;             // phần vẽ gộp của mô hình đang có (partBatch.js)
+  let batched = new Set();        // các lưới nằm trong đó
   let floor = null;
   let bodyBox = new THREE.Box3();
   let sex = null;
@@ -365,6 +420,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let slice = null;               // { plane, cap, keyAt } khi cơ thể đang bị cắt bởi một mặt phẳng (setSlice)
   let posed = false;              // cơ thể đang tạo dáng (simPose.js): không dò bộ phận dưới con trỏ
   let disposed = false;
+  let resting = false;            // đang được cất, chưa màn nào dùng
+  let lost = false;               // trình duyệt đã thu lại WebGL context
+  let ownNodes = 0;               // số nút con của model lúc vừa dựng
 
   const expand = (keys) => [...keys].flatMap((key) => groups.get(key)?.keys.filter((unit) => !VEILS.has(unit)) || [key]);
 
@@ -375,7 +433,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   // Có thay đổi trên hình: vẽ lại ngay, ảnh đứng yên đang dựng dở thì bỏ.
   function invalidate() {
     still?.stop();
-    if (frame || disposed) return;
+    if (frame || disposed || resting) return;
     askedAt = performance.now();
     frame = requestAnimationFrame(render);
   }
@@ -1193,7 +1251,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   // Mọi bộ phận dùng cùng kiểu số được dồn vào phần vẽ gộp; da và khớp luôn vẽ riêng.
   function batchParts() {
     const units = [...parts.values()].flatMap((part, i) => part.meshes.map((mesh) => ({ mesh, id: i + 1, ...mesh.userData.look })));
-    return createPartBatches(units.filter(({ mesh, system }) => system !== 'skin' && canBatch(mesh.geometry)), { surface, orderOf });
+    const joined = units.filter(({ mesh, system }) => system !== 'skin' && canBatch(mesh.geometry));
+    batched = new Set(joined.map(({ mesh }) => mesh));
+    return createPartBatches(joined, { surface, orderOf });
   }
 
   const floorMaterial = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
@@ -1303,7 +1363,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function upgrade(target) {
     const mine = upgrading = { target, rush: false, detailed: null };
     const stale = () => disposed || upgrading !== mine;
-    const busy = () => glide || dragging || coarse || slice || glowParts.size || tintParts.size
+    const busy = () => resting || glide || dragging || coarse || slice || glowParts.size || tintParts.size
       || spread.apart !== spreadTo.apart || spread.table !== spreadTo.table
       || (!mine.rush && (live || posed || document.hidden || performance.now() - touchedAt < SWAP_REST_MS || callbacks.canSwap?.() === false));
     const step = async (wanted) => {
@@ -1415,6 +1475,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     batches = batchParts();
     root.add(batches.group);
     addFloor();
+    ownNodes = model.children.length;
     spreadTo = target;
     if (target.table) layTable();
     spread = spreadTo;
@@ -1763,7 +1824,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     return { x: (depth * tan * camera.aspect) / TABLE_MARGIN, y: (depth * tan * usableHeight()) / TABLE_MARGIN };
   }
-  createGestures({
+  const gestures = createGestures({
     canvas, camera, controls, on,
     tapPx: TAP_MAX_MOVE_PX,
     hit: surfaceAt,
@@ -1784,19 +1845,93 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     pick: (x, y, pointerType) => callbacks.onPick?.(hitAt(x, y, pointerType === 'touch' ? 14 : 8), x, y, pointerType),
     isFlying: () => Boolean(glide),
     isAlive: () => !disposed,
-    waitForTwice,
+    waitForTwice: () => waitForTwice(),
     changed: invalidate,
   });
   on(canvas, 'webglcontextlost', (e) => {
     e.preventDefault();
-    if (!disposed) callbacks.onLost?.();
+    lost = true;
+    if (resting) dropParked();
+    else if (!disposed) callbacks.onLost?.();
   });
 
   const viewStamp = (digits) => `${host.clientWidth}x${host.clientHeight}|${spread.apart.toFixed(3)}|${spread.table.toFixed(3)}|${camera.matrixWorld.elements.map((v) => v.toFixed(digits))}`;
 
+  // Trả mọi thứ màn trước đã đổi về như lúc vừa tải xong, trừ mô hình và shader.
+  function park() {
+    // Còn ngón tay trên khung, còn tổn thương, dáng hay quả tim đang gắn vào mô hình thì không dùng lại được.
+    const clean = () => model.children.length === ownNodes
+      && [...parts.values()].every((part) => part.meshes.every((mesh) => !batched.has(mesh) || batches.holds(mesh)));
+    if (!model || lost || posed || live || dragging || gestures.busy || !clean()) return false;
+    setHover(null);
+    setSlice(null);
+    resting = true;
+    loadSeq += 1;
+    callbacks = PARKED_CALLBACKS;
+    if (upgrading) upgrading.rush = false;
+    still?.stop();
+    still?.highlight(null, true);
+    gestures.stop();
+    cancelAnimationFrame(frame);
+    cancelAnimationFrame(hoverFrame);
+    clearTimeout(sharpTimer);
+    frame = hoverFrame = sharpTimer = 0;
+    pointer = null;
+    glide = framed = trace = null;
+    heldDistance = 0;
+    resizeObserver.disconnect();
+    canvas.remove();
+    return true;
+  }
+
+  // Đưa khung đang cất vào màn mới. Trả về false khi cách vẽ đã khác (máy vừa bị xếp vào loại yếu).
+  function lend(nextHost, nextCallbacks, nextLayout) {
+    if (lost || lowPower !== isLowPower()) return false;
+    resting = false;
+    host = nextHost;
+    callbacks = nextCallbacks;
+    ({ barHeight, sideWidth, tableTop, waitForTwice } = { ...LAYOUT, ...nextLayout });
+    host.classList.remove('is-hovering', 'is-dragging');
+    look = { solid: new Set(), ghost: new Map(), extra: new Set(), faint: new Map(), hidden: new Set(), pickGhost: false, prefer: new Set() };
+    marks = new Map();
+    glowParts.clear();
+    tintParts.clear();
+    glowAt = spreadAt = 0;
+    for (const part of parts.values()) {
+      part.glow = part.glowTo = 0;
+      part.tint.set(0, 0, 0, 0);
+      part.tintTo.set(0, 0, 0, 0);
+      for (const mesh of part.meshes) batches.set(mesh, 'memTint', part.tint);
+    }
+    spreadKeys = null;
+    tableWide = tableNamed = false;
+    tableNames = [];
+    tableStamp = '';
+    spreadTo = { apart: 0, table: 0 };
+    if (spread.apart || spread.table) {
+      spread = spreadTo;
+      applySpread();
+    }
+    waits = [];
+    setCoarse(false);
+    // Tiêu hết quán tính xoay còn lại rồi mới đặt camera về chỗ đầu.
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = !reduceMotion.matches;
+    controls.enableRotate = true;
+    controls.rotateSpeed = 1;
+    camera.position.set(0, 0, 3.6);
+    controls.target.set(0, 0, 0);
+    camera.lookAt(controls.target);
+    host.replaceChildren(canvas);
+    resizeObserver.observe(host);
+    resize();
+    return true;
+  }
+
   resize();
 
-  return {
+  const api = {
     load,
     get sex() { return sex; },
     get lite() { return level !== 'full'; },
@@ -1947,7 +2082,14 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
         invalidate();
       },
     },
-    dispose() {
+  };
+
+  return {
+    api,
+    park,
+    lend,
+    destroy() {
+      callbacks = PARKED_CALLBACKS;
       setSlice(null);
       disposed = true;
       loadSeq += 1;
