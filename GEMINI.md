@@ -59,10 +59,10 @@ Internal admin quiz previews carry `adminContext` in `history.state`, so refresh
 - `source.page` in `frontend/data` is always the printed page. Book content (figures file, scanned books) is never committed.
 
 ### 0.4 Source tree
-`frontend/` (`index.html`, `style.css`, `js/`, `data/`, `models/`, `fonts/`), `backend/` (`server.js` routes, `db.js` SQL, `quizRules.js` rules, `aiAgent.js` and `vectorDb.js` AI, `sql/`, `scripts/`, `test/`), `docs/`. One line per file is in `docs/context/source-tree.md`; `grep` it for a file name.
+`frontend/` (`index.html`, `style.css`, `js/`, `data/`, `models/`, `fonts/`), `backend/` (`server.js` routes, `db.js` SQL, `quizRules.js` rules, `aiAgent.js` and `vectorDb.js` AI, `sql/`, `scripts/`, `test/`), `e2e/` (Playwright browser tests with their own `package.json`, never deployed), `docs/`. One line per file is in `docs/context/source-tree.md`; `grep` it for a file name.
 
 ### 0.5 Commands
-`cd backend && npm install` · `npm start` (or `npm run dev`, Node `--watch`) · `npm test` · `npm run db:init` · `npm run db:backup` · `npm run db:restore -- <file> [--account <username>]` · `npm run db:schedule` · `npm run pinecone:init` · `npm run figures:import -- <hinh.jsonl>` · `npm run admin:create`. There is NO build step: Express serves `frontend/` as static files.
+`cd backend && npm install` · `npm start` (or `npm run dev`, Node `--watch`) · `npm test` · `npm run db:init` · `npm run db:backup` · `npm run db:restore -- <file> [--account <username>]` · `npm run db:schedule` · `npm run pinecone:init` · `npm run figures:import -- <hinh.jsonl>` · `npm run admin:create`. Browser tests: `cd e2e && npm install && npm run setup` once, then `npm test` (temporary local PostgreSQL, never `backend/.env`; run them after changing login, quiz, Study or the 3D screens; when the importmap version of a 3D library changes, install the same version in `e2e/`). There is NO build step: Express serves `frontend/` as static files.
 
 ### 0.6 MANDATORY: keep README.md in sync
 - Every change that refactors code, adds or removes a feature, changes a technology, dependency or version, the folder structure, an API, an env variable, a SQL table, or the install/run/build/deploy steps MUST update `README.md` in the same change so it describes the code exactly as it is. Also update section 0 of this file when it is affected.

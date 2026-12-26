@@ -44,6 +44,8 @@ cd backend && npm run db:init
 cd backend && npm run db:backup
 cd backend && npm run pinecone:init
 cd backend && npm run admin:create
+cd e2e && npm install && npm run setup
+cd e2e && npm test
 ```
 
 There is no build step: Express serves `frontend/` statically, so a page reload picks up frontend changes (hard-reload to bypass the cached `style.css`). Quick check while the server is running: `curl http://localhost:3000/api/health` (reports `database`, `pinecone`, `ai`, `gemini`).

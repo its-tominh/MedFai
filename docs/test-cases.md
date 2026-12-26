@@ -1,6 +1,6 @@
 # Ca kiểm thử chạy tay
 
-Kiểm thử tự động nằm trong `backend/test/`, chạy bằng `npm test`. Bảng dưới ghi các ca đã chạy thật; TC01, TC02 và TC04 đến TC09 lấy từ hồ sơ LaziFai.
+Kiểm thử tự động nằm trong `backend/test/` (luật và API) và `e2e/tests/` (trình duyệt), đều chạy bằng `npm test` trong thư mục đó. Bảng dưới ghi các ca đã chạy thật; TC01, TC02 và TC04 đến TC09 lấy từ hồ sơ LaziFai.
 
 | Mã ca | Loại ca | Dữ liệu và bước thử | Kỳ vọng | Kết quả thực tế | Đạt/Chưa đạt |
 |---|---|---|---|---|---|
