@@ -38,7 +38,7 @@ const DAY_MS = 86_400_000;
 // Cứ 3 ngày thì 2 ngày lấy chủ đề có trong sách, 1 ngày lấy cả danh sách để vẫn có sinh lý, bệnh học, dược lý.
 export const usesLibraryTopic = (dailyNumber) => dailyNumber % 3 !== 0;
 
-// `inLibrary`: kho y khoa chung (sách giải phẫu, giáo trình cấp cứu) có nội dung cho chủ đề này, câu hỏi có nguồn đối chiếu.
+// `inLibrary`: kho y khoa chung (sách giải phẫu, giáo trình cấp cứu, ghi chú First Aid và Oxford) có nội dung cho chủ đề này, câu hỏi có nguồn đối chiếu.
 export const DAILY_QUIZ_TOPICS = [
   { category: 'giai-phau', shortTitle: 'Giải phẫu cơ chi trên', topic: 'Giải phẫu các nhóm cơ, đám rối cánh tay và mạch máu chi trên', inLibrary: true },
   { category: 'giai-phau', shortTitle: 'Giải phẫu chi dưới', topic: 'Giải phẫu xương, khớp gối và các nhóm cơ chi dưới', inLibrary: true },
@@ -60,23 +60,23 @@ export const DAILY_QUIZ_TOPICS = [
   { category: 'lam-sang', shortTitle: 'Sơ cứu gãy xương', topic: 'Sơ cứu gãy xương, bong gân và cố định chi gãy', inLibrary: true },
   { category: 'lam-sang', shortTitle: 'Cầm máu vết thương', topic: 'Sơ cứu vết thương, cầm máu và băng ép', inLibrary: true },
   { category: 'sinh-ly', shortTitle: 'Sinh lý chu kỳ tim', topic: 'Sinh lý tuần hoàn: chu kỳ tim, cung lượng tim và điều hòa huyết áp' },
-  { category: 'sinh-ly', shortTitle: 'Sinh lý hô hấp', topic: 'Sinh lý thông khí phổi, trao đổi khí và vận chuyển O2/CO2 trong máu' },
-  { category: 'sinh-ly', shortTitle: 'Sinh lý thận & lọc cầu thận', topic: 'Sinh lý lọc cầu thận, tái hấp thu ống thận và điều hòa dịch điện giải' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý hô hấp', topic: 'Sinh lý thông khí phổi, trao đổi khí và vận chuyển O2/CO2 trong máu', inLibrary: true },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý thận & lọc cầu thận', topic: 'Sinh lý lọc cầu thận, tái hấp thu ống thận và điều hòa dịch điện giải', inLibrary: true },
   { category: 'sinh-ly', shortTitle: 'Sinh lý nội tiết', topic: 'Sinh lý trục hạ đồi - tuyến yên - tuyến giáp và tuyến thượng thận' },
-  { category: 'sinh-ly', shortTitle: 'Sinh lý máu & đông máu', topic: 'Sinh lý hồng cầu, nhóm máu ABO/Rh và cơ chế đông cầm máu' },
-  { category: 'sinh-ly', shortTitle: 'Sinh lý thần kinh cơ', topic: 'Sinh lý điện thế hoạt động, dẫn truyền synap và cơ chế co cơ vân' },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý máu & đông máu', topic: 'Sinh lý hồng cầu, nhóm máu ABO/Rh và cơ chế đông cầm máu', inLibrary: true },
+  { category: 'sinh-ly', shortTitle: 'Sinh lý thần kinh cơ', topic: 'Sinh lý điện thế hoạt động, dẫn truyền synap và cơ chế co cơ vân', inLibrary: true },
   { category: 'benh-hoc', shortTitle: 'Tăng huyết áp', topic: 'Bệnh học tăng huyết áp: cơ chế bệnh sinh, phân độ và biến chứng cơ quan đích' },
   { category: 'benh-hoc', shortTitle: 'Đái tháo đường type 2', topic: 'Bệnh học đái tháo đường: đề kháng insulin, tiêu chuẩn chẩn đoán và biến chứng' },
-  { category: 'benh-hoc', shortTitle: 'Suy tim mạn tính', topic: 'Bệnh học suy tim: cơ chế bù trừ, phân loại HFrEF/HFpEF và dấu hiệu lâm sàng' },
-  { category: 'benh-hoc', shortTitle: 'Bệnh phổi tắc nghẽn COPD', topic: 'Bệnh học COPD và hen phế quản: cơ chế tắc nghẽn đường thở và phân biệt' },
-  { category: 'benh-hoc', shortTitle: 'Loét dạ dày tá tràng', topic: 'Bệnh học viêm loét dạ dày tá tràng: vai trò H. pylori, NSAIDs và biến chứng' },
+  { category: 'benh-hoc', shortTitle: 'Suy tim mạn tính', topic: 'Bệnh học suy tim: cơ chế bù trừ, phân loại HFrEF/HFpEF và dấu hiệu lâm sàng', inLibrary: true },
+  { category: 'benh-hoc', shortTitle: 'Bệnh phổi tắc nghẽn COPD', topic: 'Bệnh học COPD và hen phế quản: cơ chế tắc nghẽn đường thở và phân biệt', inLibrary: true },
+  { category: 'benh-hoc', shortTitle: 'Loét dạ dày tá tràng', topic: 'Bệnh học viêm loét dạ dày tá tràng: vai trò H. pylori, NSAIDs và biến chứng', inLibrary: true },
   { category: 'benh-hoc', shortTitle: 'Viêm gan & xơ gan', topic: 'Bệnh học viêm gan virus B/C, tăng áp lực tĩnh mạch cửa và biến chứng xơ gan' },
   { category: 'duoc-ly', shortTitle: 'Thuốc hạ huyết áp', topic: 'Dược lý các nhóm thuốc hạ huyết áp: ACEi, ARB, CCB, lợi tiểu và chẹn beta' },
   { category: 'duoc-ly', shortTitle: 'Kháng sinh Beta-lactam', topic: 'Dược lý kháng sinh nhóm Beta-lactam: cơ chế tác dụng, phổ kháng khuẩn và đề kháng' },
   { category: 'duoc-ly', shortTitle: 'Thuốc giảm đau NSAIDs', topic: 'Dược lý NSAIDs và Paracetamol: ức chế COX, chỉ định và tác dụng không mong muốn' },
   { category: 'duoc-ly', shortTitle: 'Corticoid lâm sàng', topic: 'Dược lý Glucocorticoid: cơ chế kháng viêm, tác dụng phụ và nguyên tắc giảm liều' },
   { category: 'duoc-ly', shortTitle: 'Thuốc chống đông & kháng kết tập', topic: 'Dược lý Aspirin, Clopidogrel, Heparin và thuốc chống đông đường uống DOAC' },
-  { category: 'lam-sang', shortTitle: 'Đọc ECG cơ bản', topic: 'Lâm sàng điện tâm đồ cơ bản: nhịp xoang, rung nhĩ, block nhĩ thất và dấu hiệu thiếu máu cơ tim' },
+  { category: 'lam-sang', shortTitle: 'Đọc ECG cơ bản', topic: 'Lâm sàng điện tâm đồ cơ bản: nhịp xoang, rung nhĩ, block nhĩ thất và dấu hiệu thiếu máu cơ tim', inLibrary: true },
   { category: 'lam-sang', shortTitle: 'Tiếp cận đau ngực cấp', topic: 'Lâm sàng tiếp cận bệnh nhân đau ngực cấp: hội chứng vành cấp, thuyên tắc phổi và bóc tách động mạch chủ' },
   { category: 'lam-sang', shortTitle: 'Rối loạn thăng bằng kiềm toan', topic: 'Lâm sàng phân tích khí máu động mạch và rối loạn toan kiềm chuyển hóa/hô hấp' },
   { category: 'lam-sang', shortTitle: 'Cấp cứu sốc phản vệ', topic: 'Lâm sàng nhận biết phân độ sốc phản vệ và xử trí Adrenalin ban đầu' },
