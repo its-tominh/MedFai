@@ -9,7 +9,9 @@
     "t1": "Bài giảng Giải phẫu học, Tập 1",
     "t2": "Bài giảng Giải phẫu học, Tập 2",
     "cc": "Giáo trình cấp cứu thông thường",
-    "hn": "Giải phẫu người, Đại học Y Hà Nội"
+    "hn": "Giải phẫu người, Đại học Y Hà Nội",
+    "fa": "First Aid for the USMLE Step 1 2021",
+    "ox": "Oxford Handbook of Clinical Medicine, 10th edition"
   },
   "stages": [
     {
@@ -492,7 +494,11 @@
               "Đầu mút thần kinh đã bị phá hủy"
             ],
             "answer": 3,
-            "explain": "Bỏng sâu phá hủy cả đầu mút thần kinh trong bì, nên mất cảm giác đau tại chỗ bỏng."
+            "explain": "Bỏng sâu phá hủy cả đầu mút thần kinh trong bì, nên mất cảm giác đau tại chỗ bỏng.",
+            "source": {
+              "book": "fa",
+              "page": 497
+            }
           },
           "moreQuiz": [
             {
@@ -841,7 +847,11 @@
               "Động mạch mặt"
             ],
             "answer": 1,
-            "explain": "Động mạch màng não giữa chạy ngay mặt trong pterion, khi rách thường gây tụ máu ngoài màng cứng."
+            "explain": "Động mạch màng não giữa chạy ngay mặt trong pterion, khi rách thường gây tụ máu ngoài màng cứng.",
+            "source": {
+              "book": "fa",
+              "page": 531
+            }
           },
           "clinical": "Vỡ nền sọ có thể biểu hiện bằng chảy dịch não tủy qua mũi hoặc tai, bầm tím quanh hai mắt hoặc bầm tím vùng xương chũm.",
           "clinicalQuiz": {
@@ -895,7 +905,11 @@
                 "Tụ máu dưới da đầu"
               ],
               "answer": 0,
-              "explain": "Rách động mạch màng não giữa gây máu tụ ngoài màng cứng; khoảng tỉnh là dấu hiệu gợi ý kinh điển."
+              "explain": "Rách động mạch màng não giữa gây máu tụ ngoài màng cứng; khoảng tỉnh là dấu hiệu gợi ý kinh điển.",
+              "source": {
+                "book": "fa",
+                "page": 531
+              }
             },
             {
               "question": "Khẩu cái cứng do mỏm khẩu cái xương hàm trên và phần nào tạo nên?",
@@ -980,7 +994,11 @@
               "S2"
             ],
             "answer": 2,
-            "explain": "Rễ L4 đã ra khỏi ống sống ở phía trên đĩa, nên rễ L5 đi ngang sau đĩa thường bị chèn."
+            "explain": "Rễ L4 đã ra khỏi ống sống ở phía trên đĩa, nên rễ L5 đi ngang sau đĩa thường bị chèn.",
+            "source": {
+              "book": "fa",
+              "page": 465
+            }
           },
           "moreQuiz": [
             {
@@ -1284,7 +1302,11 @@
                 "Xương móc"
               ],
               "answer": 2,
-              "explain": "Phim chụp sớm có thể bình thường, nên nghi ngờ gãy xương thuyền thì vẫn cần theo dõi và chụp lại."
+              "explain": "Phim chụp sớm có thể bình thường, nên nghi ngờ gãy xương thuyền thì vẫn cần theo dõi và chụp lại.",
+              "source": {
+                "book": "fa",
+                "page": 459
+              }
             },
             {
               "question": "Khớp xương nào nối chi trên với bộ xương trục?",
@@ -1628,7 +1650,11 @@
           "Loãng xương"
         ],
         "answer": 2,
-        "explain": "Cứng khớp buổi sáng kéo dài và đối xứng là đặc điểm của viêm khớp dạng thấp."
+        "explain": "Cứng khớp buổi sáng kéo dài và đối xứng là đặc điểm của viêm khớp dạng thấp.",
+        "source": {
+          "book": "fa",
+          "page": 478
+        }
       },
       "topics": [
         {
@@ -1943,7 +1969,11 @@
                 "Động mạch mũ đùi trong"
               ],
               "answer": 3,
-              "explain": "Các nhánh này đi dọc cổ xương đùi tới chỏm."
+              "explain": "Các nhánh này đi dọc cổ xương đùi tới chỏm.",
+              "source": {
+                "book": "fa",
+                "page": 475
+              }
             },
             {
               "question": "Vì sao khớp háng vững hơn khớp vai?",
@@ -2040,7 +2070,11 @@
               "Dây chằng bên mác"
             ],
             "answer": 0,
-            "explain": "Lachman kiểm tra độ trượt ra trước của xương chày, tức chức năng dây chằng chéo trước."
+            "explain": "Lachman kiểm tra độ trượt ra trước của xương chày, tức chức năng dây chằng chéo trước.",
+            "source": {
+              "book": "fa",
+              "page": 464
+            }
           },
           "moreQuiz": [
             {
@@ -2149,7 +2183,11 @@
               "Dây chằng gan chân dài"
             ],
             "answer": 1,
-            "explain": "Dây chằng sên mác trước thuộc nhóm ngoài và thường bị tổn thương đầu tiên."
+            "explain": "Dây chằng sên mác trước thuộc nhóm ngoài và thường bị tổn thương đầu tiên.",
+            "source": {
+              "book": "fa",
+              "page": 465
+            }
           },
           "clinical": "Quy tắc Ottawa giúp quyết định có cần chụp X-quang cổ chân không, dựa vào đau khi ấn ở mắt cá và khả năng đi được bốn bước.",
           "clinicalQuiz": {
@@ -2725,7 +2763,11 @@
               "Loãng xương"
             ],
             "answer": 1,
-            "explain": "Các rễ đuôi ngựa bị chèn gây rối loạn cơ tròn và mất cảm giác vùng yên ngựa, cần xử trí cấp cứu."
+            "explain": "Các rễ đuôi ngựa bị chèn gây rối loạn cơ tròn và mất cảm giác vùng yên ngựa, cần xử trí cấp cứu.",
+            "source": {
+              "book": "fa",
+              "page": 548
+            }
           },
           "practice": "co-dau-than",
           "moreQuiz": [
@@ -3345,7 +3387,11 @@
               "Dưới vai"
             ],
             "answer": 0,
-            "explain": "Gân cơ trên gai chạy dưới vòm cùng quạ nên dễ bị chèn ép và rách."
+            "explain": "Gân cơ trên gai chạy dưới vòm cùng quạ nên dễ bị chèn ép và rách.",
+            "source": {
+              "book": "fa",
+              "page": 456
+            }
           },
           "clinical": "Rách gân cơ trên gai gây đau và yếu khi dạng cánh tay. Đau trong khoảng dạng 60 đến 120 độ gợi ý hội chứng chèn ép dưới mỏm cùng vai.",
           "clinicalQuiz": {
@@ -3513,7 +3559,11 @@
               "T1"
             ],
             "answer": 2,
-            "explain": "Phản xạ gân cơ tam đầu chủ yếu qua đoạn C7."
+            "explain": "Phản xạ gân cơ tam đầu chủ yếu qua đoạn C7.",
+            "source": {
+              "book": "ox",
+              "page": 67
+            }
           },
           "practice": "co-chi-tren",
           "moreQuiz": [
@@ -3537,7 +3587,11 @@
                 "T1–T2"
               ],
               "answer": 2,
-              "explain": "Phản xạ cơ tam đầu thì kiểm tra chủ yếu C7."
+              "explain": "Phản xạ cơ tam đầu thì kiểm tra chủ yếu C7.",
+              "source": {
+                "book": "ox",
+                "page": 67
+              }
             },
             {
               "question": "Tổn thương thần kinh cơ bì gây tê ở vùng nào?",
@@ -4003,7 +4057,11 @@
                 "T12–L1"
               ],
               "answer": 1,
-              "explain": "Phản xạ này đi qua thần kinh đùi; phản xạ gân gót kiểm tra S1."
+              "explain": "Phản xạ này đi qua thần kinh đùi; phản xạ gân gót kiểm tra S1.",
+              "source": {
+                "book": "ox",
+                "page": 68
+              }
             },
             {
               "question": "Cơ nào vừa gấp háng vừa duỗi gối?",
@@ -4131,7 +4189,11 @@
               "Teo cơ"
             ],
             "answer": 2,
-            "explain": "Đau quá mức và đau khi kéo giãn thụ động xuất hiện sớm, còn mất mạch là dấu hiệu muộn."
+            "explain": "Đau quá mức và đau khi kéo giãn thụ động xuất hiện sớm, còn mất mạch là dấu hiệu muộn.",
+            "source": {
+              "book": "fa",
+              "page": 472
+            }
           },
           "practice": "co-chi-duoi",
           "moreQuiz": [
@@ -4159,7 +4221,11 @@
                 "S4"
               ],
               "answer": 1,
-              "explain": "Thoát vị đĩa đệm L5–S1 chèn rễ S1 có thể làm giảm phản xạ gân gót."
+              "explain": "Thoát vị đĩa đệm L5–S1 chèn rễ S1 có thể làm giảm phản xạ gân gót.",
+              "source": {
+                "book": "fa",
+                "page": 527
+              }
             },
             {
               "question": "Các cơ khoang ngoài cẳng chân làm động tác nào?",
@@ -4283,7 +4349,11 @@
               "Cơ sàn chậu"
             ],
             "answer": 3,
-            "explain": "Kegel là co và thả các cơ sàn chậu, chủ yếu là cơ nâng hậu môn."
+            "explain": "Kegel là co và thả các cơ sàn chậu, chủ yếu là cơ nâng hậu môn.",
+            "source": {
+              "book": "fa",
+              "page": 623
+            }
           },
           "practice": "co-dau-than",
           "moreQuiz": [
@@ -4545,7 +4615,11 @@
           "Không liên quan tim"
         ],
         "answer": 0,
-        "explain": "Tim phải nhận máu từ tuần hoàn hệ thống, nên khi suy sẽ gây ứ máu ở cổ, gan và chân."
+        "explain": "Tim phải nhận máu từ tuần hoàn hệ thống, nên khi suy sẽ gây ứ máu ở cổ, gan và chân.",
+        "source": {
+          "book": "fa",
+          "page": 319
+        }
       },
       "practice": "mach-than-kinh",
       "topics": [
@@ -4723,7 +4797,11 @@
               "Thành sau thất phải"
             ],
             "answer": 0,
-            "explain": "Nhánh này nuôi thành trước thất trái và phần trước vách liên thất."
+            "explain": "Nhánh này nuôi thành trước thất trái và phần trước vách liên thất.",
+            "source": {
+              "book": "fa",
+              "page": 314
+            }
           },
           "clinical": "Tắc động mạch vành phải thường gây nhồi máu thành dưới, thấy ở các chuyển đạo DII, DIII và aVF. Nhịp chậm hay gặp vì động mạch này thường nuôi nút nhĩ thất.",
           "clinicalQuiz": {
@@ -4735,7 +4813,11 @@
               "Thành bên cao"
             ],
             "answer": 1,
-            "explain": "DII, DIII và aVF nhìn vào thành dưới, vùng thường do động mạch vành phải nuôi."
+            "explain": "DII, DIII và aVF nhìn vào thành dưới, vùng thường do động mạch vành phải nuôi.",
+            "source": {
+              "book": "fa",
+              "page": 314
+            }
           },
           "moreQuiz": [
             {
@@ -4858,7 +4940,11 @@
               "Bóc tách động mạch chủ"
             ],
             "answer": 3,
-            "explain": "Lớp bóc tách có thể lan vào các nhánh của cung động mạch chủ, làm huyết áp hai tay khác nhau."
+            "explain": "Lớp bóc tách có thể lan vào các nhánh của cung động mạch chủ, làm huyết áp hai tay khác nhau.",
+            "source": {
+              "book": "fa",
+              "page": 311
+            }
           },
           "moreQuiz": [
             {
@@ -4900,7 +4986,11 @@
                 "Sỏi túi mật"
               ],
               "answer": 0,
-              "explain": "Phình thường nằm dưới chỗ tách động mạch thận; vỡ phình là cấp cứu."
+              "explain": "Phình thường nằm dưới chỗ tách động mạch thận; vỡ phình là cấp cứu.",
+              "source": {
+                "book": "fa",
+                "page": 310
+              }
             },
             {
               "question": "Động mạch chủ bụng tận cùng bằng cách chia thành gì?",
@@ -5274,7 +5364,11 @@
                 "Phía sau giữa"
               ],
               "answer": 2,
-              "explain": "Do đó tĩnh mạch thận trái dài hơn tĩnh mạch thận phải."
+              "explain": "Do đó tĩnh mạch thận trái dài hơn tĩnh mạch thận phải.",
+              "source": {
+                "book": "fa",
+                "page": 373
+              }
             },
             {
               "question": "Thai phụ những tháng cuối tụt huyết áp khi nằm ngửa. Nên cho nằm nghiêng bên nào?",
@@ -5570,7 +5664,11 @@
           "Thở chậm và êm"
         ],
         "answer": 1,
-        "explain": "Cơ ức đòn chũm và cơ liên sườn co kéo khi người bệnh phải gắng sức để thở."
+        "explain": "Cơ ức đòn chũm và cơ liên sườn co kéo khi người bệnh phải gắng sức để thở.",
+        "source": {
+          "book": "ox",
+          "page": 53
+        }
       },
       "practice": "noi-tang",
       "topics": [
@@ -6004,7 +6102,11 @@
               "Ra trước"
             ],
             "answer": 2,
-            "explain": "Áp lực cao trong khoang màng phổi phải đẩy trung thất sang bên lành, tức bên trái."
+            "explain": "Áp lực cao trong khoang màng phổi phải đẩy trung thất sang bên lành, tức bên trái.",
+            "source": {
+              "book": "fa",
+              "page": 706
+            }
           },
           "moreQuiz": [
             {
@@ -6031,7 +6133,11 @@
                 "Tế bào phế nang loại II"
               ],
               "answer": 3,
-              "explain": "Surfactant giảm sức căng bề mặt; thiếu ở trẻ sinh non gây suy hô hấp."
+              "explain": "Surfactant giảm sức căng bề mặt; thiếu ở trẻ sinh non gây suy hô hấp.",
+              "source": {
+                "book": "fa",
+                "page": 685
+              }
             },
             {
               "question": "Chọc kim vùng trên xương đòn có thể gây tràn khí màng phổi vì sao?",
@@ -6117,7 +6223,11 @@
             "CO₂ không đổi, pH giảm"
           ],
           "answer": 0,
-          "explain": "Thải nhiều CO₂ làm máu kiềm hơn, có thể gây tê quanh miệng và đầu ngón tay."
+          "explain": "Thải nhiều CO₂ làm máu kiềm hơn, có thể gây tê quanh miệng và đầu ngón tay.",
+          "source": {
+            "book": "ox",
+            "page": 49
+          }
         },
         {
           "question": "Khi hít vào, phần lớn không khí đi qua đâu trong mũi để được làm ấm và làm ẩm?",
@@ -6197,7 +6307,11 @@
           "Ống hậu môn"
         ],
         "answer": 1,
-        "explain": "Máu từ đường tiêu hóa trên bị biến đổi khi đi qua ruột nên phân có màu đen."
+        "explain": "Máu từ đường tiêu hóa trên bị biến đổi khi đi qua ruột nên phân có màu đen.",
+        "source": {
+          "book": "fa",
+          "page": 390
+        }
       },
       "practice": "noi-tang",
       "topics": [
@@ -6383,7 +6497,11 @@
               "Tế bào nhầy"
             ],
             "answer": 1,
-            "explain": "Tế bào viền tiết cả HCl và yếu tố nội cần cho hấp thu vitamin B12."
+            "explain": "Tế bào viền tiết cả HCl và yếu tố nội cần cho hấp thu vitamin B12.",
+            "source": {
+              "book": "fa",
+              "page": 382
+            }
           },
           "clinical": "Loét dạ dày tá tràng phần lớn liên quan vi khuẩn Helicobacter pylori và thuốc kháng viêm không steroid. Đau bụng dữ dội đột ngột kèm bụng cứng như gỗ gợi ý thủng ổ loét.",
           "clinicalQuiz": {
@@ -6395,7 +6513,11 @@
               "H. pylori và thuốc kháng viêm không steroid"
             ],
             "answer": 3,
-            "explain": "H. pylori và thuốc kháng viêm không steroid làm giảm khả năng bảo vệ của niêm mạc."
+            "explain": "H. pylori và thuốc kháng viêm không steroid làm giảm khả năng bảo vệ của niêm mạc.",
+            "source": {
+              "book": "fa",
+              "page": 390
+            }
           },
           "moreQuiz": [
             {
@@ -6407,7 +6529,11 @@
                 "Gastrin"
               ],
               "answer": 2,
-              "explain": "Pepsinogen được acid hoạt hóa thành pepsin để tiêu hóa protein."
+              "explain": "Pepsinogen được acid hoạt hóa thành pepsin để tiêu hóa protein.",
+              "source": {
+                "book": "fa",
+                "page": 382
+              }
             },
             {
               "question": "Phần nào của dạ dày nối với tá tràng?",
@@ -6433,7 +6559,11 @@
                 "Vitamin A"
               ],
               "answer": 1,
-              "explain": "Mất tế bào viền thì không còn yếu tố nội để hấp thu vitamin B12."
+              "explain": "Mất tế bào viền thì không còn yếu tố nội để hấp thu vitamin B12.",
+              "source": {
+                "book": "fa",
+                "page": 382
+              }
             },
             {
               "question": "Phần nào của dạ dày thường chứa hơi?",
@@ -6496,7 +6626,11 @@
               "Đại tràng"
             ],
             "answer": 2,
-            "explain": "Phức hợp B12 và yếu tố nội được hấp thu ở đoạn cuối hồi tràng."
+            "explain": "Phức hợp B12 và yếu tố nội được hấp thu ở đoạn cuối hồi tràng.",
+            "source": {
+              "book": "fa",
+              "page": 384
+            }
           },
           "clinical": "Tắc ruột non thường gây đau quặn từng cơn, nôn, bụng chướng và bí trung đại tiện. Nguyên nhân hay gặp nhất ở người lớn là dính ruột sau mổ.",
           "clinicalQuiz": {
@@ -6508,7 +6642,11 @@
               "Viêm tụy"
             ],
             "answer": 2,
-            "explain": "Dải dính hình thành sau phẫu thuật có thể gập hoặc thắt quai ruột."
+            "explain": "Dải dính hình thành sau phẫu thuật có thể gập hoặc thắt quai ruột.",
+            "source": {
+              "book": "fa",
+              "page": 396
+            }
           },
           "moreQuiz": [
             {
@@ -6550,7 +6688,11 @@
                 "Nước và rượu"
               ],
               "answer": 1,
-              "explain": "Sắt được hấp thu chủ yếu ở tá tràng."
+              "explain": "Sắt được hấp thu chủ yếu ở tá tràng.",
+              "source": {
+                "book": "fa",
+                "page": 384
+              }
             },
             {
               "question": "Đoạn nào của tá tràng di động được, còn gọi là hành tá tràng?",
@@ -6635,7 +6777,11 @@
               "Do cơ thành bụng co"
             ],
             "answer": 1,
-            "explain": "Sợi cảm giác tạng của ruột thừa về đoạn tủy T10, cùng vùng da quanh rốn."
+            "explain": "Sợi cảm giác tạng của ruột thừa về đoạn tủy T10, cùng vùng da quanh rốn.",
+            "source": {
+              "book": "fa",
+              "page": 393
+            }
           },
           "moreQuiz": [
             {
@@ -6765,7 +6911,11 @@
               "Viêm bàng quang"
             ],
             "answer": 2,
-            "explain": "Khi hít vào, túi mật viêm hạ xuống chạm tay người khám gây đau và ngừng thở vào."
+            "explain": "Khi hít vào, túi mật viêm hạ xuống chạm tay người khám gây đau và ngừng thở vào.",
+            "source": {
+              "book": "fa",
+              "page": 406
+            }
           },
           "moreQuiz": [
             {
@@ -6807,7 +6957,11 @@
                 "Khát nhiều, tiểu nhiều"
               ],
               "answer": 0,
-              "explain": "Mật không xuống ruột nên bilirubin ứ lại trong máu."
+              "explain": "Mật không xuống ruột nên bilirubin ứ lại trong máu.",
+              "source": {
+                "book": "fa",
+                "page": 405
+              }
             },
             {
               "question": "Dây chằng nào chia mặt hoành của gan thành thùy phải và thùy trái?",
@@ -6903,7 +7057,11 @@
               "Thoát vị bẹn"
             ],
             "answer": 1,
-            "explain": "Sỏi mật có thể làm tắc chỗ đổ chung của ống mật và ống tụy, gây viêm tụy cấp."
+            "explain": "Sỏi mật có thể làm tắc chỗ đổ chung của ống mật và ống tụy, gây viêm tụy cấp.",
+            "source": {
+              "book": "fa",
+              "page": 407
+            }
           },
           "moreQuiz": [
             {
@@ -7137,7 +7295,11 @@
           "Viêm âm đạo"
         ],
         "answer": 1,
-        "explain": "Sốt và đau hông lưng cho thấy nhiễm khuẩn đã lên tới thận."
+        "explain": "Sốt và đau hông lưng cho thấy nhiễm khuẩn đã lên tới thận.",
+        "source": {
+          "book": "fa",
+          "page": 624
+        }
       },
       "practice": "noi-tang",
       "topics": [
@@ -7335,7 +7497,11 @@
               "Lên hàm dưới"
             ],
             "answer": 1,
-            "explain": "Cảm giác của niệu quản về các đoạn T11 đến L2, nên đau quy chiếu xuống vùng bẹn."
+            "explain": "Cảm giác của niệu quản về các đoạn T11 đến L2, nên đau quy chiếu xuống vùng bẹn.",
+            "source": {
+              "book": "fa",
+              "page": 622
+            }
           },
           "moreQuiz": [
             {
@@ -7362,7 +7528,11 @@
                 "Thần kinh bịt"
               ],
               "answer": 0,
-              "explain": "Giao cảm giúp bàng quang giãn để chứa nước tiểu."
+              "explain": "Giao cảm giúp bàng quang giãn để chứa nước tiểu.",
+              "source": {
+                "book": "fa",
+                "page": 240
+              }
             },
             {
               "question": "Bàng quang nằm ở vị trí nào so với xương mu?",
@@ -7455,7 +7625,11 @@
               "Xoắn tinh hoàn"
             ],
             "answer": 3,
-            "explain": "Xoắn thừng tinh làm mất máu nuôi tinh hoàn, cần mổ cấp cứu sớm."
+            "explain": "Xoắn thừng tinh làm mất máu nuôi tinh hoàn, cần mổ cấp cứu sớm.",
+            "source": {
+              "book": "fa",
+              "page": 675
+            }
           },
           "moreQuiz": [
             {
@@ -7698,7 +7872,11 @@
               "Hạch trung thất sau"
             ],
             "answer": 1,
-            "explain": "Khoảng ba phần tư bạch huyết của vú đổ về hạch nách, nên cần khám nách khi khám vú."
+            "explain": "Khoảng ba phần tư bạch huyết của vú đổ về hạch nách, nên cần khám nách khi khám vú.",
+            "source": {
+              "book": "fa",
+              "page": 97
+            }
           },
           "clinical": "Khối vú cứng, bờ không đều, dính và co kéo da là dấu hiệu nghi ngờ ác tính. Khám vú luôn kèm khám hạch nách.",
           "clinicalQuiz": {
@@ -7710,7 +7888,11 @@
               "Tròn và trơn láng"
             ],
             "answer": 1,
-            "explain": "Khối xâm lấn mô xung quanh nên cứng, bờ không đều và kém di động."
+            "explain": "Khối xâm lấn mô xung quanh nên cứng, bờ không đều và kém di động.",
+            "source": {
+              "book": "fa",
+              "page": 674
+            }
           },
           "moreQuiz": [
             {
@@ -7722,7 +7904,11 @@
                 "Oxytocin"
               ],
               "answer": 3,
-              "explain": "Prolactin kích thích tạo sữa, oxytocin làm co các tế bào quanh nang sữa."
+              "explain": "Prolactin kích thích tạo sữa, oxytocin làm co các tế bào quanh nang sữa.",
+              "source": {
+                "book": "fa",
+                "page": 336
+              }
             },
             {
               "question": "Ung thư vú hay gặp nhất ở phần nào của vú?",
@@ -7733,7 +7919,11 @@
                 "Một phần tư dưới ngoài"
               ],
               "answer": 0,
-              "explain": "Vùng này có nhiều mô tuyến nhất."
+              "explain": "Vùng này có nhiều mô tuyến nhất.",
+              "source": {
+                "book": "fa",
+                "page": 674
+              }
             },
             {
               "question": "Tuyến vú nằm trên cấu trúc nào?",
@@ -7907,7 +8097,11 @@
           "Thời điểm khởi phát triệu chứng"
         ],
         "answer": 3,
-        "explain": "Chỉ định tái thông mạch phụ thuộc vào thời gian từ lúc khởi phát."
+        "explain": "Chỉ định tái thông mạch phụ thuộc vào thời gian từ lúc khởi phát.",
+        "source": {
+          "book": "fa",
+          "page": 529
+        }
       },
       "practice": "mach-than-kinh",
       "topics": [
@@ -7960,7 +8154,11 @@
               "Tiểu não"
             ],
             "answer": 1,
-            "explain": "Vùng Wernicke phụ trách hiểu ngôn ngữ, nên khi tổn thương lời nói vẫn trôi chảy nhưng mất nghĩa."
+            "explain": "Vùng Wernicke phụ trách hiểu ngôn ngữ, nên khi tổn thương lời nói vẫn trôi chảy nhưng mất nghĩa.",
+            "source": {
+              "book": "fa",
+              "page": 534
+            }
           },
           "moreQuiz": [
             {
@@ -8068,7 +8266,11 @@
               "Chỉ ở mặt"
             ],
             "answer": 1,
-            "explain": "Triệu chứng tiểu não xuất hiện cùng bên với tổn thương."
+            "explain": "Triệu chứng tiểu não xuất hiện cùng bên với tổn thương.",
+            "source": {
+              "book": "fa",
+              "page": 528
+            }
           },
           "clinical": "Nghiệm pháp ngón tay chỉ mũi giúp phát hiện rối tầm. Tổn thương thùy nhộng chủ yếu gây mất thăng bằng thân mình và dáng đi loạng choạng.",
           "clinicalQuiz": {
@@ -8111,7 +8313,11 @@
                 "Khi nhắm mắt nằm yên"
               ],
               "answer": 1,
-              "explain": "Run khi nghỉ gợi ý bệnh Parkinson hơn."
+              "explain": "Run khi nghỉ gợi ý bệnh Parkinson hơn.",
+              "source": {
+                "book": "ox",
+                "page": 65
+              }
             },
             {
               "question": "Phần nằm giữa hai bán cầu tiểu não gọi là gì?",
@@ -8303,7 +8509,11 @@
               "S1–S2"
             ],
             "answer": 2,
-            "explain": "Tủy sống tận cùng khoảng L1–L2 nên khe L3–L4 hoặc L4–L5 an toàn hơn."
+            "explain": "Tủy sống tận cùng khoảng L1–L2 nên khe L3–L4 hoặc L4–L5 an toàn hơn.",
+            "source": {
+              "book": "fa",
+              "page": 524
+            }
           },
           "clinical": "Tổn thương nửa tủy (hội chứng Brown-Séquard) gây liệt và mất cảm giác sâu cùng bên, mất cảm giác đau và nhiệt ở bên đối diện.",
           "clinicalQuiz": {
@@ -9272,7 +9482,11 @@
           "Amidan"
         ],
         "answer": 2,
-        "explain": "Tuyến ức và tủy xương là nơi lympho bào trưởng thành."
+        "explain": "Tuyến ức và tủy xương là nơi lympho bào trưởng thành.",
+        "source": {
+          "book": "fa",
+          "page": 96
+        }
       },
       "clinical": "Hạch cứng, không đau, dính và to dần cần được khám để loại trừ ác tính. Hạch mềm, đau và di động thường gặp hơn trong nhiễm khuẩn.",
       "clinicalQuiz": {
@@ -9446,7 +9660,11 @@
               "Tủy"
             ],
             "answer": 0,
-            "explain": "Lớp cầu nằm ngoài cùng, tiết aldosterone giúp giữ natri và nước."
+            "explain": "Lớp cầu nằm ngoài cùng, tiết aldosterone giúp giữ natri và nước.",
+            "source": {
+              "book": "fa",
+              "page": 335
+            }
           },
           "clinical": "Dùng corticoid kéo dài ức chế trục hạ đồi, tuyến yên và thượng thận. Ngừng thuốc đột ngột có thể gây suy thượng thận cấp, nên thường phải giảm liều dần theo chỉ định.",
           "clinicalQuiz": {
@@ -9458,7 +9676,11 @@
               "Có thể gây thiếu máu"
             ],
             "answer": 0,
-            "explain": "Tuyến thượng thận bị ức chế lâu ngày chưa kịp tiết đủ cortisol khi ngừng thuốc."
+            "explain": "Tuyến thượng thận bị ức chế lâu ngày chưa kịp tiết đủ cortisol khi ngừng thuốc.",
+            "source": {
+              "book": "fa",
+              "page": 120
+            }
           },
           "moreQuiz": [
             {
@@ -9485,7 +9707,11 @@
                 "Insulin"
               ],
               "answer": 0,
-              "explain": "Từ ngoài vào trong: lớp cầu, lớp bó, lớp lưới."
+              "explain": "Từ ngoài vào trong: lớp cầu, lớp bó, lớp lưới.",
+              "source": {
+                "book": "fa",
+                "page": 335
+              }
             },
             {
               "question": "Aldosterone tác dụng lên thận thế nào?",
@@ -9496,7 +9722,11 @@
                 "Giữ natri, thải kali"
               ],
               "answer": 3,
-              "explain": "Vì vậy cường aldosterone gây tăng huyết áp và có thể hạ kali máu."
+              "explain": "Vì vậy cường aldosterone gây tăng huyết áp và có thể hạ kali máu.",
+              "source": {
+                "book": "fa",
+                "page": 609
+              }
             },
             {
               "question": "Tuyến thượng thận phải có hình gì?",
@@ -9572,7 +9802,11 @@
               "Đột quỵ"
             ],
             "answer": 1,
-            "explain": "Kháng thể kháng thụ thể acetylcholin làm giảm dẫn truyền thần kinh cơ khi vận động lặp lại."
+            "explain": "Kháng thể kháng thụ thể acetylcholin làm giảm dẫn truyền thần kinh cơ khi vận động lặp lại.",
+            "source": {
+              "book": "fa",
+              "page": 486
+            }
           },
           "moreQuiz": [
             {
@@ -9727,7 +9961,11 @@
                 "Virus cảm lạnh thông thường"
               ],
               "answer": 1,
-              "explain": "Lách loại vi khuẩn có vỏ khỏi máu, nên người cắt lách cần được tư vấn tiêm phòng."
+              "explain": "Lách loại vi khuẩn có vỏ khỏi máu, nên người cắt lách cần được tư vấn tiêm phòng.",
+              "source": {
+                "book": "fa",
+                "page": 98
+              }
             },
             {
               "question": "Khi khám bụng, đặc điểm nào giúp nhận ra lách to?",
@@ -9772,7 +10010,11 @@
             "Tuyến yên"
           ],
           "answer": 1,
-          "explain": "Tủy xương và tuyến ức là nơi lympho bào sinh ra và trưởng thành."
+          "explain": "Tủy xương và tuyến ức là nơi lympho bào sinh ra và trưởng thành.",
+          "source": {
+            "book": "fa",
+            "page": 96
+          }
         },
         {
           "question": "Tuyến nội tiết khác tuyến ngoại tiết ở điểm nào?",
@@ -9798,7 +10040,11 @@
             "Hạch cổ"
           ],
           "answer": 1,
-          "explain": "Lympho T trưởng thành ở tuyến ức."
+          "explain": "Lympho T trưởng thành ở tuyến ức.",
+          "source": {
+            "book": "fa",
+            "page": 96
+          }
         },
         {
           "question": "Khi nuốt, bướu giáp có đặc điểm nào giúp phân biệt với khối khác ở cổ?",
