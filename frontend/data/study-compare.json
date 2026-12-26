@@ -431,7 +431,7 @@
    {
     "label": "Động tác",
     "a": "Xoay ngoài cánh tay",
-    "b": "Khép và xoay trong cánh tay"
+    "b": "Duỗi, khép và xoay trong cánh tay"
    }
   ],
   "tip": "Tròn bé xoay ngoài như cơ dưới gai; tròn lớn xoay trong như cơ lưng rộng."
@@ -471,7 +471,7 @@
    },
    {
     "label": "Động tác",
-    "a": "Khởi động dạng cánh tay",
+    "a": "Dạng cánh tay",
     "b": "Xoay ngoài cánh tay"
    }
   ],
@@ -544,7 +544,7 @@
    {
     "label": "Nguyên ủy",
     "a": "Xương vai: củ trên ổ chảo và mỏm quạ",
-    "b": "Nửa dưới mặt trước xương cánh tay"
+    "b": "Hai phần ba dưới mặt trước xương cánh tay"
    },
    {
     "label": "Bám tận",
@@ -846,7 +846,7 @@
    {
     "label": "Hợp thành từ",
     "a": "Hai tĩnh mạch cánh tay đầu",
-    "b": "Hai tĩnh mạch chậu chung, ngang L5"
+    "b": "Hai tĩnh mạch chậu chung, ngang L4"
    },
    {
     "label": "Chiều dài",

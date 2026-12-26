@@ -130,14 +130,14 @@
       "teaser": "Người thợ sơn không nhấc nổi tay qua đầu, đêm nằm nghiêng bên phải là đau.",
       "story": [
         "Đau vai phải tăng về đêm và khi giơ tay quá đầu. Không tê bì, cổ xoay bình thường.",
-        "Khám: yếu và đau khi bắt đầu dạng tay phải, còn xoay trong và xoay ngoài vẫn khỏe."
+        "Khám: yếu và đau khi dạng tay phải, còn xoay trong và xoay ngoài vẫn khỏe."
       ],
       "lesson": "co-vai",
       "target": {
         "ask": "Gân của cơ nào nhiều khả năng bị rách? Bấm vào cơ đó.",
         "keys": ["supraspinatus_r"],
-        "hint": "Tìm cơ nằm phía trên gai vai, khởi động động tác dạng tay.",
-        "why": "Cơ trên gai khởi động động tác dạng tay. Gân của nó chạy dưới mỏm cùng vai nên hay bị rách nhất trong bốn gân chóp xoay.",
+        "hint": "Tìm cơ nằm phía trên gai vai, giúp dạng cánh tay.",
+        "why": "Cơ trên gai dạng cánh tay và giữ vững khớp vai. Gân của nó chạy dưới mỏm cùng vai nên hay bị rách nhất trong bốn gân chóp xoay.",
         "view": "back",
         "frame": ["scapula_r"],
         "solid": ["skeleton"],
