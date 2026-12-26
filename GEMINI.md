@@ -155,7 +155,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 ### Structure
 - Routes live only in `server.js`; SQL only in `db.js`; business rules (validation, scoring, normalisation) only in `quizRules.js`; Gemini calls only in `aiAgent.js` and `vectorDb.js`; Pinecone only in `vectorDb.js`.
 - Express 5: async handlers may throw; the error middleware at the end of `server.js` catches them. No scattered `res.status(500)`.
-- Admin routes: add `requireAdmin`. AI routes: add `aiLimiter`. Public routes: `playLimiter` / `leadLimiter`. Routes with a quiz `:id`: use the `loadQuiz` middleware (UUID already validated).
+- Admin routes: add `requireAdmin`. AI routes: add `aiLimiter`. Public routes: `playLimiter` / `leadLimiter`. A limiter goes after `requireAdmin`, so it can count per account; never add a tight per-IP limit, a whole class shares one Wi-Fi (`rateLimits.js`). Routes with a quiz `:id`: `loadQuiz` for the owner, `loadPlayQuiz` (remembered 5 s) for players; both validate the UUID.
 
 ### Error handling
 - User-facing errors: `throw new AppError(status, '<Vietnamese sentence>')`. Never expose stack traces, SQL, table names or raw library messages.
@@ -165,7 +165,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 ### SQL safety
 - Every user-supplied value goes through `pg` parameters `$1, $2, ...`. String concatenation or template strings containing user data inside SQL are FORBIDDEN. (The `BETTER` constant in `db.js` is code, not user data.)
 - Validate and normalise input with `quizRules` (`validateQuestions`, `normalizeName`, `playerKey`) BEFORE calling `db.js`.
-- Schema changes: edit `sql/schema.sql` with re-runnable statements (`IF NOT EXISTS`) and test on your own Neon branch. Never `DROP` / `TRUNCATE` on the Neon `main` branch.
+- Schema changes: edit `sql/schema.sql` with re-runnable statements (`IF NOT EXISTS`) and test on your own Neon branch. The server never changes the schema while running (it used to, and froze every quiz during a backup), so run `npm run db:init` on the live database BEFORE merging code that needs a new column. Never `DROP` / `TRUNCATE` on the Neon `main` branch.
 - CSV export must keep formula-injection protection (the existing `cell()` helper).
 
 ### Environment variables
