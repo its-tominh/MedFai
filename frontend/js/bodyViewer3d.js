@@ -13,7 +13,7 @@ import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
 import { createGestures } from './viewGestures.js';
 import { bodyPieces, moreUrl } from './modelFiles.js';
-import { firstLevel, rememberModel } from './modelQuality.js';
+import { MAX_STRAIN, firstLevel, gpuStrain, rememberModel, saveStrain } from './modelQuality.js';
 
 // Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
 THREE.Cache.enabled = true;
@@ -51,8 +51,16 @@ const SHARPEN_DELAY_MS = 180;
 // Trần số điểm ảnh của canvas: khung phóng to trên màn lớn vẫn mượt và không cạn bộ nhớ đồ họa.
 const SHARP_PIXELS = 6e6;
 const MOVING_PIXELS = 3.2e6;
+// Đang xoay mà phải chờ lâu hơn SLOW_WAIT_MS mới tới lượt vẽ kế tiếp (tính trung vị của PACE_FRAMES lượt) là card đồ họa đuối.
+// Để trên 33 ms, vì iPhone ở chế độ tiết kiệm pin chỉ vẽ 30 khung một giây.
+const SLOW_WAIT_MS = 40;
+const PACE_FRAMES = 8;
+const STRAIN_RATIO = [1, 0.75, 0.5];   // phần độ phân giải lúc xoay còn giữ ở mỗi mức đuối
+const DAMPING = 0.1;                   // phần quán tính tiêu đi sau mỗi 1/60 giây
+const FRAME_60_MS = 1000 / 60;
 const VIEW_DIR = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
 const GLOW_MS = 160;
+const RELEASE_DELAY_MS = 600;
 // line: viền quanh bộ phận, để dấu đỏ vẫn thấy rõ trên cơ vốn cũng màu đỏ.
 const MARKS = {
   hover: { color: 0x7a2a14, power: 0.45 },
@@ -252,7 +260,8 @@ const SURVEY_PX = 260;          // cạnh dài của ảnh nhỏ dùng để dò
 // (upper_arm_muscles_l...) vẫn dùng được ở mọi hàm và nghĩa là tất cả cơ trong nhóm.
 export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWidth = () => 0, tableTop = () => 0, waitForTwice = () => false } = {}) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const lowPower = document.documentElement.classList.contains('is-low-power');
+  let strain = gpuStrain();
+  const lowPower = strain === MAX_STRAIN || document.documentElement.classList.contains('is-low-power');
   const abort = new AbortController();
   const on = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: abort.signal });
 
@@ -265,7 +274,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   const bestMoving = lowPower ? 1 : Math.min(Math.max(dpr, 1.5), 2);
   const capRatio = (best, pixels) => Math.min(best, Math.max(1, Math.sqrt(pixels / Math.max(1, host.clientWidth * host.clientHeight))));
   let sharpRatio = capRatio(bestSharp, SHARP_PIXELS);
-  let movingRatio = capRatio(bestMoving, MOVING_PIXELS);
+  const movingNow = () => Math.max(1, capRatio(bestMoving, MOVING_PIXELS) * STRAIN_RATIO[strain]);
+  let movingRatio = movingNow();
   renderer.setPixelRatio(sharpRatio);
   // Đọc nhật ký lỗi shader bắt trình duyệt đứng chờ biên dịch xong. Chỉ kiểm tra khi chạy trên máy lập trình.
   renderer.debug.checkShaderErrors = location.hostname === 'localhost';
@@ -301,7 +311,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reduceMotion.matches;
-  controls.dampingFactor = 0.1;
+  controls.dampingFactor = DAMPING;
   controls.maxDistance = 14;
   controls.zoomToCursor = true;
 
@@ -336,6 +346,10 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   let tableNames = [];
   let spreadKeys = null;   // tách rời một bài học: camera chỉ ôm các bộ phận này
   let coarse = false;
+  let thin = false;               // lưới đang vẽ là mức thưa
+  let askedAt = 0;                // lúc xin lượt vẽ kế tiếp
+  let drawnAt = 0;
+  let waits = [];                 // các lần chờ gần đây lúc hình đang chuyển động
   let shownStamp = 0;
   let glide = null;
   let framed = null;              // hộp vừa đóng khung gần nhất: { size, center, across, margin, nearest }
@@ -361,7 +375,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   // Có thay đổi trên hình: vẽ lại ngay, ảnh đứng yên đang dựng dở thì bỏ.
   function invalidate() {
     still?.stop();
-    if (!frame && !disposed) frame = requestAnimationFrame(render);
+    if (frame || disposed) return;
+    askedAt = performance.now();
+    frame = requestAnimationFrame(render);
   }
 
   // Bóng đã dựng còn dùng được khi góc nhìn, độ tách rời và các bộ phận đang hiện chưa đổi.
@@ -377,7 +393,12 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       controls.target.lerpVectors(glide.fromTarget, glide.toTarget, eased);
       if (t >= 1) glide = null;
     }
+    watchPace();
     const spreading = stepSpread(now);
+    // Quán tính tính theo thời gian: máy vẽ được 10 khung một giây thì hình cũng dừng nhanh như máy vẽ được 60.
+    const passed = now - drawnAt;
+    drawnAt = now;
+    controls.dampingFactor = 1 - (1 - DAMPING) ** (passed > 0 && passed < 400 ? Math.max(0.25, passed / FRAME_60_MS) : 1);
     controls.update();   // còn quán tính thì phát "change", tự gọi lại invalidate()
     const glowing = stepGlow(now);
     const tinting = stepTint(now);
@@ -398,12 +419,36 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
   function setCoarse(on) {
     if (coarse === on) return;
     coarse = on;
-    batches?.setCoarse(on);
+    pickMesh();
+    if (on && strain) setRatio(movingRatio);
+    invalidate();
+  }
+
+  // Mức thưa của bản nhẹ thô hơn hẳn nên chỉ dùng khi card đồ họa đuối.
+  function pickMesh() {
+    const next = coarse && (level === 'full' || strain > 0);
+    if (thin === next) return;
+    thin = next;
+    batches?.setCoarse(thin);
     for (const part of parts.values()) for (const { geometry } of part.meshes) {
       const { far } = geometry.userData;
-      if (far) geometry.setDrawRange(on ? far : 0, on ? Infinity : far);
+      if (far) geometry.setDrawRange(thin ? far : 0, thin ? Infinity : far);
     }
-    invalidate();
+  }
+
+  // Gọi ở mỗi lượt vẽ: hình đang chuyển động mà lượt vẽ tới chậm mãi thì vẽ nhẹ đi, và nhớ cho lần mở sau.
+  function watchPace() {
+    if (strain === MAX_STRAIN || !coarse) return;
+    waits.push(performance.now() - askedAt);
+    if (waits.length < PACE_FRAMES) return;
+    const middle = waits.sort((a, b) => a - b)[PACE_FRAMES / 2];
+    waits = [];
+    if (middle < SLOW_WAIT_MS) return;
+    strain += 1;
+    saveStrain(strain);
+    movingRatio = movingNow();
+    pickMesh();
+    renderer.setPixelRatio(movingRatio);
   }
 
   function sharpenSoon() {
@@ -413,7 +458,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (glide || dragging || live) return;
       setCoarse(false);
       setRatio(sharpRatio);
-    }, SHARPEN_DELAY_MS);
+    }, SHARPEN_DELAY_MS * (1 + strain));   // máy đuối: vuốt liền mấy cái thì đừng vẽ nét ở giữa
   }
 
   function setRatio(ratio) {
@@ -431,7 +476,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     heldDistance = 0;
     if (held && !spreadTo.table) rescaleView(fitDistance() / held);
     sharpRatio = capRatio(bestSharp, SHARP_PIXELS);
-    movingRatio = capRatio(bestMoving, MOVING_PIXELS);
+    movingRatio = movingNow();
     renderer.setPixelRatio(dragging ? movingRatio : sharpRatio);
     renderer.setSize(width, height, false);
     outlineSize.value.set(width, height);
@@ -636,6 +681,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     for (const mesh of dummies) bulks.show(mesh, 1);
     bulks.flush();
     const line = new THREE.Mesh(dummies[0].geometry, outlineMaterial(0));
+    const ground = new THREE.Mesh(dummies[0].geometry, floorMaterial(new THREE.Texture()));
     const own = (ghost) => (mesh) => new THREE.Mesh(mesh.geometry, ownMaterial(mesh, ghost));
     const [skin] = dummies.filter((mesh) => mesh.userData.look.system === 'skin');
     const isFirst = (mesh) => WARM_FIRST.some((system) => mesh.renderOrder === orderOf(system, false));
@@ -668,10 +714,11 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       if (warmed === run) warmed = null;
       bulks.dispose();
       line.material.dispose();
+      ground.material.dispose();
       dummies.forEach(disposeTree);
     };
     warmed = run;
-    run.ready = compile(layers.filter(isFirst)).then(() => { if (warmed === run) timer = setTimeout(next, WARM_PAUSE_MS); });
+    run.ready = compile([...layers.filter(isFirst), ground]).then(() => { if (warmed === run) timer = setTimeout(next, WARM_PAUSE_MS); });
     return run.ready;
   }
 
@@ -1149,6 +1196,8 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     return createPartBatches(units.filter(({ mesh, system }) => system !== 'skin' && canBatch(mesh.geometry)), { surface, orderOf });
   }
 
+  const floorMaterial = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
+
   function addFloor() {
     const size = 256;
     const shade = document.createElement('canvas');
@@ -1162,7 +1211,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     ctx.fillRect(0, 0, size, size);
     floor = new THREE.Mesh(
       new THREE.PlaneGeometry(1.15, 0.75),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shade), transparent: true, depthWrite: false, toneMapped: false })
+      floorMaterial(new THREE.CanvasTexture(shade))
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = bodyBox.min.y - 0.004;
@@ -1303,7 +1352,7 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
     glowParts.clear();
     tintParts.clear();
     hoverKey = null;
-    coarse = false;
+    coarse = thin = false;
     root.updateMatrixWorld(true);
     const middle = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     root.position.sub(middle);
@@ -1918,8 +1967,9 @@ export function createBodyViewer(host, callbacks, { barHeight = () => 0, sideWid
       parts = new Map();
       envTarget.dispose();
       renderer.dispose();
-      // Trả context ngay: trình duyệt chỉ cho một số ít context WebGL, chuyển màn nhiều lần sẽ cạn.
-      renderer.forceContextLoss();
+      // Phải trả context: trình duyệt chỉ cho một số ít context WebGL, chuyển màn nhiều lần sẽ cạn. Việc này bắt trang chờ
+      // card đồ họa làm xong, nên để sau khi màn mới đã hiện.
+      setTimeout(() => renderer.forceContextLoss(), RELEASE_DELAY_MS);
       canvas.remove();
     },
   };
