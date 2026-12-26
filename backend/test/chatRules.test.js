@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breakLines, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
+import { breakLines, chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
 import { readChatAnswer } from '../aiAgent.js';
+import { cacheKey, saveAnswer, savedAnswer } from '../chatCache.js';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
 
@@ -175,4 +176,99 @@ test('bảng và danh sách viết trên một dòng được chia lại dòng',
   assert.equal(breakLines('Xem hình 7.21. 2 cơ này bám ở củ lớn.'), 'Xem hình 7.21. 2 cơ này bám ở củ lớn.');
   assert.equal(breakLines('Có ba nhóm: - **Cảm giác**: I, II [1]. - Vận động: III [2]. Mẹo: nhớ theo nhóm.'), 'Có ba nhóm:\n- **Cảm giác**: I, II [1].\n- Vận động: III [2].\nMẹo: nhớ theo nhóm.');
   assert.equal(breakLines('Cơ gấp - duỗi cổ tay.'), 'Cơ gấp - duỗi cổ tay.');
+});
+
+test('lời dặn chỉ gồm phần câu hỏi cần, quy tắc nguồn và an toàn thì luôn có', () => {
+  const plain = chatInstruction(ask('Cơ delta bám ở đâu?'), [{ text: 'x' }], ['Cơ delta vai: ...']);
+  for (const always of [/BẮT BUỘC dẫn nguồn/, /gọi 115/, /tự làm hại/, /Không bịa/, /"next"/, /Không dùng bảng/]) assert.match(plain, always);
+  for (const other of [/Điểm so sánh/, /câu trắc nghiệm/, /Mẹo nhớ:/, /tên huyệt/, /MEDFAI CÓ/]) assert.doesNotMatch(plain, other);
+  assert.match(chatInstruction(ask('Van hai lá khác van ba lá chỗ nào?')), /Điểm so sánh/);
+  assert.match(chatInstruction(ask('Mẹo nhớ các cơ chóp xoay')), /Mẹo nhớ:/);
+  assert.match(chatInstruction(ask('Huyệt Hợp cốc nằm ở đâu?')), /tên huyệt/);
+  assert.match(chatInstruction(ask('MedFai có lát cắt CT không?')), /MEDFAI CÓ/);
+  assert.match(chatInstruction(ask('Vì sao mình sai câu này?', { context: { topic: 'Vai', text: 'Đáp án đúng: Cơ delta' } })), /câu trắc nghiệm/);
+  // Gõ không dấu thì không đoán loại câu hỏi, gửi đủ lời dặn.
+  const bare = chatInstruction(ask('van hai la khac van ba la cho nao'));
+  for (const rule of [/Điểm so sánh/, /Mẹo nhớ:/, /tên huyệt/]) assert.match(bare, rule);
+  assert.doesNotMatch(bare, /Không dùng bảng/);
+});
+
+test('câu nêu rõ tên bộ phận chỉ kèm lời vừa nói, câu trỏ tới lời trước thì kèm đủ', () => {
+  const history = [
+    { role: 'user', text: 'Cơ delta bám ở đâu?' }, { role: 'assistant', text: `**Cơ delta** bám vào xương đòn [1]. ${'a'.repeat(800)}` },
+    { role: 'user', text: 'Chóp xoay gồm những cơ nào?' }, { role: 'assistant', text: `| Cơ | Động tác |\n| Trên gai | dạng tay [2, 3] |\n${'b'.repeat(800)}` },
+  ];
+  const chat = (text, extra) => normalizeChat({ messages: [...history, { role: 'user', text }], ...extra });
+  const pointing = trimChat(chat('Cơ nào trong nhóm đó hay rách?'), []);
+  assert.equal(pointing.history.length, 4);
+  assert.ok(pointing.history[1].text.length < 260 && pointing.history[3].text.length < 710);
+  assert.doesNotMatch(pointing.history.map((m) => m.text).join(' '), /\[\d|\*\*/);
+  assert.equal(trimChat(chat('Thần kinh nách chi phối gì?'), ['Thần kinh nách']).history.length, 2);
+  assert.equal(trimChat(chat('Thần kinh nách chi phối gì?', { suggested: true }), ['Thần kinh nách']).history.length, 0);
+  assert.equal(trimChat(chat('Cơ này hay rách không?', { suggested: true }), ['cơ']).history.length, 4);
+});
+
+test('phần đang xem chỉ bị bỏ khi câu hỏi nói về bộ phận khác hẳn', () => {
+  const context = { topic: 'Cơ hoành', text: 'Cơ hoành ngăn ngực và bụng, có lỗ cho thực quản đi qua.' };
+  const kept = (text, names) => trimChat(ask(text, { context }), names).context !== null;
+  assert.equal(kept('Thần kinh giữa chi phối gì?', ['Thần kinh giữa']), false);
+  assert.equal(kept('Thực quản đi qua đâu?', ['thực quản']), true);
+  assert.equal(kept('Cơ này do thần kinh nào chi phối?', []), true);
+  assert.equal(kept('Vì sao mình sai câu về thần kinh giữa?', ['thần kinh giữa']), true);
+});
+
+test('chỉ giữ đoạn sách nói về bộ phận được hỏi', () => {
+  const delta = { text: 'Cơ đenta bọc ngoài chỏm xương cánh tay.' };
+  const knee = { text: 'Động tác chủ yếu của khớp gối là gấp và duỗi.' };
+  const both = { text: 'Dây chằng chéo trước nằm trong khớp gối.' };
+  assert.deepEqual(focusPassages([knee, delta], ['cơ delta']), [delta]);   // sách viết "đenta"
+  assert.deepEqual(focusPassages([knee, delta], []), [knee, delta]);
+  assert.deepEqual(focusPassages([knee, delta], ['tuyến tùng']), [knee, delta]);
+  assert.deepEqual(focusPassages([knee, delta, both, knee, knee], ['dây chằng chéo trước', 'khớp gối']), [knee, both, knee]);
+  assert.deepEqual(focusPassages([knee, delta, knee, knee], ['cơ delta', 'khớp gối'], { eachSide: true }), [knee, delta, knee, knee]);
+});
+
+test('lời chào, lời cảm ơn được trả lời ngay; câu hỏi thật thì không', () => {
+  for (const text of ['Cảm ơn mèo nhé', 'ok, cảm ơn bạn nhiều!', 'thanks', 'cam on', 'Chào bạn', 'hello mèo ơi']) assert.ok(smallTalk(text), text);
+  for (const text of ['Cảm ơn, còn cơ delta thì sao?', 'chào', 'Cảm giác đau là gì', 'ok', 'Mình muốn chết']) assert.equal(Boolean(smallTalk(text)), text === 'chào', text);
+});
+
+test('câu hỏi giống hệt lấy lại câu trả lời cũ, trừ khi nó phụ thuộc vào người hỏi', () => {
+  const library = [{ id: 'b', shared: true }, { id: 'a', shared: true }];
+  const key = cacheKey(ask('Cơ delta bám ở đâu?'), library);
+  assert.equal(key, cacheKey(ask('  cơ Delta bám ở đâu ? '), [...library].reverse()));
+  assert.equal(cacheKey(ask('Cơ delta bám ở đâu?', { context: { topic: 'a', text: 'b' } }), library), null);
+  assert.equal(cacheKey(ask('Cơ delta bám ở đâu?'), [...library, { id: 'c', shared: false }]), null);
+  assert.equal(cacheKey(normalizeChat({ messages: [{ role: 'user', text: 'cơ delta' }, { role: 'assistant', text: '...' }, { role: 'user', text: 'bám ở đâu' }] }), library), null);
+  const reply = { text: 'Bám xương đòn [1].', sources: [{ title: 'Sách' }], next: ['Thần kinh nào chi phối cơ delta?'], searchFailed: false };
+  saveAnswer(key, reply, 0);
+  assert.deepEqual(savedAnswer(key, 1000), reply);
+  assert.equal(savedAnswer(key, 25 * 60 * 60 * 1000), null);
+  for (const unsure of [{ searchFailed: true }, { next: [] }, { sources: [] }]) {
+    saveAnswer(key, { ...reply, ...unsure });
+    assert.equal(savedAnswer(key), null);
+  }
+  saveAnswer(null, reply);
+  assert.equal(savedAnswer(null), null);
+});
+
+test('lời chào đầu câu bị bỏ, kể cả khi từ đầu tiên in đậm', () => {
+  assert.equal(tidyAnswer('Chào bạn, **khí quản** là ống dẫn khí.'), '**Khí quản** là ống dẫn khí.');
+  assert.equal(tidyAnswer('Chào bạn, khí quản là ống dẫn khí.'), 'Khí quản là ống dẫn khí.');
+});
+
+test('chỉ câu hỏi thẳng một điều về bộ phận đã nêu tên mới được trả lời không cần nghĩ lâu', () => {
+  const passages = [{ text: 'x' }];
+  const plain = (text, names, extra) => isPlainQuestion(ask(text, extra), passages, names);
+  assert.ok(plain('Cơ delta bám ở đâu và làm động tác gì?', ['cơ delta']));
+  assert.ok(plain('Cơ trên gai do thần kinh nào chi phối?', ['cơ trên gai']));   // "trên" ở đây là tên cơ, không phải "ở trên"
+  assert.ok(plain('Dạ dày có những phần nào?', ['dạ dày']));
+  assert.equal(plain('Van hai lá khác van ba lá chỗ nào?', ['van hai lá', 'van ba lá']), false);
+  assert.equal(plain('Mẹo nhớ các cơ chóp xoay', ['cơ chóp xoay']), false);
+  assert.equal(plain('Vì sao gãy cổ xương đùi dễ hoại tử chỏm?', ['xương đùi']), false);
+  assert.equal(plain('Các cơ khép đùi gồm cơ nào?', ['cơ khép']), false);
+  assert.equal(plain('co delta bam o dau', ['cơ delta']), false);
+  assert.equal(plain('Chỗ này là gì?', []), false);
+  assert.equal(plain('Cơ delta bám ở đâu?', ['cơ delta'], { context: { topic: 'a', text: 'b' } }), false);
+  assert.equal(isPlainQuestion(ask('Cơ delta bám ở đâu?'), [], ['cơ delta']), false);
 });

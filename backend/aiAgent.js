@@ -6,8 +6,9 @@ import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
-import { studyFacts } from './studyFacts.js';
-import { CHAT_INSTRUCTION, chatPrompt, chatQueries, chatTopic, cleanNext, tidyAnswer, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
+import { cacheKey, saveAnswer, savedAnswer } from './chatCache.js';
+import { askedNames, studyFacts } from './studyFacts.js';
+import { chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, dropCaptions, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
 import { isPineconeConfigured, pickContexts, searchVectors, textWithSection } from './vectorDb.js';
 import {
@@ -1187,13 +1188,19 @@ export async function lookUpBooks(queryText, documents) {
 // onText (không bắt buộc) nhận phần câu trả lời đã viết: { text, order }, order = số thứ tự của nguồn [1], [2]... trong các đoạn đã đưa cho onFound.
 export async function answerChat(chat, documents, { onFound, onText } = {}) {
   getClient(CHAT_PROVIDER);
+  const trimmed = await shortChat(chat);
   const queries = chatQueries(chat);
+  const names = await askedNames([chat.question, ...queries].join(' . ')).catch(() => []);
   let passages = [];
   let searchFailed = false;
   if (documents.length) {
     const budget = queries.some((query) => topicParts(query).length > 1) ? COMPARE_BUDGET : CHAT_BUDGET;
     const found = await findPassages(documents, queries, budget);
-    passages = compressContexts(found.contexts, queries.join(' '), budget).map((c) => ({ ...c, prompt: textWithSection(c) }));
+    // Tài liệu riêng của người học luôn được giữ: có thể viết bằng tiếng Anh hoặc gọi tên theo cách khác.
+    const own = new Set(documents.filter((d) => !d.shared).map((d) => d.id));
+    const library = found.contexts.filter((c) => !own.has(c.docId));
+    const focused = new Set(dropCaptions(focusPassages(library, names, { eachSide: budget === COMPARE_BUDGET })));
+    passages = compressContexts(found.contexts.filter((c) => own.has(c.docId) || focused.has(c)), queries.join(' '), budget).map((c) => ({ ...c, prompt: textWithSection(c) }));
     searchFailed = found.failed && !passages.length;
   }
   passages = [...findAcupoints(queries.join(' | ')).map(acupointPassage), ...passages];
@@ -1213,8 +1220,8 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
   let response;
   try {
     response = await generateWithFallback({
-      contents: chatPrompt(chat, passages, { searchFailed, facts }),
-      config: { systemInstruction: CHAT_INSTRUCTION, responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: 'MEDIUM' } },
+      contents: chatPrompt(trimmed, passages, { searchFailed, facts }),
+      config: { systemInstruction: chatInstruction(trimmed, passages, facts), responseMimeType: 'application/json', responseSchema: CHAT_SCHEMA, temperature: 0.3, thinkingConfig: { thinkingLevel: isPlainQuestion(trimmed, passages, names) ? 'LOW' : 'MEDIUM' } },
       maxTokens: CHAT_MAX_TOKENS,
       provider: CHAT_PROVIDER,
       models: CHAT_MODELS,
@@ -1233,7 +1240,18 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
     throw new AppError(502, 'AI trả lời chưa trọn vẹn. Bạn bấm gửi lại giúp mình nhé.');
   }
   const { text, sources } = linkSources(moveCites(tidyAnswer(answer) || answer, passages), passages);
-  return { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
+  const reply = { text, sources: sources.map(toSource), searchFailed, next: cleanNext(next, chat.question), topic: chatTopic(chat) };
+  saveAnswer(cacheKey(trimmed, documents), reply);
+  return reply;
+}
+
+const shortChat = async (chat) => trimChat(chat, await askedNames([chat.question, ...chat.terms].join(' . ')).catch(() => []));
+
+// Câu trả lời có ngay mà không gọi AI: lời chào, lời cảm ơn, hoặc câu người khác vừa hỏi giống hệt. Không có thì null.
+export async function readyAnswer(chat, documents) {
+  const text = smallTalk(chat.question);
+  if (text) return { text, sources: [], searchFailed: false, next: [], topic: '' };
+  return savedAnswer(cacheKey(await shortChat(chat), documents));
 }
 
 const LOOSE_ANSWER_RE = /^(?:```(?:json)?\s*)?\{\s*"answer"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"next"\s*:\s*(\[[^\]]*\])\s*)?\}\s*(?:```)?$/i;

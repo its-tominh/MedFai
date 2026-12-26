@@ -1,8 +1,9 @@
 // Kiến thức có sẵn trong MedFai (thẻ cơ, dây thần kinh, bài Study, cặp dễ nhầm) gửi kèm câu hỏi cho mèo bác sĩ:
 // sách hay chỉ nhắc tên cấu trúc mà không nói động tác hay chi phối, để AI tự nhớ thì dễ sai.
 import { readFile } from 'node:fs/promises';
-import { ABOUT_MUSCLES_RE } from './chatRules.js';
+import { ABOUT_MUSCLES_RE, GROUP_RE } from './chatRules.js';
 
+const MAX_NAMES = 6;
 const MAX_ASKED = 4;
 const MAX_MUSCLES = 8;
 const MAX_CHARS = 2600;
@@ -15,6 +16,7 @@ const CORRECTIONS = [
   [/thần kinh quay|(?:gãy|vỡ)[^.]*xương cánh tay|bàn tay (?:rơi|rủ)/iu, 'Tổn thương thần kinh quay do gãy thân xương cánh tay: mất duỗi cổ tay và các ngón (bàn tay rủ), giảm cảm giác mu tay phía ngón cái; duỗi khuỷu thường còn vì phần lớn nhánh cho cơ tam đầu tách ra phía trên chỗ gãy'],
   [/(?:thần kinh|dây) sọ/iu, 'Tên 12 dây thần kinh sọ: I khứu giác, II thị giác, III vận nhãn, IV ròng rọc, V sinh ba, VI vận nhãn ngoài, VII mặt, VIII tiền đình ốc tai, IX thiệt hầu, X lang thang, XI phụ, XII hạ thiệt. Cảm giác: I, II, VIII. Vận động: III, IV, VI, XI, XII. Hỗn hợp: V, VII, IX, X. Hai phần ba trước lưỡi: vị giác do dây VII, cảm giác chung do dây V'],
 ];
+
 
 const json = async (url) => JSON.parse(await readFile(url, 'utf8'));
 let loading;
@@ -40,15 +42,23 @@ function load() {
   return loading;
 }
 
+// Tên các bộ phận câu hỏi nhắc tới, đúng như người học viết: ['cơ delta'].
+export async function askedNames(question) {
+  const { data, pairs, placesIn, pairIn } = await load();
+  const pair = pairIn(question, pairs);
+  return [...new Set([...placesIn({ question, answer: '' }, data, MAX_NAMES).map(({ term }) => term), ...(pair ? [pair.a.name, pair.b.name] : [])])];
+}
+
 // question: câu hỏi kèm chủ đề đang nói tới. passages: các đoạn sách tìm được, [{ text }]. Trả về các dòng chữ, có thể rỗng.
-// Câu hỏi về cơ thì lấy thêm thẻ của các cơ mà câu hỏi và đoạn sách nhắc tên.
+// Câu hỏi về cơ thì lấy thêm thẻ của cơ được hỏi; hỏi cả nhóm hoặc không gọi tên cơ nào thì lấy thẻ của các cơ mà đoạn sách nhắc tên.
 export async function studyFacts(question, passages) {
   const { data, lessons, pairs, definedIn, partsNamed, pairIn } = await load();
   const pair = pairIn(question, pairs);
   const asked = definedIn(question, data, MAX_ASKED);
-  const muscles = ABOUT_MUSCLES_RE.test(question)
-    ? partsNamed([question, ...passages.map((p) => p.text)].join(' . ').replace(/cơ delta(?! vai)/giu, 'cơ delta vai'), data).filter((item) => item.rows.some(([label]) => label === 'Động tác')).slice(0, MAX_MUSCLES)
-    : [];
+  const musclesIn = (text) => partsNamed(text.replace(/cơ delta(?! vai)/giu, 'cơ delta vai'), data).filter((item) => item.rows.some(([label]) => label === 'Động tác'));
+  const named = ABOUT_MUSCLES_RE.test(question) ? musclesIn(question) : [];
+  const muscles = ABOUT_MUSCLES_RE.test(question) && (!named.length || GROUP_RE.test(question))
+    ? musclesIn([question, ...passages.map((p) => p.text)].join(' . ')).slice(0, MAX_MUSCLES) : named;
   const lines = pair ? [`${pair.a.name} và ${pair.b.name}: ${pair.rows.map(({ label, a, b }) => `${label}: ${a} / ${b}`).join('; ')}`] : [];
   lines.push(...CORRECTIONS.filter(([asks]) => asks.test(question)).map(([, fact]) => fact));
   for (const item of new Set([...asked, ...muscles])) {
