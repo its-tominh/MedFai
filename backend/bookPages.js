@@ -6,6 +6,10 @@ const SHIFTS = {
   'Bài giảng Giải phẫu học, Tập 1': [[1, 1]],
   'Bài giảng Giải phẫu học, Tập 2': [[1, 1]],
   'Giáo trình cấp cứu thông thường': [[1, 6]],
+  'Giải phẫu người, Đại học Y Hà Nội': [[1, 4]],
+  // Hai tài liệu ghi chú đã lưu sẵn số in của sách gốc.
+  'First Aid USMLE Step 1 2021 (ghi chú tiếng Việt)': [[1, 0]],
+  'Oxford Handbook of Clinical Medicine (ghi chú tiếng Việt)': [[1, 0]],
 };
 
 // null khi chưa biết số in của sách, hoặc trang nằm trước chỗ sách bắt đầu đánh số.

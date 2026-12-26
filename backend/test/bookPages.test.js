@@ -10,6 +10,9 @@ test('đổi trang PDF sang số in, kể cả chỗ sách bị quét trùng tra
   assert.equal(printedPage('Bài giảng Giải phẫu học, Tập 1', 78), 77);
   assert.equal(printedPage('Bài giảng Giải phẫu học, Tập 2', 1), null);   // trang bìa chưa đánh số
   assert.deepEqual([5, 20, 37, 60].map((p) => printedPage('Giáo trình cấp cứu thông thường', p)), [null, 14, 31, 54]);
+  assert.deepEqual([4, 20, 396].map((p) => printedPage('Giải phẫu người, Đại học Y Hà Nội', p)), [null, 16, 392]);
+  assert.equal(printedPage('First Aid USMLE Step 1 2021 (ghi chú tiếng Việt)', 316), 316);   // ghi chú lưu sẵn số in
+  assert.equal(printedPage('Oxford Handbook of Clinical Medicine (ghi chú tiếng Việt)', 35), 35);
   assert.equal(printedPage('Sách chưa có mốc', 37), null);
 });
 
