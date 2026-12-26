@@ -17,3 +17,7 @@ Evaluation_report.md
 # Bản gốc mô hình 3D và ảnh chụp kiểm tra (chỉ giữ trên máy)
 _backup_3d_original/
 anh-3d/
+
+# Kết quả chạy test trình duyệt (e2e/)
+e2e/test-results/
+e2e/playwright-report/

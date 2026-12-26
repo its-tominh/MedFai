@@ -93,6 +93,19 @@ Chạy trong thư mục `backend`:
 | `npm run db:restore -- "<file>"` | Khôi phục vào cơ sở dữ liệu trống đã chạy `db:init`; thêm `--account <tên>` để chỉ lấy một tài khoản |
 | `npm run db:schedule` | Windows: tự sao lưu lúc 21:00 mỗi ngày |
 
+### Test trên trình duyệt
+
+Playwright tự mở trình duyệt, đăng nhập, làm quiz, học bài và bấm mô hình 3D như người dùng. Test dùng một database dựng tạm trên máy, không đọc `backend/.env` và không gửi email hay gọi AI thật. Cài `backend` trước (bước 1 ở trên), rồi:
+
+```bash
+cd e2e
+npm install
+npm run setup             # tải trình duyệt, chỉ cần lần đầu
+npm test
+```
+
+`npm run test:ui` mở cửa sổ xem từng bước, `npm run report` mở báo cáo lần chạy gần nhất. GitHub cũng chạy bộ test này trên mỗi PR.
+
 ## Đưa lên mạng
 
 Bản chính chạy trên Vercel và tự cập nhật khi nhánh `main` thay đổi. Các nhánh khác không có bản xem thử.
@@ -111,6 +124,7 @@ Giao diện viết bằng HTML, CSS và JavaScript thuần, không có bước b
 ```text
 frontend/     giao diện, mô hình 3D, nội dung bài học (data/)
 backend/      máy chủ, luật tính điểm, AI, kiểm thử
+e2e/          test trên trình duyệt (Playwright)
 docs/         tài liệu chi tiết
 ```
 

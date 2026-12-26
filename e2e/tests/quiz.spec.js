@@ -1,0 +1,193 @@
+// Soạn, công khai, làm quiz, lưu điểm và các tình huống mạng lỗi, tải lại trang.
+import {
+  test, expect, QUESTIONS, createQuiz, leaveCelebration, logIn, newPerson, pickAnswer, playQuiz, rightChoices, toNumber,
+  waitForQuestion, wrongChoices,
+} from '../support/fixtures.js';
+
+test('tự soạn quiz, công khai, người khác thấy trong Danh sách quiz', async ({ page, account, otherDevice }) => {
+  const title = `Đề tự soạn ${account.username}`;
+  await page.goto('/#tao-quiz');
+  await logIn(page, account);
+  await page.locator('#tab-manual').click();
+  await page.locator('#manual-title').fill(title);
+  const editors = page.locator('#question-editors .q-editor');
+  for (let i = await editors.count(); i > 3; i -= 1) await editors.last().locator('.q-remove-btn').click();
+  await expect(editors).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    const editor = editors.nth(i);
+    await editor.locator('.q-text').fill(`Câu hỏi số ${i + 1} của đề tự soạn?`);
+    for (let j = 0; j < 4; j += 1) await editor.locator('.q-opt').nth(j).fill(`Lựa chọn ${i + 1}.${j + 1}`);
+    if (i < 2) await editor.locator('.opt-pick').nth(i).click();
+  }
+
+  // Câu 3 chưa chọn đáp án đúng nên chưa lưu được.
+  await page.locator('#manual-submit').click();
+  await expect(page.locator('#toasts')).toContainText('đáp án đúng');
+  await editors.nth(2).locator('.opt-pick').nth(2).click();
+  await page.locator('#manual-submit').click();
+  await expect(page.locator('#created-result')).toContainText('Chưa mở cho người chơi');
+
+  await page.getByRole('button', { name: 'Công khai quiz ngay' }).click();
+  await expect(page.locator('#created-result')).toContainText('Quiz đã công khai');
+  await expect(page.getByLabel('Đường dẫn quiz')).toHaveValue(/\/\?quiz=[0-9a-f-]{36}$/);
+
+  const visitor = await otherDevice();
+  await visitor.goto('/#bo-cau-hoi');
+  await visitor.locator('#bank-search').fill(title);
+  const row = visitor.locator('#bank-list-wrap .bank-row').filter({ hasText: title });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('3');
+});
+
+test('mở link quiz, làm đủ ba dạng câu, lưu điểm và lên bảng xếp hạng', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await expect(page.locator('#intro-title')).toHaveText(quiz.title);
+  await page.locator('#start-btn').click();
+  const preview = await playQuiz(page, [true, true, true, false, true]);
+
+  await expect(page.locator('#result-detail')).toContainText('Đúng 4/5 câu');
+  await leaveCelebration(page);
+  const score = toNumber(await page.locator('#result-score').textContent());
+  // Bốn câu đúng, câu thứ ba liên tiếp có thưởng chuỗi 30 điểm.
+  expect(score).toBeGreaterThan(4 * 100 + 30);
+  expect(score).toBeLessThanOrEqual(4 * 390 + 30);
+  // Điểm chính thức do máy chủ đo giờ riêng nên chỉ được lệch vài giây so với điểm hiện lúc chơi.
+  expect(Math.abs(score - preview)).toBeLessThanOrEqual(25);
+
+  // Chưa đồng ý lưu thông tin thì không được gửi.
+  const name = 'Nguyễn Văn Thử';
+  await expect(page.locator('#lead-consent')).not.toBeChecked();
+  await page.locator('#lead-name').fill(name);
+  await page.locator('#lead-submit').click();
+  await expect(page.locator('#lead-error')).toContainText('đồng ý');
+  await page.locator('#lead-consent').check();
+  await page.locator('#lead-submit').click();
+  await expect(page.locator('#lead-done')).toContainText('hạng #1');
+
+  await page.locator('#to-leaderboard-btn').click();
+  const me = page.locator('#lb-list .lb-row.me');
+  await expect(me).toContainText(`${name} (bạn)`);
+  await expect(me).toContainText('4/5 câu');
+  expect(toNumber(await me.locator('.lb-score').textContent())).toBe(score);
+});
+
+test('chơi lại cùng tên chỉ giữ một dòng với điểm cao nhất', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  const save = async () => {
+    await leaveCelebration(page);
+    await page.locator('#lead-name').fill('Trần Thị Lại');
+    await page.locator('#lead-consent').check();
+    await page.locator('#lead-submit').click();
+    await expect(page.locator('#lead-done')).toBeVisible();
+  };
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await playQuiz(page, [true, true, true, true, true]);
+  await expect(page.locator('#result-detail')).toContainText('Đúng 5/5 câu');
+  await save();
+  const best = toNumber(await page.locator('#result-score').textContent());
+
+  await page.locator('#replay-btn').click();
+  await page.locator('#start-btn').click();
+  await playQuiz(page, [false, false, true, false, false]);
+  await expect(page.locator('#result-detail')).toContainText('Đúng 1/5 câu');
+  await save();
+  await expect(page.locator('#lead-done')).toContainText('Thành tích tốt nhất của bạn vẫn là');
+
+  await page.locator('#to-leaderboard-btn').click();
+  await expect(page.locator('#lb-list .lb-score')).toHaveCount(1);
+  expect(toNumber(await page.locator('#lb-list .lb-score').textContent())).toBe(best);
+});
+
+test('ba quyền trợ giúp: đóng băng giờ, giữ chuỗi, chém 50% sai', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+
+  await waitForQuestion(page, 1);
+  await page.locator('#boost-fifty').click();
+  await expect(page.locator('#q-options .option-slashed')).toHaveCount(2);
+  await expect(page.locator(`#q-options [data-choice="${QUESTIONS[0].correctIndex}"]`)).toBeEnabled();
+  await page.locator('#boost-freeze').click();
+  await expect(page.locator('#timer-text')).toContainText('Đã đóng băng');
+  await page.waitForTimeout(5_000);   // quá thời gian đọc đề, nhưng đồng hồ đã đóng băng
+  await pickAnswer(page, QUESTIONS[0], rightChoices(QUESTIONS[0]));
+  await expect(page.locator('#q-feedback')).toContainText('+390 điểm');
+
+  await waitForQuestion(page, 2);
+  await expect(page.locator('#boost-freeze')).toBeDisabled();
+  await page.locator('#boost-shield').click();
+  await pickAnswer(page, QUESTIONS[1], wrongChoices(QUESTIONS[1]));
+  await expect(page.locator('#q-feedback')).toContainText('Đã giữ chuỗi!');
+  await expect(page.locator('#q-streak')).toHaveText('1');
+});
+
+test('hết 30 giây thì tính là sai và tự sang câu sau', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  await expect(page.locator('#q-feedback')).toContainText('Hết giờ!', { timeout: 35_000 });
+  await waitForQuestion(page, 2);
+  await expect(page.locator('#q-score')).toHaveText('0');
+});
+
+test('tải lại trang giữa chừng thì làm tiếp đúng câu đang dở', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await playQuiz(page, [true, true]);
+  await waitForQuestion(page, 3);
+  await page.reload();
+  await expect(page.locator('#start-btn')).toHaveText('Tiếp tục lượt chơi');
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 3);
+  await expect(page.locator('#q-streak')).toHaveText('2');
+  await playQuiz(page, [true, true, true, true, true], 2);
+  await expect(page.locator('#result-detail')).toContainText('Đúng 5/5 câu');
+});
+
+test('mất mạng lúc trả lời thì tự gửi lại, không mất câu', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  let failures = 0;
+  await page.route('**/api/quizzes/*/check', async (route) => {
+    failures += 1;
+    if (failures === 1) await route.abort('connectionreset');
+    else if (failures === 2) {
+      // Máy chủ đã ghi nhận nhưng câu trả lời không về tới trình duyệt.
+      await route.fetch();
+      await route.abort('connectionreset');
+    } else await route.fallback();
+  });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await playQuiz(page, [true, true, true, true, true]);
+  expect(failures).toBe(7);
+  await expect(page.locator('#result-detail')).toContainText('Đúng 5/5 câu');
+});
+
+test('đáp án không lộ trước khi trả lời, và chỉ chủ quiz xem được', async ({ page, account, playwright, baseURL }) => {
+  const quiz = await createQuiz(account.api);
+  const open = await page.request.get(`/api/quizzes/${quiz.id}`);
+  expect(open.status()).toBe(200);
+  const text = await open.text();
+  expect(text).not.toMatch(/correctInd|explanation/);
+  for (const q of QUESTIONS) expect(text).not.toContain(q.explanation);
+
+  expect((await page.request.get(`/api/quizzes/${quiz.id}/detail`)).status()).toBe(401);
+  const stranger = await playwright.request.newContext({ baseURL });
+  const { name, ...person } = newPerson();
+  expect((await stranger.post('/api/admin/register', { data: { ...person, displayName: name } })).status()).toBe(201);
+  expect((await stranger.get(`/api/quizzes/${quiz.id}/detail`)).status()).toBe(403);
+  expect((await stranger.delete(`/api/quizzes/${quiz.id}`)).status()).toBe(403);
+  await stranger.dispose();
+  expect((await account.api.get(`/api/quizzes/${quiz.id}/detail`)).status()).toBe(200);
+});
+
+test('bản nháp chưa mở cho người chơi', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api, { status: 'draft' });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await expect(page.locator('#toasts')).toContainText('chưa');
+  await expect(page.locator('#start-btn')).toBeHidden();
+});

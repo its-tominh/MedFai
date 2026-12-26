@@ -1,0 +1,21 @@
+{
+  "name": "medfai-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Test tự động trên trình duyệt cho MedFai (Playwright). Tách khỏi backend để web thật không cài các gói này.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "playwright install chromium",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "embedded-postgres": "17.12.0-beta.19",
+    "open-anatomy-3d": "0.1.0",
+    "three": "0.170.0"
+  }
+}
