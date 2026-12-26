@@ -242,8 +242,17 @@ function renderTab() {
 
 // ---------- Nạp khung 3D ----------
 
-// Chỉ hỏi tên, không mở thử context: mở thử làm điện thoại đứng hình. Card đồ họa bị chặn thì createBodyViewer() báo lỗi.
-const hasWebGL = () => 'WebGL2RenderingContext' in window;
+// Chỉ hỏi khi khung 3D không khởi động được: mở thử một context làm điện thoại đứng hình.
+function hasWebGL() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    // Trả context thử ngay để không chiếm một suất của mô hình thật.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
 
 function setLoading(visible, text = 'Đang tải mô hình 3D...', progress = 0.08) {
   $('#anatomy-loading').hidden = !visible;
@@ -260,10 +269,6 @@ function showError(message) {
 async function boot3D(seq) {
   dispose3D();
   $('#anatomy-error').hidden = true;
-  if (!hasWebGL()) {
-    showError('Trình duyệt hiện không hỗ trợ WebGL 2 nên chưa hiển thị được mô hình 3D.');
-    return;
-  }
   setLoading(true, 'Đang nạp thư viện 3D...', 0.1);
   try {
     libs ??= await Promise.all([import('./bodyViewer3d.js'), import('./anatomyVi.js')])
@@ -300,7 +305,9 @@ async function boot3D(seq) {
       barHeight: () => (sliceOn ? 0 : window.matchMedia('(max-width: 640px)').matches ? CAMERA_BAR_PX : 0) + (!sliceOn && (tab === 'explore' || tab === 'sim') ? EXPLODE_BAR_PX : 0),
     });
   } catch {
-    showError('Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.');
+    showError(hasWebGL()
+      ? 'Không khởi động được khung 3D trên máy này. Bấm "Thử lại" hoặc đổi trình duyệt.'
+      : 'Trình duyệt hiện không hỗ trợ WebGL 2 nên chưa hiển thị được mô hình 3D.');
     return;
   }
   await loadModel(seq);
