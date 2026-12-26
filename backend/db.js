@@ -11,6 +11,13 @@ export function isDbConfigured() {
   return Boolean(process.env.DATABASE_URL);
 }
 
+// Neon và PostgreSQL công khai dùng chứng chỉ CA hợp lệ nên mặc định xác thực TLS.
+// Chỉ tắt kiểm tra chứng chỉ khi môi trường cục bộ đặt rõ DATABASE_SSL_ALLOW_SELF_SIGNED=true.
+export function pgSslConfig(env = process.env) {
+  if (env.DATABASE_SSL !== 'true') return undefined;
+  return { rejectUnauthorized: env.DATABASE_SSL_ALLOW_SELF_SIGNED !== 'true' };
+}
+
 function getPool() {
   if (!isDbConfigured()) {
     throw new AppError(503, 'Máy chủ chưa cấu hình cơ sở dữ liệu PostgreSQL (thiếu DATABASE_URL trong file .env).');
@@ -18,7 +25,7 @@ function getPool() {
   if (!pool) {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+      ssl: pgSslConfig(),
       max: Number(process.env.DATABASE_POOL_MAX || 10),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
@@ -40,7 +47,7 @@ async function query(text, params, client = getPool()) {
     if (['ECONNREFUSED', 'ENOTFOUND', '28P01', '3D000', 'ETIMEDOUT'].includes(err.code)) {
       throw new AppError(503, 'Không kết nối được tới PostgreSQL. Kiểm tra DATABASE_URL và trạng thái máy chủ CSDL.');
     }
-    throw new AppError(500, 'Lỗi cơ sở dữ liệu. Vui lòng thử lại sau.');
+    throw Object.assign(new AppError(500, 'Lỗi cơ sở dữ liệu. Vui lòng thử lại sau.'), { code: err.code, constraint: err.constraint });
   }
 }
 
@@ -114,6 +121,7 @@ export async function createQuiz({
      RETURNING ${QUIZ_COLUMNS}`,
     [ownerId, title, topic || null, hashtags || null, category || null, Boolean(isPublic), source, JSON.stringify(questions), ragUsed, Boolean(streakBonus), Boolean(boostsEnabled), status, startsAt, endsAt]
   );
+  invalidateInferredCategories();
   return rows[0];
 }
 
@@ -146,6 +154,7 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
       RETURNING ${QUIZ_COLUMNS}`,
     [id, ownerId, title, topic || null, hashtags || null, category || null, Boolean(isPublic), JSON.stringify(questions), Boolean(streakBonus), Boolean(boostsEnabled), status, startsAt, endsAt]
   );
+  if (rows[0]) invalidateInferredCategories();
   return rows[0] || null;
 }
 
@@ -155,20 +164,34 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
 export async function listQuizzes(ownerId, limit = 200) {
   await ensureQuizSchema();
   const { rows } = await query(
-    `SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.is_public, q.daily_date, q.daily_number, q.source, q.rag_used,
-            jsonb_array_length(q.questions)::int AS question_count,
-            q.streak_bonus, q.boosts_enabled, q.status, q.starts_at, q.ends_at, q.created_at, q.updated_at,
-            COUNT(l.id)::int AS lead_count,
-            GREATEST(
-              COALESCE(SUM(l.play_count), 0),
-              (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id)
-            )::int AS play_count
-       FROM quizzes q
-       LEFT JOIN leads_scores l ON l.quiz_id = q.id
-      WHERE q.owner_id = $1
-      GROUP BY q.id
-      ORDER BY q.created_at DESC
-      LIMIT $2`,
+    `WITH scoped AS (
+       SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.is_public, q.daily_date, q.daily_number, q.source, q.rag_used,
+              jsonb_array_length(q.questions)::int AS question_count,
+              q.streak_bonus, q.boosts_enabled, q.status, q.starts_at, q.ends_at, q.created_at, q.updated_at
+         FROM quizzes q
+        WHERE q.owner_id = $1
+        ORDER BY q.created_at DESC
+        LIMIT $2
+     ),
+     lead_stats AS (
+       SELECT quiz_id, COUNT(*)::int AS lead_count, COALESCE(SUM(play_count), 0)::bigint AS lead_plays
+         FROM leads_scores
+        WHERE quiz_id IN (SELECT id FROM scoped)
+        GROUP BY quiz_id
+     ),
+     play_stats AS (
+       SELECT quiz_id, COUNT(*)::bigint AS recorded_plays
+         FROM quiz_plays
+        WHERE quiz_id IN (SELECT id FROM scoped)
+        GROUP BY quiz_id
+     )
+     SELECT s.*,
+            COALESCE(ls.lead_count, 0)::int AS lead_count,
+            GREATEST(COALESCE(ls.lead_plays, 0), COALESCE(ps.recorded_plays, 0))::int AS play_count
+       FROM scoped s
+       LEFT JOIN lead_stats ls ON ls.quiz_id = s.id
+       LEFT JOIN play_stats ps ON ps.quiz_id = s.id
+      ORDER BY s.created_at DESC`,
     [ownerId, limit]
   );
   return rows;
@@ -186,20 +209,37 @@ const MEDFAI_QUIZZES_SQL = `created_at >= TIMESTAMPTZ '2026-12-22 00:00:00+07'`;
 
 // Quiz chưa lưu phân loại (cột category trống) được suy ra từ chủ đề và tiêu đề bằng đúng hàm tạo nhãn hiển thị,
 // để bộ lọc, số đếm và nhãn luôn khớp nhau mà không phải sửa dữ liệu.
+// Giữ cache ngắn (60s, xoá ngay khi tạo/sửa/xoá quiz) để không chạy thêm truy vấn tuần tự trên mỗi lượt mở trang.
+const INFERRED_CATEGORIES_TTL_MS = 60_000;
+let inferredCategoriesCache = { until: 0, promise: null };
+
+function invalidateInferredCategories() {
+  inferredCategoriesCache = { until: 0, promise: null };
+}
+
 async function inferPublicCategories() {
-  const { rows } = await query(
+  const now = Date.now();
+  if (inferredCategoriesCache.promise && now < inferredCategoriesCache.until) {
+    return inferredCategoriesCache.promise;
+  }
+  const promise = query(
     `SELECT id, title, topic, category, daily_date IS NOT NULL AS is_daily
        FROM quizzes
       WHERE status = 'published' AND is_public = TRUE AND ${MEDFAI_QUIZZES_SQL}
         AND (category IS NULL OR category <> ALL($1::text[]))`,
     [QUIZ_CATEGORY_KEYS]
-  );
-  return rows.map((q) => ({ id: q.id, isDaily: q.is_daily, category: normalizeQuizCategory(q.category, q) }));
+  ).then(({ rows }) => rows.map((q) => ({ id: q.id, isDaily: q.is_daily, category: normalizeQuizCategory(q.category, q) })))
+    .catch((err) => {
+      if (inferredCategoriesCache.promise === promise) invalidateInferredCategories();
+      throw err;
+    });
+  inferredCategoriesCache = { until: now + INFERRED_CATEGORIES_TTL_MS, promise };
+  return promise;
 }
 
 export async function listPublicQuizzes({ category = null, onlyDaily = false, search = '', sort = 'newest', limit = 15, offset = 0 } = {}) {
   await ensureQuizSchema();
-  const inferred = await inferPublicCategories();
+  const inferred = category ? await inferPublicCategories() : null;
   const conditions = [`q.status = 'published'`, `q.is_public = TRUE`, `q.${MEDFAI_QUIZZES_SQL}`];
   const params = [];
   if (category) {
@@ -220,26 +260,71 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
 
   const limitParam = params.length + 1;
   const offsetParam = params.length + 2;
-  const [itemsRes, totalRes, countsRes] = await Promise.all([
-    query(
-      `SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date::text AS daily_date, q.daily_number,
-              q.starts_at, q.ends_at, q.created_at,
-              jsonb_array_length(q.questions)::int AS question_count,
+  const itemsSql = sort === 'popular'
+    ? `WITH matched AS (
+         SELECT q.id, q.owner_id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date::text AS daily_date, q.daily_number,
+                q.starts_at, q.ends_at, q.created_at,
+                jsonb_array_length(q.questions)::int AS question_count
+           FROM quizzes q
+          WHERE ${whereSql}
+       ),
+       lead_stats AS (
+         SELECT quiz_id, COUNT(*)::int AS lead_count, COALESCE(SUM(play_count), 0)::bigint AS lead_plays
+           FROM leads_scores
+          WHERE quiz_id IN (SELECT id FROM matched)
+          GROUP BY quiz_id
+       ),
+       play_stats AS (
+         SELECT quiz_id, COUNT(*)::bigint AS recorded_plays
+           FROM quiz_plays
+          WHERE quiz_id IN (SELECT id FROM matched)
+          GROUP BY quiz_id
+       )
+       SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date, q.daily_number,
+              q.starts_at, q.ends_at, q.created_at, q.question_count,
               COALESCE(a.display_name, CASE WHEN q.daily_date IS NOT NULL THEN 'MedFai AI' ELSE 'Cộng đồng' END) AS author_name,
-              COUNT(l.id)::int AS lead_count,
-              GREATEST(
-                COALESCE(SUM(l.play_count), 0),
-                (SELECT COUNT(*) FROM quiz_plays p WHERE p.quiz_id = q.id)
-              )::int AS play_count
-         FROM quizzes q
+              COALESCE(ls.lead_count, 0)::int AS lead_count,
+              GREATEST(COALESCE(ls.lead_plays, 0), COALESCE(ps.recorded_plays, 0))::int AS play_count
+         FROM matched q
          LEFT JOIN admin_accounts a ON a.id = q.owner_id
-         LEFT JOIN leads_scores l ON l.quiz_id = q.id
-        WHERE ${whereSql}
-        GROUP BY q.id, a.display_name
-        ORDER BY ${orderSql}
-        LIMIT $${limitParam} OFFSET $${offsetParam}`,
-      [...params, limit, offset]
-    ),
+         LEFT JOIN lead_stats ls ON ls.quiz_id = q.id
+         LEFT JOIN play_stats ps ON ps.quiz_id = q.id
+        ORDER BY play_count DESC, q.created_at DESC
+        LIMIT $${limitParam} OFFSET $${offsetParam}`
+    : `WITH page_quizzes AS (
+         SELECT q.id, q.owner_id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date::text AS daily_date, q.daily_number,
+                q.starts_at, q.ends_at, q.created_at,
+                jsonb_array_length(q.questions)::int AS question_count
+           FROM quizzes q
+          WHERE ${whereSql}
+          ORDER BY ${orderSql}
+          LIMIT $${limitParam} OFFSET $${offsetParam}
+       ),
+       lead_stats AS (
+         SELECT quiz_id, COUNT(*)::int AS lead_count, COALESCE(SUM(play_count), 0)::bigint AS lead_plays
+           FROM leads_scores
+          WHERE quiz_id IN (SELECT id FROM page_quizzes)
+          GROUP BY quiz_id
+       ),
+       play_stats AS (
+         SELECT quiz_id, COUNT(*)::bigint AS recorded_plays
+           FROM quiz_plays
+          WHERE quiz_id IN (SELECT id FROM page_quizzes)
+          GROUP BY quiz_id
+       )
+       SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date, q.daily_number,
+              q.starts_at, q.ends_at, q.created_at, q.question_count,
+              COALESCE(a.display_name, CASE WHEN q.daily_date IS NOT NULL THEN 'MedFai AI' ELSE 'Cộng đồng' END) AS author_name,
+              COALESCE(ls.lead_count, 0)::int AS lead_count,
+              GREATEST(COALESCE(ls.lead_plays, 0), COALESCE(ps.recorded_plays, 0))::int AS play_count
+         FROM page_quizzes q
+         LEFT JOIN admin_accounts a ON a.id = q.owner_id
+         LEFT JOIN lead_stats ls ON ls.quiz_id = q.id
+         LEFT JOIN play_stats ps ON ps.quiz_id = q.id
+        ORDER BY ${orderSql}`;
+
+  const [itemsRes, totalRes, countsRes, inferredAll] = await Promise.all([
+    query(itemsSql, [...params, limit, offset]),
     query(`SELECT COUNT(*)::int AS total FROM quizzes q WHERE ${whereSql}`, params),
     query(
       `SELECT category,
@@ -251,10 +336,11 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
         GROUP BY category`,
       [QUIZ_CATEGORY_KEYS]
     ),
+    inferred ? Promise.resolve(inferred) : inferPublicCategories(),
   ]);
 
   const categoryCounts = { all: 0, daily: 0 };
-  const inferredRows = inferred.map((q) => ({ category: q.category, count: 1, daily_count: q.isDaily ? 1 : 0 }));
+  const inferredRows = inferredAll.map((q) => ({ category: q.category, count: 1, daily_count: q.isDaily ? 1 : 0 }));
   for (const row of [...countsRes.rows, ...inferredRows]) {
     categoryCounts[row.category] = (categoryCounts[row.category] || 0) + row.count;
     categoryCounts.all += row.count;
@@ -322,6 +408,7 @@ export async function createDailyQuiz({ dailyDate, dailyNumber, title, topic, ca
      RETURNING id`,
     [title, topic || null, hashtags || '#DailyQuiz', category || 'khac', dailyDate, dailyNumber, JSON.stringify(questions), ragUsed]
   );
+  invalidateInferredCategories();
   return getDailyQuizByDate(dailyDate) || rows[0] || null;
 }
 
@@ -347,7 +434,7 @@ export async function createQuizAttempt({ attemptId, quizId }) {
 
 export async function getQuizAttempt(attemptId, quizId) {
   const { rows } = await query(
-    `SELECT id, quiz_id, current_index, answers, question_started_at, completed_at
+    `SELECT id, quiz_id, current_index, answers, question_started_at, completed_at, lead_submitted_at, lead_player
        FROM quiz_attempts
       WHERE id = $1 AND quiz_id = $2`,
     [attemptId, quizId]
@@ -377,9 +464,7 @@ const BETTER = `(EXCLUDED.score > leads_scores.score
    OR (EXCLUDED.score = leads_scores.score AND EXCLUDED.completion_time < leads_scores.completion_time))`;
 
 // Cột phone (tên cũ) nay giữ mã người chơi ẩn danh từ playerKey(), không phải số điện thoại.
-export async function saveLeadScore({ quizId, fullName, player, score, correctCount, completionTime }) {
-  const { rows } = await query(
-    `INSERT INTO leads_scores (quiz_id, full_name, phone, score, correct_count, completion_time)
+const UPSERT_LEAD_SCORE_SQL = `INSERT INTO leads_scores (quiz_id, full_name, phone, score, correct_count, completion_time)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (quiz_id, phone) DO UPDATE SET
        full_name       = EXCLUDED.full_name,
@@ -388,10 +473,56 @@ export async function saveLeadScore({ quizId, fullName, player, score, correctCo
        score           = CASE WHEN ${BETTER} THEN EXCLUDED.score           ELSE leads_scores.score           END,
        correct_count   = CASE WHEN ${BETTER} THEN EXCLUDED.correct_count   ELSE leads_scores.correct_count   END,
        completion_time = CASE WHEN ${BETTER} THEN EXCLUDED.completion_time ELSE leads_scores.completion_time END
-     RETURNING score, correct_count, completion_time::float AS completion_time, play_count`,
-    [quizId, fullName, player, score, correctCount, completionTime]
-  );
+     RETURNING score, correct_count, completion_time::float AS completion_time, play_count`;
+
+export async function saveLeadScore({ quizId, fullName, player, score, correctCount, completionTime }) {
+  const { rows } = await query(UPSERT_LEAD_SCORE_SQL, [quizId, fullName, player, score, correctCount, completionTime]);
   return rows[0];
+}
+
+// Khóa nguyên tử mỗi attemptId chỉ lưu điểm 1 lần trên bảng xếp hạng:
+// cùng player gửi lại do mạng chậm/F5 thì trả bản đã lưu (idempotent, không tăng play_count); player khác bị chặn 409.
+export async function submitAttemptLead({ attemptId, quizId, fullName, player, score, correctCount, completionTime }) {
+  return transaction(async (run) => {
+    const claimed = await run(
+      `UPDATE quiz_attempts
+          SET lead_submitted_at = NOW(),
+              lead_player = $3
+        WHERE id = $1
+          AND quiz_id = $2
+          AND completed_at IS NOT NULL
+          AND lead_submitted_at IS NULL
+        RETURNING id`,
+      [attemptId, quizId, player]
+    );
+    if (claimed.rowCount === 1) {
+      const { rows } = await run(UPSERT_LEAD_SCORE_SQL, [quizId, fullName, player, score, correctCount, completionTime]);
+      return rows[0];
+    }
+    const { rows: attemptRows } = await run(
+      `SELECT completed_at, lead_submitted_at, lead_player
+         FROM quiz_attempts
+        WHERE id = $1 AND quiz_id = $2`,
+      [attemptId, quizId]
+    );
+    const attempt = attemptRows[0];
+    if (!attempt || !attempt.completed_at) {
+      throw new AppError(409, 'Lượt chơi chưa hoàn tất hoặc không hợp lệ.');
+    }
+    if (attempt.lead_player !== player) {
+      throw new AppError(409, 'Lượt chơi này đã được lưu điểm cho người chơi khác.');
+    }
+    const { rows: existing } = await run(
+      `SELECT score, correct_count, completion_time::float AS completion_time, play_count
+         FROM leads_scores
+        WHERE quiz_id = $1 AND phone = $2`,
+      [quizId, player]
+    );
+    if (!existing[0]) {
+      throw new AppError(409, 'Lượt chơi này đã được lưu điểm trước đó.');
+    }
+    return existing[0];
+  });
 }
 
 // Thứ hạng = số người chơi có thành tích tốt hơn + 1.
@@ -636,19 +767,118 @@ export async function getLatestAuthChallenge(purpose, email) {
   return rows[0] || null;
 }
 
+export async function createAuthChallengeWithCooldown({
+  id, purpose, email, accountId = null, codeHash, expiresAt, cooldownMs,
+}) {
+  const cleanEmail = email.toLowerCase();
+  return transaction(async (run) => {
+    await run("SELECT pg_advisory_xact_lock(hashtext('otp:' || $1 || ':' || $2))", [purpose, cleanEmail]);
+    const { rows: latestRows } = await run(
+      `SELECT id, consumed_at, created_at
+         FROM auth_challenges
+        WHERE purpose = $1 AND lower(email) = $2
+        ORDER BY created_at DESC
+        LIMIT 1`,
+      [purpose, cleanEmail]
+    );
+    const latest = latestRows[0] || null;
+    if (latest && !latest.consumed_at) {
+      const elapsed = Date.now() - new Date(latest.created_at).getTime();
+      if (elapsed < cooldownMs) {
+        return { ok: false, waitSec: Math.ceil((cooldownMs - elapsed) / 1000) };
+      }
+    }
+    const { rows } = await run(
+      `INSERT INTO auth_challenges (id, purpose, email, account_id, code_hash, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, purpose, email, account_id, expires_at, created_at`,
+      [id, purpose, cleanEmail, accountId, codeHash, expiresAt]
+    );
+    return { ok: true, challenge: rows[0] };
+  });
+}
+
+// Kiểm tra, tăng số lần thử sai và đánh dấu đã dùng trong cùng một giao dịch khoá dòng, chống race condition OTP.
+export async function verifyAndConsumeAuthChallenge({
+  purpose, email, code, maxAttempts, expectedAccountId = null, verifyCode,
+}) {
+  const cleanEmail = email.toLowerCase();
+  return transaction(async (run) => {
+    await run("SELECT pg_advisory_xact_lock(hashtext('otp:' || $1 || ':' || $2))", [purpose, cleanEmail]);
+    const { rows } = await run(
+      `SELECT id, purpose, email, account_id, code_hash, attempts, expires_at, consumed_at, created_at
+         FROM auth_challenges
+        WHERE purpose = $1 AND lower(email) = $2
+        ORDER BY created_at DESC
+        LIMIT 1
+        FOR UPDATE`,
+      [purpose, cleanEmail]
+    );
+    const challenge = rows[0] || null;
+    if (!challenge || challenge.consumed_at || new Date(challenge.expires_at).getTime() <= Date.now()) {
+      return { ok: false, reason: 'expired' };
+    }
+    if (expectedAccountId && challenge.account_id !== expectedAccountId) {
+      return { ok: false, reason: 'account_mismatch' };
+    }
+    if (challenge.attempts >= maxAttempts) {
+      return { ok: false, reason: 'too_many_attempts', attempts: challenge.attempts };
+    }
+    if (!verifyCode(challenge.id, code, challenge.code_hash)) {
+      const { rows: incRows } = await run(
+        `UPDATE auth_challenges
+            SET attempts = attempts + 1
+          WHERE id = $1 AND consumed_at IS NULL
+          RETURNING attempts`,
+        [challenge.id]
+      );
+      const attempts = incRows[0]?.attempts ?? (challenge.attempts + 1);
+      return { ok: false, reason: attempts >= maxAttempts ? 'too_many_attempts' : 'invalid_code', attempts };
+    }
+    const { rows: consumed } = await run(
+      `UPDATE auth_challenges
+          SET consumed_at = NOW()
+        WHERE id = $1 AND consumed_at IS NULL AND expires_at > NOW() AND attempts < $2
+        RETURNING id, purpose, email, account_id, expires_at, consumed_at, created_at`,
+      [challenge.id, maxAttempts]
+    );
+    if (!consumed[0]) {
+      return { ok: false, reason: 'expired' };
+    }
+    return { ok: true, challenge: consumed[0] };
+  });
+}
+
 export async function incrementAuthChallengeAttempts(id) {
   const { rows } = await query(
     `UPDATE auth_challenges
         SET attempts = attempts + 1
-      WHERE id = $1
+      WHERE id = $1 AND consumed_at IS NULL
       RETURNING attempts`,
     [id]
   );
   return rows[0]?.attempts ?? 0;
 }
 
-export async function consumeAuthChallenge(id) {
-  await query('UPDATE auth_challenges SET consumed_at = NOW() WHERE id = $1', [id]);
+export async function consumeAuthChallenge(id, maxAttempts = null) {
+  if (maxAttempts !== null) {
+    const { rowCount } = await query(
+      `UPDATE auth_challenges
+          SET consumed_at = NOW()
+        WHERE id = $1 AND consumed_at IS NULL AND expires_at > NOW() AND attempts < $2
+        RETURNING id`,
+      [id, maxAttempts]
+    );
+    return rowCount === 1;
+  }
+  const { rowCount } = await query(
+    `UPDATE auth_challenges
+        SET consumed_at = NOW()
+      WHERE id = $1 AND consumed_at IS NULL
+      RETURNING id`,
+    [id]
+  );
+  return rowCount === 1;
 }
 
 export async function deleteExpiredAuthChallenges() {
@@ -818,6 +1048,7 @@ export async function deleteKnowledgeUpload(uploadId) {
 // Xoá quiz của đúng chủ sở hữu; lượt chơi, attempt và lead của quiz bị xoá theo (ON DELETE CASCADE).
 export async function deleteQuiz(id, ownerId) {
   const { rowCount } = await query('DELETE FROM quizzes WHERE id = $1 AND owner_id = $2', [id, ownerId]);
+  if (rowCount > 0) invalidateInferredCategories();
   return rowCount > 0;
 }
 

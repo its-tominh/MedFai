@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { pgSslConfig } from '../db.js';
 
 if (!process.env.DATABASE_URL) {
   console.error('Thiếu DATABASE_URL trong backend/.env');
@@ -11,7 +12,7 @@ if (!process.env.DATABASE_URL) {
 const sql = await readFile(new URL('../sql/schema.sql', import.meta.url), 'utf8');
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  ssl: pgSslConfig(),
 });
 
 try {

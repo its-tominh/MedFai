@@ -1,23 +1,10 @@
 import 'dotenv/config';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import * as db from '../db.js';
+import { hashPassword, verifyPassword } from '../authProvider.js';
 
-const scryptAsync = promisify(scrypt);
-
-export function hashPassword(password, salt = randomBytes(16).toString('hex')) {
-  return scryptAsync(password, salt, 64).then((key) => `scrypt:${salt}:${key.toString('hex')}`);
-}
-
-export async function verifyPassword(password, storedHash) {
-  const [scheme, salt, encoded] = String(storedHash || '').split(':');
-  if (scheme !== 'scrypt' || !salt || !encoded) return false;
-  const storedKey = Buffer.from(encoded, 'hex');
-  const candidateKey = await scryptAsync(password, salt, 64);
-  return storedKey.length === candidateKey.length && timingSafeEqual(storedKey, candidateKey);
-}
+export { hashPassword, verifyPassword };
 
 async function main() {
   const rl = readline.createInterface({ input, output, terminal: true });

@@ -67,8 +67,8 @@ frontend/js/spotlight.js    dark veil with one bright hole for the step-by-step 
 frontend/js/clayCat.js      layered inline SVG of the clay doctor cat; parts are moved by the clay-* keyframes in style.css
 frontend/js/resultLead.js  preview-score, lead form, local history, share
 frontend/js/leaderboard.js Top 10 with 10 s refresh (standalone or mounted in create)
-backend/server.js          all routes, multi-method cookie auth, rate limiters, static files, error middleware
-backend/authProvider.js    Google OAuth 2.0 (PKCE), Resend 6-digit OTP email sender, OTP hashing and safe email-linking rules (pure helpers checked by authProvider.test.js)
+backend/server.js          all routes, security headers/CSP, multi-method cookie auth, rate limiters, static files, error middleware; exports createApp() and default app (starts listener only when run directly outside Vercel)
+backend/authProvider.js    scrypt password hashing, constant-time Bearer secret check, Google OAuth 2.0 (PKCE), Resend 6-digit OTP email sender, OTP hashing and safe email-linking rules (pure helpers checked by authProvider.test.js)
 backend/db.js              all SQL
 backend/quizRules.js       validation, scoring, streak & boost logic, name normalisation, playerKey (anonymous player code), isQuizOwner, toPublicQuiz
 backend/aiAgent.js         Gemini/Motapis generation, retries, fallback, error mapping
@@ -86,11 +86,12 @@ backend/bookPages.js       PDF page -> printed page of the shared library books 
 backend/chatRules.js       doctor cat: input validation, search queries, prompt, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
-backend/staticFiles.js     express.static with cache headers: versioned .glb, .woff2 and .webp immutable for a year, everything else revalidated by content ETag and kept one day on the CDN; `?part=&of=` sends one piece of a .glb so the CDN can keep it
+backend/staticFiles.js     express.static with cache headers: versioned .glb, .woff2 and .webp immutable for a year, small files revalidated by content ETag (files > 512 KB use weak size+mtime ETag to avoid blocking the event loop) and kept one day on the CDN; async `?part=&of=` sends one piece of a .glb with piece-specific weak ETag so the CDN can keep it
 backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) and runs the functions in Singapore (`regions`), next to the Neon database; other branches and PRs get no preview
 backend/sql/schema.sql     re-runnable DDL
 backend/scripts/           initDb.js, backupDb.js (all public tables except admin_sessions and unfinished uploads → one .json.gz in BACKUP_DIR, prunes to BACKUP_KEEP per database), restoreDb.js (empty target only, one transaction, optional --account), scheduleBackup.ps1 (Windows Task Scheduler, UTF-8 with BOM), initPinecone.js, importFigures.js (book figures .jsonl -> book_figures), createAdmin.js, capture3d.js (screenshots of the 3D body, needs Playwright installed with --no-save), makeMiniModels.js (-lite.glb -> -mini.glb, needs meshoptimizer installed with --no-save)
-backend/test/              node:test suites (npm test): one `<module>.test.js` per module it checks; the `*Data.test.js` files check `frontend/data`
+backend/test/              node:test suites (npm test): one `<module>.test.js` per module it checks (including `serverSecurity.test.js` HTTP integration tests); the `*Data.test.js` files check `frontend/data`
+.github/workflows/ci.yml   GitHub Actions CI running `npm ci`, `npm test` and `npm audit --omit=dev --audit-level=high` on PRs and pushes to `main`
 docs/test-cases.md         manual test cases that were really run
 docs/gioi-han.md           full list of current limits (short version in README)
 docs/nguon-tham-khao.md    sources and licences of fonts, 3D models and content

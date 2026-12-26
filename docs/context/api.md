@@ -9,7 +9,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "200": { "quizzes": [{ "id": "uuid", "title": "string", "topic": "string|null", "category": "string", "categoryLabel": "string", "questionCount": "integer", "playCount": "integer", "authorName": "string", "isDaily": "boolean", "dailyNumber": "integer|null", "playable": "boolean" }], "total": "integer", "page": "integer", "limit": "integer", "categoryCounts": "object", "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|generating|unavailable", "quiz": "object|null" } }
   },
   "GET / POST /api/cron/daily-quiz": {
-    "headers": "Optional Authorization: Bearer <CRON_SECRET> when CRON_SECRET is set",
+    "headers": "Required Authorization: Bearer <CRON_SECRET> (503 if CRON_SECRET is unset, 401 if missing/wrong; ?secret= query param is not accepted)",
     "200": { "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|unavailable", "quiz": "object|null" } }
   },
   "GET /api/quizzes/:id": {
@@ -64,7 +64,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "200": { "score": "integer", "correctCount": "integer 0-N", "completionTime": "number (seconds)", "rank": "integer", "totalPlayers": "integer" }
   },
   "POST /api/quizzes/:id/leads": {
-    "body": { "fullName": "string 2-100", "playerId": "uuid made by the browser, kept in qlv_lead", "attemptId": "same server-issued attempt" },
+    "body": { "fullName": "string 2-100", "playerId": "uuid made by the browser, kept in qlv_lead", "attemptId": "same server-issued attempt (locked per attempt; same playerId retry is idempotent, another playerId returns 409)" },
     "201": { "current": { "score": 0, "correctCount": 0, "completionTime": 0 },
              "best": { "score": 0, "correctCount": 0, "completionTime": 0 },
              "playCount": "integer", "rank": "integer", "totalPlayers": "integer" }

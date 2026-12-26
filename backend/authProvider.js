@@ -1,6 +1,9 @@
 // Xử lý đăng nhập Google OAuth 2.0 (PKCE), gửi mã OTP 6 số qua Resend và các hàm thuần cho xác thực.
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { AppError } from './errors.js';
+
+const scryptAsync = promisify(scrypt);
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
@@ -50,6 +53,33 @@ export function deriveDisplayNameFromEmail(email) {
     .slice(0, 100);
 }
 
+export function hashPassword(password, salt = randomBytes(16).toString('hex')) {
+  return scryptAsync(password, salt, 64).then((key) => `scrypt:${salt}:${key.toString('hex')}`);
+}
+
+export async function verifyPassword(password, storedHash) {
+  const parts = String(storedHash || '').split(':');
+  if (parts.length !== 3) return false;
+  const [scheme, salt, encoded] = parts;
+  if (scheme !== 'scrypt' || !salt || !encoded || !/^[0-9a-f]{128}$/i.test(encoded)) return false;
+  const storedKey = Buffer.from(encoded, 'hex');
+  const candidateKey = await scryptAsync(password, salt, 64);
+  return storedKey.length === candidateKey.length && timingSafeEqual(storedKey, candidateKey);
+}
+
+// So sánh mã bí mật trong header Authorization: Bearer <secret> theo thời gian hằng (chống timing attack).
+export function verifyBearerSecret(authHeader, expectedSecret) {
+  const secret = String(expectedSecret || '').trim();
+  if (!secret) return false;
+  const match = /^Bearer\s+(.+)$/i.exec(String(authHeader || '').trim());
+  if (!match) return false;
+  const candidate = match[1].trim();
+  if (!candidate) return false;
+  const a = createHash('sha256').update(candidate).digest();
+  const b = createHash('sha256').update(secret).digest();
+  return timingSafeEqual(a, b);
+}
+
 export function generateOtpCode() {
   return String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, '0');
 }
@@ -96,12 +126,43 @@ export function isResendConfigured() {
 
 export function resolveAppBaseUrl(req) {
   const configured = String(process.env.APP_BASE_URL || '').trim().replace(/\/+$/, '');
-  if (configured) return configured;
-  const forwardedProto = String(req.get?.('x-forwarded-proto') || '').split(',')[0].trim();
-  const forwardedHost = String(req.get?.('x-forwarded-host') || '').split(',')[0].trim();
-  const proto = forwardedProto || req.protocol || 'http';
-  const host = forwardedHost || req.get?.('host') || 'localhost:3000';
-  return `${proto}://${host}`;
+  if (configured) {
+    let parsed;
+    try {
+      parsed = new URL(configured);
+    } catch {
+      throw new AppError(503, 'Cấu hình APP_BASE_URL không hợp lệ (phải là URL http hoặc https).');
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new AppError(503, 'Cấu hình APP_BASE_URL không hợp lệ (chỉ hỗ trợ http hoặc https).');
+    }
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+      throw new AppError(503, 'Cấu hình APP_BASE_URL không hợp lệ (không được chứa thông tin đăng nhập, query hoặc #).');
+    }
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new AppError(503, 'Máy chủ chưa cấu hình APP_BASE_URL (thiếu APP_BASE_URL trong file .env).');
+  }
+  const rawProto = String(req.get?.('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase()
+    || String(req.protocol || 'http').trim().toLowerCase();
+  const proto = rawProto === 'https' ? 'https' : 'http';
+  const host = (String(req.get?.('x-forwarded-host') || '').split(',')[0].trim()
+    || String(req.get?.('host') || '').trim()
+    || 'localhost:3000');
+  if (/[\s/@\\?#]/.test(host)) {
+    throw new AppError(400, 'Header Host không hợp lệ.');
+  }
+  let parsed;
+  try {
+    parsed = new URL(`${proto}://${host}`);
+  } catch {
+    throw new AppError(400, 'Header Host không hợp lệ.');
+  }
+  if (!parsed.hostname || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    throw new AppError(400, 'Header Host không hợp lệ.');
+  }
+  return `${parsed.protocol}//${parsed.host}`;
 }
 
 export function buildGoogleAuthUrl({

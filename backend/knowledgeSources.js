@@ -294,7 +294,10 @@ export async function extractFromUrl(raw) {
     const type = res.contentType.toLowerCase();
     const sourceName = url.toString().slice(0, 500);
     if (type.includes('application/pdf')) {
-      return { title: decodeURIComponent(url.pathname.split('/').pop() || url.hostname).replace(/\.pdf$/i, ''), pages: await pdfToPages(res.body), sourceName };
+      const rawName = url.pathname.split('/').pop() || url.hostname;
+      let decodedName = rawName;
+      try { decodedName = decodeURIComponent(rawName); } catch { /* giữ tên gốc nếu chuỗi % trong URL hỏng */ }
+      return { title: decodedName.replace(/\.pdf$/i, ''), pages: await pdfToPages(res.body), sourceName };
     }
     if (type.includes('text/plain')) {
       return { title: url.hostname, pages: [{ text: decodeBody(res.body, type) }], sourceName };

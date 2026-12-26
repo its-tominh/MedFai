@@ -200,8 +200,13 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     answers             JSONB       NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(answers) = 'array'),
     question_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at        TIMESTAMPTZ,
+    lead_submitted_at   TIMESTAMPTZ,
+    lead_player         VARCHAR(15),
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_submitted_at TIMESTAMPTZ;
+ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_player VARCHAR(15);
 
 CREATE INDEX IF NOT EXISTS idx_quiz_attempts_quiz ON quiz_attempts (quiz_id, created_at DESC);
 

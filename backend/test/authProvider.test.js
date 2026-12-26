@@ -5,6 +5,9 @@ import {
   normalizeEmail,
   deriveUsernameFromEmail,
   deriveDisplayNameFromEmail,
+  hashPassword,
+  verifyPassword,
+  verifyBearerSecret,
   generateOtpCode,
   hashOtpCode,
   verifyOtpCode,
@@ -142,8 +145,10 @@ test('buildAuthEmailContent chèn mã 6 số vào tiêu đề và nội dung cho
 });
 
 test('resolveAppBaseUrl tôn trọng x-forwarded-proto trên proxy/Vercel khi chưa đặt APP_BASE_URL', () => {
-  const prev = process.env.APP_BASE_URL;
+  const prevUrl = process.env.APP_BASE_URL;
+  const prevEnv = process.env.NODE_ENV;
   delete process.env.APP_BASE_URL;
+  process.env.NODE_ENV = 'development';
   try {
     const reqVercel = {
       protocol: 'http',
@@ -156,7 +161,49 @@ test('resolveAppBaseUrl tôn trọng x-forwarded-proto trên proxy/Vercel khi ch
       get: (h) => ({ host: 'localhost:3000' })[h.toLowerCase()] || '',
     };
     assert.equal(resolveAppBaseUrl(reqLocal), 'http://localhost:3000');
+
+    for (const badHost of ['evil.example/path', 'evil.example?q=1', 'evil.example#frag', 'user:pass@evil.example']) {
+      const reqSpoofed = {
+        protocol: 'http',
+        get: (h) => ({ host: badHost })[h.toLowerCase()] || '',
+      };
+      assert.throws(() => resolveAppBaseUrl(reqSpoofed), (err) => err.status === 400);
+    }
+
+    process.env.NODE_ENV = 'production';
+    assert.throws(() => resolveAppBaseUrl(reqVercel), (err) => err.status === 503);
+
+    process.env.APP_BASE_URL = 'https://med-fai.vercel.app/';
+    assert.equal(resolveAppBaseUrl(reqVercel), 'https://med-fai.vercel.app');
+
+    for (const badBase of ['javascript:alert(1)', 'https://med-fai.vercel.app?x=1', 'https://med-fai.vercel.app#frag', 'https://u:p@med-fai.vercel.app']) {
+      process.env.APP_BASE_URL = badBase;
+      assert.throws(() => resolveAppBaseUrl(reqVercel), (err) => err.status === 503);
+    }
   } finally {
-    if (prev !== undefined) process.env.APP_BASE_URL = prev;
+    if (prevUrl !== undefined) process.env.APP_BASE_URL = prevUrl;
+    else delete process.env.APP_BASE_URL;
+    if (prevEnv !== undefined) process.env.NODE_ENV = prevEnv;
+    else delete process.env.NODE_ENV;
   }
+});
+
+test('hashPassword và verifyPassword băm scrypt và kiểm tra đúng sai', async () => {
+  const hashed = await hashPassword('MatKhauAnToan123!');
+  assert.match(hashed, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
+  assert.equal(await verifyPassword('MatKhauAnToan123!', hashed), true);
+  assert.equal(await verifyPassword('SaiMatKhau', hashed), false);
+  assert.equal(await verifyPassword('MatKhauAnToan123!', `${hashed}:extra`), false);
+  assert.equal(await verifyPassword('MatKhauAnToan123!', 'scrypt:abc:short'), false);
+  assert.equal(await verifyPassword('MatKhauAnToan123!', ''), false);
+});
+
+test('verifyBearerSecret chỉ chấp nhận Authorization: Bearer khớp chính xác', () => {
+  assert.equal(verifyBearerSecret('Bearer my-cron-secret', 'my-cron-secret'), true);
+  assert.equal(verifyBearerSecret('bearer my-cron-secret', 'my-cron-secret'), true);
+  assert.equal(verifyBearerSecret('Bearer wrong-secret', 'my-cron-secret'), false);
+  assert.equal(verifyBearerSecret('Basic my-cron-secret', 'my-cron-secret'), false);
+  assert.equal(verifyBearerSecret('my-cron-secret', 'my-cron-secret'), false);
+  assert.equal(verifyBearerSecret('Bearer my-cron-secret', ''), false);
+  assert.equal(verifyBearerSecret('', 'my-cron-secret'), false);
 });

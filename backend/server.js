@@ -1,20 +1,20 @@
 import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
 import { staticFiles } from './staticFiles.js';
-import * as db from './db.js';
+import * as defaultDb from './db.js';
 import {
   MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_MS,
   EMAIL_RE, USERNAME_RE, normalizeEmail, deriveUsernameFromEmail, deriveDisplayNameFromEmail,
+  hashPassword, verifyPassword, verifyBearerSecret,
   generateOtpCode, hashOtpCode, verifyOtpCode, canAutoLinkByEmail, sanitizeReturnTo, createPkcePair,
   isGoogleAuthConfigured, isResendConfigured, resolveAppBaseUrl, buildGoogleAuthUrl, exchangeGoogleCode,
-  sendAuthCodeEmail,
+  sendAuthCodeEmail as defaultSendAuthCodeEmail,
 } from './authProvider.js';
 import { buildFigureQuiz, figuresNaming } from './figureQuiz.js';
 import { readAiPolicy, withAiUsage } from './aiUsage.js';
@@ -42,16 +42,50 @@ const OAUTH_COOKIE = 'qlv_oauth_state';
 const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_RENEW_THRESHOLD_MS = 15 * 24 * 60 * 60 * 1000;
 const OAUTH_COOKIE_MAX_AGE_MS = 10 * 60 * 1000;
-const scryptAsync = promisify(scrypt);
-
-const app = express();
-app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
-app.disable('x-powered-by');
-if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
-// Tài liệu dán hoặc file nhỏ gửi thẳng trong một yêu cầu; file lớn được trình duyệt chia thành từng phần.
 const KNOWLEDGE_UPLOAD_PATH = '/api/knowledge';
 const UPLOAD_PART_PATH_RE = /^\/api\/knowledge\/uploads\/[0-9a-f-]{36}\/parts\/\d+$/i;
 const UPLOAD_PART_BYTES = 3 * 1024 * 1024;   // 3 MB thành 4 MB base64, vừa giới hạn 4,5 MB mỗi yêu cầu của Vercel
+const DAILY_RETRY_COOLDOWN_MS = 15 * 60 * 1000;
+
+// Lớp bảo vệ thứ hai cho SPA (frontend có inline script + Three.js/MeshoptDecoder WASM qua jsDelivr + ảnh HTTPS).
+const CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://cdn.jsdelivr.net blob: data:",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "frame-src 'none'",
+  "media-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self' https://accounts.google.com",
+].join('; ');
+
+function securityHeaders(req, res, next) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.setHeader('Content-Security-Policy', CSP_HEADER);
+  if (req.secure || process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+}
+
+export function createApp(deps = {}) {
+const db = deps.db || defaultDb;
+const sendAuthCodeEmail = deps.sendAuthCodeEmail || defaultSendAuthCodeEmail;
+const app = express();
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
+app.disable('x-powered-by');
+app.use(securityHeaders);
+if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
+// Tài liệu dán hoặc file nhỏ gửi thẳng trong một yêu cầu; file lớn được trình duyệt chia thành từng phần.
 const jsonDefault = express.json({ limit: '200kb' });
 const jsonKnowledge = express.json({ limit: '12mb' });
 const jsonUploadPart = express.json({ limit: '5mb' });
@@ -70,14 +104,12 @@ const syncLimiter = limiter(60_000, 60, 'Đồng bộ tiến độ quá nhanh. V
 const loginLimiter = limiter(60_000, 10, 'Thao tác đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const registerLimiter = limiter(60_000, 5, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
 const otpLimiter = limiter(60 * 60_000, 10, 'Bạn yêu cầu mã xác nhận quá nhiều lần. Vui lòng thử lại sau.');
+const cronLimiter = limiter(60_000, 10, 'Gọi tác vụ Daily Quiz quá nhanh. Vui lòng thử lại sau.');
 const DAILY_QUIZ_ENABLED = String(process.env.DAILY_QUIZ_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
 const DAILY_QUIZ_EPOCH_CFG = process.env.DAILY_QUIZ_EPOCH || DAILY_QUIZ_EPOCH;
 const DAILY_QUIZ_HOUR_CFG = Number(process.env.DAILY_QUIZ_HOUR_VN ?? DAILY_QUIZ_ROLLOVER_HOUR_VN);
-const DAILY_RETRY_COOLDOWN_MS = 15 * 60 * 1000;
 let dailyInFlight = null;
 let dailyCooldownUntil = 0;
-let dailyBootTimer = null;
-let dailyRolloverTimer = null;
 
 function currentDailyWindow(now = new Date()) {
   return dailyQuizWindow(now, { epoch: DAILY_QUIZ_EPOCH_CFG, rolloverHourVn: DAILY_QUIZ_HOUR_CFG });
@@ -178,40 +210,7 @@ function triggerDailyQuizBackground() {
   return true;
 }
 
-// Lịch chạy nền hằng ngày đúng 06:00 GMT+7 (không phụ thuộc có người truy cập hay không).
-function scheduleNextDailyRollover() {
-  clearTimeout(dailyRolloverTimer);
-  if (!DAILY_QUIZ_ENABLED) return;
-  const win = currentDailyWindow();
-  // Cộng thêm 1,5 giây để chắc chắn đã bước qua mốc 06:00:00 GMT+7.
-  const delayMs = win.msUntilNextRollover + 1_500;
-  dailyRolloverTimer = setTimeout(async () => {
-    try {
-      await ensureTodayDailyQuiz({ force: true });
-    } catch (err) {
-      console.error('[dailyQuiz] Lỗi lịch tạo hằng ngày:', err.message);
-    } finally {
-      scheduleNextDailyRollover();
-    }
-  }, delayMs);
-  dailyRolloverTimer.unref?.();
-}
-
 // ---------- Middleware ----------
-
-async function verifyPassword(password, storedHash) {
-  const [scheme, salt, encoded] = String(storedHash || '').split(':');
-  if (scheme !== 'scrypt' || !salt || !encoded) return false;
-  const storedKey = Buffer.from(encoded, 'hex');
-  const candidateKey = await scryptAsync(password, salt, 64);
-  return storedKey.length === candidateKey.length && timingSafeEqual(storedKey, candidateKey);
-}
-
-async function hashPassword(password) {
-  const salt = randomBytes(16).toString('hex');
-  const key = await scryptAsync(password, salt, 64);
-  return `scrypt:${salt}:${key.toString('hex')}`;
-}
 
 function sessionCookie(req, token, maxAge) {
   const secure = req.secure || process.env.NODE_ENV === 'production' ? 'Secure; ' : '';
@@ -232,7 +231,12 @@ function appendSetCookie(res, cookie) {
 function readCookie(req, name) {
   const pair = String(req.headers.cookie || '').split(';').map((item) => item.trim())
     .find((item) => item.startsWith(`${name}=`));
-  return pair ? decodeURIComponent(pair.slice(pair.indexOf('=') + 1)) : '';
+  if (!pair) return '';
+  try {
+    return decodeURIComponent(pair.slice(pair.indexOf('=') + 1));
+  } catch {
+    return '';
+  }
 }
 
 function readSessionToken(req) {
@@ -289,7 +293,7 @@ async function createAccountWithUniqueUsername({
         passwordHash,
       });
     } catch (err) {
-      if (err?.code === '23505' && !preferredUsername && attempt < 5) continue;
+      if (err?.code === '23505' && !preferredUsername && err?.constraint !== 'idx_admin_accounts_email_lower' && attempt < 5) continue;
       if (err?.code === '23505') throw new AppError(409, 'Tên đăng nhập hoặc email này đã được sử dụng.');
       throw err;
     }
@@ -299,19 +303,16 @@ async function createAccountWithUniqueUsername({
 
 async function issueOtpChallenge({ purpose, email, accountId = null }) {
   await db.deleteExpiredAuthChallenges().catch(() => {});
-  const latest = await db.getLatestAuthChallenge(purpose, email);
-  if (latest && !latest.consumed_at) {
-    const elapsed = Date.now() - new Date(latest.created_at).getTime();
-    if (elapsed < OTP_RESEND_COOLDOWN_MS) {
-      const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000);
-      throw new AppError(429, `Vui lòng đợi ${waitSec} giây trước khi gửi lại mã.`);
-    }
-  }
   const id = randomUUID();
   const code = generateOtpCode();
   const codeHash = hashOtpCode(id, code);
   const expiresAt = new Date(Date.now() + OTP_TTL_MS);
-  await db.createAuthChallenge({ id, purpose, email, accountId, codeHash, expiresAt });
+  const created = await db.createAuthChallengeWithCooldown({
+    id, purpose, email, accountId, codeHash, expiresAt, cooldownMs: OTP_RESEND_COOLDOWN_MS,
+  });
+  if (!created.ok) {
+    throw new AppError(429, `Vui lòng đợi ${created.waitSec} giây trước khi gửi lại mã.`);
+  }
   try {
     await sendAuthCodeEmail({ to: email, code, purpose });
   } catch (err) {
@@ -321,25 +322,25 @@ async function issueOtpChallenge({ purpose, email, accountId = null }) {
 }
 
 async function verifyOtpChallenge({ purpose, email, code, expectedAccountId = null }) {
-  const challenge = await db.getLatestAuthChallenge(purpose, email);
-  if (!challenge || challenge.consumed_at || new Date(challenge.expires_at).getTime() <= Date.now()) {
-    throw new AppError(400, 'Mã xác nhận đã hết hạn hoặc không tồn tại. Hãy gửi lại mã mới.');
-  }
-  if (expectedAccountId && challenge.account_id !== expectedAccountId) {
+  const result = await db.verifyAndConsumeAuthChallenge({
+    purpose,
+    email,
+    code,
+    maxAttempts: OTP_MAX_ATTEMPTS,
+    expectedAccountId,
+    verifyCode: verifyOtpCode,
+  });
+  if (result.ok) return result.challenge;
+  if (result.reason === 'account_mismatch') {
     throw new AppError(400, 'Mã xác nhận không khớp phiên hiện tại. Hãy gửi lại mã mới.');
   }
-  if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+  if (result.reason === 'too_many_attempts') {
     throw new AppError(400, 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu mã mới.');
   }
-  if (!verifyOtpCode(challenge.id, code, challenge.code_hash)) {
-    const attempts = await db.incrementAuthChallengeAttempts(challenge.id);
-    if (attempts >= OTP_MAX_ATTEMPTS) {
-      throw new AppError(400, 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu mã mới.');
-    }
-    throw new AppError(400, `Mã xác nhận không đúng (còn ${OTP_MAX_ATTEMPTS - attempts} lần thử).`);
+  if (result.reason === 'invalid_code') {
+    throw new AppError(400, `Mã xác nhận không đúng (còn ${OTP_MAX_ATTEMPTS - result.attempts} lần thử).`);
   }
-  await db.consumeAuthChallenge(challenge.id);
-  return challenge;
+  throw new AppError(400, 'Mã xác nhận đã hết hạn hoặc không tồn tại. Hãy gửi lại mã mới.');
 }
 
 function buildAuthRedirect(returnTo, params = {}) {
@@ -496,7 +497,9 @@ app.get('/api/auth/google/callback', async (req, res) => {
       if (!current.email && profile.email && profile.emailVerified) {
         const emailOwner = await db.getAdminAccountByEmail(profile.email);
         if (!emailOwner) {
-          await db.updateAdminAccountEmail(current.id, profile.email, new Date());
+          await db.updateAdminAccountEmail(current.id, profile.email, new Date()).catch((err) => {
+            if (err?.code !== '23505') throw err;
+          });
         }
       }
       if (!current.avatar_url && profile.picture) {
@@ -672,7 +675,13 @@ app.post('/api/auth/email/confirm', requireAdmin, loginLimiter, async (req, res)
   if (existing && existing.id !== req.admin.id) {
     throw new AppError(409, 'Email này đã được dùng bởi tài khoản khác.');
   }
-  const updated = await db.updateAdminAccountEmail(req.admin.id, email, new Date());
+  let updated;
+  try {
+    updated = await db.updateAdminAccountEmail(req.admin.id, email, new Date());
+  } catch (err) {
+    if (err?.code === '23505') throw new AppError(409, 'Email này đã được dùng bởi tài khoản khác.');
+    throw err;
+  }
   const identities = await db.listAccountIdentities(req.admin.id);
   res.json({ account: formatAccount(updated, identities) });
 });
@@ -942,16 +951,19 @@ app.get('/api/quizzes/public', playLimiter, async (req, res) => {
 
 async function cronDailyQuizHandler(req, res) {
   const secret = String(process.env.CRON_SECRET || '').trim();
-  if (secret) {
-    const auth = String(req.headers.authorization || '');
-    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : String(req.query?.secret || '').trim();
-    if (token !== secret) throw new AppError(401, 'Thiếu hoặc sai mã xác thực CRON_SECRET.');
+  if (!secret) {
+    throw new AppError(503, 'Máy chủ chưa cấu hình mã CRON_SECRET cho tác vụ Daily Quiz (thiếu CRON_SECRET trong file .env).');
   }
-  const daily = await ensureTodayDailyQuiz({ force: true });
+  if (!verifyBearerSecret(req.headers.authorization, secret)) {
+    throw new AppError(401, 'Thiếu hoặc sai header Authorization: Bearer <CRON_SECRET>.');
+  }
+  const daily = deps.ensureTodayDailyQuiz
+    ? await deps.ensureTodayDailyQuiz({ force: true })
+    : await ensureTodayDailyQuiz({ force: true });
   res.json({ daily });
 }
-app.get('/api/cron/daily-quiz', cronDailyQuizHandler);
-app.post('/api/cron/daily-quiz', cronDailyQuizHandler);
+app.get('/api/cron/daily-quiz', cronLimiter, cronDailyQuizHandler);
+app.post('/api/cron/daily-quiz', cronLimiter, cronDailyQuizHandler);
 
 app.get('/api/quizzes/:id/detail', requireAdmin, loadQuiz, (req, res) => {
   if (!isQuizOwner(req.quiz, req.admin.id)) {
@@ -1393,7 +1405,7 @@ app.post('/api/quizzes/:id/leads', leadLimiter, loadQuiz, async (req, res) => {
   const player = playerKey(req.quiz.id, req.body?.playerId);
   const { attemptId, result } = await getCompletedAttempt(req);
   await countPlay(req.quiz.id, attemptId, result);
-  const best = await db.saveLeadScore({ quizId: req.quiz.id, fullName, player, ...result });
+  const best = await db.submitAttemptLead({ attemptId, quizId: req.quiz.id, fullName, player, ...result });
   const { rank, total } = await db.getRank(req.quiz.id, best.score, best.completion_time);
   res.status(201).json({
     current: result,
@@ -1438,38 +1450,87 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Máy chủ gặp sự cố. Vui lòng thử lại sau.' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`MedFai đang chạy tại http://localhost:${PORT}`);
-  if (!db.isDbConfigured()) console.warn('  ⚠ Thiếu DATABASE_URL — chưa thể lưu quiz/lead.');
-  const aiStatus = getAiGenerationStatus();
-  if (!aiStatus.ok) {
-    const missing = aiStatus.provider === 'motapis' ? 'MOTAPIS_API_KEY' : 'GEMINI_API_KEY';
-    console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
-  }
-  if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
-  if (!isGoogleAuthConfigured()) console.warn('  ⚠ Thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET — đăng nhập Google chưa bật.');
-  if (!isResendConfigured()) console.warn('  ⚠ Thiếu RESEND_API_KEY / EMAIL_FROM — gửi mã OTP email và quên mật khẩu chưa bật.');
-  try {
-    const policy = readAiPolicy();
-    if (policy.dailyBudgetVnd !== null && (policy.inputPrice === null || policy.outputPrice === null)) {
-      console.warn('  ⚠ Đã đặt AI_DAILY_BUDGET_VND nhưng thiếu AI_PRICE_INPUT_VND / AI_PRICE_OUTPUT_VND — chưa tính được chi phí nên trần chi tiêu không có tác dụng.');
-    }
-  } catch (err) {
-    console.warn(`  ⚠ ${err.message}`);
-  }
-  if (DAILY_QUIZ_ENABLED && db.isDbConfigured() && aiStatus.ok) {
-    dailyBootTimer = setTimeout(() => { ensureTodayDailyQuiz().catch(() => {}); }, 3_000);
-    dailyBootTimer.unref?.();
-    scheduleNextDailyRollover();
-  }
-});
-
-async function shutdown() {
-  clearTimeout(dailyBootTimer);
-  clearTimeout(dailyRolloverTimer);
-  server.close();
-  await db.closeDb();
-  process.exit(0);
+app.locals.ensureTodayDailyQuiz = ensureTodayDailyQuiz;
+app.locals.currentDailyWindow = currentDailyWindow;
+app.locals.dailyQuizEnabled = DAILY_QUIZ_ENABLED;
+return app;
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+
+export const app = createApp();
+export default app;
+
+export function startServer(targetApp = app) {
+  let dailyBootTimer = null;
+  let dailyRolloverTimer = null;
+
+  // Lịch chạy nền hằng ngày đúng 06:00 GMT+7 (không phụ thuộc có người truy cập hay không).
+  function scheduleNextDailyRollover() {
+    clearTimeout(dailyRolloverTimer);
+    if (!targetApp.locals.dailyQuizEnabled) return;
+    const win = targetApp.locals.currentDailyWindow();
+    // Cộng thêm 1,5 giây để chắc chắn đã bước qua mốc 06:00:00 GMT+7.
+    const delayMs = win.msUntilNextRollover + 1_500;
+    dailyRolloverTimer = setTimeout(async () => {
+      try {
+        await targetApp.locals.ensureTodayDailyQuiz({ force: true });
+      } catch (err) {
+        console.error('[dailyQuiz] Lỗi lịch tạo hằng ngày:', err.message);
+      } finally {
+        scheduleNextDailyRollover();
+      }
+    }, delayMs);
+    dailyRolloverTimer.unref?.();
+  }
+
+  const server = targetApp.listen(PORT, () => {
+    console.log(`MedFai đang chạy tại http://localhost:${PORT}`);
+    if (!defaultDb.isDbConfigured()) console.warn('  ⚠ Thiếu DATABASE_URL — chưa thể lưu quiz/lead.');
+    const aiStatus = getAiGenerationStatus();
+    if (!aiStatus.ok) {
+      const missing = aiStatus.provider === 'motapis' ? 'MOTAPIS_API_KEY' : 'GEMINI_API_KEY';
+      console.warn(`  ⚠ Thiếu ${missing} — tính năng AI tạo quiz bị tắt.`);
+    }
+    if (!process.env.PINECONE_API_KEY || !process.env.PINECONE_INDEX) console.warn('  ⚠ Thiếu cấu hình Pinecone — AI sẽ chạy không có RAG.');
+    if (!isGoogleAuthConfigured()) console.warn('  ⚠ Thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET — đăng nhập Google chưa bật.');
+    if (!isResendConfigured()) console.warn('  ⚠ Thiếu RESEND_API_KEY / EMAIL_FROM — gửi mã OTP email và quên mật khẩu chưa bật.');
+    if (!String(process.env.CRON_SECRET || '').trim()) console.warn('  ⚠ Thiếu CRON_SECRET — endpoint /api/cron/daily-quiz đang tạm tắt.');
+    if (process.env.NODE_ENV === 'production' && !String(process.env.APP_BASE_URL || '').trim()) {
+      console.warn('  ⚠ Thiếu APP_BASE_URL trong môi trường production — đăng nhập Google sẽ trả 503.');
+    }
+    try {
+      const policy = readAiPolicy();
+      if (policy.dailyBudgetVnd !== null && (policy.inputPrice === null || policy.outputPrice === null)) {
+        console.warn('  ⚠ Đã đặt AI_DAILY_BUDGET_VND nhưng thiếu AI_PRICE_INPUT_VND / AI_PRICE_OUTPUT_VND — chưa tính được chi phí nên trần chi tiêu không có tác dụng.');
+      }
+    } catch (err) {
+      console.warn(`  ⚠ ${err.message}`);
+    }
+    if (targetApp.locals.dailyQuizEnabled && defaultDb.isDbConfigured() && aiStatus.ok) {
+      dailyBootTimer = setTimeout(() => { targetApp.locals.ensureTodayDailyQuiz().catch(() => {}); }, 3_000);
+      dailyBootTimer.unref?.();
+      scheduleNextDailyRollover();
+    }
+  });
+
+  async function shutdown() {
+    clearTimeout(dailyBootTimer);
+    clearTimeout(dailyRolloverTimer);
+    server.close();
+    await defaultDb.closeDb();
+    process.exit(0);
+  }
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  return server;
+}
+
+const entryPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const currentPath = fileURLToPath(import.meta.url);
+const isDirectRun = Boolean(entryPath) && (
+  process.platform === 'win32'
+    ? entryPath.toLowerCase() === currentPath.toLowerCase()
+    : entryPath === currentPath
+);
+if (isDirectRun && !process.env.VERCEL) {
+  startServer(app);
+}

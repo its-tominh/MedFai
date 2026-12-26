@@ -4,6 +4,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import pg from 'pg';
+import { pgSslConfig } from '../db.js';
 import { readFigurePng } from '../figureQuiz.js';
 
 const file = process.argv[2];
@@ -17,7 +18,7 @@ images.forEach(readFigurePng);   // báo lỗi trước khi ghi nếu có hình 
 
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  ssl: pgSslConfig(),
 });
 await client.connect();
 try {

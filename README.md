@@ -100,7 +100,7 @@ Bản chính chạy trên Vercel và tự cập nhật khi nhánh `main` thay đ
 Khi tạo project mới trên Vercel:
 1. Đặt **Root Directory** là `backend` và chọn preset **Express**.
 2. Thêm các biến môi trường, kèm `NODE_ENV=production` và `TRUST_PROXY=1`.
-3. Đặt `APP_BASE_URL` là địa chỉ web. Nếu dùng đăng nhập Google, thêm `<địa chỉ web>/api/auth/google/callback` vào Google Cloud Console.
+3. Đặt `APP_BASE_URL` là địa chỉ web (bắt buộc khi `NODE_ENV=production`) và đặt `CRON_SECRET` nếu dùng Vercel Cron gọi `/api/cron/daily-quiz` qua header `Authorization: Bearer`. Nếu dùng đăng nhập Google, thêm `<địa chỉ web>/api/auth/google/callback` vào Google Cloud Console.
 
 Máy chủ đặt ở Singapore để gần cơ sở dữ liệu. Nếu chuyển vùng của Neon, đổi cả `regions` trong `backend/vercel.json`.
 
@@ -122,7 +122,8 @@ Vài nguyên tắc khi sửa code:
 
 ## Bảo mật dữ liệu
 
-- Chỉ chủ quiz xem được đáp án, sửa, xoá và tải kết quả.
+- Chỉ chủ quiz xem được đáp án, sửa, xoá và tải kết quả; mỗi lượt chơi hoàn tất chỉ được lưu điểm một lần lên bảng xếp hạng.
+- Kết nối PostgreSQL mặc định xác thực chứng chỉ TLS (`rejectUnauthorized: true`), máy chủ gửi kèm các header bảo mật (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `HSTS` ở production) và xác minh OTP trong giao dịch khoá dòng.
 - Khi email được xác minh lần đầu, mật khẩu, liên kết Google và các phiên đăng nhập có từ trước bị gỡ.
 - File sao lưu chứa tên người dùng và mật khẩu đã băm, bản cũ còn có thể chứa số điện thoại. Không commit, không gửi cho người khác.
 

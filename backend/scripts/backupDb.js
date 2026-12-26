@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import pg from 'pg';
+import { pgSslConfig } from '../db.js';
 
 const DEFAULT_KEEP = 30;
 // Phiên đăng nhập (khôi phục xong chỉ cần đăng nhập lại), mã OTP tạm và file tài liệu đang tải lên dở.
@@ -40,7 +41,7 @@ export function createClient() {
   if (!process.env.DATABASE_URL) throw new Error('Thiếu DATABASE_URL trong backend/.env');
   return new pg.Client({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+    ssl: pgSslConfig(),
     connectionTimeoutMillis: 30_000,
   });
 }

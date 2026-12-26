@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +69,26 @@ test('Tệp có phiên bản được giữ lâu, tệp khác luôn được h�
   const next = await get('a.js', again);
   assert.equal(next.status, 200);
   assert.equal(await next.text(), 'let a = 2;');
+
+  // Tệp lớn (> 512 KB) dùng weak ETag thay vì băm đồng bộ toàn tệp và vẫn hỗ trợ 304.
+  writeFileSync(path.join(dir, 'big.glb'), Buffer.alloc(600 * 1024, 0x41));
+  const big = await get('big.glb');
+  assert.equal(big.status, 200);
+  assert.match(big.headers.get('etag') || '', /^W\/"/);
+  assert.equal((await get('big.glb', { 'If-None-Match': big.headers.get('etag'), 'Cache-Control': 'max-age=0' })).status, 304);
+
+  // Mảnh cắt vượt quá kích thước tệp nhỏ hoặc tệp rỗng không làm hỏng Content-Length.
+  mkdirSync(path.join(dir, 'models'));
+  writeFileSync(path.join(dir, 'models', 'tiny.glb'), Buffer.from('12345'));
+  writeFileSync(path.join(dir, 'models', 'empty.glb'), Buffer.alloc(0));
+  const tinyFallback = await get('models/tiny.glb?part=3&of=4');
+  assert.equal(tinyFallback.status, 200);
+  assert.equal(await tinyFallback.text(), '12345');
+  const emptyFallback = await get('models/empty.glb?part=0&of=2');
+  assert.equal(emptyFallback.status, 200);
+  assert.equal((await emptyFallback.arrayBuffer()).byteLength, 0);
+  const postPiece = await fetch(`http://127.0.0.1:${server.address().port}/models/tiny.glb?part=0&of=2`, { method: 'POST' });
+  assert.equal(postPiece.status, 404);
 });
 
 test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc, mỗi đoạn đủ nhỏ để CDN giữ', async (t) => {
@@ -77,16 +97,30 @@ test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc
   const { bodyPieces, bodyUrl } = await import('../../frontend/js/modelFiles.js');
   const get = (url) => fetch(`http://127.0.0.1:${server.address().port}/${url}`);
   for (const sex of ['male', 'female']) {
-    const pieces = await Promise.all(bodyPieces(sex, 'full').map(async (url) => {
+    const pieces = await Promise.all(bodyPieces(sex, 'full').map(async (url, idx, list) => {
       const res = await get(url);
       assert.equal(res.status, 200);
       assert.match(res.headers.get('cache-control'), /immutable/);
+      assert.match(res.headers.get('etag') || '', new RegExp(`^W/".+-${idx}-${list.length}"$`));
       return Buffer.from(await res.arrayBuffer());
     }));
     for (const piece of pieces) assert.ok(piece.length < 10_000_000);
     assert.ok(Buffer.concat(pieces).equals(readFileSync(path.join(MODELS, `body-${sex}.glb`))));
     assert.equal((await get(`${bodyUrl(sex, 'full')}&part=2&of=2`)).headers.get('content-length'), String(statSync(path.join(MODELS, `body-${sex}.glb`)).size));
   }
+  const unversioned0 = await get('models/body-male.glb?part=0&of=2');
+  const unversioned1 = await get('models/body-male.glb?part=1&of=2');
+  assert.match(unversioned0.headers.get('etag') || '', /^W\/".+-0-2"$/);
+  assert.match(unversioned1.headers.get('etag') || '', /^W\/".+-1-2"$/);
+  assert.notEqual(unversioned0.headers.get('etag'), unversioned1.headers.get('etag'));
+  const piece304 = await fetch(`http://127.0.0.1:${server.address().port}/models/body-male.glb?part=0&of=2`, {
+    headers: { 'If-None-Match': unversioned0.headers.get('etag'), 'Cache-Control': 'max-age=0' },
+  });
+  assert.equal(piece304.status, 304);
+  const pieceMismatch = await fetch(`http://127.0.0.1:${server.address().port}/models/body-male.glb?part=1&of=2`, {
+    headers: { 'If-None-Match': unversioned0.headers.get('etag'), 'Cache-Control': 'max-age=0' },
+  });
+  assert.equal(pieceMismatch.status, 200);
   assert.equal((await get('models/khong-co.glb?v=1&part=0&of=2')).status, 404);
 });
 
