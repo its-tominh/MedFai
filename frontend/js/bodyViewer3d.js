@@ -12,11 +12,9 @@ import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
 import { createGestures } from './viewGestures.js';
+import { download, isDownloaded } from './modelDownload.js';
 import { bodyPieces, moreUrl } from './modelFiles.js';
 import { MAX_STRAIN, firstLevel, gpuStrain, rememberModel, saveStrain } from './modelQuality.js';
-
-// Giữ tệp mô hình đã tải trong bộ nhớ: chuyển qua lại Guessing và Study không phải tải lại.
-THREE.Cache.enabled = true;
 
 export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, dây chằng, sụn khớp, tủy sống và thần kinh ngoại biên: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
@@ -1278,15 +1276,15 @@ function buildViewer(host, callbacks, layout) {
     model.add(floor);
   }
 
-  const inMemory = (sexKey, wanted) => [...bodyPieces(sexKey, wanted), moreUrl(sexKey, wanted)].every((url) => THREE.Cache.get(url));
+  const inMemory = (sexKey, wanted) => [...bodyPieces(sexKey, wanted), moreUrl(sexKey, wanted)].every(isDownloaded);
 
   // Tải và giải nén một bản mô hình, chưa đụng tới hình đang hiện. strict: thiếu tệp cơ bổ sung cũng là lỗi.
   async function fetchBody(sexKey, wanted, { onProgress, strict = false } = {}) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     const got = new Map();
-    const grab = (url) => new THREE.FileLoader().setResponseType('arraybuffer').loadAsync(url, (e) => {
-      got.set(url, [e.loaded, e.total]);
+    const grab = (url) => download(url, (loaded, total) => {
+      got.set(url, [loaded, total]);
       const sum = (i) => [...got.values()].reduce((all, pair) => all + pair[i], 0);
       onProgress?.(sum(0), [...got.values()].every(([, total]) => total) ? sum(1) : 0);
     });
@@ -1297,7 +1295,7 @@ function buildViewer(host, callbacks, layout) {
     const [gltf, more] = await Promise.all([
       whole(),
       // Thiếu tệp này thì cơ thể vẫn dùng được, chỉ không có các cơ bổ sung.
-      loader.loadAsync(moreUrl(sexKey, wanted)).catch((err) => {
+      download(moreUrl(sexKey, wanted)).then((file) => loader.parseAsync(file, '')).catch((err) => {
         if (strict) throw err;
         console.warn('[bodyViewer3d] Không tải được các cơ bổ sung:', err.message);
         return null;

@@ -1,6 +1,6 @@
 // Tab "Mô phỏng" của Guessing: dòng máu đi quanh cơ thể, nhịp tim và phân tích lực khi vận động.
 // File này giữ giao diện, đồng hồ chạy và canvas đè lên mô hình; phần tính nằm ở simFlow.js, simForce.js, simPhysics.js; Nhịp tim ở simHeartTab.js.
-import { $, escapeHtml, toast } from './app.js';
+import { $, api, escapeHtml, toast } from './app.js';
 import { isLiteModel } from './modelQuality.js';
 
 const FILES = { blood: '/data/sim-blood.json', paths: '/data/sim-paths.json', forces: '/data/sim-forces.json', heart: '/data/sim-heart.json' };
@@ -143,8 +143,7 @@ function teardown() {
 
 function loadAll() {
   if (data && libs) return Promise.resolve();
-  const json = (url) => fetch(url).then((res) => { if (!res.ok) throw new Error(url); return res.json(); });
-  loading ??= Promise.all([json(FILES.blood), json(FILES.paths), json(FILES.forces), json(FILES.heart), import('./simFlow.js'), import('./simForce.js'), import('./simHeartTab.js')])
+  loading ??= Promise.all([api(FILES.blood), api(FILES.paths), api(FILES.forces), api(FILES.heart), import('./simFlow.js'), import('./simForce.js'), import('./simHeartTab.js')])
     .then(([blood, paths, forces, beat, flowLib, forceLib, heartLib]) => {
       data = { blood, paths, forces, heart: beat };
       libs = { flow: flowLib, force: forceLib, heart: heartLib };

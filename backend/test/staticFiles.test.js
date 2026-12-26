@@ -136,6 +136,38 @@ test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc
 });
 
 // iPhone chạy iOS 16.3 trở xuống (iPhone 7, 6s...) không đọc được "(?<!" và "(?<=": một chỗ như vậy là cả trang không mở được.
+test('thư viện 3D nằm trong frontend/vendor, trang không lấy mã từ máy chủ khác', async (t) => {
+  const root = path.join(MODELS, '..');
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  const { imports } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]);
+  for (const target of Object.values(imports)) {
+    assert.match(target, /^\.\/vendor\/[\w-]+-\d+\.\d+\.\d+\//, 'tên thư mục phải có số phiên bản vì trình duyệt giữ tệp một năm');
+    assert.ok(statSync(path.join(root, target)));
+    assert.ok(statSync(path.join(root, target.split('/').slice(0, 3).join('/'), 'LICENSE')));
+  }
+  assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)="(?:https?:)?\/\//);
+
+  const fileOf = (name, from) => {
+    if (name.startsWith('.')) return path.join(path.dirname(from), name);
+    const key = Object.keys(imports).find((k) => (k.endsWith('/') ? name.startsWith(k) : name === k));
+    assert.ok(key, `${path.basename(from)} cần ${name} nhưng importmap không có`);
+    return path.join(root, imports[key], key.endsWith('/') ? name.slice(key.length) : '');
+  };
+  const seen = new Set();
+  const follow = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, name] of readFileSync(file, 'utf8').matchAll(/^(?:import\b[^;'"]*?|\} )(?:from )?['"]([^'"]+)['"];/gm)) follow(fileOf(name, file));
+  };
+  follow(path.join(root, 'js', 'bodyViewer3d.js'));
+  assert.ok([...seen].filter((file) => file.includes('vendor')).length >= 7);
+
+  const server = express().use(staticFiles(root)).listen(0);
+  t.after(() => server.close());
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/${imports.three}`);
+  assert.match(res.headers.get('cache-control'), /max-age=31536000.*immutable/);
+});
+
 test('mã của trang không dùng cú pháp mà iPhone cũ không đọc được', () => {
   const root = fileURLToPath(new URL('../../frontend/', import.meta.url));
   const files = ['index.html', ...readdirSync(path.join(root, 'js')).map((name) => path.join('js', name))];

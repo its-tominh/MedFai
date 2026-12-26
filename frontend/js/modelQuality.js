@@ -67,6 +67,14 @@ export function preloadBody(sex = 'male') {
     Object.assign(link, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href });
     document.head.append(link);
   }
-  // Lỗi mạng được báo ở chỗ màn hình tự import thư viện.
-  import('./bodyViewer3d.js').catch(() => {});
+  // Lỗi mạng được báo ở chỗ màn hình tự import thư viện. Hai tệp lớn nhất được xin luôn, khỏi đợi bodyViewer3d.js về.
+  for (const lib of [import('./bodyViewer3d.js'), import('three'), import('three/addons/loaders/GLTFLoader.js')]) lib.catch(() => {});
+}
+
+const LIBRARY_LIMIT_MS = 30_000;
+// import() không có cách hủy và có thể treo mãi khi mạng di động đứt: quá giờ thì báo lỗi để màn hình hiện nút "Thử lại".
+export function loadLibrary(loading) {
+  let timer = 0;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Chờ thư viện 3D quá lâu')), LIBRARY_LIMIT_MS); });
+  return Promise.race([loading, limit]).finally(() => clearTimeout(timer));
 }

@@ -4,7 +4,7 @@ import { $, api, debounce, escapeHtml, showScreen, state, storage, toast, toastE
 import * as fx from './fx.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
-import { isLiteModel, setModelQuality } from './modelQuality.js';
+import { isLiteModel, loadLibrary, setModelQuality } from './modelQuality.js';
 import { SYSTEM_META, SYSTEM_ORDER, isRestKey } from './anatomyVi.js';
 import { searchDoc, searchLessons } from './studySearch.js';
 import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } from './studyCards.js';
@@ -1932,7 +1932,7 @@ async function startViewer() {
   setLoading('Đang nạp thư viện 3D...');
   let lib;
   try {
-    lib = await import('./studyBody3d.js');
+    lib = await loadLibrary(import('./studyBody3d.js'));
   } catch {
     libFailed = true;
     if (seq === session) show3dError('Không tải được thư viện 3D. Kiểm tra mạng rồi bấm "Thử lại". Lộ trình bên cạnh vẫn dùng bình thường.');

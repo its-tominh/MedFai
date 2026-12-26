@@ -14,8 +14,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "embedded-postgres": "17.12.0-beta.19",
-    "open-anatomy-3d": "0.1.0",
-    "three": "0.170.0"
+    "embedded-postgres": "17.12.0-beta.19"
   }
 }

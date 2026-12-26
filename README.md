@@ -147,7 +147,7 @@ Vài nguyên tắc khi sửa code:
 
 - Bài học, câu hỏi, ca bệnh, tổn thương minh hoạ và Daily Quiz chưa được giảng viên duyệt.
 - AI có thể trả lời sai, và có lúc mất hơn một phút khi nhà cung cấp quá tải.
-- Mô hình 3D cần mạng để tải Three.js. Bản điện thoại mới thử bằng trình duyệt giả lập, chưa thử trên iPhone thật.
+- Mô hình 3D cần mạng để tải lần đầu. Bản điện thoại mới thử bằng trình duyệt giả lập, chưa thử trên iPhone thật.
 - Chưa có thanh toán và gói trả phí.
 
 Danh sách đầy đủ: [docs/gioi-han.md](docs/gioi-han.md).

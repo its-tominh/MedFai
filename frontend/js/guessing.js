@@ -5,7 +5,7 @@ import { $, debounce, escapeHtml, showScreen, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
-import { isLiteModel, isPlainModel, setModelQuality } from './modelQuality.js';
+import { isLiteModel, isPlainModel, loadLibrary, setModelQuality } from './modelQuality.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
 import * as simTab from './simTab.js';
@@ -35,6 +35,7 @@ const FOCUS_SIDE = { parts: 'Danh sách câu', cases: 'Dấu hiệu', explore: '
 const TABS = { parts: partGame, cases: caseGame, explore: null, sim: simTab };
 
 let libs = null;               // module 3D giữ lại sau lần nạp đầu
+let libFailed = false;
 let viewer = null;
 let modelReady = false;
 let active = false;
@@ -102,7 +103,11 @@ export function init() {
     // Mô phỏng và Đoán bệnh có góc nhìn riêng khi đang chạy kịch bản hay đang xem tổn thương.
     if (btn && !TABS[tab]?.look?.(btn.dataset.cam)) stage.viewer?.look(btn.dataset.cam);
   });
-  $('#anatomy-retry-btn').addEventListener('click', () => { if (active) boot3D(++sessionSeq); });
+  $('#anatomy-retry-btn').addEventListener('click', () => {
+    // Trình duyệt có thể nhớ lần import() hỏng, nên lỗi thư viện chỉ tải lại trang mới chắc chắn hết.
+    if (libFailed) location.reload();
+    else if (active) boot3D(++sessionSeq);
+  });
 
   $('.anatomy-preset-row').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-layer-preset]');
@@ -271,9 +276,10 @@ async function boot3D(seq) {
   $('#anatomy-error').hidden = true;
   setLoading(true, 'Đang nạp thư viện 3D...', 0.1);
   try {
-    libs ??= await Promise.all([import('./bodyViewer3d.js'), import('./anatomyVi.js')])
+    libs ??= await loadLibrary(Promise.all([import('./bodyViewer3d.js'), import('./anatomyVi.js')]))
       .then(([body, vi]) => ({ body, vi }));
   } catch {
+    libFailed = true;
     if (seq === sessionSeq) showError('Không tải được thư viện 3D. Kiểm tra kết nối mạng rồi bấm "Thử lại".');
     return;
   }

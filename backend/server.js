@@ -49,14 +49,14 @@ const UPLOAD_PART_PATH_RE = /^\/api\/knowledge\/uploads\/[0-9a-f-]{36}\/parts\/\
 const UPLOAD_PART_BYTES = 3 * 1024 * 1024;   // 3 MB thành 4 MB base64, vừa giới hạn 4,5 MB mỗi yêu cầu của Vercel
 const DAILY_RETRY_COOLDOWN_MS = 15 * 60 * 1000;
 
-// Lớp bảo vệ thứ hai cho SPA (frontend có inline script + Three.js/MeshoptDecoder WASM qua jsDelivr + ảnh HTTPS).
+// Lớp bảo vệ thứ hai cho SPA (frontend có inline script + MeshoptDecoder WASM + ảnh HTTPS).
 const CSP_HEADER = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://cdn.jsdelivr.net blob: data:",
+  "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "frame-src 'none'",
