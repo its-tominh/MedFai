@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
 import { AppError } from './errors.js';
+import { createRateLimits, trustProxyHops } from './rateLimits.js';
+import { createShortCache } from './shortCache.js';
 import { staticFiles } from './staticFiles.js';
 import * as defaultDb from './db.js';
 import {
@@ -83,7 +84,7 @@ const db = deps.db || defaultDb;
 const sendAuthCodeEmail = deps.sendAuthCodeEmail || defaultSendAuthCodeEmail;
 const exchangeGoogleCode = deps.exchangeGoogleCode || defaultExchangeGoogleCode;
 const app = express();
-app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
+app.set('trust proxy', trustProxyHops());
 app.disable('x-powered-by');
 app.use(securityHeaders);
 if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
@@ -95,18 +96,17 @@ const jsonQuiz = express.json({ limit: '4mb' });
 const isLargeQuizWrite = (req) => (req.method === 'POST' || req.method === 'PUT') && /^\/api\/quizzes(?:\/[0-9a-f-]{36})?$/i.test(req.path);
 app.use((req, res, next) => ((req.method === 'POST' && req.path === KNOWLEDGE_UPLOAD_PATH) || (req.method === 'PUT' && UPLOAD_PART_PATH_RE.test(req.path)) || isLargeQuizWrite(req) ? next() : jsonDefault(req, res, next)));
 
-const limiter = (windowMs, limit, message) =>
-  rateLimit({ windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: message } });
-const aiLimiter = limiter(60_000, 6, 'Bạn gọi AI quá nhanh. Vui lòng đợi 1 phút rồi thử lại.');
-const chatLimiter = limiter(60_000, 10, 'Bạn hỏi nhanh quá, đợi mình một phút nhé.');
-const ingestLimiter = limiter(60_000, 60, 'Đang nạp tài liệu quá nhanh. Vui lòng đợi ít phút rồi thử lại.');
-const leadLimiter = limiter(60_000, 10, 'Bạn gửi thông tin quá nhiều lần. Vui lòng thử lại sau.');
-const playLimiter = limiter(60_000, 120, 'Thao tác quá nhanh. Vui lòng thử lại sau.');
-const syncLimiter = limiter(60_000, 60, 'Đồng bộ tiến độ quá nhanh. Vui lòng thử lại sau.');
-const loginLimiter = limiter(60_000, 10, 'Thao tác đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.');
-const registerLimiter = limiter(60_000, 5, 'Bạn tạo tài khoản quá nhiều lần. Vui lòng thử lại sau ít phút.');
-const otpLimiter = limiter(60 * 60_000, 10, 'Bạn yêu cầu mã xác nhận quá nhiều lần. Vui lòng thử lại sau.');
-const cronLimiter = limiter(60_000, 10, 'Gọi tác vụ Daily Quiz quá nhanh. Vui lòng thử lại sau.');
+const {
+  ai: aiLimiter, chat: chatLimiter, ingest: ingestLimiter, lead: leadLimiter, play: playLimiter, sync: syncLimiter,
+  login: loginLimiter, register: registerLimiter, otp: otpLimiter, cron: cronLimiter,
+} = createRateLimits();
+// Cả lớp mở cùng một quiz trong vài giây. Máy chủ khác trên Vercel không biết quiz vừa sửa, nên chỉ nhớ rất ngắn.
+const playQuizCache = createShortCache({ ttlMs: 5_000 });
+const publicListCache = createShortCache({ ttlMs: 5_000 });
+function forgetQuiz(id) {
+  if (id) playQuizCache.delete(id.toLowerCase());
+  publicListCache.clear();
+}
 const DAILY_QUIZ_ENABLED = String(process.env.DAILY_QUIZ_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
 const DAILY_QUIZ_EPOCH_CFG = process.env.DAILY_QUIZ_EPOCH || DAILY_QUIZ_EPOCH;
 const DAILY_QUIZ_HOUR_CFG = Number(process.env.DAILY_QUIZ_HOUR_VN ?? DAILY_QUIZ_ROLLOVER_HOUR_VN);
@@ -384,6 +384,15 @@ async function requireAdmin(req, res, next) {
 async function loadQuiz(req, _res, next) {
   if (!UUID_RE.test(req.params.id)) return next(new AppError(404, 'Không tìm thấy quiz.'));
   const quiz = await db.getQuiz(req.params.id);
+  if (!quiz) return next(new AppError(404, 'Không tìm thấy quiz. Có thể đường dẫn đã sai hoặc quiz đã bị xoá.'));
+  req.quiz = quiz;
+  next();
+}
+
+// Dùng cho người chơi: quiz đã công khai được nhớ vài giây. Chủ quiz xem, sửa, xoá vẫn qua loadQuiz để luôn thấy bản mới.
+async function loadPlayQuiz(req, _res, next) {
+  if (!UUID_RE.test(req.params.id)) return next(new AppError(404, 'Không tìm thấy quiz.'));
+  const quiz = await playQuizCache.get(req.params.id.toLowerCase(), () => db.getQuiz(req.params.id), (found) => found?.status === 'published');
   if (!quiz) return next(new AppError(404, 'Không tìm thấy quiz. Có thể đường dẫn đã sai hoặc quiz đã bị xoá.'));
   req.quiz = quiz;
   next();
@@ -935,10 +944,13 @@ app.get('/api/quizzes/public', playLimiter, async (req, res) => {
   const offset = (page - 1) * limit;
 
   const win = currentDailyWindow();
-  const [{ items, total, categoryCounts }, todayDaily] = await Promise.all([
-    db.listPublicQuizzes({ category, onlyDaily, search, sort, limit, offset }),
-    db.getDailyQuizByDate(win.dailyDate),
-  ]);
+  const filters = { category, onlyDaily, search, sort, limit, offset };
+  // Chưa có Daily Quiz hôm nay thì không nhớ, để quiz vừa soạn xong hiện ra ngay.
+  const [{ items, total, categoryCounts }, todayDaily] = await publicListCache.get(
+    JSON.stringify([win.dailyDate, filters]),
+    () => Promise.all([db.listPublicQuizzes(filters), db.getDailyQuizByDate(win.dailyDate)]),
+    ([, daily]) => Boolean(daily),
+  );
 
   let dailyStatus = 'ready';
   if (!todayDaily) {
@@ -1037,6 +1049,7 @@ async function updateQuizHandler(req, res) {
     endsAt,
   });
   if (!quiz) throw new AppError(404, 'Không tìm thấy quiz để cập nhật.');
+  forgetQuiz(quiz.id);
   res.json({ quiz });
 }
 app.put('/api/quizzes/:id', requireAdmin, jsonQuiz, loadQuiz, updateQuizHandler);
@@ -1046,6 +1059,7 @@ app.post('/api/quizzes/:id', requireAdmin, jsonQuiz, loadQuiz, updateQuizHandler
 app.delete('/api/quizzes/:id', requireAdmin, loadQuiz, async (req, res) => {
   if (!isQuizOwner(req.quiz, req.admin.id)) throw new AppError(403, 'Bạn không có quyền xoá quiz này.');
   if (!(await db.deleteQuiz(req.quiz.id, req.admin.id))) throw new AppError(404, 'Không tìm thấy quiz để xoá.');
+  forgetQuiz(req.quiz.id);
   res.json({ quiz: { id: req.quiz.id } });
 });
 
@@ -1273,18 +1287,25 @@ app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) =
 
 // ---------- Người chơi (công khai) ----------
 
-app.get('/api/quizzes/:id', playLimiter, loadQuiz, requirePlayableQuiz, (req, res) => {
+app.get('/api/quizzes/:id', playLimiter, loadPlayQuiz, requirePlayableQuiz, (req, res) => {
   res.json({ quiz: toPublicQuiz(req.quiz) });
 });
 
-app.post('/api/quizzes/:id/attempts', playLimiter, loadQuiz, requirePlayableQuiz, async (req, res) => {
+app.post('/api/quizzes/:id/attempts', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
   const attemptId = randomUUID();
-  await db.createQuizAttempt({ attemptId, quizId: req.quiz.id });
+  try {
+    await db.createQuizAttempt({ attemptId, quizId: req.quiz.id });
+  } catch (err) {
+    // Quiz vừa bị xoá trong lúc bản nhớ tạm còn hạn.
+    if (err?.code !== '23503') throw err;
+    forgetQuiz(req.quiz.id);
+    throw new AppError(404, 'Không tìm thấy quiz. Có thể đường dẫn đã sai hoặc quiz đã bị xoá.');
+  }
   res.status(201).json({ attemptId });
 });
 
 // Lượt chơi dở dang (F5 giữa chừng): trả câu đang chơi, thời gian đã trôi và kết quả các câu đã trả lời.
-app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadQuiz, async (req, res) => {
+app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadPlayQuiz, async (req, res) => {
   const attemptId = normalizePlayId(req.params.attemptId);
   const attempt = attemptId ? await db.getQuizAttempt(attemptId, req.quiz.id) : null;
   if (!attempt) throw new AppError(404, 'Không tìm thấy lượt chơi.');
@@ -1311,7 +1332,7 @@ app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadQuiz, async (re
   });
 });
 
-app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadQuiz, requirePlayableQuiz, async (req, res) => {
+app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
   if ((req.quiz.boosts_enabled ?? true) === false) {
     throw new AppError(403, 'Quiz này không cho phép sử dụng quyền trợ giúp.');
   }
@@ -1333,7 +1354,7 @@ app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadQuiz, requirePlayableQ
   res.json({ removeIndices });
 });
 
-app.post('/api/quizzes/:id/check', playLimiter, loadQuiz, requirePlayableQuiz, async (req, res) => {
+app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
   const attemptId = normalizePlayId(req.body?.attemptId);
   const index = Number(req.body?.questionIndex);
   const q = req.quiz.questions[index];
@@ -1407,16 +1428,18 @@ async function countPlay(quizId, playId, result) {
   }
 }
 
-app.post('/api/quizzes/:id/preview-score', playLimiter, loadQuiz, async (req, res) => {
+app.post('/api/quizzes/:id/preview-score', playLimiter, loadPlayQuiz, async (req, res) => {
   const { attemptId, result } = await getCompletedAttempt(req);
-  await countPlay(req.quiz.id, attemptId, result);
-  const { rank, total } = await db.getRank(req.quiz.id, result.score, result.completionTime);
+  const [{ rank, total }] = await Promise.all([
+    db.getRank(req.quiz.id, result.score, result.completionTime),
+    countPlay(req.quiz.id, attemptId, result),
+  ]);
   // Người đã có tên trên bảng (trình duyệt báo returning) không được tính thêm lần nữa.
   const returning = req.body?.returning === true;
   res.json({ ...result, rank, totalPlayers: returning ? Math.max(total, rank) : total + 1 });
 });
 
-app.post('/api/quizzes/:id/leads', leadLimiter, loadQuiz, async (req, res) => {
+app.post('/api/quizzes/:id/leads', leadLimiter, loadPlayQuiz, async (req, res) => {
   const fullName = normalizeName(req.body?.fullName);
   const player = playerKey(req.quiz.id, req.body?.playerId);
   const { attemptId, result } = await getCompletedAttempt(req);
@@ -1432,7 +1455,7 @@ app.post('/api/quizzes/:id/leads', leadLimiter, loadQuiz, async (req, res) => {
   });
 });
 
-app.get('/api/quizzes/:id/leaderboard', playLimiter, loadQuiz, async (req, res) => {
+app.get('/api/quizzes/:id/leaderboard', playLimiter, loadPlayQuiz, async (req, res) => {
   const player = req.query.player ? playerKey(req.quiz.id, req.query.player) : null;
   const rows = await db.getLeaderboard(req.quiz.id);
   res.json({

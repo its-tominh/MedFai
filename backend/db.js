@@ -35,12 +35,17 @@ function getPool() {
   return pool;
 }
 
+// Mọi kết nối đều đang bận: `pg` báo lỗi này sau connectionTimeoutMillis và không kèm mã.
+const BUSY_MESSAGE = 'Máy chủ đang quá đông. Vui lòng thử lại sau ít giây.';
+const isPoolTimeout = (err) => !err.code && /timeout exceeded when trying to connect/i.test(err.message);
+
 async function query(text, params, client = getPool()) {
   try {
     return await client.query(text, params);
   } catch (err) {
     if (err instanceof AppError) throw err;
     console.error('[db] Truy vấn thất bại:', err.code, err.message);
+    if (isPoolTimeout(err)) throw new AppError(503, BUSY_MESSAGE);
     if (err.code === '42P01' || err.code === '42703' || err.constraint === 'ai_usage_kind_check') {
       throw Object.assign(new AppError(503, 'Chưa tạo hoặc cập nhật bảng dữ liệu. Hãy chạy "npm run db:init" trong thư mục backend.'), { missingSchema: true });
     }
@@ -54,6 +59,7 @@ async function query(text, params, client = getPool()) {
 function toConnectError(err) {
   if (err instanceof AppError) return err;
   console.error('[db] Không mở được kết nối PostgreSQL:', err.code, err.message);
+  if (isPoolTimeout(err)) return new AppError(503, BUSY_MESSAGE);
   return new AppError(503, 'Không kết nối được tới PostgreSQL. Kiểm tra DATABASE_URL và trạng thái máy chủ CSDL.');
 }
 
@@ -85,36 +91,9 @@ export async function checkDb() {
 
 const QUIZ_COLUMNS = `id, owner_id, title, topic, hashtags, category, is_public, daily_date, daily_number, source, questions, rag_used, streak_bonus, boosts_enabled, status, starts_at, ends_at, created_at, updated_at`;
 
-let quizSchemaPromise = null;
-async function ensureQuizSchema() {
-  if (!quizSchemaPromise) {
-    quizSchemaPromise = query(`
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS streak_bonus BOOLEAN NOT NULL DEFAULT TRUE;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS boosts_enabled BOOLEAN NOT NULL DEFAULT TRUE;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS hashtags VARCHAR(200);
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS category VARCHAR(50);
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT TRUE;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS daily_date DATE;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS daily_number INTEGER;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published'));
-      ALTER TABLE quizzes ALTER COLUMN status SET DEFAULT 'draft';
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ;
-      ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
-      CREATE INDEX IF NOT EXISTS idx_quizzes_public_list ON quizzes (status, is_public, created_at DESC);
-      CREATE UNIQUE INDEX IF NOT EXISTS uq_quizzes_daily_date ON quizzes (daily_date) WHERE daily_date IS NOT NULL;
-    `).catch((err) => {
-      quizSchemaPromise = null;
-      throw err;
-    });
-  }
-  return quizSchemaPromise;
-}
-
 export async function createQuiz({
   ownerId, title, topic, hashtags = null, category = null, isPublic = true, source, questions, ragUsed = false, streakBonus = true, boostsEnabled = true, status = 'draft', startsAt = null, endsAt = null,
 }) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `INSERT INTO quizzes (owner_id, title, topic, hashtags, category, is_public, source, questions, rag_used, streak_bonus, boosts_enabled, status, starts_at, ends_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13, $14)
@@ -126,7 +105,6 @@ export async function createQuiz({
 }
 
 export async function getQuiz(id) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `SELECT ${QUIZ_COLUMNS} FROM quizzes WHERE id = $1`,
     [id]
@@ -135,7 +113,6 @@ export async function getQuiz(id) {
 }
 
 export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, category = null, isPublic = true, questions, streakBonus = true, boostsEnabled = true, status, startsAt, endsAt }) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `UPDATE quizzes
         SET title          = $3,
@@ -162,7 +139,6 @@ export async function updateQuiz({ id, ownerId, title, topic, hashtags = null, c
 // Lượt chơi = số dòng quiz_plays; lấy GREATEST với tổng play_count vì lượt chơi trước khi có quiz_plays
 // chỉ còn lại trong leads_scores — nhờ vậy lượt chơi luôn ≥ số người lưu điểm và tỷ lệ không vượt 100%.
 export async function listQuizzes(ownerId, limit = 200) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `WITH scoped AS (
        SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.is_public, q.daily_date, q.daily_number, q.source, q.rag_used,
@@ -238,7 +214,6 @@ async function inferPublicCategories() {
 }
 
 export async function listPublicQuizzes({ category = null, onlyDaily = false, search = '', sort = 'newest', limit = 15, offset = 0 } = {}) {
-  await ensureQuizSchema();
   const inferred = category ? await inferPublicCategories() : null;
   const conditions = [`q.status = 'published'`, `q.is_public = TRUE`, `q.${MEDFAI_QUIZZES_SQL}`];
   const params = [];
@@ -355,7 +330,6 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
 }
 
 export async function getDailyQuizByDate(dailyDate) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `SELECT q.id, q.title, q.topic, q.hashtags, q.category, q.source, q.daily_date::text AS daily_date, q.daily_number,
             q.starts_at, q.ends_at, q.created_at,
@@ -377,7 +351,6 @@ export async function getDailyQuizByDate(dailyDate) {
 }
 
 export async function getRecentDailyTopics(limit = 14) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `SELECT topic FROM quizzes WHERE daily_date IS NOT NULL AND topic IS NOT NULL ORDER BY daily_date DESC LIMIT $1`,
     [limit]
@@ -387,7 +360,6 @@ export async function getRecentDailyTopics(limit = 14) {
 
 // Câu AI đã soạn trước đây cho đúng chủ đề này (`ownerId` null = Daily Quiz), mới nhất trước, để lần sau hỏi ý khác.
 export async function listAskedQuestions({ ownerId = null, topic, limit = 20 }) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `SELECT item->>'question' AS question
        FROM quizzes q, jsonb_array_elements(q.questions) WITH ORDINALITY AS e(item, position)
@@ -400,7 +372,6 @@ export async function listAskedQuestions({ ownerId = null, topic, limit = 20 }) 
 }
 
 export async function createDailyQuiz({ dailyDate, dailyNumber, title, topic, category, hashtags = '#DailyQuiz', questions, ragUsed = false }) {
-  await ensureQuizSchema();
   const { rows } = await query(
     `INSERT INTO quizzes (owner_id, title, topic, hashtags, category, is_public, daily_date, daily_number, source, questions, rag_used, streak_bonus, boosts_enabled, status)
      VALUES (NULL, $1, $2, $3, $4, TRUE, $5::date, $6, 'ai', $7::jsonb, $8, TRUE, TRUE, 'published')
@@ -1116,12 +1087,14 @@ export async function syncProgress(accountId, incoming, { firstTime = false } = 
       [accountId, JSON.stringify(lessons)]);
     const activities = { guess_best: merged.guessBest, guess_cases: merged.guessCases, shift: merged.shift };
     if (await canSaveStudyExtra(run)) activities.study_extra = merged.study;
-    for (const [name, data] of Object.entries(activities)) {
-      if (!data || !Object.keys(data).length) continue;
+    const changed = Object.entries(activities).filter(([, data]) => data && Object.keys(data).length);
+    if (changed.length) {
+      // Một câu lệnh cho mọi hoạt động: mỗi lượt hỏi cơ sở dữ liệu là thêm thời gian giữ kết nối.
       await run(
-        `INSERT INTO activity_progress (account_id, activity, data) VALUES ($1, $2, $3::jsonb)
+        `INSERT INTO activity_progress (account_id, activity, data)
+         SELECT $1, activity, data FROM jsonb_each($2::jsonb) AS t(activity, data)
          ON CONFLICT (account_id, activity) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
-          WHERE activity_progress.data IS DISTINCT FROM EXCLUDED.data`, [accountId, name, JSON.stringify(data)]);
+          WHERE activity_progress.data IS DISTINCT FROM EXCLUDED.data`, [accountId, JSON.stringify(Object.fromEntries(changed))]);
     }
     return merged;
   });
