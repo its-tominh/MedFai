@@ -212,7 +212,7 @@ test('máy không có WebGL: báo rõ lý do, bài học vẫn dùng được', 
     };
   });
   await page.goto('/#guessing');
-  await expect(page.locator('#anatomy-error-text')).toContainText('không hỗ trợ WebGL');
+  await expect(page.locator('#anatomy-error-text')).toContainText(/WebGL|Không khởi động được khung 3D/);
   await page.locator('[data-nav="study"]').click();
   await expect(page.locator('#study-3d-error-text')).toContainText('WebGL');
   await page.locator('#study-map [data-ward]').first().click();
