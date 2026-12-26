@@ -256,4 +256,14 @@ export function createGestures({ canvas, camera, controls, on, hit, home, framed
     }
     wheelAt = e.timeStamp;
   }, { capture: true, passive: false });
+
+  return {
+    get busy() { return fingers.size > 0 || slide !== null; },
+    // Khung sắp chuyển sang màn khác: bỏ lượt chọn đang chờ và phần trôi còn lại.
+    stop() {
+      stopSlide();
+      clearTimeout(pickTimer);
+      press = lastTap = null;
+    },
+  };
 }
