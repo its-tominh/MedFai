@@ -1,12 +1,24 @@
 // Chọn bản mô hình 3D: "full" (nét) hoặc "lite" (nhẹ, khoảng 2 MB). Dùng chung cho Guessing, Study và Ca trực.
 import { storage } from './app.js';
-import { MODEL_VERSION, bodyUrl, moreUrl } from './modelFiles.js';
+import { LITE_VERSION, bodyUrl, moreUrl } from './modelFiles.js';
 
 const KEY = 'qlv_model_quality';   // 'full' | 'lite' khi người dùng tự chọn; không có = tự chọn theo máy
 const PHONE_MAX_PX = 600;          // cạnh ngắn của màn hình; lớn hơn là máy tính bảng
 
+// Card đồ họa vẽ không kịp lúc xoay hình thì bodyViewer3d.js tăng mức này: 0 = vẽ như thường, 1 = lúc xoay vẽ lưới thưa và
+// ít điểm ảnh hơn, 2 = thêm lần mở sau vẽ theo lối của máy yếu. Nhớ lại hai tuần, vì có khi máy chỉ đang nóng.
+const STRAIN_KEY = 'qlv_gpu_strain';   // { level, at }
+const STRAIN_KEEP_MS = 14 * 24 * 3600 * 1000;
+export const MAX_STRAIN = 2;
+export function gpuStrain() {
+  const saved = storage.get(STRAIN_KEY);
+  return saved && Date.now() - saved.at < STRAIN_KEEP_MS ? Math.min(MAX_STRAIN, saved.level) : 0;
+}
+export const saveStrain = (level) => storage.set(STRAIN_KEY, { level, at: Date.now() });
+
 // Trên màn điện thoại bản nhẹ trông gần như bản nét mà tải ít hơn khoảng 5 lần.
 function prefersLite() {
+  if (gpuStrain() === MAX_STRAIN) return true;
   if (!window.matchMedia('(pointer: coarse)').matches) return false;
   if (Math.min(screen.width, screen.height) < PHONE_MAX_PX) return true;
   // deviceMemory không có trên iPad; khi đó chỉ dựa vào dấu máy yếu đặt ở đầu index.html.
@@ -24,14 +36,14 @@ export const isPlainModel = () => storage.get(KEY) === 'lite';
 export const setModelQuality = (quality) => storage.set(KEY, quality);
 
 // Máy đã từng tải bản nhẹ thì nó còn trong bộ đệm của trình duyệt: mở thẳng bản đó, khỏi qua bản rất nhẹ.
-const SEEN_KEY = 'qlv_model_seen';   // { v: MODEL_VERSION, sexes: ['male', ...] }
+const SEEN_KEY = 'qlv_model_seen';   // { v: LITE_VERSION, sexes: ['male', ...] }
 const seenSexes = () => {
   const seen = storage.get(SEEN_KEY);
-  return seen?.v === MODEL_VERSION && Array.isArray(seen.sexes) ? seen.sexes : [];
+  return seen?.v === LITE_VERSION && Array.isArray(seen.sexes) ? seen.sexes : [];
 };
 export function rememberModel(sex) {
   const sexes = seenSexes();
-  if (!sexes.includes(sex)) storage.set(SEEN_KEY, { v: MODEL_VERSION, sexes: [...sexes, sex] });
+  if (!sexes.includes(sex)) storage.set(SEEN_KEY, { v: LITE_VERSION, sexes: [...sexes, sex] });
 }
 
 const SLOW_MBPS = 5;

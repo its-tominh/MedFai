@@ -13,7 +13,8 @@ const MODEL_FILES = fileURLToPath(new URL('../../frontend/js/modelFiles.js', imp
 
 test('MODEL_VERSION đổi theo nội dung các tệp mô hình 3D', () => {
   const isMini = (name) => /-mini\.glb$|\.webp$/.test(name);
-  for (const [constant, wants] of [['MODEL_VERSION', (name) => !isMini(name)], ['MINI_VERSION', isMini]]) {
+  const isLite = (name) => name.endsWith('-lite.glb');
+  for (const [constant, wants] of [['MODEL_VERSION', (name) => !isMini(name) && !isLite(name)], ['LITE_VERSION', isLite], ['MINI_VERSION', isMini]]) {
     const hash = createHash('sha1');
     for (const name of readdirSync(MODELS).filter((n) => /\.(?:glb|webp)$/.test(n) && wants(n)).sort()) {
       hash.update(name).update(createHash('sha1').update(readFileSync(path.join(MODELS, name))).digest());
@@ -21,6 +22,16 @@ test('MODEL_VERSION đổi theo nội dung các tệp mô hình 3D', () => {
     const version = readFileSync(MODEL_FILES, 'utf8').match(new RegExp(`${constant} = '([^']*)'`))?.[1];
     const wanted = hash.digest('hex').slice(0, 10);
     assert.ok(version === wanted, `Tệp mô hình đã đổi: sửa ${constant} trong frontend/js/modelFiles.js thành '${wanted}'`);
+  }
+});
+
+test('mọi bộ phận của bản nhẹ có mức lưới thưa cho máy yếu', () => {
+  for (const name of ['body-male', 'more-male', 'body-female', 'more-female']) {
+    const bytes = readFileSync(path.join(MODELS, `${name}-lite.glb`));
+    const { meshes, accessors } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
+    for (const { name: part, primitives: [{ indices, extras }] } of meshes) {
+      assert.ok(extras?.far > 0 && extras.far < accessors[indices].count, `${name}: ${part}. Chạy node scripts/makeMiniModels.js`);
+    }
   }
 });
 
