@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildLookup, definedIn, fullNames, lookUp, pairIn, placesIn, urgentIn } from '../../frontend/js/companionLookup.js';
-import { DETAIL_VI } from '../../frontend/js/anatomyVi.js';
+import { DETAIL_VI, correctMeshKey } from '../../frontend/js/anatomyVi.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../frontend/data/${name}.json`, import.meta.url)));
 const { nodes } = read('study-mesh-map');
@@ -45,7 +45,13 @@ test('part-lessons.json khớp với nhóm bộ phận trong mô hình 3D và b�
   for (const file of ['body-male', 'more-male', 'body-female', 'more-female']) {
     const glb = readFileSync(new URL(`../../frontend/models/${file}-lite.glb`, import.meta.url));
     const model = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
-    for (const node of model.nodes) for (const child of node.children || []) groups.set(baseOf(model.nodes[child].name), baseOf(node.name));
+    for (const node of model.nodes) {
+      for (const child of node.children || []) {
+        const childNode = model.nodes[child];
+        const fixed = correctMeshKey(childNode.name, node.name, childNode.translation?.[0] || 0);
+        groups.set(baseOf(fixed.key), baseOf(fixed.groupKey));
+      }
+    }
   }
   const inLessons = new Set(lessons.flatMap((l) => (nodes[l.id]?.meshes || []).map(baseOf)));
   const expected = {};
@@ -57,6 +63,11 @@ test('part-lessons.json khớp với nhóm bộ phận trong mô hình 3D và b�
     if (lesson) (expected[lesson.id] ??= []).push(base);
   }
   assert.deepEqual(read('part-lessons'), expected, `Thay frontend/data/part-lessons.json bằng:\n${JSON.stringify(expected)}`);
+  const partLessons = read('part-lessons');
+  for (const artery of ['hepatic_artery', 'gastric_arteries', 'superior_mesenteric_artery']) {
+    assert.ok(partLessons['dong-mach-chu'].includes(artery), `${artery} phải thuộc bài dong-mach-chu`);
+  }
+  assert.ok(partLessons['mach-chi'].includes('deep_femoral_vein'));
 });
 
 test('nhận ra bộ phận được hỏi và được nhắc nhiều trong câu trả lời', () => {

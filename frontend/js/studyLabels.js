@@ -160,11 +160,23 @@ export function createLabels(box, body, wanted) {
       const d = under
         ? `M${x.toFixed(1)} ${(row.y + (Math.sign(off) * row.h) / 2).toFixed(1)}V${y.toFixed(1)}`
         : `M${start} ${row.y.toFixed(1)}H${bend}L${x.toFixed(1)} ${y.toFixed(1)}`;
-      for (const node of [row.halo, row.line, row.dot]) node.style.visibility = covered ? 'hidden' : '';
-      row.halo.setAttribute('d', d);
-      row.line.setAttribute('d', d);
-      row.dot.setAttribute('cx', x.toFixed(1));
-      row.dot.setAttribute('cy', y.toFixed(1));
+      if (row.covered !== covered) {
+        row.covered = covered;
+        for (const node of [row.halo, row.line, row.dot]) node.style.visibility = covered ? 'hidden' : '';
+      }
+      if (row.lastD !== d) {
+        row.lastD = d;
+        row.halo.setAttribute('d', d);
+        row.line.setAttribute('d', d);
+      }
+      const cx = x.toFixed(1);
+      const cy = y.toFixed(1);
+      if (row.lastCx !== cx || row.lastCy !== cy) {
+        row.lastCx = cx;
+        row.lastCy = cy;
+        row.dot.setAttribute('cx', cx);
+        row.dot.setAttribute('cy', cy);
+      }
     }
   }
 

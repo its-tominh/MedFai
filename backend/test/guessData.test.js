@@ -8,7 +8,7 @@ const read = (path) => readFile(file(path), 'utf8');
 const parts = JSON.parse(await read('data/guess-parts.json'));
 const cases = JSON.parse(await read('data/guess-cases.json'));
 const source = await read('js/anatomyVi.js');
-const { PART_VI, MUSCLE_VI, DETAIL_VI, SYSTEM_ORDER, isMuscleKey, isUnitKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+const { PART_VI, MUSCLE_VI, DETAIL_VI, EXTRA_GROUPS, CATEGORY_VI, CANONICAL_GROUP, SYSTEM_ORDER, isMuscleKey, isUnitKey, correctMeshKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
 const rules = await import(`data:text/javascript,${encodeURIComponent(await read('js/stationRules.js'))}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
@@ -170,6 +170,72 @@ describe('Từng cơ riêng và bản mô hình nhẹ', () => {
         assert.ok(small < big / 2, `${kind}-${sex}: ${small} so với ${big}`);
       }
     }
+  });
+
+  test('từ điển PART_VI khớp đúng số lượng catalog + EXTRA_GROUPS và mọi category có tên tiếng Việt', async () => {
+    const { ANATOMY_BY_KEY } = await import('../../frontend/vendor/open-anatomy-3d-0.1.0/index.js');
+    const expected = new Set([...Object.keys(ANATOMY_BY_KEY), ...Object.keys(EXTRA_GROUPS)]);
+    assert.deepEqual(Object.keys(PART_VI).sort(), [...expected].sort());
+    for (const entry of Object.values(EXTRA_GROUPS)) {
+      assert.ok(CATEGORY_VI[entry.category], `${entry.key}: thiếu CATEGORY_VI["${entry.category}"]`);
+    }
+  });
+
+  test('correctMeshKey sửa đúng các cặp đảo trái/phải, fibular_vein_r lạc nhóm và tự tắt khi GLB đã sửa', () => {
+    assert.deepEqual(correctMeshKey('fibular_vein_r', 'veins_leg_l', 0.078), { key: 'veins_leg_other_l', groupKey: 'veins_leg_l' });
+    assert.deepEqual(correctMeshKey('fibular_vein_r', 'veins_leg_r', -0.066), { key: 'fibular_vein_r', groupKey: 'veins_leg_r' });
+    // Đang đảo trái/phải (x > 0 là bên trái bệnh nhân, x < 0 là bên phải).
+    assert.deepEqual(correctMeshKey('middle_constrictor_r', 'pharynx', 0.008), { key: 'middle_constrictor_l', groupKey: 'pharynx' });
+    assert.deepEqual(correctMeshKey('middle_constrictor_l', 'pharynx', -0.01), { key: 'middle_constrictor_r', groupKey: 'pharynx' });
+    assert.deepEqual(correctMeshKey('lateral_temporomandibular_ligament_l', 'jaw_joint_l', -0.055), { key: 'lateral_temporomandibular_ligament_r', groupKey: 'jaw_joint_r' });
+    assert.deepEqual(correctMeshKey('lateral_temporomandibular_ligament_r', 'jaw_joint_r', 0.054), { key: 'lateral_temporomandibular_ligament_l', groupKey: 'jaw_joint_l' });
+    // Nếu GLB gốc đã đặt đúng phía thì giữ nguyên.
+    assert.deepEqual(correctMeshKey('middle_constrictor_l', 'pharynx', 0.008), { key: 'middle_constrictor_l', groupKey: 'pharynx' });
+    assert.deepEqual(correctMeshKey('lateral_temporomandibular_ligament_r', 'jaw_joint_r', -0.055), { key: 'lateral_temporomandibular_ligament_r', groupKey: 'jaw_joint_r' });
+    // Các mạch trùng tên về đúng nhóm giải phẫu chuẩn.
+    assert.deepEqual(correctMeshKey('portal_vein', 'arteries_abdomen', 0), { key: 'portal_vein', groupKey: 'veins_abdomen' });
+    assert.deepEqual(correctMeshKey('hepatic_artery', 'veins_abdomen', 0), { key: 'hepatic_artery', groupKey: 'arteries_abdomen' });
+    assert.deepEqual(correctMeshKey('superior_mesenteric_artery', 'veins_pelvis', 0), { key: 'superior_mesenteric_artery', groupKey: 'arteries_abdomen' });
+    assert.deepEqual(correctMeshKey('deep_femoral_vein_l', 'veins_pelvis', 0.07), { key: 'deep_femoral_vein_l', groupKey: 'veins_leg_l' });
+  });
+
+  test('correctMeshKey xử lý nhất quán toàn bộ tệp GLB full/lite: không trùng khác nhóm, đúng bên L/R đã sửa, không dư CANONICAL_GROUP', async () => {
+    const usedCanonical = new Set();
+    for (const sex of ['male', 'female']) {
+      for (const suffix of ['', '-lite']) {
+        const assigned = new Map();
+        for (const kind of ['body', 'more']) {
+          const json = await modelJson(`${kind}-${sex}${suffix}`);
+          const parentOf = new Map();
+          for (const node of json.nodes) for (const ci of node.children || []) parentOf.set(ci, node.name);
+          for (let i = 0; i < json.nodes.length; i++) {
+            const node = json.nodes[i];
+            if (node.mesh === undefined) continue;
+            const rawGroup = PART_VI[node.name] ? node.name : parentOf.get(i);
+            const pos = json.accessors[json.meshes[node.mesh].primitives[0].attributes.POSITION];
+            const scaleX = node.scale?.[0] ?? 1;
+            const transX = node.translation?.[0] ?? 0;
+            const cx = (((pos.min[0] + pos.max[0]) / 2) / 32767) * scaleX + transX;
+            const fixed = correctMeshKey(node.name, rawGroup, cx);
+            assert.ok(PART_VI[fixed.groupKey], `${kind}-${sex}${suffix}: nhóm lạ "${fixed.groupKey}" cho ${node.name}`);
+            assert.ok(!(fixed.key === 'fibular_vein_r' && fixed.groupKey === 'veins_leg_l'), `${kind}-${sex}${suffix}: fibular_vein_r vẫn lạc nhóm`);
+            if (CANONICAL_GROUP[node.name]) usedCanonical.add(node.name);
+            if (/^(middle_constrictor|lateral_temporomandibular_ligament)_l$/.test(fixed.key)) {
+              assert.ok(cx > 0, `${kind}-${sex}${suffix}: ${fixed.key} phải ở X > 0 (cx=${cx})`);
+            }
+            if (/^(middle_constrictor|lateral_temporomandibular_ligament)_r$/.test(fixed.key)) {
+              assert.ok(cx < 0, `${kind}-${sex}${suffix}: ${fixed.key} phải ở X < 0 (cx=${cx})`);
+            }
+            if (assigned.has(fixed.key)) {
+              assert.equal(assigned.get(fixed.key), fixed.groupKey, `${kind}-${sex}${suffix}: ${fixed.key} map sang hai nhóm khác nhau`);
+            } else {
+              assigned.set(fixed.key, fixed.groupKey);
+            }
+          }
+        }
+      }
+    }
+    assert.deepEqual([...usedCanonical].sort(), Object.keys(CANONICAL_GROUP).sort());
   });
 });
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { download, isDownloaded } from '../../frontend/js/modelDownload.js';
+import { download, evict, isDownloaded } from '../../frontend/js/modelDownload.js';
 
 const HANG = new Promise(() => {});
 
@@ -92,4 +92,7 @@ test('thiếu tệp thì báo ngay, hai nơi cùng xin thì tải một lần, t
   assert.ok(isDownloaded('e.glb'));
   await finish(t, download('e.glb'));
   assert.equal(calls.length, 2);
+  assert.equal(evict('e.glb'), true);
+  assert.equal(isDownloaded('e.glb'), false);
+  assert.equal(evict('e.glb'), false);
 });

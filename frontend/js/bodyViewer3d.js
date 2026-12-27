@@ -7,12 +7,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ANATOMY_BY_KEY, jointAnchor, structuresFor } from 'open-anatomy-3d';
-import { EXTRA_GROUPS, SYSTEM_META, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
+import { EXTRA_GROUPS, SYSTEM_META, correctMeshKey, formatAnatomyInfo, formatUnitInfo, isRestKey, isUnitKey } from './anatomyVi.js';
 import { createStillRender, SOLID_LAYER } from './stillRender.js';
 import { clusterRaycast, prepareRaycast } from './fastRaycast.js';
 import { canBatch, createPartBatches } from './partBatch.js';
 import { createGestures } from './viewGestures.js';
-import { download, isDownloaded } from './modelDownload.js';
+import { download, evict, isDownloaded } from './modelDownload.js';
 import { bodyPieces, moreUrl } from './modelFiles.js';
 import { MAX_STRAIN, firstLevel, gpuStrain, rememberModel, saveStrain } from './modelQuality.js';
 
@@ -379,6 +379,8 @@ function buildViewer(host, callbacks, layout) {
   let touchedAt = 0;
   let rich = false;               // có vân bề mặt và lớp ướt trên nội tạng
   let parts = new Map();          // key -> { info, meshes, center, offset, glow... }
+  let partList = [];              // danh sách [key, part] khớp số thứ tự id của partBatch.js
+  let partIds = new Map();        // key -> id (1-based) để tra O(1) khi dò bộ phận đang thấy
   let groups = new Map();         // khóa nhóm cơ -> { info, keys, center }
   let look = { solid: new Set(), ghost: new Map(), extra: new Set(), faint: new Map(), hidden: new Set(), pickGhost: false, prefer: new Set() };
   let marks = new Map();
@@ -411,6 +413,11 @@ function buildViewer(host, callbacks, layout) {
   let hoverFrame = 0;
   let sharpTimer = 0;
   let warmTimer = 0;
+  let warmIdle = 0;
+  let pickingWarmed = false;      // đã lập xong hộp bao dò tia cho mô hình đang giữ
+  let surveyTarget = null;        // render target dùng lại giữa các lần visibleSpots()
+  let surveyPixels = null;
+  let surveySize = '';
   let warmed = null;              // { rich, lite, ready, dispose } của shader biên dịch sẵn
   let loadSeq = 0;
   let dragging = false;
@@ -1212,7 +1219,7 @@ function buildViewer(host, callbacks, layout) {
       if (!groups.has(groupKey)) groups.set(groupKey, { info: baseInfo, keys: [], center: null });
       const { keys } = groups.get(groupKey);
       shade = UNIT_SHADES[keys.length % UNIT_SHADES.length];
-      keys.push(key);
+      if (!keys.includes(key)) keys.push(key);
     }
     if (!parts.has(key)) {
       parts.set(key, {
@@ -1399,13 +1406,19 @@ function buildViewer(host, callbacks, layout) {
   // Đưa mô hình vừa tải vào khung. before: bộ phận của bản đang hiện khi chỉ thay độ nét, để giữ màu trí nhớ và chỗ trên bảng của chúng.
   function install(root, nextLevel, before = null) {
     level = nextLevel;
-    if (level === 'lite') rememberModel(sex);
+    if (level === 'lite') {
+      rememberModel(sex);
+      // Bản rất nhẹ không bao giờ dùng lại trong phiên này: giải phóng ArrayBuffer khỏi bộ nhớ trên điện thoại.
+      for (const url of [...bodyPieces(sex, 'mini'), moreUrl(sex, 'mini')]) evict(url);
+    }
     if (model) {
       batches.dispose();
       scene.remove(model);
       disposeTree(model);
     }
     parts = new Map();
+    partList = [];
+    partIds = new Map();
     groups = new Map();
     glowParts.clear();
     tintParts.clear();
@@ -1420,8 +1433,14 @@ function buildViewer(host, callbacks, layout) {
     const found = [];
     root.traverse((obj) => { if (obj.isMesh) found.push(obj); });
     for (const mesh of found) {
-      const groupKey = entryOf(mesh.name) ? mesh.name : mesh.parent?.name;
-      if (entryOf(groupKey)) register(mesh, mesh.name !== groupKey && isUnitKey(mesh.name) ? mesh.name : groupKey, groupKey);
+      const rawGroup = entryOf(mesh.name) ? mesh.name : mesh.parent?.name;
+      if (!entryOf(rawGroup)) continue;
+      const box = mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
+      const centerX = box ? ((box.min.x + box.max.x) / 2) * mesh.scale.x + mesh.position.x : 0;
+      const fixed = correctMeshKey(mesh.name, rawGroup, centerX);
+      const groupKey = entryOf(fixed.groupKey) ? fixed.groupKey : rawGroup;
+      const unitKey = fixed.key !== groupKey && isUnitKey(fixed.key) ? fixed.key : groupKey;
+      register(mesh, unitKey, groupKey);
     }
 
     // Không tải được dây chằng và sụn thì khớp chỉ còn là tọa độ trong catalog: dựng một quả cầu nhỏ để thấy và bấm được.
@@ -1470,6 +1489,8 @@ function buildViewer(host, callbacks, layout) {
       part.tintTo.copy(old.tintTo);
       part.size.copy(old.size);   // lệch vài phần mười milimét là bảng đã đổi thứ tự
     }
+    partList = [...parts.entries()];
+    partIds = new Map(partList.map(([key], i) => [key, i + 1]));
     batches = batchParts();
     root.add(batches.group);
     addFloor();
@@ -1479,26 +1500,49 @@ function buildViewer(host, callbacks, layout) {
     spread = spreadTo;
     applySpread();
     paint();
+    pickingWarmed = false;
     warmPicking();
   }
 
   // ---------- Rê chuột và chọn bộ phận ----------
 
-  // Lập sẵn hộp bao từng bộ phận trong các khoảng nghỉ, để lần rê chuột đầu tiên không bị khựng.
-  function warmPicking() {
-    const waiting = [...parts.values()].flatMap((part) => part.meshes);
+  // Dừng công việc lập hộp bao dò tia đang chạy dở (khi đổi màn hoặc nạp mô hình mới).
+  function stopWarmPicking() {
     clearTimeout(warmTimer);
-    const next = () => {
-      const mesh = waiting.pop();
-      if (!mesh) return;
-      prepareRaycast(mesh.geometry);
-      warmTimer = setTimeout(next);
+    warmTimer = 0;
+    if (warmIdle && typeof cancelIdleCallback === 'function') cancelIdleCallback(warmIdle);
+    warmIdle = 0;
+  }
+
+  // Lập sẵn hộp bao từng bộ phận theo từng lát thời gian rảnh, giảm hàng nghìn lần đánh thức bộ hẹn giờ trên điện thoại.
+  function warmPicking() {
+    if (pickingWarmed) return;
+    const waiting = [...parts.values()].flatMap((part) => part.meshes);
+    if (!waiting.length) { pickingWarmed = true; return; }
+    stopWarmPicking();
+    const budgetMs = 6;
+    const schedule = () => {
+      if (disposed || resting) return;
+      if (!waiting.length) { pickingWarmed = true; return; }
+      if (typeof requestIdleCallback === 'function') warmIdle = requestIdleCallback(runSlice, { timeout: 200 });
+      else warmTimer = setTimeout(() => runSlice(), 16);
     };
-    warmTimer = setTimeout(next, 300);
+    const runSlice = (deadline) => {
+      warmIdle = warmTimer = 0;
+      if (disposed || resting) return;
+      const start = performance.now();
+      while (waiting.length) {
+        prepareRaycast(waiting.pop().geometry);
+        if (performance.now() - start >= budgetMs || (deadline && deadline.timeRemaining() <= 1)) break;
+      }
+      schedule();
+    };
+    warmTimer = setTimeout(schedule, 300);
   }
 
   const raycaster = new THREE.Raycaster();
   const projected = new THREE.Vector3();
+  const ndc = new THREE.Vector2();
   const hitAt = (clientX, clientY, reach) => surfaceAt(clientX, clientY, reach)?.key || null;
 
   // Bề mặt tại một điểm trên màn hình: { key, point }.
@@ -1512,10 +1556,11 @@ function buildViewer(host, callbacks, layout) {
       if (opacity === 1 || (opacity > 0 && ghostPick)) targets.push(...part.meshes);
     }
     const cast = (dx, dy) => {
-      raycaster.setFromCamera(new THREE.Vector2(
+      ndc.set(
         ((clientX + dx - rect.left) / rect.width) * 2 - 1,
         -((clientY + dy - rect.top) / rect.height) * 2 + 1
-      ), camera);
+      );
+      raycaster.setFromCamera(ndc, camera);
       raycaster.near = 0;
       raycaster.far = Infinity;
       if (slice) {
@@ -1565,7 +1610,7 @@ function buildViewer(host, callbacks, layout) {
     const { key } = mesh.userData;
     if (!key || parts.get(key).opacity !== 1) return null;
     if (!mesh.userData.idMaterial) {
-      const id = [...parts.keys()].indexOf(key) + 1;
+      const id = partIds.get(key) || 0;
       mesh.userData.idMaterial = new THREE.MeshBasicMaterial({ toneMapped: false });
       mesh.userData.idMaterial.color.setRGB(...[id % 16, Math.floor(id / 16) % 16, Math.floor(id / 256)].map((digit) => (digit * 16 + 8) / 255));
     }
@@ -1580,16 +1625,21 @@ function buildViewer(host, callbacks, layout) {
     const scale = Math.min(1, SURVEY_PX / Math.max(clientWidth, clientHeight));
     const width = Math.max(1, Math.round(clientWidth * scale));
     const height = Math.max(1, Math.round(clientHeight * scale));
-    const list = [...parts.entries()];
-    const target = new THREE.WebGLRenderTarget(width, height);
-    const pixels = new Uint8Array(width * height * 4);
+    const sizeKey = `${width}x${height}`;
+    if (!surveyTarget || surveySize !== sizeKey) {
+      surveyTarget?.dispose();
+      surveyTarget = new THREE.WebGLRenderTarget(width, height);
+      surveyPixels = new Uint8Array(width * height * 4);
+      surveySize = sizeKey;
+    }
+    const list = partList;
+    const pixels = surveyPixels;
     drawFlat('ids', idMaterial, () => {
-      renderer.setRenderTarget(target);
+      renderer.setRenderTarget(surveyTarget);
       renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+      renderer.readRenderTargetPixels(surveyTarget, 0, 0, width, height, pixels);
       renderer.setRenderTarget(null);
     });
-    target.dispose();
 
     const idAt = (x, y) => {
       const p = (y * width + x) * 4;
@@ -1610,9 +1660,9 @@ function buildViewer(host, callbacks, layout) {
     // Điểm đặt chỉ: gần tâm phần nhìn thấy nhất, ưu tiên điểm không nằm sát mép.
     for (let y = 1; y < height - 1; y += 1) {
       for (let x = 1; x < width - 1; x += 1) {
-        const spot = spots.get(idAt(x, y));
-        if (!spot) continue;
         const id = idAt(x, y);
+        const spot = spots.get(id);
+        if (!spot) continue;
         const inner = idAt(x - 1, y) === id && idAt(x + 1, y) === id && idAt(x, y - 1) === id && idAt(x, y + 1) === id;
         const far = (x - spot.sumX / spot.count) ** 2 + (y - spot.sumY / spot.count) ** 2 + (inner ? 0 : 1e5);
         if (far < spot.best) Object.assign(spot, { best: far, x, y });
@@ -1628,18 +1678,31 @@ function buildViewer(host, callbacks, layout) {
   }
 
   // Phía nhìn thấy bộ phận rõ nhất; share là phần khung hình nó chiếm (0 = bị che kín ở cả bốn phía).
-  function bestView(key, margin) {
+  function bestView(key, margin = 1.1) {
     const position = camera.position.clone();
     const target = controls.target.clone();
+    const savedFrame = framed;
     const wanted = new Set(expand([key]));
+    const box = boxOf([key]);
     let best = { view: 'front', share: 0 };
-    for (const view of Object.keys(VIEW_DIR)) {
-      frameBox(boxOf([key]), view, true, margin);
-      camera.lookAt(controls.target);
-      camera.updateMatrixWorld();
-      const share = atSpread(spreadTo, visibleSpots).reduce((sum, spot) => sum + (wanted.has(spot.key) ? spot.share : 0), 0);
-      if (share > best.share * 1.15) best = { view, share };
+    if (!box.isEmpty()) {
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      atSpread(spreadTo, () => {
+        for (const [view, rawDir] of Object.entries(VIEW_DIR)) {
+          const dir = new THREE.Vector3(...rawDir).normalize();
+          const across = Math.abs(dir.x) > 0.7 ? size.z : size.x;
+          const distance = fitDistance({ size, across, margin, nearest: MIN_FRAME_DISTANCE });
+          camera.position.copy(center).addScaledVector(dir, distance);
+          controls.target.copy(center);
+          camera.lookAt(center);
+          camera.updateMatrixWorld();
+          const share = visibleSpots().reduce((sum, spot) => sum + (wanted.has(spot.key) ? spot.share : 0), 0);
+          if (share > best.share * 1.15) best = { view, share };
+        }
+      });
     }
+    framed = savedFrame;
     camera.position.copy(position);
     controls.target.copy(target);
     camera.lookAt(target);
@@ -1649,7 +1712,8 @@ function buildViewer(host, callbacks, layout) {
 
   // Điểm 3D trên bề mặt bộ phận key tại vị trí (x, y) của khung hình.
   function pin(key, x, y) {
-    raycaster.setFromCamera(new THREE.Vector2((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2), camera);
+    ndc.set((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2);
+    raycaster.setFromCamera(ndc, camera);
     const part = parts.get(key);
     const hit = part && raycaster.intersectObjects(part.meshes, false)[0];
     return hit ? hit.point.clone() : (part ? (placePart(part), placed.clone()) : null);
@@ -1873,6 +1937,7 @@ function buildViewer(host, callbacks, layout) {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(hoverFrame);
     clearTimeout(sharpTimer);
+    stopWarmPicking();
     frame = hoverFrame = sharpTimer = 0;
     pointer = null;
     glide = framed = trace = null;
@@ -1924,6 +1989,7 @@ function buildViewer(host, callbacks, layout) {
     host.replaceChildren(canvas);
     resizeObserver.observe(host);
     resize();
+    if (parts.size) warmPicking();
     return true;
   }
 
@@ -2096,7 +2162,10 @@ function buildViewer(host, callbacks, layout) {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(hoverFrame);
       clearTimeout(sharpTimer);
-      clearTimeout(warmTimer);
+      stopWarmPicking();
+      surveyTarget?.dispose();
+      surveyTarget = surveyPixels = null;
+      surveySize = '';
       abort.abort();
       resizeObserver.disconnect();
       controls.dispose();
@@ -2105,6 +2174,8 @@ function buildViewer(host, callbacks, layout) {
       depthOnly.dispose();
       traceMask.dispose();
       parts = new Map();
+      partList = [];
+      partIds = new Map();
       envTarget.dispose();
       renderer.dispose();
       // Phải trả context: trình duyệt chỉ cho một số ít context WebGL, chuyển màn nhiều lần sẽ cạn. Việc này bắt trang chờ

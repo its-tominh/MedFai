@@ -7,6 +7,8 @@ const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const kept = new Map();                  // url -> ArrayBuffer, để mở lại hay đổi bản không phải tải lần nữa
 const running = new Map();               // url -> { promise, listeners }: hai nơi cùng xin một tệp thì tải một lần
 export const isDownloaded = (url) => kept.has(url);
+// Giải phóng bản rất nhẹ (-mini) khỏi bộ nhớ sau khi bản nhẹ hơn đã lắp xong.
+export const evict = (url) => kept.delete(url);
 
 async function attempt(url, tell) {
   const abort = new AbortController();

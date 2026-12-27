@@ -1,4 +1,4 @@
-// Từ điển giải phẫu tiếng Việt cho 147 cấu trúc trong open-anatomy-3d (dùng chung cho Guessing và Study).
+// Từ điển giải phẫu tiếng Việt cho 147 khóa open-anatomy-3d và 22 khóa EXTRA_GROUPS (169 mục; dùng chung cho Guessing và Study).
 
 export const SYSTEM_ORDER = ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves', 'joints'];
 
@@ -27,7 +27,7 @@ export const CATEGORY_VI = {
   Skin: 'Da & mô bề mặt',
 };
 
-// Tên tiếng Việt chuẩn y khoa cho toàn bộ 147 khóa của open-anatomy-3d@0.1.0/catalog.json.
+// Tên tiếng Việt chuẩn y khoa cho 147 khóa open-anatomy-3d@0.1.0/catalog.json và 22 khóa EXTRA_GROUPS (169 mục).
 export const PART_VI = {
   // Khớp và dây chằng (22)
   ankle_l: 'Khớp cổ chân (trái)',
@@ -53,7 +53,7 @@ export const PART_VI = {
   pelvic_joints: 'Khớp và dây chằng chậu',
   spine_ligaments: 'Dây chằng cột sống',
 
-  // Hệ cơ (41)
+  // Hệ cơ (43)
   abdominal_muscles: 'Cơ thành bụng',
   back_muscles_l: 'Nhóm cơ lưng (trái)',
   back_muscles_r: 'Nhóm cơ lưng (phải)',
@@ -152,7 +152,7 @@ export const PART_VI = {
   uterus: 'Tử cung',
   vagina: 'Âm đạo',
 
-  // Hệ xương (27)
+  // Hệ xương (28)
   spine_cervical: 'Cột sống cổ',
   clavicle_l: 'Xương đòn (trái)',
   clavicle_r: 'Xương đòn (phải)',
@@ -185,7 +185,7 @@ export const PART_VI = {
   // Da (1)
   skin: 'Lớp da ngoài cơ thể',
 
-  // Mạch máu (23)
+  // Mạch máu (25)
   aorta: 'Động mạch chủ',
   arteries_abdomen: 'Động mạch vùng bụng',
   arteries_thorax: 'Động mạch vùng ngực',
@@ -224,10 +224,10 @@ const EXTRA = [
   ['jaw_joint', 'Temporomandibular Joint', 'joints', 'Musculoskeletal', true],
   ['pelvic_joints', 'Pelvic Ligaments', 'joints', 'Musculoskeletal'],
   ['spine_ligaments', 'Spinal Ligaments', 'joints', 'Musculoskeletal'],
-  ['brachial_plexus', 'Brachial Plexus', 'nerves', 'Nervous', true],
-  ['nerves_arm', 'Upper Limb Nerves', 'nerves', 'Nervous', true],
-  ['nerves_leg', 'Lower Limb Nerves', 'nerves', 'Nervous', true],
-  ['nerves_trunk', 'Spinal and Trunk Nerves', 'nerves', 'Nervous'],
+  ['brachial_plexus', 'Brachial Plexus', 'nerves', 'Neurological', true],
+  ['nerves_arm', 'Upper Limb Nerves', 'nerves', 'Neurological', true],
+  ['nerves_leg', 'Lower Limb Nerves', 'nerves', 'Neurological', true],
+  ['nerves_trunk', 'Spinal and Trunk Nerves', 'nerves', 'Neurological'],
 ];
 export const EXTRA_GROUPS = Object.fromEntries(EXTRA.flatMap(([base, name, system, category, paired]) => (
   paired ? [[`${base}_l`, `${name} (Left)`], [`${base}_r`, `${name} (Right)`]] : [[base, name]]
@@ -678,17 +678,17 @@ ilioinguinal_nerve|Thần kinh chậu bẹn|Ilio-inguinal nerve
 genitofemoral_nerve|Thần kinh sinh dục đùi|Genitofemoral nerve
 spinal_cord_lower|Tủy sống (đoạn cổ, ngực, thắt lưng)|Spinal cord (cervical to lumbar)
 cauda_equina|Đuôi ngựa|Cauda equina
-olfactory_nerve|Thần kinh khứu giác (I)|Olfactory nerve
-trigeminal_nerve|Thần kinh sinh ba (V)|Trigeminal nerve
+olfactory_nerve|Thần kinh khứu giác (dây I)|Olfactory nerve
+trigeminal_nerve|Thần kinh sinh ba (dây V)|Trigeminal nerve
 maxillary_nerve|Thần kinh hàm trên (V2)|Maxillary nerve
 mandibular_nerve|Thần kinh hàm dưới (V3)|Mandibular nerve
-abducens_nerve|Thần kinh vận nhãn ngoài (VI)|Abducens nerve
-facial_nerve|Thần kinh mặt (VII)|Facial nerve
-vestibulocochlear_nerve|Thần kinh tiền đình ốc tai (VIII)|Vestibulocochlear nerve
-glossopharyngeal_nerve|Thần kinh lưỡi hầu (IX)|Glossopharyngeal nerve
-vagus_nerve|Thần kinh lang thang (X)|Vagus nerve
-accessory_nerve|Thần kinh phụ (XI)|Accessory nerve
-hypoglossal_nerve|Thần kinh hạ thiệt (XII)|Hypoglossal nerve
+abducens_nerve|Thần kinh vận nhãn ngoài (dây VI)|Abducens nerve
+facial_nerve|Thần kinh mặt (dây VII)|Facial nerve
+vestibulocochlear_nerve|Thần kinh tiền đình ốc tai (dây VIII)|Vestibulocochlear nerve
+glossopharyngeal_nerve|Thần kinh lưỡi hầu (dây IX)|Glossopharyngeal nerve
+vagus_nerve|Thần kinh lang thang (dây X)|Vagus nerve
+accessory_nerve|Thần kinh phụ (dây XI)|Accessory nerve
+hypoglossal_nerve|Thần kinh hạ thiệt (dây XII)|Hypoglossal nerve
 `);
 
 add(`
@@ -904,6 +904,54 @@ intertransverse_ligaments|Dây chằng gian mỏm ngang|Intertransverse ligament
 radiate_ligaments_of_rib_heads|Dây chằng tia chỏm sườn|Radiate ligaments of heads of ribs
 costotransverse_ligaments|Dây chằng sườn ngang|Costotransverse ligaments
 `);
+
+// Nhóm giải phẫu chuẩn cho 16 tên lưới bị tách sang nhiều nhóm trong body-*.glb (tên trùng thứ 17 là fibular_vein_r, xử lý riêng trong correctMeshKey).
+export const CANONICAL_GROUP = {
+  azygos_veins: 'veins_thorax',
+  cardiac_veins: 'coronary_arteries',
+  right_coronary_artery: 'coronary_arteries',
+  inferior_phrenic_artery_r: 'arteries_abdomen',
+  superior_mesenteric_artery: 'arteries_abdomen',
+  inferior_mesenteric_artery: 'arteries_abdomen',
+  gastric_arteries: 'arteries_abdomen',
+  hepatic_artery: 'arteries_abdomen',
+  portal_vein: 'veins_abdomen',
+  inferior_mesenteric_vein: 'veins_abdomen',
+  lumbar_vessels: 'veins_abdomen',
+  femoral_perforating_arteries_l: 'arteries_leg_l',
+  femoral_perforating_arteries_r: 'arteries_leg_r',
+  deep_femoral_vein_l: 'veins_leg_l',
+  deep_femoral_vein_r: 'veins_leg_r',
+  pharyngeal_raphe: 'pharynx',
+};
+
+const SWAPPED_LR = new Map([
+  ['middle_constrictor', null],
+  ['lateral_temporomandibular_ligament', 'jaw_joint'],
+]);
+const SIDE_AXIS_EPS = 0.002; // mét: bỏ qua lưới nằm sát đường giữa
+
+// Sửa tên/nhóm khi nạp GLB: hai cặp bị đảo trái/phải trong nguồn (tự dừng nếu GLB mới đã sửa),
+// mảnh tĩnh mạch đùi trái đặt nhầm tên fibular_vein_r trong veins_leg_l, và các tên trùng giữa nhiều nhóm.
+export function correctMeshKey(meshName, groupKey, centerX = 0) {
+  if (meshName === 'fibular_vein_r' && groupKey === 'veins_leg_l') {
+    return { key: 'veins_leg_other_l', groupKey: 'veins_leg_l' };
+  }
+  const [base, side] = splitSide(meshName);
+  if (side && SWAPPED_LR.has(base)) {
+    const wrongSide = (side === 'r' && centerX > SIDE_AXIS_EPS) || (side === 'l' && centerX < -SIDE_AXIS_EPS);
+    if (wrongSide) {
+      const fixedSide = side === 'l' ? 'r' : 'l';
+      const parentBase = SWAPPED_LR.get(base);
+      return {
+        key: `${base}_${fixedSide}`,
+        groupKey: parentBase ? `${parentBase}_${fixedSide}` : groupKey,
+      };
+    }
+  }
+  const canonical = CANONICAL_GROUP[meshName];
+  return { key: meshName, groupKey: canonical || groupKey };
+}
 
 const SIDE_VI = { l: 'trái', r: 'phải' };
 const splitSide = (key) => key.match(/^(.+)_([lr])$/)?.slice(1) || [key, ''];
