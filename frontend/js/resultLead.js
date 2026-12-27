@@ -133,7 +133,7 @@ export function formatShareHashtags(customHashtags) {
 
 export function buildShareText(score) {
   const hashtagLine = formatShareHashtags(state.quiz?.hashtags);
-  return `🔥 Tôi vừa đạt ${score.toLocaleString('vi-VN')} điểm tại Quiz "${state.quiz.title}"! Liệu bạn có vượt qua được tôi? 😎\n👉 Chơi ngay tại: ${quizUrl(state.quiz.id)}\n${hashtagLine}`;
+  return `Mình vừa đạt ${score.toLocaleString('vi-VN')} điểm ở quiz "${state.quiz.title}". Vào làm thử xem được bao nhiêu điểm: ${quizUrl(state.quiz.id)}\n${hashtagLine}`;
 }
 
 // Lưu lịch sử trên máy để người chơi không mất thông tin khi mạng/máy chủ lỗi.
@@ -197,12 +197,12 @@ async function onSubmitLead(e) {
     $('#lead-form').hidden = true;
     $('#lead-done').hidden = false;
     $('#lead-done').innerHTML = `
-      <p class="feedback good">Cảm ơn ${escapeHtml(fullName)}! Điểm của bạn đã được ghi danh.</p>
+      <p class="feedback good">Đã lưu điểm cho ${escapeHtml(fullName)}.</p>
       <p class="lead">${improved
         ? `Bạn đang đứng <b>hạng #${r.rank}</b> trên ${r.totalPlayers} người chơi.`
-        : `Thành tích tốt nhất của bạn vẫn là <b>${r.best.score.toLocaleString('vi-VN')} điểm</b> — đang đứng hạng #${r.rank}.`}</p>`;
+        : `Thành tích tốt nhất của bạn vẫn là <b>${r.best.score.toLocaleString('vi-VN')} điểm</b>, đang đứng hạng #${r.rank}.`}</p>`;
     $('#result-rank').textContent = `Hạng chính thức: #${r.rank} / ${r.totalPlayers} người chơi`;
-    toast('Đã lưu điểm lên bảng xếp hạng!', 'success');
+    toast('Đã lưu điểm lên bảng xếp hạng.', 'success');
   } catch (error) {
     saveLocal(lead, false);
     err.textContent = `${error.message} Thông tin đã được lưu tạm trên máy của bạn, hãy thử gửi lại.`;
@@ -213,12 +213,12 @@ async function onSubmitLead(e) {
 
 async function onCopyShare() {
   const ok = await copyText($('#share-text').value);
-  toast(ok ? 'Đã sao chép! Dán vào bài đăng Facebook của bạn nhé.' : 'Không sao chép được, hãy chọn nội dung và sao chép thủ công.', ok ? 'success' : 'error');
+  toast(ok ? 'Đã sao chép. Bạn có thể dán vào Facebook hoặc nhóm lớp.' : 'Không sao chép được, hãy chọn nội dung và sao chép thủ công.', ok ? 'success' : 'error');
 }
 
 async function onShareFacebook() {
   await copyText($('#share-text').value);
-  toast('Nội dung đã được sao chép — dán vào ô trạng thái Facebook nhé!', 'success', 5000);
+  toast('Đã sao chép nội dung, bạn dán vào ô đăng bài trên Facebook nhé.', 'success', 5000);
   const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(quizUrl(state.quiz.id))}`;
   window.open(url, '_blank', 'noopener,width=640,height=560');
 }

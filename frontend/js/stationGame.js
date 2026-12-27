@@ -146,7 +146,7 @@ function finish() {
   render();
   openCelebration({
     correctCount, total: items.length, score, completionTime: exam.spent / 1000,
-    labels: { kicker: `Xong lượt chạy trạm "${title}"!` },
+    labels: { kicker: `Xong lượt chạy trạm "${title}"` },
     onReplay: host.replay,
   });
 }

@@ -404,7 +404,7 @@ function updateBoostToolbar() {
     shieldBtn.classList.toggle('is-used', boostsUsed.shield && !activeBoosts.shield);
     shieldBtn.title = streakOff
       ? 'Quiz này đã tắt chế độ thưởng chuỗi'
-      : 'Bọc bong bóng bảo vệ chuỗi đúng của bạn khỏi 1 lần trả lời sai';
+      : 'Giữ chuỗi đúng nếu bạn trả lời sai 1 câu';
   }
   if (fiftyBtn) {
     const unsupportedType = qType !== 'single';
@@ -414,7 +414,7 @@ function updateBoostToolbar() {
     fiftyBtn.classList.toggle('is-inapplicable', unsupportedType);
     fiftyBtn.title = unsupportedType
       ? 'Chỉ áp dụng cho câu hỏi trắc nghiệm 4 đáp án (không áp dụng cho Đúng/Sai và Chọn nhiều)'
-      : 'Chém bay 2 đáp án sai bất kỳ';
+      : 'Loại 2 đáp án sai bất kỳ';
   }
 }
 
@@ -438,11 +438,11 @@ async function onBoostClick(e) {
     }
     fx.frostOn(timerBox);
     const remSec = Math.ceil(Math.max(0, TIME_LIMIT_MS - frozenElapsedMs) / 1000);
-    const frozenText = `Đã đóng băng (${remSec}s) · Đúng = trọn 390 điểm`;
+    const frozenText = `Đã đóng băng (${remSec}s) · Đúng = 390 điểm`;
     if (timerTextEl) timerTextEl.textContent = frozenText;
     lastTimerLabel = frozenText;
     updateBoostToolbar();
-    toast('Đã đóng băng thời gian! Trả lời đúng câu này sẽ nhận trọn 390 điểm.', 'info');
+    toast('Đã đóng băng giờ. Trả lời đúng câu này nhận 390 điểm.', 'info');
     return;
   }
 
@@ -454,7 +454,7 @@ async function onBoostClick(e) {
     updateStreakHud();
     updateBoostToolbar();
     fx.shieldBurst($('#streak-pill'));
-    toast('Khiên giữ chuỗi đã bật! Nếu câu này sai bạn không bị mất chuỗi.', 'info');
+    toast('Đã bật giữ chuỗi. Sai câu này bạn không mất chuỗi.', 'info');
     return;
   }
 
@@ -487,7 +487,7 @@ async function onBoostClick(e) {
       });
       fx.slashStrike(slashed);
       updateBoostToolbar();
-      toast('Đã loại 2 đáp án sai!', 'info');
+      toast('Đã loại 2 đáp án sai.', 'info');
     } catch (err) {
       if (isStale()) return;
       updateBoostToolbar();
@@ -502,7 +502,7 @@ function playStreakFx({ correct, streakPts, shieldSaved }) {
   const pill = $('#streak-pill');
   if (shieldSaved) fx.shieldBurst(pill, { saved: true });
   if (!correct || !isStreakBonusEnabled()) return;
-  if (streakPts > 0) fx.floatText(`+${streakPts} điểm chuỗi!`, pill);
+  if (streakPts > 0) fx.floatText(`+${streakPts} điểm chuỗi`, pill);
   if (COMBO_MILESTONES.has(streak)) fx.comboBurst(streak, streakPts);
 }
 
@@ -539,7 +539,7 @@ export function init() {
     const submitMultiBtn = e.target.closest('#submit-multi-btn');
     if (submitMultiBtn) {
       if (selectedMulti.size === 0) {
-        toast('Hãy chọn ít nhất 1 đáp án trước khi xác nhận!', 'info');
+        toast('Chọn ít nhất 1 đáp án trước khi xác nhận.', 'info');
         return;
       }
       const encoded = encodeMultiChoice([...selectedMulti]);
@@ -1007,7 +1007,7 @@ function showAnswerResult({ choice, elapsedMs, usedFreeze, usedShield, askedInde
     ? `Chính xác! +${pts} điểm${bonusSuffix}`
     : choice === null
       ? `Hết giờ! Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`
-      : `Chưa đúng rồi! Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`;
+      : `Chưa đúng. Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`;
   feedback.innerHTML = `${escapeHtml(head)}${res.explanation ? `<small>${escapeHtml(res.explanation)}</small>` : ''}`;
 
   const finished = askedIndex === state.quiz.questions.length - 1;

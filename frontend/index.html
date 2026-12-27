@@ -16,7 +16,7 @@
   </script>
   <title>MedFai — Tạo quiz ôn tập cho sinh viên y</title>
   <meta name="description" content="Quiz ôn tập y khoa: giải phẫu, sinh lý, bệnh học, dược lý. Trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
-  <meta property="og:title" content="MedFai — Bạn có vượt qua được tôi?">
+  <meta property="og:title" content="MedFai | Quiz ôn tập y khoa">
   <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
   <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
   <link rel="preload" href="fonts/jakarta-latin.woff2?v=13" as="font" type="font/woff2" crossorigin fetchpriority="low">
@@ -92,7 +92,7 @@
         <h1 class="poster-giant-word" aria-hidden="true"><span class="giant-left">Med</span><span class="giant-right">Fai</span></h1>
 
         <!-- Linh vật mèo tam thể mặc áo blouse trắng -->
-        <div class="clay-mascot-wrap" id="intro-rub-target" title="Xoa hoặc kéo để mở khóa Studio">
+        <div class="clay-mascot-wrap" id="intro-rub-target" title="Xoa hoặc kéo để vào trang ôn tập">
           <div class="clay-halo"></div>
           <div class="clay-cat-3d" id="intro-clay-cat">
             <img src="mascot-doctor.svg" alt="" width="240" height="290" draggable="false">
@@ -102,7 +102,7 @@
       </div>
 
       <p class="poster-subtext" id="intro-status-text">
-        Xoa nhẹ chú mèo hoặc kéo thanh bên dưới để vào trang ôn tập y khoa của bạn.
+        Xoa mèo hoặc kéo thanh bên dưới để vào trang ôn tập.
       </p>
 
       <!-- Thanh kéo mở khóa vật lý đàn hồi (Spring Drag-to-Unlock) -->
@@ -697,7 +697,7 @@
         <div class="hero-copy-col">
           <p class="eyebrow">Thư viện quiz y khoa</p>
           <h1 class="screen-title">Danh sách <i>bộ câu hỏi.</i></h1>
-          <p class="lead">Chọn bộ đề theo chuyên khoa hoặc làm thử thách Daily Quiz mới mỗi ngày lúc 06:00 (GMT+7).</p>
+          <p class="lead">Chọn bộ đề theo chuyên khoa hoặc làm Daily Quiz mới lúc 06:00 mỗi ngày (GMT+7).</p>
         </div>
         <div class="bank-daily-slot" id="bank-daily-card" aria-live="polite"></div>
       </div>
@@ -789,7 +789,7 @@
                 <label>Chủ đề quiz
                   <input id="ai-topic" maxlength="150" placeholder="VD: Nhóm cơ chi dưới, Sinh lý hô hấp, Dược lý kháng sinh..." required>
                 </label>
-                <label>Tên quiz (không bắt buộc — để trống AI sẽ tự đặt)
+                <label>Tên quiz (không bắt buộc, để trống AI sẽ tự đặt)
                   <input id="ai-title" maxlength="200" placeholder="VD: Ôn tập giải phẫu chi trên">
                 </label>
                 <div class="schedule-grid">
@@ -932,12 +932,12 @@
               <label data-kb="text">Nội dung
                 <textarea id="kb-text" rows="8" placeholder="Dán nội dung tại đây (tối thiểu 50 ký tự)..."></textarea>
               </label>
-              <label data-kb="file" hidden>File (PDF, DOCX, TXT, MD — tối đa 25 MB)
+              <label data-kb="file" hidden>File (PDF, DOCX, TXT, MD, tối đa 25 MB)
                 <input id="kb-file" type="file" accept=".pdf,.docx,.txt,.md">
               </label>
               <label data-kb="url" hidden>Link trang web hoặc file PDF
                 <input id="kb-url" type="url" inputmode="url" placeholder="https://website-cua-truong.vn/bai-giang">
-                <span class="hint">Trang cần đăng nhập (VD: hệ thống học trực tuyến, Facebook) không đọc được từ link — hãy sao chép nội dung và chọn "Dán văn bản".</span>
+                <span class="hint">Trang cần đăng nhập (VD: hệ thống học trực tuyến, Facebook) không đọc được từ link. Hãy sao chép nội dung và chọn "Dán văn bản".</span>
               </label>
               <label class="check" id="kb-shared-row" hidden>
                 <input type="checkbox" id="kb-shared">
@@ -1014,18 +1014,18 @@
       <div id="play-intro" class="panel center" hidden>
         <h1 class="screen-title" id="intro-title"></h1>
         <ul class="rules">
-          <li><b id="intro-count">5</b> câu hỏi trắc nghiệm<span id="intro-boost-note"> (kèm 3 quyền trợ giúp Boost)</span></li>
+          <li><b id="intro-count">5</b> câu hỏi trắc nghiệm<span id="intro-boost-note"> (kèm 3 quyền trợ giúp)</span></li>
           <li><b>30 giây</b> mỗi câu (có 1–4 giây đọc đề đầu câu không trừ điểm)</li>
           <li>Đúng trong thời gian đọc đề: <b>390 điểm</b><span id="intro-streak-note"> + thưởng <b>Chuỗi đúng (từ chuỗi 3)</b></span></li>
         </ul>
-        <button class="btn btn-primary btn-xl" id="start-btn">Bắt đầu thử thách →</button>
+        <button class="btn btn-primary btn-xl" id="start-btn">Bắt đầu làm bài →</button>
         <button class="btn btn-ghost" id="change-quiz-intro-btn" type="button">Chọn quiz khác</button>
       </div>
 
       <div id="play-stage" hidden>
         <div class="hud">
           <span class="hud-item"><span class="hud-label">Câu hỏi</span> <b id="q-number">1</b>/<span id="q-total">5</span></span>
-          <div class="hud-streak-wrap" id="streak-pill" title="Trả lời đúng từ 3 câu liên tiếp trở lên để nhận điểm thưởng chuỗi!">
+          <div class="hud-streak-wrap" id="streak-pill" title="Đúng từ 3 câu liên tiếp để nhận điểm thưởng chuỗi.">
             <span class="streak-shield-bubble" id="streak-shield-bubble" aria-hidden="true"></span>
             <span class="streak-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.2c.3 2.7-1.7 4.2-1.7 6.5 0 1.4 1.1 2.4 2.4 2.4 1.6 0 2.3-1.4 2.1-3.1 2.2 1.6 3.5 4 3.5 6.4A6.8 6.8 0 0 1 10 21a6.8 6.8 0 0 1-6.8-6.6c0-3.7 2.8-6.4 4.8-8.2.9 1.6 2.5 2.2 2.5-4Z"/></svg></span>
             <span class="streak-label">Chuỗi <b id="q-streak">0</b></span>
@@ -1052,7 +1052,7 @@
             <span class="boost-icon" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.3 16.2 5v4.8c0 4.1-2.6 7.3-6.2 8.9-3.6-1.6-6.2-4.8-6.2-8.9V5L10 2.3Z"/></svg></span>
             <span class="boost-info">
               <span class="boost-name">Giữ chuỗi</span>
-              <small class="boost-desc">Bong bóng bảo vệ streak</small>
+              <small class="boost-desc">Sai 1 câu không mất chuỗi</small>
             </span>
           </button>
           <button type="button" class="boost-btn" id="boost-fifty" data-boost="fifty">
@@ -1086,7 +1086,7 @@
 
       <div class="result-split-grid">
         <div class="panel" id="lead-panel">
-          <span class="card-kicker">Ghi danh</span>
+          <span class="card-kicker">Lưu điểm</span>
           <h2 class="panel-title">Lưu điểm lên bảng xếp hạng</h2>
           <p class="hint">Nhập họ tên để ghi điểm lên bảng xếp hạng. Ai mở quiz này cũng xem được tên và điểm trên bảng.</p>
           <form id="lead-form" class="stack" novalidate>
@@ -1104,13 +1104,13 @@
         </div>
 
         <div class="panel center receipt-share-card">
-          <span class="card-kicker">Khoe điểm với bạn bè</span>
-          <h2 class="panel-title">Thách bạn bè vượt điểm</h2>
+          <span class="card-kicker">Chia sẻ</span>
+          <h2 class="panel-title">Gửi kết quả cho bạn bè</h2>
           <p class="hint">Sao chép nội dung bên dưới để đăng Facebook hoặc gửi cho bạn bè.</p>
           <textarea id="share-text" rows="4" readonly aria-label="Nội dung chia sẻ"></textarea>
           <div class="row center-row">
-            <button class="btn btn-primary" id="share-copy">Sao chép nội dung chia sẻ</button>
-            <button class="btn btn-ghost" id="share-fb">Thách bạn bè vượt điểm</button>
+            <button class="btn btn-primary" id="share-copy">Sao chép nội dung</button>
+            <button class="btn btn-ghost" id="share-fb">Chia sẻ lên Facebook</button>
           </div>
           <div class="row center-row">
             <button class="btn btn-ghost" id="replay-btn">↻ Chơi lại</button>
@@ -1126,14 +1126,14 @@
       <div id="leaderboard-workspace">
         <div class="editorial-hero-banner compact-banner">
           <div>
-            <p class="eyebrow">Bảng vàng</p>
+            <p class="eyebrow">Xếp hạng</p>
             <h1 class="screen-title">Top 10 <i>người chơi.</i></h1>
             <p class="lead" id="lb-quiz-title"></p>
           </div>
           <div class="tier-badges-col">
-            <span class="tier-chip t-gold">Hạng 1 · Tinh hoa</span>
-            <span class="tier-chip t-silver">Hạng 2–3 · Cao thủ</span>
-            <span class="tier-chip t-bronze">Hạng 4–10 · Bứt phá</span>
+            <span class="tier-chip t-gold">Hạng 1 · Dẫn đầu</span>
+            <span class="tier-chip t-silver">Hạng 2–3 · Bám sát</span>
+            <span class="tier-chip t-bronze">Hạng 4–10 · Top 10</span>
           </div>
         </div>
 

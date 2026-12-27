@@ -306,9 +306,9 @@ function finish() {
     completionTime: (performance.now() - startedAt) / 1000,
     passed: right,
     labels: {
-      kicker: right ? 'Đoán trúng bệnh!' : 'Chưa tìm ra bệnh',
-      title: right ? 'Chẩn đoán chính xác!' : undefined,
-      message: right ? '' : `Đáp án là ${info.disease}. Xem lại các dấu hiệu rồi thử ca khác nhé!`,
+      kicker: right ? 'Đúng bệnh' : 'Chưa tìm ra bệnh',
+      title: right ? 'Chẩn đoán chính xác.' : undefined,
+      message: right ? '' : `Đáp án là ${info.disease}. Xem lại các dấu hiệu rồi thử ca khác.`,
       accuracySub: right ? `Đúng ở lần đoán ${wrong.length + 1}` : `Đã đoán ${MAX_GUESSES} lần`,
       badgeLabel: right ? 'Thẻ bệnh' : 'Xếp loại',
       badgeName: right ? info.disease : undefined,

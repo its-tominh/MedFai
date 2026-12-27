@@ -261,11 +261,11 @@ function handleOAuthReturnNotice() {
     toast(errMsg, 'error', 6500);
     openAccountMenu(errMsg);
   } else if (flag === 'welcome') {
-    toast('Chào mừng bạn đến với MedFai! Tài khoản Google đã sẵn sàng.', 'success');
+    toast('Đã đăng nhập bằng Google.', 'success');
   } else if (flag === 'linked') {
-    toast('Đã liên kết tài khoản Google thành công.', 'success');
+    toast('Đã liên kết tài khoản Google.', 'success');
   } else if (flag === 'ok') {
-    toast('Đăng nhập Google thành công!', 'success');
+    toast('Đã đăng nhập bằng Google.', 'success');
   }
 }
 
@@ -343,7 +343,7 @@ async function onOtpVerify(e) {
     otpEmail = '';
     renderAccount(account);
     toggleAccountMenu(false);
-    toast(isNew ? 'Đã tạo tài khoản và đăng nhập thành công!' : 'Đăng nhập thành công!', 'success');
+    toast(isNew ? 'Đã tạo tài khoản và đăng nhập.' : 'Đã đăng nhập.', 'success');
   } catch (err) {
     setStatus(err.message);
     toast(err.message, 'error');
@@ -363,7 +363,7 @@ async function onPasswordLogin(e) {
     $('#admin-password').value = '';
     renderAccount(account);
     toggleAccountMenu(false);
-    toast('Đăng nhập thành công!', 'success');
+    toast('Đã đăng nhập.', 'success');
   } catch (err) {
     setStatus(err.message);
     toastError(err, () => e.target.requestSubmit(btn));
@@ -397,7 +397,7 @@ async function onRegister(e) {
     $('#account-form').reset();
     renderAccount(account);
     toggleAccountMenu(false);
-    toast(`Chào mừng ${account.displayName}! Tài khoản đã sẵn sàng.`, 'success');
+    toast(`Đã tạo tài khoản ${account.displayName}.`, 'success');
   } catch (err) {
     setStatus(err.message);
     toast(err.message, 'error', 6000);
@@ -443,7 +443,7 @@ async function onForgotConfirm() {
     forgotIdentifier = '';
     renderAccount(account);
     toggleAccountMenu(false);
-    toast('Đã đặt lại mật khẩu và đăng nhập thành công!', 'success');
+    toast('Đã đặt lại mật khẩu và đăng nhập.', 'success');
   } catch (err) {
     setStatus(err.message);
     toast(err.message, 'error', 6000);

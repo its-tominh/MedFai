@@ -355,8 +355,8 @@ function finish() {
     completionTime: seconds,
     passed: true,
     labels: {
-      kicker: 'Hoàn thành ca trực!',
-      title: missed.length ? 'Bạn đã trực xong!' : 'Ca trực hoàn hảo!',
+      kicker: 'Xong ca trực',
+      title: missed.length ? 'Trực xong.' : 'Đúng hết cả ca.',
       message: missed.length ? 'Bài có câu sai đã vào mục "Cần ôn" của Study.' : '',
       badgeLabel: 'Chuỗi ngày học',
       badgeName: `${streak} ngày`,

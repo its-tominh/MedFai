@@ -72,7 +72,7 @@ async function refresh() {
           </span>
           <span class="lb-score">${p.score.toLocaleString('vi-VN')}</span>
         </li>`).join('')
-      : '<li class="hint">Chưa có ai ghi danh. Hãy là người đầu tiên!</li>';
+      : '<li class="hint">Chưa có ai lưu điểm cho quiz này.</li>';
     $('#lb-updated').textContent = `Cập nhật lúc ${new Date(updatedAt).toLocaleTimeString('vi-VN')} · tự làm mới mỗi 10 giây`;
   } catch (err) {
     if (!active || state.quiz?.id !== quizId) return;

@@ -179,7 +179,7 @@ function renderDailyCard(daily) {
       <div class="bank-daily-head">
         <span class="bank-daily-pill">Daily Quiz #${Number(daily.number)}</span>
       </div>
-      <h2 class="bank-daily-title">Thử thách hằng ngày (06:00 GMT+7)</h2>
+      <h2 class="bank-daily-title">Đề mới hằng ngày (06:00 GMT+7)</h2>
       <p class="hint">Tự động sinh mỗi sáng khi máy chủ đã cấu hình khóa AI. Bạn vẫn có thể chọn các bộ đề bên dưới.</p>
     </div>`;
 }
@@ -205,7 +205,7 @@ function renderTable(quizzes, total, page, limit) {
       <div class="bank-empty">
         <p class="hint">${filter.query || filter.category !== 'all'
           ? 'Không có bộ quiz nào khớp với bộ lọc hiện tại.'
-          : 'Chưa có quiz công khai nào. Hãy là người đầu tiên tự tạo một bộ đề!'}</p>
+          : 'Chưa có quiz công khai nào. Bạn có thể tự tạo một bộ đề mới.'}</p>
         ${filter.query || filter.category !== 'all'
           ? '<button type="button" class="btn btn-ghost btn-small" data-bank-action="clear-filter">Xoá bộ lọc</button>'
           : ''}

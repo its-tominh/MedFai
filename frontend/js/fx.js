@@ -126,7 +126,7 @@ export function frostOff(immediate = false) {
 export function shieldBurst(originEl, { saved = false } = {}) {
   const { x, y } = centerOf(originEl);
   spawn(saved ? 'fx-shield-aura is-saved' : 'fx-shield-aura', { lifeMs: 1000 });
-  floatText(saved ? 'Chuỗi được giữ!' : 'Khiên giữ chuỗi', originEl, 'shield');
+  floatText(saved ? 'Đã giữ chuỗi' : 'Đang giữ chuỗi', originEl, 'shield');
   if (reduceMotion.matches) return;
   spawn('fx-ring fx-ring-shield', { x, y, lifeMs: 900 });
   spawn('fx-ring fx-ring-shield is-late', { x, y, lifeMs: 1100 });
@@ -170,13 +170,13 @@ export function comboBurst(streak, bonus = 0) {
   const banner = spawn(big ? 'fx-banner is-big' : 'fx-banner', { lifeMs: 1600 });
   const kicker = document.createElement('span');
   kicker.className = 'fx-banner-kicker';
-  kicker.textContent = big ? 'Chuỗi hoàn hảo' : 'Chuỗi';
+  kicker.textContent = 'Chuỗi đúng';
   const count = document.createElement('span');
   count.className = 'fx-banner-count';
   count.textContent = `${streak}!`;
   const sub = document.createElement('span');
   sub.className = 'fx-banner-sub';
-  sub.textContent = bonus > 0 ? `Đang bùng cháy · +${bonus} điểm` : 'Đang bùng cháy';
+  sub.textContent = bonus > 0 ? `Đúng liên tiếp · +${bonus} điểm` : 'Đúng liên tiếp';
   banner.append(kicker, count, sub);
 
   if (reduceMotion.matches) return;

@@ -768,7 +768,7 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
           <select class="q-type-select" aria-label="Loại câu hỏi ${i + 1}">
             <option value="single" ${qType === 'single' ? 'selected' : ''}>Trắc nghiệm 4 đáp án (1 đúng)</option>
             <option value="boolean" ${qType === 'boolean' ? 'selected' : ''}>Đúng / Sai (2 đáp án)</option>
-            <option value="multiple" ${qType === 'multiple' ? 'selected' : ''}>Chọn nhiều đáp án đúng (Checkbox)</option>
+            <option value="multiple" ${qType === 'multiple' ? 'selected' : ''}>Chọn nhiều đáp án đúng</option>
           </select>
           <button
             type="button"
@@ -823,10 +823,10 @@ function renderEditorFieldset(i, prefix = 'correct', q = null, totalCount = DEFA
       <input class="q-explanation" aria-label="Giải thích đáp án" maxlength="400" value="${escapeHtml(q?.explanation || '')}" placeholder="Giải thích cơ chế hoặc lý do đáp án đúng (không bắt buộc)">
       <p class="hint q-type-hint">${
         isMulti
-          ? 'Đang ở chế độ Chọn nhiều đáp án: Hãy tích vào các ô vuông bên cạnh TẤT CẢ những đáp án đúng (tối thiểu 2 ô).'
+          ? 'Chọn tất cả đáp án đúng (tối thiểu 2 đáp án).'
           : isBool
-            ? 'Đang ở chế độ Đúng / Sai: Chỉ cần 2 đáp án A và B, chọn nút tròn ở đáp án đúng.'
-            : 'Bấm vào nút tròn bên cạnh 1 đáp án đúng duy nhất.'
+            ? 'Điền 2 đáp án A và B, rồi chọn đáp án đúng.'
+            : 'Chọn 1 đáp án đúng.'
       }</p>
       ${renderQuestionSources(q)}
     </fieldset>`;
@@ -951,10 +951,10 @@ function syncQuestionEditorType(fs, rawType) {
   const hint = fs.querySelector('.q-type-hint');
   if (hint) {
     hint.textContent = isMulti
-      ? 'Đang ở chế độ Chọn nhiều đáp án: Hãy tích vào các ô vuông bên cạnh TẤT CẢ những đáp án đúng (tối thiểu 2 ô).'
+      ? 'Chọn tất cả đáp án đúng (tối thiểu 2 đáp án).'
       : isBool
-        ? 'Đang ở chế độ Đúng / Sai: Chỉ cần 2 đáp án A và B, chọn nút tròn ở đáp án đúng.'
-        : 'Bấm vào nút tròn bên cạnh 1 đáp án đúng duy nhất.';
+        ? 'Điền 2 đáp án A và B, rồi chọn đáp án đúng.'
+        : 'Chọn 1 đáp án đúng.';
   }
 }
 
@@ -1072,7 +1072,7 @@ async function onManualSave(e) {
       admin: true,
       body: { title: $('#manual-title').value, category, isPublic, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
     });
-    toast('Đã lưu bản nháp! Hãy kiểm tra và cài thời hạn trước khi Công khai.', 'success');
+    toast('Đã lưu bản nháp. Kiểm tra câu hỏi và thời hạn trước khi công khai.', 'success');
     // Bản nháp mở ngay bên dưới để sửa tiếp; dọn ô soạn để bấm lưu lần nữa không tạo quiz trùng.
     resetManualForm();
     renderCreated(quiz);
@@ -1289,7 +1289,7 @@ async function onGenerate(e) {
       },
     });
     stopGenerating();
-    toast('Đã tạo bản nháp quiz! Hãy đối chiếu đáp án với giáo trình rồi bấm Công khai.', 'success');
+    toast('Đã tạo bản nháp. Đối chiếu đáp án với giáo trình rồi bấm Công khai.', 'success');
     renderCreated(quiz, { warnings, sources });
     loadMyQuizzes();
   } catch (err) {
@@ -1325,7 +1325,7 @@ async function onGenerateFromFigures() {
         questionCount: aiQuestionCount(),
       },
     });
-    toast('Đã tạo bản nháp từ hình trong sách! Hãy đối chiếu từng câu rồi bấm Công khai.', 'success');
+    toast('Đã tạo bản nháp từ hình trong sách. Đối chiếu từng câu rồi bấm Công khai.', 'success');
     renderCreated(quiz, { warnings, sources });
     $('#created-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
     loadMyQuizzes();
@@ -1376,7 +1376,7 @@ function knowledgeMode() {
 function showKnowledgeMode() {
   const mode = knowledgeMode();
   document.querySelectorAll('[data-kb]').forEach((el) => { el.hidden = el.dataset.kb !== mode; });
-  $('#kb-title-hint').textContent = mode === 'text' ? '' : '(không bắt buộc — để trống sẽ lấy tên file/tiêu đề trang)';
+  $('#kb-title-hint').textContent = mode === 'text' ? '' : '(không bắt buộc, để trống sẽ lấy tên file hoặc tiêu đề trang)';
 }
 
 function readFileBase64(file) {
@@ -1624,7 +1624,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
         <button class="btn btn-ghost btn-small" type="button" data-action="close-review">Thu gọn</button>
       </div>
       <h2 class="panel-title">Kiểm tra & Cài đặt trước khi Công khai</h2>
-      <p class="hint">Bạn có thể thêm/xoá câu hỏi (3–10 câu), đổi dạng câu hỏi, đính kèm hình ảnh minh họa (URL hoặc tải ảnh), chọn phân loại, bật/tắt công khai lên danh sách chung, thưởng chuỗi, quyền trợ giúp (Boost) và thời hạn trước khi bấm <b>Công khai quiz ngay</b>.</p>
+      <p class="hint">Bạn có thể thêm/xoá câu hỏi (3–10 câu), đổi dạng câu hỏi, đính kèm hình ảnh minh họa (URL hoặc tải ảnh), chọn phân loại, bật/tắt công khai lên danh sách chung, thưởng chuỗi, quyền trợ giúp và thời hạn trước khi bấm <b>Công khai quiz ngay</b>.</p>
       ${warnings.map((w) => `<p class="warn">${escapeHtml(w)}</p>`).join('')}
       ${sources.length ? `<p class="hint">Dựa trên: ${sources.map(escapeHtml).join(', ')}</p>` : ''}
 
@@ -1659,7 +1659,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
         </label>
         <label class="check streak-setting-toggle">
           <input type="checkbox" id="review-streak-bonus" ${streakEnabled ? 'checked' : ''}>
-          <span>Cho phép thưởng điểm Chuỗi trả lời đúng (từ chuỗi 3 câu đúng trở lên được bonus +30 / +60 / +90 điểm)</span>
+          <span>Thưởng điểm chuỗi trả lời đúng (từ câu đúng thứ 3 liên tiếp: +30, +60, +90 điểm)</span>
         </label>
         <label class="check streak-setting-toggle">
           <input type="checkbox" id="review-boosts-enabled" ${boostsEnabled ? 'checked' : ''}>
@@ -1688,7 +1688,7 @@ function renderCreated(quiz, { warnings = [], sources = [] } = {}) {
       <h2 class="panel-title">Quiz đã công khai: ${escapeHtml(quiz.title)}</h2>
       ${warnings.map((w) => `<p class="warn">${escapeHtml(w)}</p>`).join('')}
       ${sources.length ? `<p class="hint">Dựa trên: ${sources.map(escapeHtml).join(', ')}</p>` : ''}
-      <p class="hint">Đường dẫn chia sẻ cho lớp, nhóm học (${escapeHtml(formatScheduleSummary(quiz))} · ${isPublic ? 'Hiển thị trên Danh sách quiz' : 'Chỉ mở qua link'} · ${escapeHtml(QUIZ_CATEGORY_LABELS[currentCat] || 'Tổng hợp')} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Cho dùng Boost' : 'Tắt Boost'}):</p>
+      <p class="hint">Đường dẫn chia sẻ cho lớp, nhóm học (${escapeHtml(formatScheduleSummary(quiz))} · ${isPublic ? 'Hiển thị trên Danh sách quiz' : 'Chỉ mở qua link'} · ${escapeHtml(QUIZ_CATEGORY_LABELS[currentCat] || 'Tổng hợp')} · ${streakEnabled ? 'Có thưởng chuỗi đúng' : 'Tắt thưởng chuỗi'} · ${boostsEnabled ? 'Có quyền trợ giúp' : 'Tắt quyền trợ giúp'}):</p>
       <div class="link-box">
         <input value="${escapeHtml(url)}" readonly aria-label="Đường dẫn quiz">
         <button class="btn btn-ghost btn-small" type="button" data-action="copy" data-id="${quiz.id}">Sao chép</button>
@@ -1795,8 +1795,8 @@ async function saveDraftOrPublish(id, targetStatus, btn) {
     });
     toast(
       targetStatus === 'published'
-        ? 'Đã công khai quiz! Giờ bạn có thể chia sẻ link cho lớp hoặc nhóm học.'
-        : 'Đã lưu cập nhật bản nháp!',
+        ? 'Đã công khai quiz. Giờ bạn có thể chia sẻ link cho lớp hoặc nhóm học.'
+        : 'Đã lưu bản nháp.',
       'success'
     );
     renderCreated(quiz);
@@ -1833,7 +1833,7 @@ async function savePublishedSchedule(id, clearAll, btn) {
       admin: true,
       body: { startsAt, endsAt, hashtags, category, isPublic },
     });
-    toast(clearAll ? 'Đã xoá giới hạn thời gian — quiz mở tự do.' : 'Đã lưu cài đặt quiz!', 'success');
+    toast(clearAll ? 'Đã xoá giới hạn thời gian, quiz mở tự do.' : 'Đã lưu cài đặt quiz.', 'success');
     renderCreated(quiz);
     loadMyQuizzes();
   } catch (err) {
@@ -1858,7 +1858,7 @@ async function openQuizManager(id, btn) {
 function buildSamplePost(quiz) {
   const subject = quiz.topic || quiz.title;
   const hashtagLine = formatShareHashtags(quiz.hashtags);
-  return `Ôn tập ${quiz.questions?.length || 5} câu về ${subject} cùng MedFai! Bạn đúng được bao nhiêu câu? Làm bài tại: ${quizUrl(quiz.id)}\n${hashtagLine}`;
+  return `Mình chia sẻ bộ ${quiz.questions?.length || 5} câu ôn tập về ${subject}. Làm bài tại: ${quizUrl(quiz.id)}\n${hashtagLine}`;
 }
 
 async function loadMyQuizzes() {
@@ -1910,7 +1910,7 @@ function renderMyQuizzes() {
   renderLeaderboardQuickPicks();
 
   if (myQuizzes.length === 0) {
-    box.innerHTML = '<p class="hint">Chưa có quiz nào. Hãy tạo quiz đầu tiên!</p>';
+    box.innerHTML = '<p class="hint">Chưa có quiz nào. Dùng tab "Tạo nhanh bằng AI" hoặc "Tự soạn" để bắt đầu.</p>';
     pagBox.hidden = true;
     return;
   }
@@ -2014,7 +2014,7 @@ async function onQuizListClick(e) {
   const { action, id } = btn.dataset;
   try {
     if (action === 'copy') {
-      toast((await copyText(quizUrl(id))) ? 'Đã sao chép đường dẫn quiz!' : 'Không sao chép được, hãy chọn và sao chép thủ công.');
+      toast((await copyText(quizUrl(id))) ? 'Đã sao chép đường dẫn quiz.' : 'Không sao chép được, hãy chọn và sao chép thủ công.');
     } else if (action === 'copy-post' && lastCreated) {
       const ok = await copyText(buildSamplePost(lastCreated));
       toast(ok ? 'Đã sao chép bài đăng mẫu. Dán vào nhóm lớp rồi chỉnh theo ý bạn.' : 'Không sao chép được, hãy thử lại.', ok ? 'success' : 'error');

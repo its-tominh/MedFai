@@ -342,7 +342,7 @@ function finish() {
   openCelebration({
     correctCount, total: round.items.length, score,
     completionTime: (performance.now() - round.startedAt) / 1000,
-    labels: { kicker: redo ? 'Xong lượt luyện câu sai!' : `Xong bộ "${titleOf(setId)}"!` },
+    labels: { kicker: redo ? 'Xong lượt luyện câu sai' : `Xong bộ "${titleOf(setId)}"` },
     onReplay: () => (redo ? beginRound(setId, shuffled(items), true) : startRound(setId)),
   });
 }

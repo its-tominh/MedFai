@@ -45,18 +45,18 @@ export function celebrationTier(correctCount, total) {
   const accuracy = accuracyOf(correctCount, total);
   const perfect = total > 0 && Number(correctCount) === total;
   const passed = accuracy >= PASS_PERCENT;
-  let rating = 'Cố Gắng Lần Sau!';
-  if (accuracy >= EXCELLENT_PERCENT) rating = 'Xuất Sắc!';
-  else if (passed) rating = 'Tuyệt Vời!';
+  let rating = 'Cần ôn thêm';
+  if (accuracy >= EXCELLENT_PERCENT) rating = 'Rất tốt';
+  else if (passed) rating = 'Đạt';
   return {
     accuracy,
     passed,
     perfect,
     rating,
-    ratingLabel: perfect ? 'Danh hiệu' : 'Xếp loại',
-    ratingName: perfect ? 'Bậc Thầy Kiến Thức' : rating,
-    title: perfect ? 'Xuất sắc! Điểm tuyệt đối!' : passed ? 'Chúc mừng bạn!' : 'Cố gắng lên nào!',
-    message: passed ? '' : 'Đừng nản lòng, thử lại để đạt kết quả tốt hơn nhé!',
+    ratingLabel: 'Xếp loại',
+    ratingName: perfect ? 'Đúng toàn bộ' : rating,
+    title: perfect ? 'Đúng hết rồi.' : passed ? 'Hoàn thành tốt.' : 'Chưa đạt lần này.',
+    message: passed ? '' : 'Xem lại các câu sai rồi làm lại nhé.',
   };
 }
 
@@ -291,10 +291,10 @@ function buildOverlay(data, tier, labels) {
   const main = el('div', 'celebrate-main');
   const title = el('h2', 'celebrate-title', tier.title);
   title.id = 'celebrate-title';
-  main.append(el('p', 'celebrate-kicker', labels.kicker || 'Hoàn thành bài tập!'), title);
+  main.append(el('p', 'celebrate-kicker', labels.kicker || 'Xong lượt chơi'), title);
   if (tier.message) main.append(el('p', 'celebrate-message', tier.message));
 
-  const xp = stat({ kind: 'score', icon: ICONS.star, num: tier.passed ? '0' : Number(data.score).toLocaleString('vi-VN'), label: 'Điểm thưởng XP' });
+  const xp = stat({ kind: 'score', icon: ICONS.star, num: tier.passed ? '0' : Number(data.score).toLocaleString('vi-VN'), label: 'Điểm' });
   const acc = stat({ kind: 'target', icon: ICONS.target, num: `${tier.accuracy}%`, label: 'Độ chính xác', sub: labels.accuracySub || `${data.correctCount}/${data.total} câu đúng`, highlight: true });
   const time = stat({ kind: 'clock', icon: ICONS.clock, num: labels.time?.num || Number(data.completionTime || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: labels.time?.unit || 'giây', label: 'Thời gian làm bài' });
   const stats = el('ul', 'celebrate-stats');
