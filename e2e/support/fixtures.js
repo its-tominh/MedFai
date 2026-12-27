@@ -135,7 +135,7 @@ export async function playQuiz(page, plan, from = 0) {
     const q = QUESTIONS[i];
     await waitForQuestion(page, i + 1);
     await pickAnswer(page, q, plan[i] ? rightChoices(q) : wrongChoices(q));
-    await expect(page.locator('#q-feedback')).toContainText(plan[i] ? 'Chính xác!' : 'Chưa đúng rồi!');
+    await expect(page.locator('#q-feedback')).toContainText(plan[i] ? 'Chính xác!' : 'Chưa đúng.');
   }
   return toNumber(await page.locator('#q-score').textContent());
 }
