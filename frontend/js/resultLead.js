@@ -205,7 +205,9 @@ async function onSubmitLead(e) {
     toast('Đã lưu điểm lên bảng xếp hạng.', 'success');
   } catch (error) {
     saveLocal(lead, false);
-    err.textContent = `${error.message} Thông tin đã được lưu tạm trên máy của bạn, hãy thử gửi lại.`;
+    // Lỗi do thông tin nhập (400) thì gửi lại y như cũ cũng không được: chỉ nói lý do.
+    if (error.status === 400) showLeadError('#lead-name', error.message);
+    else err.textContent = `${error.message} Thông tin đã được lưu tạm trên máy của bạn, hãy thử gửi lại.`;
   } finally {
     setBusy(btn, false);
   }

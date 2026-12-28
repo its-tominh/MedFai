@@ -235,8 +235,8 @@ describe('normalizeName — họ tên', () => {
   });
 
   test('từ chối ký tự HTML/mã và chuỗi số dài (SĐT nhập nhầm ô)', () => {
-    assert.throws(() => normalizeName('<script>alert(1)</script>'), appError(400, /ký tự không hợp lệ/));
-    assert.throws(() => normalizeName('Lan 0912345678'), appError(400, /ký tự không hợp lệ/));
+    assert.throws(() => normalizeName('<script>alert(1)</script>'), appError(400, /không được có các ký tự/));
+    assert.throws(() => normalizeName('Lan 0912345678'), appError(400, /3 chữ số liền nhau/));
   });
 });
 

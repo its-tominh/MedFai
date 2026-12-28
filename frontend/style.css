@@ -1882,9 +1882,11 @@ html[data-nav-dir="back"]::view-transition-new(screen) { animation-name: vt-in-b
   .dot-live { display: none; }
   /* Giữ logo + Hướng dẫn + Đăng nhập trên một hàng để topbar không chiếm nửa màn hình */
   .brand-text { display: none; }
-  .is-player .topbar { position: relative; top: 0; }
-  /* Người chơi vào từ link: logo, hai mục và nút tài khoản vừa một hàng, để câu hỏi không bị đẩy xuống */
-  .is-player .topbar { gap: 6px; }
+}
+/* Người chơi vào từ link: logo, hai mục và nút tài khoản vừa một hàng, để câu hỏi không bị đẩy xuống. Từ 510px trở lên mới đủ chỗ cho chữ MedFai cạnh tên tài khoản dài. */
+@media (max-width: 509px) {
+  .is-player .brand-text { display: none; }
+  .is-player .topbar { position: relative; top: 0; gap: 6px; }
   .is-player .nav-btn { padding: 0 5px; }
   .is-player .account-btn.btn { max-width: 98px; padding: 0 12px; }
 }
@@ -5356,9 +5358,22 @@ div.chat-nosource { margin-bottom: 10px; }
   #play-stage .option { min-height: 50px; padding: 7px 12px; gap: 10px; border-radius: 16px; }
   #play-stage .option .opt-letter { width: 30px; height: 30px; }
 }
-@media (max-width: 340px) {
+/* Điểm 4 chữ số kèm nhãn thưởng chuỗi vẫn phải nằm trong lề: lúc có nhãn thưởng thì bớt chữ "Câu hỏi", số câu "4/5" vẫn còn */
+@media (max-width: 440px) {
+  #play-stage .hud:has(#q-streak-bonus:not([hidden])) .hud-item:first-child .hud-label { display: none; }
+}
+@media (max-width: 400px) {
+  #play-stage .hud { gap: 4px; }
+  #play-stage .hud-label { font-size: 12px; }
+  #play-stage .hud b { font-size: 18px; }
+  #play-stage .hud-streak-wrap { gap: 4px; padding: 3px 7px; font-size: 13px; }
+  #play-stage .hud-streak-wrap b { font-size: 16px; }
+}
+@media (max-width: 345px) {
   #play-stage .boost-btn { gap: 3px; padding: 4px 2px; }
   #play-stage .boost-name { font-size: 11px; }
+  #play-stage .hud:has(#q-streak-bonus:not([hidden])) .streak-icon { display: none; }
+  #play-stage .streak-bonus-tag { padding: 2px 4px; }
 }
 /* Màn thấp (iPhone SE, trình duyệt trong Zalo hoặc Facebook): bớt thêm một chút */
 @media (max-width: 640px) and (max-height: 600px) {
