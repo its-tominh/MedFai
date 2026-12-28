@@ -1,0 +1,28 @@
+{
+  "name": "MedFai: học giải phẫu và sinh học trên cơ thể 3D",
+  "short_name": "MedFai",
+  "description": "Học giải phẫu và sinh học cơ thể người trên mô hình 3D: bài học theo khoa và hệ cơ quan, ca bệnh, trò chơi đoán bộ phận, mô phỏng dòng máu và nhịp tim. Có thêm quiz để tự kiểm tra.",
+  "lang": "vi",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#fff4ec",
+  "theme_color": "#fff4ec",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

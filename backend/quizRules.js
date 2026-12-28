@@ -16,7 +16,8 @@ export const MAX_GRACE_MS = 4_000;
 export const CHARS_PER_GRACE_SECOND = 80;
 export const STREAK_MIN_COUNT = 3;
 export const STREAK_BONUS_STEP = 30;
-// Thời gian trình duyệt hiện giải thích trước khi sang câu mới; phải khớp NEXT_DELAY_MS trong frontend/js/playQuiz.js.
+// Đồng hồ câu sau chạy từ lúc người chơi bấm "Câu tiếp" (POST /next). Trình duyệt không báo thì tự chạy sau khoảng này,
+// để không ai bỏ qua bước đó mà có thêm thời gian.
 export const NEXT_QUESTION_DELAY_MS = 1_800;
 
 export const QUIZ_CATEGORIES = {

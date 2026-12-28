@@ -203,6 +203,9 @@ export function init() {
     syncLabels();
   });
   $('#study-apart-btn').addEventListener('click', () => openApart(!apartOpen));
+  $('#study-tool-box').addEventListener('click', closeTools);
+  singleColumn.addEventListener('change', placeTools);
+  placeTools();
   $('#study-apart').addEventListener('input', (e) => setApart(Number(e.target.value) / 100));
   $('#study-apart-all').addEventListener('click', () => setApart(apart ? 0 : 1));
   $('#study-layers').addEventListener('change', (e) => {
@@ -1472,6 +1475,19 @@ function setMode(next) {
 // Bấm nút thì tách một phần ngay để thấy tác dụng, sau đó người dùng kéo tiếp hoặc bấm "Tách hết".
 const APART_START = 0.3;
 
+// Khung hẹp không đủ chỗ cho bốn nút một hàng mà không đè lên đầu mô hình, nên hai nút này nằm trong nút "Công cụ".
+function placeTools() {
+  const tools = [$('#study-labels-btn'), $('#study-apart-btn')];
+  if (singleColumn.matches) $('#study-tool-box').append(...tools);
+  else $('#study-apart-bar').before(...tools);
+  $('#study-tools-label').textContent = singleColumn.matches ? 'Công cụ' : 'Các lớp';
+}
+
+function closeTools() {
+  $('.study-layer-menu').open = false;
+  $('#study-tools-label').focus({ preventScroll: true });
+}
+
 function openApart(open) {
   apartOpen = open;
   setApart(open ? APART_START : 0);
@@ -1939,7 +1955,6 @@ async function startViewer() {
     return;
   }
   if (seq !== session || viewer) return;
-  $('#study-attribution').textContent = lib.ATTRIBUTION;
   try {
     viewer = lib.createBodyViewer($('#study-canvas-host'), $('#study-labels'), $('#study-pulse'), {
       onPick: pickOnBody,

@@ -1,9 +1,10 @@
 // Màn 4: Top 10 người chơi (điểm cao nhất, cùng điểm thì ai nhanh hơn xếp trên), tự làm mới 10 giây/lần.
-import { $, state, api, storage, escapeHtml, showScreen, formatSeconds } from './app.js';
+import { $, state, api, storage, escapeHtml, showScreen, formatSeconds, toast } from './app.js';
 
 const REFRESH_MS = 10_000;
 let timer = 0;
 let active = false;
+let projector = null;   // boardProjector.js, chỉ nạp khi bấm "Màn chiếu"
 
 export function mount(host) {
   const ws = $('#leaderboard-workspace');
@@ -12,6 +13,17 @@ export function mount(host) {
 
 export function init() {
   $('#lb-play-btn').addEventListener('click', () => showScreen('play'));
+  $('#lb-project-btn').addEventListener('click', async () => {
+    try {
+      projector ??= await import('./boardProjector.js');
+    } catch {
+      toast('Chưa mở được màn chiếu. Bạn kiểm tra mạng rồi bấm lại nhé.', 'error');
+      return;
+    }
+    if (!active || !state.quiz) return;
+    projector.open(state.quiz);
+    refresh();
+  });
   document.addEventListener('visibilitychange', () => {
     if (!active) return;
     if (document.hidden) stop();
@@ -22,6 +34,8 @@ export function init() {
 export function enter(opts = {}) {
   active = true;
   mount(opts.host || $('#screen-leaderboard'));
+  // Bản nháp chưa mở cho người khác nên mã QR sẽ dẫn vào trang báo lỗi.
+  $('#lb-project-btn').hidden = Boolean(opts.loading) || !state.quiz || state.quiz.status === 'draft';
   stop();
   if (opts.loading) {
     $('#lb-quiz-title').textContent = 'Đang tải quiz...';
@@ -46,6 +60,7 @@ export function enter(opts = {}) {
 
 export function leave() {
   active = false;
+  projector?.close();
   stop();
 }
 
@@ -74,11 +89,13 @@ async function refresh() {
         </li>`).join('')
       : '<li class="hint">Chưa có ai lưu điểm cho quiz này.</li>';
     $('#lb-updated').textContent = `Cập nhật lúc ${new Date(updatedAt).toLocaleTimeString('vi-VN')} · tự làm mới mỗi 10 giây`;
+    projector?.render(leaderboard, state.quiz.questions.length, $('#lb-updated').textContent);
   } catch (err) {
     if (!active || state.quiz?.id !== quizId) return;
     // Lần tải đầu bị lỗi: bỏ khung chờ; đã có danh sách thì giữ lại danh sách cũ.
     if ($('#lb-list .lb-skeleton')) $('#lb-list').innerHTML = '<li class="hint">Chưa tải được bảng xếp hạng, đang tự thử lại.</li>';
     $('#lb-updated').textContent = `Không tải được bảng xếp hạng: ${err.message}`;
+    projector?.render(null, 0, 'Mất kết nối, đang tự thử lại.');
   }
   if (active && !document.hidden) timer = setTimeout(refresh, REFRESH_MS);
 }

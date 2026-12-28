@@ -56,3 +56,67 @@ test('Guessing: chạm vào mô hình để trả lời', async ({ page }) => {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.3);   // giữa ngực
   await expect(prompt).toContainText(/Chính xác!|Đó là .+ Bạn còn 1 lần bấm/);
 });
+
+for (const hash of ['#study', '#guessing', '#bo-cau-hoi', '#tao-quiz']) {
+  test(`trang ${hash}: cuộn xuống thì thanh trên cùng thu thành một hàng và vẫn ở lại`, async ({ page }) => {
+    await page.goto(`/${hash}`);
+    await expect(page.locator('main > section:visible')).toHaveCount(1);
+    await page.waitForLoadState('networkidle');
+    const before = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    const bar = page.locator('.topbar');
+    await expect(bar).toHaveClass(/is-compact/);
+    const box = await bar.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.height).toBeLessThanOrEqual(70);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(before);
+  });
+}
+
+test('Guessing: vừa mở trang đã thấy nút Chơi ngay, bấm là vào câu 1', async ({ page }) => {
+  await page.goto('/#guessing');
+  const play = page.getByRole('button', { name: 'Chơi ngay' });
+  await expect(play).toBeInViewport({ ratio: 0.95 });
+  await play.tap();
+  await expect(page.locator('#part-prompt')).toContainText('Câu 1/10');
+});
+
+test('người mới: không có hộp mời, nút Hướng dẫn được làm nổi, mèo chào rồi tự tắt', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('qlv_tour_invited'));
+  await page.goto('/#study');
+  await expect(page.locator('#companion-bubble')).toBeVisible();
+  await expect(page.locator('#open-tour-btn')).toHaveClass(/is-inviting/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#companion-bubble')).toBeHidden({ timeout: 5_000 });
+  await page.locator('#open-tour-btn').tap();
+  await expect(page.locator('#tour-popover')).toBeVisible();
+  await expect(page.locator('#open-tour-btn')).not.toHaveClass(/is-inviting/);
+});
+
+test('Study: Nhãn tên và Tách rời nằm trong nút Công cụ, không đè lên mô hình', async ({ page }) => {
+  await page.goto('/#study');
+  await expect(page.locator('#study-3d-loading')).toBeHidden();
+  const names = page.getByRole('button', { name: 'Nhãn tên' });
+  await expect(names).toBeHidden();
+  await page.locator('#study-tools-label').tap();
+  await names.tap();
+  await expect(names).toBeHidden();
+  await expect(page.locator('#study-labels-btn')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#study-tools-label').tap();
+  await page.getByRole('button', { name: 'Tách rời' }).tap();
+  await expect(page.locator('#study-apart-bar')).toBeVisible();
+});
+
+test('Study: nút Bắt đầu học nằm trong màn đầu; bốn tab Guessing mỗi tab một dòng', async ({ page }) => {
+  await page.goto('/#study');
+  await expect(page.locator('#study-map button').first()).toBeVisible();
+  await expect(page.locator('#study-continue')).toBeInViewport({ ratio: 0.95 });
+  await page.goto('/#guessing');
+  await expect(page.locator('#guess-tabs button').first()).toHaveText('Bộ phận');
+  const lines = await page.locator('#guess-tabs button').evaluateAll((buttons) => buttons.map((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return range.getClientRects().length;
+  }));
+  expect(lines).toEqual([1, 1, 1, 1]);
+});

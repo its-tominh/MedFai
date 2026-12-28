@@ -284,7 +284,6 @@ async function boot3D(seq) {
     return;
   }
   if (seq !== sessionSeq) return;
-  $('#anatomy-attribution').textContent = libs.body.ATTRIBUTION;
   try {
     viewer = libs.body.createBodyViewer($('#anatomy-canvas-host'), {
       onPick, onHover,
