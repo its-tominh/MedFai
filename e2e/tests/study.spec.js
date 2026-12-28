@@ -122,3 +122,18 @@ test('trực trọn một ca, chuỗi ngày học bắt đầu từ 1', async ({
   await expect(page.locator('#shift-card-streak')).toHaveText('Chuỗi 1 ngày');
   await expect(page.locator('#shift-card-note')).toContainText('Đúng 3/4 câu');
 });
+
+test('máy tính: màn chào chỉ hiện lần đầu, không hiện khi vào thẳng Study', async ({ page }) => {
+  await page.addInitScript(() => { window.keepIntro = true; });
+  const intro = page.locator('#editorial-intro');
+  await page.goto('/#study');
+  await expect(page.locator('#study-map button').first()).toBeVisible();
+  await expect(intro).toHaveCount(0);
+  await page.goto('/?lan-dau');
+  await expect(intro).toBeVisible();
+  await page.getByRole('button', { name: 'Vào ngay' }).click();
+  await expect(intro).toBeHidden();
+  await page.goto('/?lan-sau');
+  await expect(page.locator('#study-map button').first()).toBeVisible();
+  await expect(intro).toHaveCount(0);
+});

@@ -93,7 +93,7 @@ test('người mới: không có hộp mời, nút Hướng dẫn được làm 
   await expect(page.locator('#open-tour-btn')).not.toHaveClass(/is-inviting/);
 });
 
-test('màn chào hiện lại mỗi lần tải trang, mô hình 3D tải xong ngay phía sau', async ({ page }) => {
+test('điện thoại: màn chào hiện lại mỗi lần tải trang, mô hình 3D tải xong ngay phía sau', async ({ page }) => {
   await page.addInitScript(() => { window.keepIntro = true; });
   await page.goto('/#study');
   const intro = page.locator('#editorial-intro');
