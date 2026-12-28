@@ -109,7 +109,6 @@ e2e/tests/                 dang-nhap (login), quiz, study (with Ca trực), mo-h
 docs/test-cases.md         manual test cases that were really run
 docs/gioi-han.md           full list of current limits (short version in README)
 docs/nguon-tham-khao.md    sources and licences of fonts, 3D models and content
-docs/minh-chung-ai/        the 5 evidence screenshots (PNG)
 docs/context/              detail files of GEMINI.md section 0 (screens, data, AI, design, API schemas), read only when a task touches that area
 docs/architecture/         architecture.json rendered by CI (Archify)
 ```
