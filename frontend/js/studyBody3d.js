@@ -1,6 +1,6 @@
 // Mô hình 3D của trang Study: đổi ánh xạ bài học (study-mesh-map.json) thành lệnh cho khung 3D dùng chung.
 // Chỉ được import() động từ study.js, nên mở Quiz không phải tải mã 3D.
-import { ATTRIBUTION, createBodyViewer as createViewer } from './bodyViewer3d.js';
+import { createBodyViewer as createViewer } from './bodyViewer3d.js';
 import { isPlainModel } from './modelQuality.js';
 import { isRestKey } from './anatomyVi.js';
 import { createLabels } from './studyLabels.js';
@@ -19,8 +19,6 @@ const FLIP_DELAY_MS = 620;       // chờ camera bay tới nơi rồi mới đ�
 const FLIP_GAP_MS = 160;
 const PULSE_DELAY_MS = 220;
 const LABEL_SIDE = 0.2;          // phần bề rộng khung chừa cho mỗi cột nhãn
-
-export { ATTRIBUTION };
 
 // callbacks: onPick(key), onHover(info | null, clientX, clientY), onProgress(loaded, total), onLost()
 // labelBox: khung HTML phủ lên canvas để vẽ nhãn tên. pulseBox: canvas 2D phủ lên canvas để vẽ viền nhấp nháy.

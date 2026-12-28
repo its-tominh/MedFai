@@ -15,11 +15,25 @@
       } catch (e) { /* trình duyệt chặn navigator: giữ giao diện đầy đủ */ }
     })();
   </script>
-  <title>MedFai — Tạo quiz ôn tập cho sinh viên y</title>
-  <meta name="description" content="Quiz ôn tập y khoa: giải phẫu, sinh lý, bệnh học, dược lý. Trả lời nhanh, ghi điểm cao, lên bảng xếp hạng.">
-  <meta property="og:title" content="MedFai | Quiz ôn tập y khoa">
-  <meta property="og:description" content="Quiz y khoa 30 giây mỗi câu. Trả lời càng nhanh điểm càng cao!">
+  <title>MedFai | Học giải phẫu và sinh học trên cơ thể 3D</title>
+  <meta name="description" content="Học giải phẫu và sinh học cơ thể người trên mô hình 3D: bài học theo khoa và hệ cơ quan, ca bệnh, trò chơi đoán bộ phận, mô phỏng dòng máu và nhịp tim. Có thêm quiz để tự kiểm tra.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MedFai">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="MedFai | Học giải phẫu và sinh học trên cơ thể 3D">
+  <meta property="og:description" content="Học giải phẫu và sinh học cơ thể người trên mô hình 3D: bài học theo khoa và hệ cơ quan, ca bệnh, trò chơi đoán bộ phận, mô phỏng dòng máu và nhịp tim. Có thêm quiz để tự kiểm tra.">
+  <!-- Facebook, Zalo, Messenger chỉ nhận địa chỉ ảnh đầy đủ. Đổi tên miền thì đổi cả hai dòng này; đổi ảnh thì tăng ?v= vì các ứng dụng giữ ảnh cũ -->
+  <meta property="og:image" content="https://med-fai.vercel.app/share.jpg?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MedFai: mèo bác sĩ đứng cạnh mô hình cơ thể người 3D">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://med-fai.vercel.app/share.jpg?v=1">
+  <meta name="theme-color" content="#fff4ec">
   <link rel="icon" type="image/svg+xml" href="mascot-logo.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="MedFai">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/jakarta-latin.woff2?v=13" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <link rel="preload" href="fonts/jakarta-vi.woff2?v=13" as="font" type="font/woff2" crossorigin fetchpriority="low">
   <!-- Import map chỉ ánh xạ tên module; trình duyệt không tải file 3D cho tới khi mở màn Guessing hoặc Study -->
@@ -155,13 +169,19 @@
 
     <div class="topbar-right">
       <button type="button" class="guide-pill-btn" id="open-tour-btn">
-        <span class="dot-live"></span> Hướng dẫn
+        <span class="dot-live"></span>
+        <svg class="bar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5c-2.2-1.7-5-2.4-9-2.4V9.6c2.6 0 4.6.3 6.3 1M12 20.5c2.2-1.7 5-2.4 9-2.4V9.6c-2.6 0-4.6.3-6.3 1M12 20.5v-4"/><path d="M9.7 5.2a2.4 2.4 0 1 1 3.6 2.1c-.9.5-1.3 1-1.3 2"/><path d="M12 12.4v.01"/></svg>
+        <span class="bar-label">Hướng dẫn</span>
       </button>
 
       <!-- Tài khoản ở góc phải trên: nút "Đăng nhập", đăng nhập rồi thì hiện tên + menu -->
       <div class="account-area" id="account-area">
         <button type="button" class="btn btn-primary btn-small account-btn" id="account-btn"
-                aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">Đăng nhập</button>
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="account-menu">
+          <svg class="bar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 20.6c.7-4.2 4-6.6 8.2-6.6s7.5 2.4 8.2 6.6"/></svg>
+          <img class="bar-avatar" id="account-btn-avatar" alt="" referrerpolicy="no-referrer" hidden>
+          <span class="bar-label" id="account-btn-label">Đăng nhập</span>
+        </button>
         <div class="account-menu" id="account-menu" role="dialog" aria-label="Tài khoản MedFai" tabindex="-1" hidden>
           <!-- Khi chưa đăng nhập -->
           <div id="auth-guest-view" class="stack">
@@ -339,7 +359,7 @@
     <!-- ===== Luồng Guessing: hai trò chơi trên mô hình 3D và phần Khám phá (guessing.js, partGame.js, caseGame.js) ===== -->
     <section id="screen-guessing" class="screen" aria-label="Guessing" hidden>
       <nav class="guess-tabs" id="guess-tabs" aria-label="Các mục trong Guessing">
-        <button type="button" data-guess-tab="parts">Đoán bộ phận</button>
+        <button type="button" data-guess-tab="parts">Bộ phận</button>
         <button type="button" data-guess-tab="cases">Đoán bệnh</button>
         <button type="button" data-guess-tab="explore">Khám phá</button>
         <button type="button" data-guess-tab="sim">Mô phỏng</button>
@@ -454,7 +474,6 @@
           <p class="layer-status" id="layer-status" data-guess-for="cases" role="status" hidden></p>
           <div class="anatomy-stage-foot">
             <span class="hint" id="anatomy-hint">Một ngón để xoay, hai ngón để phóng to và dời, chạm hai lần để xem gần.</span>
-            <p class="anatomy-attribution" id="anatomy-attribution"></p>
           </div>
         </div>
 
@@ -585,7 +604,6 @@
           <div class="study-part-hits" id="study-part-hits" hidden></div>
           <div class="study-map" id="study-map"></div>
           <p class="hint study-disclaimer">Nội dung dùng để ôn tập, hãy đối chiếu với giáo trình của trường bạn. Không dùng để chẩn đoán hay điều trị.</p>
-          <p class="anatomy-attribution" id="study-attribution"></p>
         </div>
 
         <section class="study-side" id="study-side" aria-label="Mô hình 3D và nội dung bài học">
@@ -607,8 +625,11 @@
               <div id="study-canvas-host" class="anatomy-canvas-host" role="img" aria-label="Mô hình cơ thể người 3D, bấm vào bộ phận để mở bài học"></div>
               <canvas class="study-pulse" id="study-pulse" aria-hidden="true"></canvas>
               <details class="study-layer-menu">
-                <summary class="preset-pill">Các lớp</summary>
-                <div id="study-layers"></div>
+                <summary class="preset-pill" id="study-tools-label">Các lớp</summary>
+                <div>
+                  <div id="study-tool-box"></div>
+                  <div id="study-layers"></div>
+                </div>
               </details>
               <div class="study-labels" id="study-labels" aria-hidden="true"></div>
               <button type="button" class="preset-pill study-labels-btn" id="study-labels-btn" aria-pressed="true" title="Bật hoặc tắt tên bộ phận quanh mô hình">Nhãn tên</button>
@@ -645,7 +666,6 @@
               <li><span data-mem="soon"></span>Sắp đến hạn</li>
               <li><span data-mem="good-1"></span><span data-mem="good-3"></span><span data-mem="good-5"></span>Còn nhớ, càng đậm càng vững</li>
             </ul>
-            <p class="anatomy-attribution">Mô hình: BodyParts3D © DBCLS (CC BY 4.0), Z-Anatomy (CC BY-SA 4.0). Ghi nguồn đầy đủ ở cuối trang.</p>
           </div>
           <article class="panel study-detail" id="study-detail" aria-labelledby="study-detail-title" hidden></article>
         </section>
@@ -686,7 +706,6 @@
               <button type="button" class="btn btn-primary btn-small" id="shift-3d-retry">Thử lại</button>
             </div>
           </div>
-          <p class="anatomy-attribution" id="shift-attribution"></p>
         </div>
         <div class="panel shift-panel" id="shift-panel"></div>
       </div>
@@ -698,7 +717,7 @@
         <div class="hero-copy-col">
           <p class="eyebrow">Thư viện quiz y khoa</p>
           <h1 class="screen-title">Danh sách <i>bộ câu hỏi.</i></h1>
-          <p class="lead">Chọn bộ đề theo chuyên khoa hoặc làm Daily Quiz mới lúc 06:00 mỗi ngày (GMT+7).</p>
+          <p class="lead">Chọn bộ đề theo chuyên khoa hoặc làm Daily Quiz mới mỗi sáng.</p>
         </div>
         <div class="bank-daily-slot" id="bank-daily-card" aria-live="polite"></div>
       </div>
@@ -1068,7 +1087,6 @@
           <h2 class="question" id="q-text"></h2>
           <div id="q-media" class="q-media-wrap" hidden></div>
           <div class="options" id="q-options"></div>
-          <p class="feedback" id="q-feedback" aria-live="polite"></p>
         </div>
         <button class="btn btn-ghost" id="change-quiz-stage-btn" type="button">Chọn quiz khác</button>
       </div>
@@ -1146,12 +1164,19 @@
         </div>
         <div class="row center-row">
           <button class="btn btn-primary btn-xl" id="lb-play-btn">Chơi ngay →</button>
+          <button class="btn btn-ghost btn-xl" id="lb-project-btn" type="button" hidden>Màn chiếu</button>
         </div>
       </div>
     </section>
   </main>
 
   <!-- ===== LINH VẬT MÈO TAM THỂ 3D ĐỒNG HÀNH GÓC MÀN HÌNH (INTERACTIVE 3D WIDGET) ===== -->
+  <!-- Dải kết quả của màn Chơi. Để ngoài main: thẻ câu hỏi và khung "Chơi thử" có animation transform nên position: fixed bên trong sẽ bị lệch. -->
+  <div class="answer-bar" id="answer-bar" hidden>
+    <p class="feedback" id="q-feedback" aria-live="polite"></p>
+    <button class="btn btn-primary" id="next-btn" type="button" aria-describedby="q-feedback" hidden>Câu tiếp</button>
+  </div>
+
   <!-- Bấm để mở khung chat (js/companionChat.js), thỉnh thoảng tự nêu một mẹo nhỏ; kéo để dời chỗ, nút × để ẩn; ẩn rồi thì nút tròn ở góc gọi mèo trở lại.
        Điện thoại: mèo là nút tròn nhỏ sát mép, lánh đi khi cuộn xuống; lời nhắn là dải mỏng ở đáy, có nút đóng. -->
   <div id="floating-companion" class="floating-companion">
@@ -1174,21 +1199,7 @@
     <img src="mascot-logo.svg" alt="" width="36" height="36" draggable="false">
   </button>
 
-  <!-- ===== PROGRESSIVE ONBOARDING (HƯỚNG DẪN TỪNG BƯỚC CHO ADMIN, CÓ THỂ TỪ CHỐI) ===== -->
-  <div id="onboarding-modal" class="onboarding-backdrop" hidden>
-    <div class="onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
-      <!-- Bong bóng mờ nằm sau lớp kính, chỉ để trang trí -->
-      <span class="onboarding-orb orb-coral" aria-hidden="true"></span>
-      <span class="onboarding-orb orb-butter" aria-hidden="true"></span>
-      <h3 id="onboarding-title">Xem hướng dẫn nhanh?</h3>
-      <div class="onboarding-actions">
-        <button type="button" class="btn btn-primary" id="accept-tour-btn">Xem hướng dẫn</button>
-        <button type="button" class="btn btn-ghost" id="skip-tour-btn">Để sau</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Hộp xác nhận trước khi xoá quiz (createQuiz.js); dùng lại kính mờ của popup hướng dẫn -->
+  <!-- Hộp xác nhận trước khi xoá quiz (createQuiz.js); kính mờ, bong bóng trang trí nằm sau lớp kính -->
   <div id="confirm-modal" class="onboarding-backdrop confirm-backdrop" hidden>
     <div class="onboarding-dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
       <span class="onboarding-orb orb-coral" aria-hidden="true"></span>
@@ -1232,7 +1243,6 @@
       const quickEnterBtn = document.getElementById('quick-enter-btn');
       const statusText = document.getElementById('intro-status-text');
       const sparksBox = document.getElementById('intro-sparks');
-      const onboardingModal = document.getElementById('onboarding-modal');
 
       let progress = 0;
       let isUnlocked = false;
@@ -1286,9 +1296,7 @@
 
         setTimeout(() => {
           introEl.style.display = 'none';
-          let prompted = false;
-          try { prompted = Boolean(sessionStorage.getItem('qv_tour_prompted')); } catch { prompted = false; }
-          if (!prompted) onboardingModal.hidden = false;
+          inviteToTour();
           greetCompanion();
         }, 1250);
       }
@@ -1414,8 +1422,23 @@
         if (btn) btn.click();
       }
 
+      // Điện thoại: rời đầu trang thì thanh trên cùng còn một hàng (.is-compact trong style.css). Hai ngưỡng khác nhau
+      // để thanh không nhấp nháy khi dừng tay ngay tại ngưỡng.
+      const topbar = document.querySelector('.topbar');
+      function updateTopbar() {
+        const compact = window.scrollY > (topbar.classList.contains('is-compact') ? 16 : 48);
+        if (compact === topbar.classList.contains('is-compact')) return;
+        topbar.classList.toggle('is-compact', compact);
+        updateDockVisual(false);
+      }
+      window.addEventListener('scroll', updateTopbar, { passive: true });
+      updateTopbar();
+
       // app.js phát sự kiện này mỗi lần đổi màn (kể cả khi bấm Back).
-      document.addEventListener('qlv:screen', () => updateDockVisual(true));
+      document.addEventListener('qlv:screen', () => {
+        updateTopbar();
+        updateDockVisual(true);
+      });
       window.addEventListener('resize', onDockResize, { passive: true });
       if (document.fonts) document.fonts.ready.then(() => updateDockVisual(false));
 
@@ -1711,7 +1734,7 @@
         });
       });
 
-      /* Mèo bác sĩ: có mặt ở mọi trang của người tạo quiz. Bấm thì mở khung chat, chưa mở thì thỉnh thoảng nêu mẹo theo trang; kéo để dời chỗ, ẩn/hiện tuỳ ý.
+      /* Mèo bác sĩ: có mặt ở mọi trang của người tạo quiz. Bấm thì mở khung chat; màn rộng thì thỉnh thoảng nêu mẹo theo trang; kéo để dời chỗ, ẩn/hiện tuỳ ý.
          Vị trí lưu theo tỉ lệ khoảng trống (0..1) nên đổi cỡ cửa sổ mèo vẫn nằm trong màn hình. */
       const companion = document.getElementById('floating-companion');
       const companionCat = document.getElementById('companion-cat');
@@ -1719,6 +1742,8 @@
       const companionText = document.getElementById('companion-text');
       const companionShow = document.getElementById('companion-show');
       const smallScreen = matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');   // trùng với style.css mục 20
+      // Hẹp hơn mức này thì lề trang không đủ chỗ, lời nhắn sẽ đè lên nội dung: mèo im lặng, chỉ chào người mới một lần.
+      const roomyScreen = matchMedia('(min-width: 1500px)');
       const tipsByFlow = {
         study: [
           'Bí chỗ nào cứ bấm vào mình. Mình tìm trong sách và trả lời kèm số trang.',
@@ -1726,7 +1751,7 @@
           'Mẹo: gõ tên bài không cần dấu, ví dụ "than kinh quay".',
           'Mẹo: đánh dấu "Đã nắm" sau mỗi bài để theo dõi tiến độ lộ trình.',
           'Mẹo: chuyển mô hình sang "Trí nhớ" để thấy vùng nào cần ôn lại hôm nay.',
-          'Mẹo: mở một bài rồi bấm "Tách rời" để xếp các bộ phận của bài thành bảng mẫu vật.'
+          'Mẹo: mở một bài rồi bấm "Tách rời" (trên điện thoại nằm trong nút "Công cụ") để xếp các bộ phận của bài thành bảng mẫu vật.'
         ],
         guessing: [
           'Quên tên cơ hay xương nào thì bấm vào mình để tra nhanh.',
@@ -1744,6 +1769,7 @@
       };
       const COMPANION_KEY = 'qlv_companion';
       const BUBBLE_MS = 8000;
+      const GREET_MS = 3000;
       const TIP_DELAY_MS = 6000;           // vào trang mới một lúc rồi mới nêu mẹo
       const TIP_EVERY_MS = 4 * 60 * 1000;  // sau đó thưa thớt để không làm phiền
       const MIN_BUBBLE = 130;
@@ -1849,7 +1875,7 @@
       }
 
       // action = { label, onClick }: thêm một nút trong bong bóng, khi đó để lâu hơn cho kịp bấm.
-      function openBubble(text, action = null) {
+      function openBubble(text, action = null, ms = action ? BUBBLE_MS * 2 : BUBBLE_MS) {
         closeBubble();
         companion.classList.remove('is-away');
         companionBubble.hidden = false;
@@ -1864,46 +1890,50 @@
           companionText.after(btn);
         }
         placeBubble();
-        bubbleTimer = setTimeout(closeBubble, action ? BUBBLE_MS * 2 : BUBBLE_MS);
+        bubbleTimer = setTimeout(closeBubble, ms);
       }
 
       // Lời nhắc từ các màn (shift.js). preventDefault() báo lại là mèo đã nói; mèo ẩn hoặc đang có lớp phủ thì bỏ qua.
-      const isCompanionCovered = () => (introEl.isConnected && introEl.style.display !== 'none') || !onboardingModal.hidden || !tourPopover.hidden
+      const isCompanionCovered = () => (introEl.isConnected && introEl.style.display !== 'none') || !tourPopover.hidden
         || Boolean(document.querySelector('.celebrate-overlay')) || document.body.classList.contains('has-focus3d');
       // Khung chat đang mở hoặc đang làm bài tính giờ thì style.css cho mèo visibility: hidden.
       const canCompanionTalk = () => !companionState.hidden && companion.offsetWidth > 0 && companionBubble.hidden
         && getComputedStyle(companion).visibility === 'visible' && !isCompanionCovered();
+      // Đang làm quiz, đang trong một lượt Đoán bộ phận hoặc một ca Đoán bệnh.
+      const isPlaying = () => Boolean(document.querySelector('#screen-play:not([hidden]) #play-stage:not([hidden]), '
+        + '#screen-guessing:not([hidden]) :is(#part-side:not([hidden]) .guess-list, #case-side:not([hidden]))'));
+      const canCompanionNudge = () => roomyScreen.matches && !isPlaying() && canCompanionTalk();
+      // nudge: mèo tự nhắc. Không có nudge là báo kết quả của việc người dùng vừa nhờ nên cỡ màn nào cũng hiện.
       document.addEventListener('qlv:companion-say', (e) => {
-        if (!canCompanionTalk()) return;
+        if (!(e.detail.nudge ? canCompanionNudge() : canCompanionTalk())) return;
         e.preventDefault();
         openBubble(e.detail.text, e.detail);
       });
 
-      // Mẹo nhỏ khi khung chat chưa mở. Điện thoại chật nên mỗi lần vào trang chỉ nêu một lần, sau khi đã cuộn.
+      // Mẹo nhỏ khi khung chat chưa mở, chỉ trên màn rộng.
       function scheduleTip(delay) {
         clearTimeout(tipTimer);
         if (tipsOff) return;
         tipTimer = setTimeout(() => {
           const flow = document.body.dataset.flow;
-          const small = smallScreen.matches;
-          if (!document.hidden && canCompanionTalk() && !(small && !window.scrollY)) {
+          if (!document.hidden && canCompanionNudge()) {
             const tips = tipsByFlow[flow] || tipsByFlow.quiz;
             tipCursor[flow] = ((tipCursor[flow] ?? -1) + 1) % tips.length;
             openBubble(tips[tipCursor[flow]]);
-            if (small) return;
           }
           scheduleTip(TIP_EVERY_MS);
         }, delay);
       }
 
+      // Lời chào hiện một lần duy nhất cho người mới rồi tự tắt; đang bị màn khác che thì đợi.
       function greetCompanion() {
-        if (companionSeen || companionState.hidden) return;
-        // Điện thoại: lúc vừa mở trang, bong bóng che đúng nút "Bắt đầu học", nên đợi người dùng cuộn rồi mới chào.
-        if (smallScreen.matches && !window.scrollY) {
-          window.addEventListener('scroll', greetCompanion, { once: true, passive: true });
+        if (companionSeen || companionState.hidden || document.body.classList.contains('is-player')) return;
+        if (document.hidden || !canCompanionTalk()) {
+          setTimeout(greetCompanion, 500);
           return;
         }
-        openBubble(smallScreen.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.');
+        saveCompanion();
+        openBubble(smallScreen.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.', null, GREET_MS);
       }
 
       // Điện thoại: cuộn xuống là đang đọc nên mèo lánh đi, cuộn lên hoặc về đầu trang thì trở lại. Đang nói thì đứng yên cho kịp đọc.
@@ -1997,12 +2027,11 @@
         companionFlow = flow;
       });
       placeCompanion();
-      if (isUnlocked) greetCompanion();
+      // Đợi app.js mở màn đầu tiên: lúc đó mới biết đây có phải người chơi mở từ link quiz không.
+      if (isUnlocked) document.addEventListener('qlv:screen', () => { inviteToTour(); greetCompanion(); }, { once: true });
 
       /* 4. PROGRESSIVE ONBOARDING (CÓ THỂ TỪ CHỐI HOẶC XEM TỪNG BƯỚC) */
       const tourPopover = document.getElementById('tour-popover');
-      const acceptTourBtn = document.getElementById('accept-tour-btn');
-      const skipTourBtn = document.getElementById('skip-tour-btn');
       const openTourBtn = document.getElementById('open-tour-btn');
       const closeTourBtn = document.getElementById('close-tour-btn');
       const prevTourBtn = document.getElementById('prev-tour-btn');
@@ -2044,7 +2073,7 @@
             {
               el: '#study-stage',
               title: 'Xem trên mô hình 3D',
-              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Đang mở một bài thì bấm "Tách rời" để xem từng bộ phận riêng ra.'
+              body: 'Kéo để xoay, cuộn để phóng to, bấm một bộ phận để mở bài tương ứng. Đang mở một bài thì bấm "Tách rời" (trên điện thoại nằm trong nút "Công cụ") để xem từng bộ phận riêng ra.'
             },
             {
               el: '#study-modes',
@@ -2086,7 +2115,7 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
+              body: '"Bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#part-side',
@@ -2110,7 +2139,7 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
+              body: '"Bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#case-prompt',
@@ -2158,7 +2187,7 @@
             {
               el: '#guess-tabs',
               title: 'Chọn cách chơi',
-              body: '"Đoán bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
+              body: '"Bộ phận" là trả lời câu hỏi trên mô hình. "Đoán bệnh" là tìm dấu hiệu rồi chẩn đoán. "Khám phá" để xem tự do. "Mô phỏng" cho xem dòng máu và lực khi vận động. Mỗi mục có hướng dẫn riêng.'
             },
             {
               el: '#anatomy-stage',
@@ -2187,7 +2216,7 @@
             {
               el: '#bank-daily-card',
               title: 'Daily Quiz mỗi ngày',
-              body: 'Mỗi ngày lúc 06:00 (GMT+7), AI tự tạo một bộ Daily Quiz chủ đề y khoa mới và đưa lên đầu danh sách.'
+              body: 'Mỗi sáng, AI tự tạo một bộ Daily Quiz chủ đề y khoa mới và đưa lên đầu danh sách.'
             },
             {
               el: '#bank-toolbar',
@@ -2279,7 +2308,7 @@
       let tourStep = null;
       let tourFound = false;
 
-      // Vùng nhìn thấy bên dưới thanh trên cùng (trên màn rất hẹp thanh này cuộn theo trang nên không chiếm chỗ).
+      // Vùng nhìn thấy bên dưới thanh trên cùng (người chơi mở link quiz trên màn rất hẹp: thanh này cuộn theo trang nên không chiếm chỗ).
       function tourTop() {
         const bar = document.querySelector('.topbar');
         const css = getComputedStyle(bar);
@@ -2401,13 +2430,18 @@
         );
       }
 
-      function markTourPrompted() {
-        try { sessionStorage.setItem('qv_tour_prompted', '1'); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
+      // Lần đầu vào web: viền sáng quanh nút Hướng dẫn thay cho hộp mời, giữ tới khi bấm hoặc tải lại trang.
+      function inviteToTour() {
+        if (document.body.classList.contains('is-player')) return;
+        try {
+          if (localStorage.getItem('qlv_tour_invited')) return;
+          localStorage.setItem('qlv_tour_invited', 'true');
+        } catch { return; /* trình duyệt chặn bộ nhớ: không nhớ được nên không mời, tránh lần nào cũng nhắc */ }
+        openTourBtn?.classList.add('is-inviting');
       }
 
       function startTour() {
-        markTourPrompted();
-        onboardingModal.hidden = true;
+        openTourBtn?.classList.remove('is-inviting');
         tourPopover.hidden = false;
         loadTour();
         showTourStep(0);
@@ -2415,9 +2449,7 @@
       }
 
       function endTour() {
-        const wasOpen = !tourPopover.hidden || !onboardingModal.hidden;
-        markTourPrompted();
-        onboardingModal.hidden = true;
+        const wasOpen = !tourPopover.hidden;
         closeTour();
         if (wasOpen && openTourBtn) openTourBtn.focus({ preventScroll: true });
       }
@@ -2459,26 +2491,10 @@
         usable[next].focus();
       });
 
-      // Popup hướng dẫn: đưa focus vào trong, giữ Tab trong hộp thoại, Esc để đóng.
-      new MutationObserver(() => {
-        if (!onboardingModal.hidden) acceptTourBtn.focus({ preventScroll: true });
-      }).observe(onboardingModal, { attributes: true, attributeFilter: ['hidden'] });
-
-      onboardingModal.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab') return;
-        const focusables = [...onboardingModal.querySelectorAll('button:not([disabled])')];
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      });
-
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && (!onboardingModal.hidden || !tourPopover.hidden)) endTour();
+        if (e.key === 'Escape' && !tourPopover.hidden) endTour();
       });
 
-      if (acceptTourBtn) acceptTourBtn.addEventListener('click', startTour);
-      if (skipTourBtn) skipTourBtn.addEventListener('click', endTour);
       if (openTourBtn) openTourBtn.addEventListener('click', startTour);
       if (closeTourBtn) closeTourBtn.addEventListener('click', endTour);
       if (prevTourBtn) {

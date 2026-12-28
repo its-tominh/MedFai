@@ -21,7 +21,7 @@ export async function prepareContext(context, baseURL, errors) {
   await context.addInitScript(() => {
     if (!location.protocol.startsWith('http')) return;    // trang trắng lúc mới mở không có localStorage
     localStorage.setItem('qlv_intro_seen', 'true');       // bỏ màn chào và lời mời xem hướng dẫn
-    sessionStorage.setItem('qv_tour_prompted', '1');
+    localStorage.setItem('qlv_tour_invited', 'true');
   });
   context.on('weberror', (e) => errors.push(e.error().stack || String(e.error())));
 }
@@ -118,7 +118,16 @@ export async function createQuiz(api, extra = {}) {
 export const rightChoices = (q) => q.correctIndices || [q.correctIndex];
 export const wrongChoices = (q) => [q.options.findIndex((_, i) => !rightChoices(q).includes(i))];
 
+// Quiz chờ người chơi bấm "Câu tiếp" (câu cuối là "Xem kết quả"); câu đầu tiên và sau khi tải lại trang thì chưa có nút.
+export async function goNext(page) {
+  const next = page.locator('#next-btn');
+  if (!await next.isVisible()) return;
+  await page.waitForTimeout(STRAY_CLICK_MS);
+  await next.click();
+}
+
 export async function waitForQuestion(page, number) {
+  await goNext(page);
   await expect(page.locator('#q-number')).toHaveText(String(number));
   await expect(page.locator('#q-feedback')).toBeEmpty();
   await page.waitForTimeout(STRAY_CLICK_MS);
@@ -135,9 +144,11 @@ export async function playQuiz(page, plan, from = 0) {
     const q = QUESTIONS[i];
     await waitForQuestion(page, i + 1);
     await pickAnswer(page, q, plan[i] ? rightChoices(q) : wrongChoices(q));
-    await expect(page.locator('#q-feedback')).toContainText(plan[i] ? 'Chính xác!' : 'Chưa đúng rồi!');
+    await expect(page.locator('#q-feedback')).toContainText(plan[i] ? 'Chính xác!' : 'Chưa đúng');
   }
-  return toNumber(await page.locator('#q-score').textContent());
+  const total = toNumber(await page.locator('#q-score').textContent());
+  if (plan.length === QUESTIONS.length) await goNext(page);
+  return total;
 }
 
 export async function leaveCelebration(page) {

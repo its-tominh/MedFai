@@ -312,6 +312,14 @@ function createMemoryDb() {
       else row.question_started_at = new Date(Date.now() + nextDelayMs);
       return row;
     },
+    async openNextQuestion({ attemptId, quizId, questionIndex }) {
+      const row = attempts.get(attemptId);
+      if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
+      if (row.answers[questionIndex - 1].opened) return null;
+      row.answers[questionIndex - 1].opened = true;
+      row.question_started_at = new Date();
+      return row;
+    },
     async recordPlay({ playId }) {
       plays.add(playId);
     },
@@ -1027,4 +1035,31 @@ test('POST /api/auth/password-reset/request: phản hồi đồng nhất 200 dù
     if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom;
     else delete process.env.EMAIL_FROM;
   }
+});
+
+test('POST /api/quizzes/:id/next: đồng hồ câu sau chạy từ lúc bấm "Câu tiếp", mỗi câu chỉ đặt lại một lần', async (t) => {
+  const { db, req } = startTestServer(t);
+  const call = async (path, body) => {
+    const res = await req(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return { status: res.status, body: await res.json() };
+  };
+  const base = `/api/quizzes/${db.dailyId}`;
+  const { body: { attemptId } } = await call(`${base}/attempts`, {});
+  const next = (questionIndex) => call(`${base}/next`, { attemptId, questionIndex });
+  const row = await db.getQuizAttempt(attemptId, db.dailyId);
+
+  assert.equal((await next(1)).status, 409, 'chưa trả lời câu 1 thì chưa mở được câu 2');
+  assert.equal((await next(0)).status, 400);
+  await call(`${base}/check`, { attemptId, questionIndex: 0, choice: 0 });
+  assert.equal((await call(`${base}/attempts/${attemptId}`)).body.attempt.waitingNext, true);
+
+  row.question_started_at = new Date(Date.now() - 20_000);   // đọc giải thích 20 giây
+  assert.deepEqual((await next(1)).body, { elapsedMs: 0 });
+  assert.equal((await call(`${base}/attempts/${attemptId}`)).body.attempt.waitingNext, false);
+
+  row.question_started_at = new Date(Date.now() - 10_000);
+  const again = await next(1);
+  assert.ok(again.body.elapsedMs >= 10_000, 'gọi lại không được thêm giờ');
+  await call(`${base}/check`, { attemptId, questionIndex: 1, choice: 0 });
+  assert.ok(row.answers[1].elapsedMs >= 10_000);
 });

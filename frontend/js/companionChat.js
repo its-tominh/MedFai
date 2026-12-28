@@ -728,6 +728,7 @@ function answerHtml({ question = '', reply, places = [], pair, figures }, remain
   const views = places.map((place, i) => `<button type="button" class="preset-pill" data-place="${i}">${escapeHtml(place.name)}</button>`);
   if (pair) views.unshift('<button type="button" class="preset-pill" data-pair>Đặt cạnh nhau</button>');
   return `${urgentHtml(question)}<div class="chat-text">${richText(reply.text)}</div>
+    ${reply.prepared ? '<p class="hint">Câu trả lời soạn sẵn, đã đối chiếu với các trang sách bên dưới.</p>' : ''}
     <div class="chat-sources">${figuresHtml(figures)}${sources}${pair ? `<details class="chat-source"><summary>Bảng so sánh có sẵn trong Study</summary>${pairHtml(pair)}</details>` : ''}</div>
     ${pills('Xem trên mô hình 3D', views)}
     <div class="chat-actions">
@@ -749,7 +750,7 @@ function plainAnswer({ question, reply }) {
     if (!sides) { sides = cells; return null; }
     return `- ${label}: ${cells.map((cell, i) => `${sides[i]}: ${cell}`).join('; ')}`;
   }).filter((line) => line !== null);
-  return [question, lines.join('\n').trim(), reply.sources.map((s, i) => `[${i + 1}] ${s.title}${pageText(s)}`).join('\n'), 'Mèo bác sĩ MedFai trả lời bằng AI, hãy đối chiếu giáo trình.']
+  return [question, lines.join('\n').trim(), reply.sources.map((s, i) => `[${i + 1}] ${s.title}${pageText(s)}`).join('\n'), reply.prepared ? 'Mèo bác sĩ MedFai, câu trả lời soạn sẵn.' : 'Mèo bác sĩ MedFai trả lời bằng AI, hãy đối chiếu giáo trình.']
     .filter(Boolean).join('\n\n');
 }
 
@@ -802,7 +803,7 @@ function onClick(e) {
     if (!source) return;
     source.open = true;
     source.scrollIntoView({ block: 'nearest' });
-    $('summary', source).focus({ preventScroll: true });
+    $('summary', source)?.focus({ preventScroll: true });
   } else if (openCard) {
     const { lessonId, base } = cards.get(openCard).item;
     openItem({ lessonId, base, model: Boolean(base) });

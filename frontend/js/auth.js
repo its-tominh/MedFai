@@ -147,6 +147,19 @@ function renderProviders() {
   }
 }
 
+// Ảnh đại diện Google trên nút tài khoản lúc thanh trên cùng thu gọn; không có hoặc tải lỗi thì để biểu tượng hình người.
+function showButtonAvatar(url) {
+  const img = $('#account-btn-avatar');
+  img.hidden = true;
+  if (!url) {
+    img.removeAttribute('src');
+    return;
+  }
+  img.onload = () => { img.hidden = false; };
+  img.onerror = () => { img.hidden = true; };
+  img.src = url;
+}
+
 function renderAccount(account) {
   currentAccount = account || null;
   const btn = $('#account-btn');
@@ -160,7 +173,8 @@ function renderAccount(account) {
 
     const name = currentAccount.displayName || currentAccount.username;
     if (btn) {
-      btn.textContent = name;
+      $('#account-btn-label').textContent = name;
+      showButtonAvatar(currentAccount.avatarUrl);
       btn.classList.remove('btn-primary');
       btn.classList.add('btn-ghost');
     }
@@ -211,7 +225,8 @@ function renderAccount(account) {
     if (guestBox) guestBox.hidden = false;
     if (memberBox) memberBox.hidden = true;
     if (btn) {
-      btn.textContent = 'Đăng nhập';
+      $('#account-btn-label').textContent = 'Đăng nhập';
+      showButtonAvatar('');
       btn.classList.remove('btn-ghost');
       btn.classList.add('btn-primary');
     }

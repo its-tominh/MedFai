@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
+  "crons": [
+    { "path": "/api/cron/daily-quiz", "schedule": "0 23 * * *" },
+    { "path": "/api/cron/daily-quiz", "schedule": "0 1 * * *" }
+  ],
   "git": {
     "deploymentEnabled": {
       "**": false,

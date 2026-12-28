@@ -69,6 +69,9 @@ frontend/js/spotlight.js    dark veil with one bright hole for the step-by-step 
 frontend/js/clayCat.js      layered inline SVG of the clay doctor cat; parts are moved by the clay-* keyframes in style.css
 frontend/js/resultLead.js  preview-score, lead form, local history, share
 frontend/js/leaderboard.js Top 10 with 10 s refresh (standalone or mounted in create)
+frontend/js/boardProjector.js full-screen leaderboard with a QR code for a projector (loaded on click)
+frontend/js/qrCode.js      QR code encoder, byte mode, level M, up to 213 bytes (pure, checked by qrCode.test.js)
+frontend/share.jpg, frontend/icons/, frontend/manifest.webmanifest  link preview image (1200x630) and home screen icons; `display: browser`, so the site still opens in the browser
 backend/server.js          all routes, security headers/CSP, multi-method cookie auth, rate limiters, static files, error middleware; exports createApp() and default app (starts listener only when run directly outside Vercel)
 backend/authProvider.js    scrypt password hashing, constant-time Bearer secret check, Google OAuth 2.0 (PKCE), Resend 6-digit OTP email sender, OTP hashing and safe email-linking rules (pure helpers checked by authProvider.test.js)
 backend/db.js              all SQL
@@ -87,14 +90,15 @@ backend/acupoints.js       91 acupoints: code, name, place, open-access source; 
 backend/bookPages.js       PDF page -> printed page of the shared library books (pure, checked by bookPages.test.js)
 backend/chatRules.js       doctor cat: input validation, search queries, prompt, what may be left out of it, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
 backend/chatCache.js       answers of the doctor cat kept in memory for the exact same question (checked by chatRules.test.js)
+backend/preparedAnswers.js  prepared answers for the default suggestions of the doctor cat, with book and page (checked by preparedAnswers.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
 backend/rateLimits.js      request limits in two layers: per person (account, attempt, login name) and a wide one per network (IP); `trustProxyHops()`; `realClientIp()` trusts the IP sent by cloudflare/worker.js (checked by rateLimits.test.js)
 backend/shortCache.js      remembers a database read for a few seconds and merges simultaneous reads (published quizzes for players, public quiz list)
 backend/staticFiles.js     express.static with cache headers: versioned .glb, .woff2 and .webp and everything in vendor/ immutable for a year, small files revalidated by content ETag (files > 512 KB use weak size+mtime ETag to avoid blocking the event loop) and kept one day on the CDN; async `?part=&of=` sends one piece of a .glb with piece-specific weak ETag so the CDN can keep it
 wrangler.jsonc             Cloudflare config of the second address (app.medfai.workers.dev): `ORIGIN` = the Vercel address; no static files are uploaded
-cloudflare/worker.js       forwards every request to Vercel; static files are cached at the edge by the Cache-Control of the origin, `/api/*` is never cached; sends the visitor's real IP with `PROXY_SECRET`; exists for mobile networks that reach Vercel badly (checked by cloudflare.test.js)
-backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) and runs the functions in Singapore (`regions`), next to the Neon database; other branches and PRs get no preview
+cloudflare/worker.js       forwards every request to Vercel; static files are cached at the edge by the Cache-Control of the origin, `/api/*` is never cached; sends the visitor's real IP with `PROXY_SECRET`; exists because Viettel 5G reaches Vercel badly (confirmed on a real iPhone, 2026-12-28) (checked by cloudflare.test.js)
+backend/vercel.json        Vercel deploys `main` only (`git.deploymentEnabled`) and runs the functions in Singapore (`regions`), next to the Neon database; `crons` call the Daily Quiz route; other branches and PRs get no preview
 backend/sql/schema.sql     re-runnable DDL
 backend/scripts/           initDb.js, backupDb.js (all public tables except admin_sessions and unfinished uploads → one .json.gz in BACKUP_DIR, prunes to BACKUP_KEEP per database), restoreDb.js (empty target only, one transaction, optional --account), scheduleBackup.ps1 (Windows Task Scheduler, UTF-8 with BOM), initPinecone.js, importFigures.js (book figures .jsonl -> book_figures), createAdmin.js, capture3d.js (screenshots of the 3D body, needs Playwright installed with --no-save), makeMiniModels.js (adds the coarse level to -lite.glb and makes -mini.glb from it, needs meshoptimizer installed with --no-save)
 backend/test/              node:test suites (npm test): one `<module>.test.js` per module it checks (including `serverSecurity.test.js` HTTP integration tests); the `*Data.test.js` files check `frontend/data`

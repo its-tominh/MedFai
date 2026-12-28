@@ -16,7 +16,6 @@ import { download, evict, isDownloaded } from './modelDownload.js';
 import { bodyPieces, moreUrl } from './modelFiles.js';
 import { MAX_STRAIN, firstLevel, gpuStrain, rememberModel, saveStrain } from './modelQuality.js';
 
-export const ATTRIBUTION = 'Mô hình: BodyParts3D © The Database Center for Life Science (CC BY 4.0), qua Human Atlas, Dagno Anatomy Model và open-anatomy-3d; cơ quan nữ: Human Reference Atlas, HuBMAP (CC BY 4.0); thân nữ: MakeHuman (CC0); cơ lưng rộng, cơ thành bụng, cơ nhai, cơ mặt, vài cơ nhỏ ở lưng và mu chân, dây chằng, sụn khớp, tủy sống và thần kinh ngoại biên: Z-Anatomy (CC BY-SA 4.0). MedFai đã chỉnh màu, bóng, dựng thêm khối phổi mô phỏng và co giãn các lớp bên trong theo tỉ lệ cơ thể nữ.';
 
 const entryOf = (key) => ANATOMY_BY_KEY[key] || EXTRA_GROUPS[key];
 // Tấm mỏng che kín các cơ cần học: chỉ hiện khi được chọn hoặc được gọi đích danh, gọi cả nhóm thì không kéo theo.

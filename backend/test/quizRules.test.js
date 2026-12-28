@@ -9,7 +9,7 @@ import {
   gracePeriodMs, pointsFor, streakBonusFor, computeScore, playerKey, normalizeName, normalizePlayId,
   validateQuestions, validateQuestionImage, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   toPublicQuiz, normalizeChoice, answerResult, correctIndicesOf, isAnswerCorrect,
-  pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice, NEXT_QUESTION_DELAY_MS,
+  pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
   normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, usesLibraryTopic, DAILY_QUIZ_TOPICS,
   isQuizOwner,
@@ -89,11 +89,6 @@ describe('gracePeriodMs & pointsFor — thời gian đọc đề (đã giảm h�
     }
   });
 
-  test('thời gian hiện giải thích giữa hai câu của frontend khớp máy chủ (không trừ giờ câu sau)', async () => {
-    const src = await readFile(new URL('../../frontend/js/playQuiz.js', import.meta.url), 'utf8');
-    const delay = Number(src.match(/const NEXT_DELAY_MS = ([\d_]+);/)[1].replace(/_/g, ''));
-    assert.equal(delay, NEXT_QUESTION_DELAY_MS);
-  });
 });
 
 describe('computeScore — điểm chính thức do máy chủ tính (kèm Streak & Boost)', () => {

@@ -155,7 +155,7 @@ function renderDailyCard(daily) {
           <span class="bank-cat-badge">${escapeHtml(q.categoryLabel || 'Tổng hợp')}</span>
         </div>
         <h2 class="bank-daily-title">${escapeHtml(q.title)}</h2>
-        <p class="hint">${q.questionCount} câu · ${Number(q.playCount).toLocaleString('vi-VN')} lượt làm · Mới mỗi ngày lúc 06:00 (GMT+7)</p>
+        <p class="hint">${q.questionCount} câu · ${Number(q.playCount).toLocaleString('vi-VN')} lượt làm · Đề mới mỗi sáng</p>
         <div class="row bank-daily-actions">
           <button type="button" class="btn btn-primary btn-small" data-bank-action="play" data-id="${escapeHtml(q.id)}">Làm Daily Quiz →</button>
           <button type="button" class="btn btn-ghost btn-small" data-bank-action="board" data-id="${escapeHtml(q.id)}">BXH</button>
@@ -179,7 +179,7 @@ function renderDailyCard(daily) {
       <div class="bank-daily-head">
         <span class="bank-daily-pill">Daily Quiz #${Number(daily.number)}</span>
       </div>
-      <h2 class="bank-daily-title">Đề mới hằng ngày (06:00 GMT+7)</h2>
+      <h2 class="bank-daily-title">Đề mới mỗi sáng</h2>
       <p class="hint">Tự động sinh mỗi sáng khi máy chủ đã cấu hình khóa AI. Bạn vẫn có thể chọn các bộ đề bên dưới.</p>
     </div>`;
 }
