@@ -260,3 +260,15 @@ test('mèo bác sĩ: câu gợi ý đầu tiên có câu trả lời soạn sẵ
   await expect(chat).toContainText('Giản yếu giải phẫu người');
   await chat.locator('.chat-cite').first().click();
 });
+
+test('Danh sách quiz: nhóm chưa có quiz thì ẩn, có quiz thì hiện', async ({ page }) => {
+  const reply = (counts) => (route) => route.fulfill({ json: { quizzes: [], total: 0, page: 1, limit: 20, daily: null, categoryCounts: counts } });
+  await page.route('**/api/quizzes/public*', reply({ all: 2, daily: 0, 'giai-phau': 2 }));
+  await page.goto('/#bo-cau-hoi');
+  const tabs = page.locator('#bank-category-tabs [role="tab"]:visible');
+  await expect(tabs).toHaveText(['Tất cả (2)', 'Giải phẫu (2)']);
+  await page.unroute('**/api/quizzes/public*');
+  await page.route('**/api/quizzes/public*', reply({ all: 3, daily: 0, 'giai-phau': 2, 'lam-sang': 1 }));
+  await tabs.nth(1).click();
+  await expect(tabs).toHaveText(['Tất cả (3)', 'Giải phẫu (2)', 'Lâm sàng (1)']);
+});

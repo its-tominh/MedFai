@@ -10,6 +10,7 @@ import express from 'express';
 import { dailyQuizWindow } from '../quizRules.js';
 import { staticFiles } from '../staticFiles.js';
 
+const ROOT = fileURLToPath(new URL('../../frontend/', import.meta.url));
 const MODELS = fileURLToPath(new URL('../../frontend/models/', import.meta.url));
 const MODEL_FILES = fileURLToPath(new URL('../../frontend/js/modelFiles.js', import.meta.url));
 
@@ -102,6 +103,54 @@ test('Tệp có phiên bản được giữ lâu, tệp khác luôn được h�
   assert.equal((await emptyFallback.arrayBuffer()).byteLength, 0);
   const postPiece = await fetch(`http://127.0.0.1:${server.address().port}/models/tiny.glb?part=0&of=2`, { method: 'POST' });
   assert.equal(postPiece.status, 404);
+});
+
+test('mã của trang giữ được lâu theo mã bản web, bản cũ không bao giờ lẫn vào bản mới', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'medfai-release-'));
+  for (const name of ['js', 'data']) mkdirSync(path.join(dir, name));
+  writeFileSync(path.join(dir, 'index.html'), '<link rel="stylesheet" href="style.css"><script src="js/a.js"></script>');
+  writeFileSync(path.join(dir, 'style.css'), 'a{}');
+  writeFileSync(path.join(dir, 'js', 'a.js'), 'let a = 1;');
+  writeFileSync(path.join(dir, 'data', 'b.json'), '{}');
+  const server = express().use(staticFiles(dir)).listen(0);
+  t.after(() => { server.close(); rmSync(dir, { recursive: true, force: true }); });
+  const get = (url) => fetch(`http://127.0.0.1:${server.address().port}${url}`);
+  const cacheOf = async (url) => (await get(url)).headers.get('cache-control');
+  const page = async () => {
+    const res = await get('/');
+    assert.match(res.headers.get('cache-control'), /max-age=0.*must-revalidate/);
+    const html = await res.text();
+    return { js: html.match(/src="([^"]+)"/)[1], css: `/${html.match(/href="([^"]+)"/)[1]}` };
+  };
+
+  const old = await page();
+  assert.match(old.js, /^\/r-[0-9a-f]{10}\/js\/a\.js$/);
+  for (const url of [old.js, old.css, old.js.replace('js/a.js', 'data/b.json')]) assert.match(await cacheOf(url), /max-age=31536000.*immutable/, url);
+
+  writeFileSync(path.join(dir, 'js', 'a.js'), 'let a = 22;');
+  const now = await page();
+  assert.notEqual(now.js, old.js);
+  assert.notEqual(now.css, old.css);
+  assert.equal(await (await get(now.js)).text(), 'let a = 22;');
+  assert.match(await cacheOf(now.js), /immutable/);
+  for (const url of [old.js, old.css]) {
+    assert.equal((await get(url)).status, 200);
+    assert.equal(await cacheOf(url), 'no-store');
+  }
+  const missing = await get(now.js.replace('a.js', 'khong-co.js'));
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('cache-control'), 'no-store');
+});
+
+test('index.html gửi đi trỏ mọi tệp js, data và style.css tới bản web hiện tại', async (t) => {
+  const server = express().use(staticFiles(ROOT)).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const html = await (await fetch(base)).text();
+  assert.doesNotMatch(html, /["'](?:\.?\/)?(?:js|data)\/|["']style\.css["']/);
+  const urls = [...new Set(html.match(/\/r-[0-9a-f]{10}\/js\/[\w-]+\.js/g))];
+  assert.ok(urls.length >= 12);
+  for (const url of urls) assert.match((await fetch(base + url)).headers.get('cache-control'), /immutable/, url);
 });
 
 test('tệp mô hình gửi từng đoạn ghép lại đúng bằng tệp gốc, mỗi đoạn đủ nhỏ để CDN giữ', async (t) => {

@@ -122,3 +122,34 @@ test('trực trọn một ca, chuỗi ngày học bắt đầu từ 1', async ({
   await expect(page.locator('#shift-card-streak')).toHaveText('Chuỗi 1 ngày');
   await expect(page.locator('#shift-card-note')).toContainText('Đúng 3/4 câu');
 });
+
+test('máy tính: màn chào chỉ hiện lần đầu, không hiện khi vào thẳng Study', async ({ page }) => {
+  await page.addInitScript(() => { window.keepIntro = true; });
+  const intro = page.locator('#editorial-intro');
+  await page.goto('/#study');
+  await expect(page.locator('#study-map button').first()).toBeVisible();
+  await expect(intro).toHaveCount(0);
+  await page.goto('/?lan-dau');
+  await expect(intro).toBeVisible();
+  await page.getByRole('button', { name: 'Vào ngay' }).click();
+  await expect(intro).toBeHidden();
+  await page.goto('/?lan-sau');
+  await expect(page.locator('#study-map button').first()).toBeVisible();
+  await expect(intro).toHaveCount(0);
+});
+
+test('mở lại trang: mã và nội dung bài học lấy từ bộ nhớ của trình duyệt, không tải lại', async ({ page, context }) => {
+  await context.unrouteAll();   // Playwright tắt bộ nhớ đệm khi có chặn địa chỉ
+  const load = async () => {
+    await page.goto('/#study');
+    await expect(page.locator('#study-3d-loading')).toBeHidden();
+    return page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(({ name }) => /\/r-[0-9a-f]{10}\/|style\.css/.test(name)).map(({ name, transferSize }) => ({ name, transferSize })));
+  };
+  const first = await load();
+  expect(first.length).toBeGreaterThan(30);
+  const addresses = first.map(({ name }) => name);
+  expect(addresses).toHaveLength(new Set(addresses).size);   // tệp tải trước phải được dùng lại, không tải hai lần
+  await page.goto('about:blank');
+  expect((await load()).filter(({ transferSize }) => transferSize > 0)).toEqual([]);
+});
