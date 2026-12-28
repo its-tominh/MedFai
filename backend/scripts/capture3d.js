@@ -26,11 +26,12 @@ try {
     if (['error', 'warning'].includes(msg.type()) && !msg.text().includes('GL Driver Message')) problems.push(msg.text());
   });
   await page.addInitScript(() => {
-    localStorage.setItem('qlv_intro_seen', 'true');
     localStorage.setItem('qlv_companion', JSON.stringify({ hidden: true, rx: 0, ry: 1 }));
     sessionStorage.setItem('qv_tour_prompted', '1');
   });
   await page.goto(`${baseUrl}/#guessing`);
+  await page.click('#quick-enter-btn');
+  await page.locator('#editorial-intro').waitFor({ state: 'hidden' });
   await page.click('[data-guess-tab="explore"]');
   await page.locator('#anatomy-loading').waitFor({ state: 'hidden', timeout: 120_000 });
   await page.click('[data-layer-preset="musculoskeletal"]');

@@ -1248,10 +1248,8 @@
       let isUnlocked = false;
       let draggingUnlock = false;
 
-      // Người chơi mở link quiz, vào thẳng Guessing hay Study, hoặc admin đã xem intro một lần: bỏ qua màn intro.
-      let introSeen = false;
-      try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || location.hash === '#ca-truc' || introSeen) {
+      // Màn chào hiện mỗi lần tải trang, mô hình 3D tải sẵn phía sau. Người mở link quiz vào thẳng quiz.
+      if (new URLSearchParams(location.search).has('quiz')) {
         introEl.remove();
         isUnlocked = true;
       }
@@ -1286,7 +1284,6 @@
       function completeIntroUnlock() {
         if (isUnlocked) return;
         isUnlocked = true;
-        try { localStorage.setItem('qlv_intro_seen', 'true'); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
         setUnlockProgress(100);
         introEl.classList.add('is-slashing');
 
