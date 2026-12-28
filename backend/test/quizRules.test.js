@@ -447,6 +447,7 @@ describe('Trạng thái và thời hạn mở quiz (draft/published, startsAt/en
     assert.equal(getQuizAvailability({ status: 'draft' }, now).state, 'draft');
     assert.equal(getQuizAvailability({ status: 'published', starts_at: '2026-05-11T00:00:00Z' }, now).state, 'scheduled');
     assert.equal(getQuizAvailability({ status: 'published', ends_at: '2026-05-09T00:00:00Z' }, now).state, 'expired');
+    assert.match(getQuizAvailability({ status: 'published', starts_at: '2026-05-11T17:30:00Z' }, now).message, /mở lúc 00:30 ngày 12\/0?5\/2026/);
     assert.equal(getQuizAvailability({
       status: 'published',
       starts_at: '2026-05-01T00:00:00Z',

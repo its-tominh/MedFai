@@ -7,6 +7,7 @@ import * as playQuiz from './playQuiz.js';
 import * as leaderboard from './leaderboard.js';
 import { normalizeQuestionType, encodeMultiChoice, decodeMultiChoice } from './playQuiz.js';
 import { formatShareHashtags } from './resultLead.js';
+import { normalizeSearchText } from './anatomyVi.js';
 import { getAccount, refreshSession, requireAuth } from './auth.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -1915,13 +1916,12 @@ function renderMyQuizzes() {
     return;
   }
 
-  const qLower = mineFilter.query.toLowerCase();
+  const wanted = normalizeSearchText(mineFilter.query);
   const filtered = myQuizzes.filter((q) => {
     const st = getQuizState(q);
     if (mineFilter.status !== 'all' && st.key !== mineFilter.status) return false;
-    if (qLower) {
-      const hay = `${q.title || ''} ${q.topic || ''}`.toLowerCase();
-      if (!hay.includes(qLower)) return false;
+    if (wanted) {
+      if (!normalizeSearchText(`${q.title || ''} ${q.topic || ''}`).includes(wanted)) return false;
     }
     return true;
   });

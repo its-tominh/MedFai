@@ -196,3 +196,15 @@ test('tên có 3 chữ số liền nhau: nói rõ lý do, không bảo gửi l�
   await page.locator('#lead-submit').tap();
   await expect(page.locator('#lead-done')).toContainText('hạng #1');
 });
+
+test('nằm ngang: thông báo khi đang chơi không che đáp án', async ({ page, account }) => {
+  await page.setViewportSize({ width: 667, height: 331 });
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').tap();
+  await expect(page.locator('#q-options .option').first()).toBeVisible();
+  await page.locator('#boost-shield').tap();
+  const toast = await page.locator('.toast').last().boundingBox();
+  const option = await page.locator('#q-options .option').first().boundingBox();
+  expect(toast.y + toast.height).toBeLessThanOrEqual(option.y);
+});

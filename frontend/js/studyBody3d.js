@@ -8,6 +8,7 @@ import { createLabels } from './studyLabels.js';
 const VIEW_BAR_PX = 52;
 const GHOST_OPACITY = 0.16;
 const SKIN_OPACITY = 0.35;
+const VEIL_OPACITY = 0.5;
 const FOCUS_MARGIN = 1.22;
 // Bản đồ trí nhớ: chỗ chưa học là khối X-quang xám; chỗ còn nhớ che mất một vùng cần ôn nằm sâu hơn thì mờ bớt.
 const MEMORY_GHOST = 0.2;
@@ -38,6 +39,8 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   let layers = new Set();
   let focusKeys = [];
   let picked = [];
+  let sides = [];                  // so sánh hai cấu trúc: [{ id, name, keys }], cả hai luôn có tên trên mô hình
+  let veiled = [];                 // bộ phận mờ bớt vì che mất bên kia khi so sánh
   let homeView = 'front';          // góc nhìn của bài đang mở, để quay về khi ghép lại
   let memory = null;               // xem showMemory; khác null khi đang ở chế độ Trí nhớ
   let flipTimer = 0;
@@ -50,6 +53,8 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
   function labelFor(info) {
     if (memory) return memory.labelFor(info);
     const group = info.groupKey || info.key;
+    const side = sides.find(({ keys }) => keys.includes(info.key));
+    if (side) return { id: side.id, name: side.name, first: true, plain: !picked.includes(info.key) };
     if (focusKeys.length) {
       if (isRestKey(info.key)) return null;   // phần còn lại không có tên riêng để gắn nhãn
       if (!focusKeys.includes(info.key) && !focusKeys.includes(group) && !picked.includes(info.key)) return null;
@@ -59,7 +64,7 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     if (info.systemKey !== layer) return null;
     return { id: group.replace(/_[lr]$/, ''), name: info.groupVi || info.viName };
   }
-  labels = createLabels(labelBox, body, labelFor);
+  labels = createLabels(labelBox, body, labelFor, () => sides);
 
   function paint() {
     const studying = focusKeys.length > 0;
@@ -70,6 +75,8 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     body.show({
       solid: studying ? [] : [...layers].filter((name) => name !== 'skin' || !seeThroughSkin),
       ghost, extra: focusKeys, pickGhost: true, prefer: focusKeys,
+      // Đang chọn chính bộ phận đó hoặc đang tách rời thì hiện rõ lại.
+      faint: new Map(apart ? [] : veiled.filter((key) => !picked.includes(key)).map((key) => [key, VEIL_OPACITY])),
     });
     // Da mà nhuộm màu thì cả người đổi sắc, nên chỉ đánh dấu các bộ phận bên trong.
     const marks = Object.fromEntries(focusKeys.filter((key) => key !== 'skin' && !apart).map((key) => [key, 'focus']));
@@ -149,7 +156,7 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
     info: body.info,
     infos: body.infos,
     get layers() { return new Set(layers); },
-    // target = { layers, meshes, view }. keepCamera: người dùng vừa bấm trên mô hình.
+    // target = { layers, meshes, view, sides?, veiled? }. keepCamera: người dùng vừa bấm trên mô hình.
     // isolate: chỉ làm rõ các bộ phận trong pick, phần còn lại của bài mờ đi (cơ nằm sâu vẫn thấy được).
     show(target, { pick = [], isolate = false, keepCamera = false, immediate = false } = {}) {
       if (memory) {
@@ -164,6 +171,8 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
       layers = new Set(target.layers);
       focusKeys = alone ? pick : target.meshes;
       picked = pick;
+      sides = target.sides || [];
+      veiled = target.veiled || [];
       homeView = target.view;
       paint();
       if (apart) {
@@ -192,6 +201,8 @@ export function createBodyViewer(host, labelBox, pulseBox, callbacks) {
         body.setExplode(0, { table: true, frame: false });
       }
       memory = map;
+      sides = [];
+      veiled = [];
       clearTimeout(flipTimer);
       // Các lớp có vùng đã lên màu được bật sẵn; sau đó người dùng tắt lớp nào thì lớp đó tắt tới khi vào lại chế độ này.
       if (entering) {

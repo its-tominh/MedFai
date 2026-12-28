@@ -1049,6 +1049,7 @@
       "buccinator_l",
       "buccinator_r"
      ],
+     "clear": true,
      "view": "left",
      "hint": "Nằm phía trước cơ cắn, giữa hàm trên và hàm dưới.",
      "explain": "Cơ mút giúp nhai nhưng là cơ mặt, do thần kinh mặt (VII) chi phối, không phải V3."
@@ -1082,6 +1083,7 @@
       "levator_labii_superioris_l",
       "levator_labii_superioris_r"
      ],
+     "clear": true,
      "view": "front",
      "hint": "Nằm giữa cánh mũi và gò má.",
      "explain": "Cơ nâng môi trên che lỗ dưới ổ mắt, nơi thần kinh dưới ổ mắt đi ra."
@@ -1458,6 +1460,7 @@
      "keys": [
       "celiac_trunk"
      ],
+     "clear": true,
      "view": "front",
      "hint": "Thân rất ngắn, tách ra ngay dưới cơ hoành.",
      "explain": "Thân tạng chia ba nhánh: động mạch vị trái, gan chung và lách."
@@ -1970,6 +1973,7 @@
       "anterior_cruciate_ligament_l",
       "anterior_cruciate_ligament_r"
      ],
+     "clear": true,
      "view": "front",
      "hint": "Nằm trong khớp gối, bám vào phía trước mâm chày.",
      "explain": "Dây chằng chéo trước giữ xương chày không trượt ra trước.",
@@ -2018,6 +2022,7 @@
       "medial_meniscus_l",
       "medial_meniscus_r"
      ],
+     "clear": true,
      "view": "front",
      "hint": "Miếng sụn hình chữ C ở phía trong mâm chày.",
      "explain": "Rách sụn chêm trong hay gây đau khe khớp phía trong và kẹt gối.",
@@ -2123,6 +2128,7 @@
       "temporomandibular_disc_l",
       "temporomandibular_disc_r"
      ],
+     "clear": true,
      "view": "left",
      "hint": "Nằm giữa lồi cầu xương hàm dưới và xương thái dương.",
      "explain": "Đĩa khớp thái dương hàm chia ổ khớp thành hai ngăn: ngăn trên trượt, ngăn dưới xoay."

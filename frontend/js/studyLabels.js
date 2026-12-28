@@ -10,6 +10,7 @@ const GAP_PX = 5;
 const REACH_PX = 130;     // khung rộng (phóng to): cột nhãn đứng cách đầu dây gần nhất chừng này thay vì dạt ra mép
 const MIN_SHARE = 0.00015;  // phần khung hình nhìn thấy tối thiểu để được gắn nhãn
 const MAX_PER_SIDE = 7;
+const INWARD = [0.6, 0.4, 0.2];
 // Khung hẹp mà mô hình đã phóng to kín khung: nhãn nằm đè lên hình, nên chỉ giữ tên các bộ phận chiếm chỗ đáng kể.
 const NARROW_PX = 560;
 const CLOSE_FILL = 0.55;
@@ -25,7 +26,8 @@ let mask = null;
 export function setNameMask(next) { mask = next; }
 
 // body: khung 3D (bodyViewer3d.js). wanted(info) trả về { id, name, first?, plain? } hoặc null cho từng bộ phận đang hiện.
-export function createLabels(box, body, wanted) {
+// always(): [{ id, name, keys }] là những tên phải có mặt cả khi bộ phận bị che khuất (so sánh hai cấu trúc).
+export function createLabels(box, body, wanted, always = () => []) {
   let on = true;
   let rows = [];           // { el, line, dot, point, side, x, y }
   let captions = [];       // tên ngay dưới mẫu vật khi các bộ phận đã xếp thành bảng: { el, point, reach }
@@ -44,6 +46,22 @@ export function createLabels(box, body, wanted) {
   function choose() {
     const items = new Map();
     const spots = body.visibleSpots();
+    for (const { id, keys } of always()) {
+      if (spots.some((spot) => wanted(spot.info)?.id === id)) continue;
+      // Bị che hoặc đã mờ: đầu dây chỉ vào tâm bộ phận, dịch về phía trục giữa nếu bộ phận còn trải tới đó,
+      // vì ngay tại tâm có thể là bộ phận đang nằm đè lên hay lộ ra bên dưới.
+      for (const key of keys) {
+        const center = body.pin(key);
+        if (!center) continue;
+        const from = body.toScreen(center);
+        const onPart = INWARD.map((share) => from.x + (box.clientWidth / 2 - from.x) * share)
+          .map((x) => ({ x, hit: body.pin(key, x, from.y) }))
+          .find(({ x, hit }) => Math.abs(body.toScreen(hit).x - x) < 1);
+        const point = onPart?.hit || center;
+        const at = body.toScreen(point);
+        if (at.inside) spots.push({ key, info: body.info(key), share: MIN_SHARE, x: at.x, y: at.y, point });
+      }
+    }
     const close = box.clientWidth < NARROW_PX && spots.reduce((sum, spot) => sum + spot.share, 0) > CLOSE_FILL;
     const minShare = close ? CLOSE_SHARE : MIN_SHARE;
     for (const spot of spots) {
@@ -89,7 +107,7 @@ export function createLabels(box, body, wanted) {
     const shapes = box.querySelectorAll('path, circle');
     rows = chosen.map((c, i) => ({
       id: c.id, side: c.side, el: labels[i], halo: shapes[i * 3], line: shapes[i * 3 + 1], dot: shapes[i * 3 + 2],
-      point: body.pin(c.spot.key, c.spot.x, c.spot.y), y: c.spot.y, h: labels[i].offsetHeight, w: labels[i].offsetWidth,
+      point: c.spot.point || body.pin(c.spot.key, c.spot.x, c.spot.y), y: c.spot.y, h: labels[i].offsetHeight, w: labels[i].offsetWidth,
     })).filter((row) => row.point);
     for (const side of ['left', 'right']) stack(fit(rows.filter((row) => row.side === side)));
     rows = rows.filter((row) => row.el.isConnected);

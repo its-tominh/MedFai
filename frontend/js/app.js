@@ -220,6 +220,9 @@ export function formatSeconds(sec) {
 
 // ---------- Quiz & điều hướng ----------
 
+// Máy chủ trả lời rõ là không mở được quiz này; khác với mất mạng hay máy chủ lỗi, bấm "Thử lại" cũng không ích gì.
+export const isRefusal = (err) => err?.status === 403 || err?.status === 404;
+
 export async function loadQuiz(id) {
   const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}`);
   state.quiz = quiz;
@@ -340,7 +343,8 @@ async function onPopState(e) {
     try {
       await loadQuiz(id);
     } catch (err) {
-      toastError(err, () => location.reload());
+      if (isRefusal(err)) playQuiz.explainEmpty(err.message);
+      if (!isRefusal(err) || target !== 'play') toastError(err, () => location.reload());
     }
   }
   if (target === 'result' && !state.lastPlay && !readLastPlay(state.quiz?.id)?.completed) {
@@ -426,7 +430,8 @@ async function boot() {
     try {
       await loadQuiz(id);
     } catch (err) {
-      toastError(err, () => location.reload());
+      if (isRefusal(err)) playQuiz.explainEmpty(err.message);
+      if (!isRefusal(err) || loadingScreen !== 'play') toastError(err, () => location.reload());
     }
     await fontReady;
   }

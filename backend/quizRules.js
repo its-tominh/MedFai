@@ -603,6 +603,13 @@ export function validateQuizStatus(raw, fallback = 'draft') {
   return s;
 }
 
+// VD "08:00 ngày 30/12/2026", luôn theo giờ Việt Nam vì máy chủ chạy giờ UTC.
+function vietnamTime(value) {
+  const at = new Date(value);
+  const options = { timeZone: 'Asia/Ho_Chi_Minh' };
+  return `${at.toLocaleTimeString('vi-VN', { ...options, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} ngày ${at.toLocaleDateString('vi-VN', { ...options, day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+}
+
 export function getQuizAvailability(quiz, now = new Date()) {
   const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
   const status = quiz?.status || 'published';
@@ -621,7 +628,7 @@ export function getQuizAvailability(quiz, now = new Date()) {
       state: 'scheduled',
       playable: false,
       label: 'Chưa tới giờ',
-      message: 'Quiz chưa đến thời gian mở. Vui lòng quay lại sau.',
+      message: `Quiz chưa đến thời gian mở. Quiz mở lúc ${vietnamTime(startsAt)}.`,
     };
   }
   if (endsAt && new Date(endsAt).getTime() < nowMs) {
@@ -629,7 +636,7 @@ export function getQuizAvailability(quiz, now = new Date()) {
       state: 'expired',
       playable: false,
       label: 'Đã hết hạn',
-      message: 'Quiz này đã kết thúc thời gian tham gia.',
+      message: `Quiz này đã kết thúc lúc ${vietnamTime(endsAt)}.`,
     };
   }
   return {

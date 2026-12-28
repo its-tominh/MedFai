@@ -1709,12 +1709,15 @@ function buildViewer(host, callbacks, layout) {
     return best;
   }
 
-  // Điểm 3D trên bề mặt bộ phận key tại vị trí (x, y) của khung hình.
+  // Điểm 3D trên bề mặt bộ phận key tại vị trí (x, y) của khung hình; không có x, y thì lấy tâm bộ phận.
   function pin(key, x, y) {
-    ndc.set((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2);
-    raycaster.setFromCamera(ndc, camera);
     const part = parts.get(key);
-    const hit = part && raycaster.intersectObjects(part.meshes, false)[0];
+    let hit = null;
+    if (part && x !== undefined) {
+      ndc.set((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2);
+      raycaster.setFromCamera(ndc, camera);
+      [hit] = raycaster.intersectObjects(part.meshes, false);
+    }
     return hit ? hit.point.clone() : (part ? (placePart(part), placed.clone()) : null);
   }
 

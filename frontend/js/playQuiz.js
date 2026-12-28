@@ -1,7 +1,7 @@
 // Màn 2: chơi quiz — hỗ trợ 3 dạng câu hỏi (single, boolean, multiple), thưởng chuỗi trả lời đúng (Streak >= 3) và 3 quyền trợ giúp (Boost).
 import {
   $, state, api, toast, toastError, escapeHtml, loadQuiz, clearSelectedQuiz, showScreen, parseQuizId, setBusy,
-  saveLastPlay, readLastPlay,
+  saveLastPlay, readLastPlay, isRefusal,
 } from './app.js';
 import { isSoundOn } from './celebrate.js';
 import * as fx from './fx.js';
@@ -525,6 +525,7 @@ export function init() {
       await loadQuiz(id);
       showScreen('play');
     } catch (err) {
+      if (isRefusal(err)) explainEmpty(err.message);
       toast(err.message, 'error');
     } finally {
       setBusy(btn, false);
@@ -574,6 +575,14 @@ export function init() {
   });
 }
 
+// Link quiz không vào được (chưa tới giờ, đã hết hạn, đã xoá): ghi lý do ngay trong khung thay cho lời mời chọn quiz.
+let emptyText = null;   // lời mời ban đầu { title, note }, trả lại khi đã mở được một quiz
+export function explainEmpty(message) {
+  emptyText ??= { title: $('#play-empty-title').innerHTML, note: $('#play-empty-note').textContent };
+  $('#play-empty-title').innerHTML = message ? 'Chưa vào được <i>quiz này.</i>' : emptyText.title;
+  $('#play-empty-note').textContent = message ? `${message} Nếu có đường dẫn quiz khác, bạn dán vào ô dưới đây.` : emptyText.note;
+}
+
 function chooseAnotherQuiz() {
   clearSelectedQuiz();
   showScreen('play');
@@ -596,6 +605,7 @@ export function enter(opts = {}) {
   $('#play-empty').hidden = Boolean(opts.loading || state.quiz);
   $('#play-intro').hidden = Boolean(opts.loading || !state.quiz);
   if (state.quiz && !opts.loading) {
+    explainEmpty('');
     $('#intro-title').textContent = state.quiz.title;
     $('#intro-count').textContent = state.quiz.questions.length;
     const boostNote = $('#intro-boost-note');

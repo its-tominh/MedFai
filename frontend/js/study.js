@@ -1976,7 +1976,11 @@ async function startViewer() {
 
 // Đang ôn thì chỉ hiện bộ phận sau khi đã trả lời.
 function bodyTarget() {
-  if (compare) return { ...compare.pair, meshes: ['a', 'b'].flatMap((name) => keysOfSide(compare.pair[name])) };
+  if (compare) {
+    const { pair } = compare;
+    const sides = ['a', 'b'].map((name) => ({ id: `side-${name}`, name: pair[name].name, keys: keysOfSide(pair[name]) }));
+    return { ...pair, meshes: sides.flatMap((side) => side.keys), sides, veiled: pair.veil ? keysOfSide(pair[pair.veil]) : [] };
+  }
   const item = review?.items[review.at];
   return meshMap[item && item.choice !== null ? item.id : selectedId] || OVERVIEW;
 }

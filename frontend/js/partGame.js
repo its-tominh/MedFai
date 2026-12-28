@@ -16,6 +16,7 @@ const NUDGES = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]];
 const POINTS = [100, 50];
 const HINT_COST = 30;
 const FINISH_DELAY_MS = 500;
+const CLEAR_GHOST = 0.16;
 const FRAME_MARGIN = 1.3;
 const SPOT_FRAME_MM = 110;
 
@@ -363,8 +364,8 @@ function aim(set, view) {
 
 function showLayers() {
   const item = round?.items[round.index];
-  paintSet(item?.set || data?.sets.find((s) => s.id === 'co'), item?.q);
   const open = !item || item.status === 'open';
+  paintSet(item?.set || data?.sets.find((s) => s.id === 'co'), item?.q, !open);
   const bad = (item?.wrong || []).filter((key) => !item.q.spot || !item.q.keys.includes(key)).map((key) => [key, 'bad']);
   if (item?.q.spot) {
     stage.viewer?.mark(open ? Object.fromEntries(bad) : {});
@@ -375,7 +376,13 @@ function showLayers() {
   stage.viewer?.mark(Object.fromEntries([...bad, ...(open ? [] : item.q.keys.map((key) => [key, 'good']))]));
 }
 
-function paintSet(set, q) {
+// q.clear: đáp án nằm sâu, nên khi đã trả lời thì các bộ phận khác mờ đi để thấy nó.
+function paintSet(set, q, answered = false) {
+  if (q?.clear && answered) {
+    const around = Object.fromEntries(set.solid.map((system) => [system, CLEAR_GHOST]));
+    stage.viewer?.show({ ghost: { ...set.ghost, ...around }, extra: q.keys });
+    return;
+  }
   stage.viewer?.show(set ? { solid: set.solid, ghost: set.ghost } : { solid: ['muscles', 'skeleton'] });
   // Lớp nông che mất đáp án được bỏ ra sẵn.
   for (const key of q?.lift || []) stage.viewer?.hide(key);
