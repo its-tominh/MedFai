@@ -172,7 +172,7 @@ test('đang làm quiz: điểm và nhãn thưởng chuỗi dài nhất vẫn n�
     set('q-number', '10'); set('q-total', '10'); set('q-score', '4980'); set('q-streak', '10'); set('q-streak-bonus', '+240');
     document.getElementById('q-streak-bonus').hidden = false;
   });
-  for (const width of [320, 345, 360, 375, 390, 401, 428, 440, 460]) {
+  for (const width of [320, 341, 359, 360, 375, 390, 401, 428, 440, 441, 460]) {
     await page.setViewportSize({ width, height: 700 });
     const spare = await page.evaluate(() => {
       const hud = document.querySelector('.hud');

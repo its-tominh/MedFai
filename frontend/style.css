@@ -5369,11 +5369,16 @@ div.chat-nosource { margin-bottom: 10px; }
   #play-stage .hud-streak-wrap { gap: 4px; padding: 3px 7px; font-size: 13px; }
   #play-stage .hud-streak-wrap b { font-size: 16px; }
 }
-@media (max-width: 345px) {
+@media (max-width: 340px) {
   #play-stage .boost-btn { gap: 3px; padding: 4px 2px; }
   #play-stage .boost-name { font-size: 11px; }
+}
+@media (max-width: 359px) {
   #play-stage .hud:has(#q-streak-bonus:not([hidden])) .streak-icon { display: none; }
-  #play-stage .streak-bonus-tag { padding: 2px 4px; }
+  #play-stage .hud-label { font-size: 11px; }
+  #play-stage .hud b { font-size: 17px; }
+  #play-stage .hud-streak-wrap { gap: 3px; padding: 3px 5px; }
+  #play-stage .streak-bonus-tag { padding: 2px 4px; font-size: 11px; }
 }
 /* Màn thấp (iPhone SE, trình duyệt trong Zalo hoặc Facebook): bớt thêm một chút */
 @media (max-width: 640px) and (max-height: 600px) {
