@@ -5,7 +5,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import { AppError } from './errors.js';
-import { createRateLimits, trustProxyHops } from './rateLimits.js';
+import { createRateLimits, realClientIp, trustProxyHops } from './rateLimits.js';
 import { createShortCache } from './shortCache.js';
 import { preparedAnswer } from './preparedAnswers.js';
 import { staticFiles } from './staticFiles.js';
@@ -88,6 +88,7 @@ const app = express();
 app.set('trust proxy', trustProxyHops());
 app.disable('x-powered-by');
 app.use(securityHeaders);
+app.use(realClientIp);
 if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
 // Tài liệu dán hoặc file nhỏ gửi thẳng trong một yêu cầu; file lớn được trình duyệt chia thành từng phần.
 const jsonDefault = express.json({ limit: '200kb' });

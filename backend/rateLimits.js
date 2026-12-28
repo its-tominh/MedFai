@@ -2,7 +2,8 @@
 //  - theo từng người (tài khoản, lượt chơi, email đang đăng nhập): mức chặt;
 //  - theo mạng (IP): mức rộng đủ cho cả giảng đường, chặn máy tự động đổi mã người liên tục.
 // Lớp theo người đứng trước để một người bấm quá nhanh không làm hết phần của cả lớp.
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 const MINUTE = 60_000;
@@ -13,6 +14,17 @@ const BUSY_NETWORK = 'Mạng bạn đang dùng có quá nhiều thao tác cùng 
 // Vercel luôn đứng trước ứng dụng: thiếu TRUST_PROXY ở đó thì mọi người bị tính chung một IP.
 export function trustProxyHops(env = process.env) {
   return Number(env.TRUST_PROXY || (env.VERCEL ? 1 : 0));
+}
+
+const sameSecret = (a, b) => timingSafeEqual(...[a, b].map((value) => createHash('sha256').update(value).digest()));
+
+// Khách vào qua Cloudflare thì Vercel chỉ thấy địa chỉ của Cloudflare, nên cloudflare/worker.js gửi kèm địa chỉ thật.
+// Chỉ tin khi có đúng PROXY_SECRET; thiếu biến này thì khách vào qua Cloudflare bị tính chung một mạng.
+export function realClientIp(req, _res, next) {
+  const secret = String(process.env.PROXY_SECRET || '').trim();
+  const ip = req.get('x-medfai-client-ip');
+  if (secret && ip && isIP(ip) && sameSecret(req.get('x-medfai-proxy') || '', secret)) Object.defineProperty(req, 'ip', { value: ip });
+  next();
 }
 
 const networkKey = (req) => ipKeyGenerator(req.ip || '');
