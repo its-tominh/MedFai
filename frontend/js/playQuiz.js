@@ -1007,7 +1007,7 @@ function showAnswerResult({ choice, elapsedMs, usedFreeze, usedShield, askedInde
     ? `Chính xác! +${pts} điểm${bonusSuffix}`
     : choice === null
       ? `Hết giờ! Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`
-      : `Chưa đúng. Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`;
+      : `Chưa đúng rồi! Đáp án đúng là ${correctLabels}.${shieldSaved ? ' (Đã giữ chuỗi!)' : ''}`;
   feedback.innerHTML = `${escapeHtml(head)}${res.explanation ? `<small>${escapeHtml(res.explanation)}</small>` : ''}`;
 
   const finished = askedIndex === state.quiz.questions.length - 1;
