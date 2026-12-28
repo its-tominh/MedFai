@@ -8,7 +8,7 @@ import { AppError } from './errors.js';
 import { createRateLimits, realClientIp, trustProxyHops } from './rateLimits.js';
 import { createShortCache } from './shortCache.js';
 import { preparedAnswer } from './preparedAnswers.js';
-import { staticFiles } from './staticFiles.js';
+import { indexPage, staticFiles } from './staticFiles.js';
 import * as defaultDb from './db.js';
 import {
   MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_MS,
@@ -1498,7 +1498,7 @@ app.use('/api', (_req, _res, next) => next(new AppError(404, 'Không tìm thấy
 // ---------- Frontend tĩnh ----------
 
 app.use(staticFiles(FRONTEND_DIR));
-app.get('/{*splat}', (_req, res) => res.sendFile(path.join(FRONTEND_DIR, 'index.html')));
+app.get('/{*splat}', indexPage(FRONTEND_DIR));
 
 // ---------- Xử lý lỗi ----------
 

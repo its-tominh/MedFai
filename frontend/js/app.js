@@ -115,6 +115,9 @@ async function readEvents(res, onEvent) {
   }
 }
 
+// Tệp trong /data đi cùng bản web với app.js (địa chỉ /r-<mã bản>/..., backend/staticFiles.js), nên không lẫn bản cũ với bản mới.
+const addressOf = (path) => (path.startsWith('/data/') ? new URL(`..${path}`, import.meta.url).href : path);
+
 // onEvent: chỉ dùng cho API trả lời làm nhiều bước (application/x-ndjson).
 export async function api(path, { method = 'GET', body, admin = false, timeoutMs, onEvent } = {}) {
   const headers = {};
@@ -125,7 +128,7 @@ export async function api(path, { method = 'GET', body, admin = false, timeoutMs
   try {
     let res;
     try {
-      res = await fetch(path, {
+      res = await fetch(addressOf(path), {
         method, headers, credentials: 'same-origin', signal: controller.signal,
         body: body === undefined ? undefined : JSON.stringify(body),
       });

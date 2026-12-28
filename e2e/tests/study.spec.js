@@ -137,3 +137,19 @@ test('máy tính: màn chào chỉ hiện lần đầu, không hiện khi vào t
   await expect(page.locator('#study-map button').first()).toBeVisible();
   await expect(intro).toHaveCount(0);
 });
+
+test('mở lại trang: mã và nội dung bài học lấy từ bộ nhớ của trình duyệt, không tải lại', async ({ page, context }) => {
+  await context.unrouteAll();   // Playwright tắt bộ nhớ đệm khi có chặn địa chỉ
+  const load = async () => {
+    await page.goto('/#study');
+    await expect(page.locator('#study-3d-loading')).toBeHidden();
+    return page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(({ name }) => /\/r-[0-9a-f]{10}\/|style\.css/.test(name)).map(({ name, transferSize }) => ({ name, transferSize })));
+  };
+  const first = await load();
+  expect(first.length).toBeGreaterThan(30);
+  const addresses = first.map(({ name }) => name);
+  expect(addresses).toHaveLength(new Set(addresses).size);   // tệp tải trước phải được dùng lại, không tải hai lần
+  await page.goto('about:blank');
+  expect((await load()).filter(({ transferSize }) => transferSize > 0)).toEqual([]);
+});
