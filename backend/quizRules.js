@@ -643,7 +643,8 @@ export function getQuizAvailability(quiz, now = new Date()) {
 export function normalizeName(raw) {
   const name = clean(raw);
   if (name.length < 2 || name.length > 100) throw new AppError(400, 'Họ tên phải dài từ 2 đến 100 ký tự.');
-  if (/[<>{}$\\]/.test(name) || /\d{3,}/.test(name)) throw new AppError(400, 'Họ tên chứa ký tự không hợp lệ.');
+  if (/[<>{}$\\]/.test(name)) throw new AppError(400, 'Họ tên không được có các ký tự < > { } $ \\.');
+  if (/\d{3,}/.test(name)) throw new AppError(400, 'Họ tên không được có từ 3 chữ số liền nhau.');
   return name;
 }
 

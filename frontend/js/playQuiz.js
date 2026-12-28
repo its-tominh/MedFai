@@ -512,7 +512,6 @@ export function init() {
   startLabel = $('#start-btn').textContent;
   $('#start-btn').addEventListener('click', start);
   $('#change-quiz-intro-btn').addEventListener('click', chooseAnotherQuiz);
-  $('#change-quiz-stage-btn').addEventListener('click', chooseAnotherQuiz);
   $('#boost-bar')?.addEventListener('click', onBoostClick);
   $('#next-btn').addEventListener('click', goNext);
 
@@ -729,6 +728,7 @@ function showAnswerBar({ next = '' } = {}) {
   const nextBtn = $('#next-btn');
   bar.hidden = false;
   bar.scrollTop = 0;
+  document.querySelectorAll('#toasts .toast.info').forEach((el) => el.remove());   // thông báo quyền trợ giúp nằm đè lên "Câu tiếp"
   nextBtn.hidden = !next;
   if (!next) return;
   nextBtn.textContent = next;

@@ -133,3 +133,66 @@ test('Study: nút Bắt đầu học nằm trong màn đầu; bốn tab Guessing
   }));
   expect(lines).toEqual([1, 1, 1, 1]);
 });
+
+// iPhone 13 Pro Max rộng 428px: nút Đăng nhập từng rớt xuống hàng hai ở khoảng 421 đến 459px.
+test('link quiz: thanh trên cùng luôn một hàng, kể cả khi tên tài khoản dài', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await expect(page.locator('#start-btn')).toBeVisible();
+  for (const name of ['Đăng nhập', 'Nguyễn Văn An Bình']) {
+    await page.locator('#account-btn-label').evaluate((label, text) => { label.textContent = text; }, name);
+    for (const width of [320, 375, 421, 428, 440, 459, 485, 505, 520]) {
+      await page.setViewportSize({ width, height: 746 });
+      expect((await page.locator('.topbar').boundingBox()).height, `${name}, ${width}px`).toBeLessThan(80);
+    }
+  }
+});
+
+test('đang làm quiz: không có nút Chọn quiz khác, thông báo không che nút Câu tiếp', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').tap();
+  await expect(page.locator('#q-options .option').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chọn quiz khác' })).toHaveCount(0);
+  await page.locator('#boost-shield').tap();
+  await expect(page.locator('#toasts .toast')).toHaveCount(1);
+  await page.waitForTimeout(450);
+  await page.locator('#q-options [data-choice="1"]').tap();
+  await expect(page.locator('#next-btn')).toBeVisible();
+  await expect(page.locator('#toasts .toast')).toHaveCount(0, { timeout: 500 });
+});
+
+test('đang làm quiz: điểm và nhãn thưởng chuỗi dài nhất vẫn nằm trong lề', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').tap();
+  await expect(page.locator('#q-options .option').first()).toBeVisible();
+  await page.evaluate(() => {
+    const set = (id, text) => { document.getElementById(id).textContent = text; };
+    set('q-number', '10'); set('q-total', '10'); set('q-score', '4980'); set('q-streak', '10'); set('q-streak-bonus', '+240');
+    document.getElementById('q-streak-bonus').hidden = false;
+  });
+  for (const width of [320, 341, 359, 360, 375, 390, 401, 428, 440, 441, 460]) {
+    await page.setViewportSize({ width, height: 700 });
+    const spare = await page.evaluate(() => {
+      const hud = document.querySelector('.hud');
+      return hud.getBoundingClientRect().right - hud.lastElementChild.getBoundingClientRect().right;
+    });
+    expect(spare, `${width}px`).toBeGreaterThanOrEqual(-0.5);
+  }
+});
+
+test('tên có 3 chữ số liền nhau: nói rõ lý do, không bảo gửi lại', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').tap();
+  await playQuiz(page, [true, true, true, true, true]);
+  await leaveCelebration(page);
+  await page.locator('#lead-name').fill('An 2024');
+  await page.locator('#lead-consent').check();
+  await page.locator('#lead-submit').tap();
+  await expect(page.locator('#lead-error')).toHaveText('Họ tên không được có từ 3 chữ số liền nhau.');
+  await page.locator('#lead-name').fill('An');
+  await page.locator('#lead-submit').tap();
+  await expect(page.locator('#lead-done')).toContainText('hạng #1');
+});
