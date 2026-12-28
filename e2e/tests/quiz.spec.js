@@ -123,7 +123,7 @@ test('ba quyền trợ giúp: đóng băng giờ, giữ chuỗi, chém 50% sai',
   await expect(page.locator('#q-streak')).toHaveText('1');
 });
 
-test('hết 30 giây thì tính là sai và tự sang câu sau', async ({ page, account }) => {
+test('hết 30 giây thì tính là sai và chờ bấm Câu tiếp', async ({ page, account }) => {
   const quiz = await createQuiz(account.api);
   await page.goto(`/?quiz=${quiz.id}`);
   await page.locator('#start-btn').click();
@@ -131,6 +131,50 @@ test('hết 30 giây thì tính là sai và tự sang câu sau', async ({ page, 
   await expect(page.locator('#q-feedback')).toContainText('Hết giờ!', { timeout: 35_000 });
   await waitForQuestion(page, 2);
   await expect(page.locator('#q-score')).toHaveText('0');
+});
+
+test('đọc giải thích lâu không mất điểm câu sau, tải lại trang lúc đang đọc cũng vậy', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  await pickAnswer(page, QUESTIONS[0], rightChoices(QUESTIONS[0]));
+  await expect(page.locator('#answer-bar')).toContainText(QUESTIONS[0].explanation);
+  await expect(page.locator('#next-btn')).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(6_000);
+  await expect(page.locator('#q-number')).toHaveText('1');
+
+  const answerNext = async (i) => {
+    await waitForQuestion(page, i + 1);
+    const check = page.waitForResponse('**/check');
+    await pickAnswer(page, QUESTIONS[i], rightChoices(QUESTIONS[i]));
+    await check;
+    const { attemptId } = await page.evaluate(() => JSON.parse(localStorage.getItem('qlv_last_play')));
+    const { attempt } = await (await page.request.get(`/api/quizzes/${quiz.id}/attempts/${attemptId}`)).json();
+    expect(attempt.waitingNext).toBe(true);
+    return attempt.answered[i].elapsedMs;
+  };
+  expect(await answerNext(1)).toBeLessThan(4_000);
+
+  await page.waitForTimeout(6_000);
+  await page.reload();
+  await page.locator('#start-btn').click();
+  expect(await answerNext(2)).toBeLessThan(4_000);
+});
+
+test('tải lại trang lúc đọc giải thích câu cuối thì vẫn xem được kết quả', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  for (let i = 0; i < QUESTIONS.length; i += 1) {
+    await waitForQuestion(page, i + 1);
+    await pickAnswer(page, QUESTIONS[i], rightChoices(QUESTIONS[i]));
+    await expect(page.locator('#next-btn')).toBeVisible();
+  }
+  await expect(page.locator('#next-btn')).toHaveText('Xem kết quả');
+  await page.reload();
+  await page.locator('#start-btn').click();
+  await expect(page.locator('#result-detail')).toContainText(`Đúng ${QUESTIONS.length}/${QUESTIONS.length} câu`);
 });
 
 test('tải lại trang giữa chừng thì làm tiếp đúng câu đang dở', async ({ page, account }) => {
@@ -190,4 +234,29 @@ test('bản nháp chưa mở cho người chơi', async ({ page, account }) => {
   await page.goto(`/?quiz=${quiz.id}`);
   await expect(page.locator('#toasts')).toContainText('chưa');
   await expect(page.locator('#start-btn')).toBeHidden();
+});
+
+test('màn chiếu: mở từ bảng xếp hạng, có mã QR, hiện người chơi mới, Esc để đóng', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto('/#bo-cau-hoi');
+  await logIn(page, account);
+  await page.locator('#bank-search').fill(quiz.title);
+  await page.getByRole('button', { name: 'BXH' }).first().click();
+  await page.getByRole('button', { name: 'Màn chiếu' }).click();
+  const screen = page.getByRole('dialog', { name: quiz.title });
+  await expect(screen.getByRole('img', { name: /Mã QR/ })).toBeVisible();
+  await expect(screen).toContainText('Chưa có ai lưu điểm');
+  await page.keyboard.press('Escape');
+  await expect(screen).toBeHidden();
+});
+
+test('mèo bác sĩ: câu gợi ý đầu tiên có câu trả lời soạn sẵn, không cần AI', async ({ page, account }) => {
+  await page.goto('/#study');
+  await logIn(page, account);
+  await page.locator('#companion-cat').click();
+  await page.getByRole('button', { name: 'Mẹo nhớ 12 dây thần kinh sọ' }).click();
+  const chat = page.locator('#companion-chat');
+  await expect(chat).toContainText('Câu trả lời soạn sẵn');
+  await expect(chat).toContainText('Giản yếu giải phẫu người');
+  await chat.locator('.chat-cite').first().click();
 });

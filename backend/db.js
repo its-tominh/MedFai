@@ -413,8 +413,7 @@ export async function getQuizAttempt(attemptId, quizId) {
   return rows[0] || null;
 }
 
-// Câu tiếp theo chỉ bắt đầu tính giờ sau khi trình duyệt hiện xong phần giải thích (nextDelayMs),
-// để người chơi không bị trừ thời gian đọc đề.
+// Câu tiếp theo tính giờ lại khi người chơi bấm "Câu tiếp" (openNextQuestion); nextDelayMs là mốc dự phòng nếu không có lời báo đó.
 export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, answer, completed, nextDelayMs = 0 }) {
   const { rows } = await query(
     `UPDATE quiz_attempts
@@ -426,6 +425,21 @@ export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, an
       WHERE id = $1 AND quiz_id = $2 AND current_index = $6 AND completed_at IS NULL
       RETURNING id, current_index, answers, completed_at`,
     [attemptId, quizId, questionIndex + 1, JSON.stringify([answer]), completed, questionIndex, nextDelayMs]
+  );
+  return rows[0] || null;
+}
+
+// Đặt lại đồng hồ khi người chơi mở câu kế tiếp. Dấu "opened" nằm trên câu vừa trả lời nên mỗi câu chỉ đặt lại được một lần:
+// gọi lại (mất mạng, cố ý) không được thêm giờ.
+export async function openNextQuestion({ attemptId, quizId, questionIndex }) {
+  const { rows } = await query(
+    `UPDATE quiz_attempts
+        SET question_started_at = NOW(),
+            answers = jsonb_set(answers, ARRAY[$4::text, 'opened'], 'true'::jsonb)
+      WHERE id = $1 AND quiz_id = $2 AND current_index = $3 AND completed_at IS NULL
+        AND answers -> ($3::int - 1) ->> 'opened' IS NULL
+      RETURNING id, current_index, answers, question_started_at, completed_at`,
+    [attemptId, quizId, questionIndex, String(questionIndex - 1)]
   );
   return rows[0] || null;
 }
@@ -957,6 +971,17 @@ export async function searchKnowledgeText(documentIds, phrases, perPhrase = 200)
     [documentIds, phrases, perPhrase]
   );
   return rows;
+}
+
+// Đoạn sách của kho chung nằm ở đúng trang PDF và có đúng cụm từ, cho các câu trả lời soạn sẵn (preparedAnswers.js).
+export async function findSharedPassage({ title, pdfPage, quote }) {
+  const { rows } = await query(
+    `SELECT c.content FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id
+      WHERE d.scope = 'shared' AND d.title = $1 AND c.page_from = $2 AND position($3 IN c.content) > 0
+      ORDER BY c.chunk_index LIMIT 1`,
+    [title, pdfPage, quote]
+  );
+  return rows[0]?.content || null;
 }
 
 // Tài liệu mà tài khoản được nạp tiếp hoặc xoá: của mình, hoặc của kho chung nếu là người quản lý kho chung.

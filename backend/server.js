@@ -7,6 +7,7 @@ import cors from 'cors';
 import { AppError } from './errors.js';
 import { createRateLimits, trustProxyHops } from './rateLimits.js';
 import { createShortCache } from './shortCache.js';
+import { preparedAnswer } from './preparedAnswers.js';
 import { staticFiles } from './staticFiles.js';
 import * as defaultDb from './db.js';
 import {
@@ -1213,8 +1214,10 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
   const { chatDailyLimit: limit } = readAiPolicy();
-  const documents = await searchableDocuments(req.admin.id);
   // Không gọi AI thì không tính lượt, nên không có `remaining`.
+  const prepared = await preparedAnswer(chat.question, db.findSharedPassage);
+  if (prepared) return res.json({ reply: prepared, limit });
+  const documents = await searchableDocuments(req.admin.id);
   const ready = await readyAnswer(chat, documents);
   if (ready) return res.json({ reply: ready, limit });
   // progress: true = trả về từng dòng JSON: { found } ngay khi tìm xong sách, { text, order } nhiều lần khi AI đang viết, rồi { done } hoặc { error, status }.
@@ -1304,22 +1307,26 @@ app.post('/api/quizzes/:id/attempts', playLimiter, loadPlayQuiz, requirePlayable
   res.status(201).json({ attemptId });
 });
 
+const questionElapsedMs = (attempt) => Math.min(
+  TIME_LIMIT_MS,
+  Math.max(0, Math.round(Date.now() - new Date(attempt.question_started_at).getTime()))
+);
+
 // Lượt chơi dở dang (F5 giữa chừng): trả câu đang chơi, thời gian đã trôi và kết quả các câu đã trả lời.
 app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadPlayQuiz, async (req, res) => {
   const attemptId = normalizePlayId(req.params.attemptId);
   const attempt = attemptId ? await db.getQuizAttempt(attemptId, req.quiz.id) : null;
   if (!attempt) throw new AppError(404, 'Không tìm thấy lượt chơi.');
   const completed = Boolean(attempt.completed_at);
-  const elapsedMs = completed ? 0 : Math.min(
-    TIME_LIMIT_MS,
-    Math.max(0, Math.round(Date.now() - new Date(attempt.question_started_at).getTime()))
-  );
+  const elapsedMs = completed ? 0 : questionElapsedMs(attempt);
   res.json({
     attempt: {
       attemptId,
       currentIndex: attempt.current_index,
       completed,
       elapsedMs,
+      // Đã trả lời câu trước nhưng chưa bấm "Câu tiếp": trình duyệt gọi /next trước khi hiện câu này.
+      waitingNext: !completed && attempt.current_index > 0 && !attempt.answers[attempt.current_index - 1]?.opened,
       answered: attempt.answers.map((a, i) => ({
         choice: a.choice,
         elapsedMs: a.elapsedMs,
@@ -1369,10 +1376,7 @@ app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQui
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
   }
   const completed = index === req.quiz.questions.length - 1;
-  const elapsedMs = Math.min(
-    TIME_LIMIT_MS,
-    Math.max(0, Math.round(Date.now() - new Date(attempt.question_started_at).getTime()))
-  );
+  const elapsedMs = questionElapsedMs(attempt);
   const allowBoosts = Boolean(req.quiz.boosts_enabled ?? true);
   const freeze = allowBoosts && Boolean(req.body?.freeze) && !attempt.answers.some((a) => a?.freeze);
   const shield = allowBoosts && Boolean(req.body?.shield) && !attempt.answers.some((a) => a?.shield);
@@ -1396,6 +1400,22 @@ app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQui
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc đã được gửi.');
   }
   res.json(answerResult(q, choice));
+});
+
+// Người chơi bấm "Câu tiếp": đồng hồ của câu questionIndex bắt đầu từ đây. Gọi lại thì trả thời gian đã trôi, không đặt lại đồng hồ.
+app.post('/api/quizzes/:id/next', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
+  const attemptId = normalizePlayId(req.body?.attemptId);
+  const index = Number(req.body?.questionIndex);
+  if (!attemptId || !Number.isInteger(index) || index < 1 || !req.quiz.questions[index]) {
+    throw new AppError(400, 'Lượt chơi không hợp lệ.');
+  }
+  const opened = await db.openNextQuestion({ attemptId, quizId: req.quiz.id, questionIndex: index });
+  if (opened) return res.json({ elapsedMs: 0 });
+  const attempt = await db.getQuizAttempt(attemptId, req.quiz.id);
+  if (!attempt || attempt.completed_at || attempt.current_index !== index) {
+    throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
+  }
+  res.json({ elapsedMs: questionElapsedMs(attempt) });
 });
 
 async function getCompletedAttempt(req) {
@@ -1502,7 +1522,7 @@ export function startServer(targetApp = app) {
   let dailyBootTimer = null;
   let dailyRolloverTimer = null;
 
-  // Lịch chạy nền hằng ngày đúng 06:00 GMT+7 (không phụ thuộc có người truy cập hay không).
+  // Lịch hằng ngày lúc 06:00 GMT+7 khi máy chủ chạy liên tục. Trên Vercel máy chủ có lúc ngủ nên dùng `crons` trong vercel.json.
   function scheduleNextDailyRollover() {
     clearTimeout(dailyRolloverTimer);
     if (!targetApp.locals.dailyQuizEnabled) return;

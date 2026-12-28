@@ -1,6 +1,6 @@
 # MedFai
 
-MedFai giúp sinh viên y Việt Nam ôn tập bằng mô hình cơ thể người 3D, bài học theo khoa, quiz và một chú mèo bác sĩ trả lời câu hỏi kèm trang sách.
+MedFai là web học sinh học và giải phẫu trên mô hình cơ thể người 3D, dành cho sinh viên y Việt Nam. Bạn học theo bài, chơi đoán bộ phận, xem mô phỏng và hỏi mèo bác sĩ kèm trang sách. Quiz là phần phụ để tự kiểm tra.
 
 **Dùng thử:** https://med-fai.vercel.app
 
@@ -25,7 +25,7 @@ Sản phẩm của VIPER Studio: Nguyễn Thái Minh, Phạm Thành Long, Trần
 **Quiz: làm và chia sẻ đề**
 - Làm quiz công khai hoặc Daily Quiz mới mỗi ngày, không cần tài khoản.
 - Tự soạn đề, hoặc để AI soạn từ chủ đề và tài liệu của bạn. Đề AI luôn là bản nháp cho tới khi bạn duyệt.
-- Gửi link cho bạn bè và xem bảng xếp hạng. Người chơi chỉ cần nhập tên để lưu điểm.
+- Gửi link cho bạn bè và xem bảng xếp hạng, có màn chiếu kèm mã QR cho lớp học. Người chơi chỉ cần nhập tên để lưu điểm.
 
 **Mèo bác sĩ: hỏi khi bí**
 - Tra cứu cơ, xương, mạch, thần kinh và huyệt mà không tốn lượt AI.
@@ -113,7 +113,7 @@ Bản chính chạy trên Vercel và tự cập nhật khi nhánh `main` thay đ
 Khi tạo project mới trên Vercel:
 1. Đặt **Root Directory** là `backend` và chọn preset **Express**.
 2. Thêm các biến môi trường, kèm `NODE_ENV=production` và `TRUST_PROXY=1`.
-3. Đặt `APP_BASE_URL` là địa chỉ web (bắt buộc khi `NODE_ENV=production`) và đặt `CRON_SECRET` nếu dùng Vercel Cron gọi `/api/cron/daily-quiz` qua header `Authorization: Bearer`. Nếu dùng đăng nhập Google, thêm `<địa chỉ web>/api/auth/google/callback` vào Google Cloud Console.
+3. Đặt `APP_BASE_URL` là địa chỉ web (bắt buộc khi `NODE_ENV=production`) và `CRON_SECRET` là một chuỗi ngẫu nhiên từ 16 ký tự, chỉ gồm chữ và số. Thiếu khoá này thì lịch tạo Daily Quiz mỗi sáng không chạy. Nếu dùng đăng nhập Google, thêm `<địa chỉ web>/api/auth/google/callback` vào Google Cloud Console.
 
 Máy chủ đặt ở Singapore để gần cơ sở dữ liệu. Nếu chuyển vùng của Neon, đổi cả `regions` trong `backend/vercel.json`.
 

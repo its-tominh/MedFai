@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { dailyQuizWindow } from '../quizRules.js';
 import { staticFiles } from '../staticFiles.js';
 
 const MODELS = fileURLToPath(new URL('../../frontend/models/', import.meta.url));
@@ -172,4 +174,23 @@ test('mã của trang không dùng cú pháp mà iPhone cũ không đọc đư�
   const root = fileURLToPath(new URL('../../frontend/', import.meta.url));
   const files = ['index.html', ...readdirSync(path.join(root, 'js')).map((name) => path.join('js', name))];
   assert.deepEqual(files.filter((name) => /\(\?<[!=]/.test(readFileSync(path.join(root, name), 'utf8'))), []);
+});
+
+test('ảnh chia sẻ, biểu tượng và lịch Daily Quiz trên Vercel trỏ tới thứ có thật', async () => {
+  const read = (file) => readFile(new URL(`../../${file}`, import.meta.url));
+  const html = String(await read('frontend/index.html'));
+  const icons = JSON.parse(await read('frontend/manifest.webmanifest')).icons.map(({ src }) => src);
+  const [, share] = html.match(/og:image" content="https:\/\/[^/]+\/([^"?]+)/);
+  for (const file of [share, html.match(/apple-touch-icon" href="([^"]+)/)[1], ...icons]) assert.ok((await read(`frontend/${file}`)).length > 1000, file);
+
+  const { crons } = JSON.parse(await read('backend/vercel.json'));
+  assert.ok(crons.length);
+  for (const { path, schedule } of crons) {
+    assert.match(String(await read('backend/server.js')), new RegExp(`app\\.get\\('${path}'`));
+    const [minute, hour, ...rest] = schedule.split(' ');
+    assert.deepEqual([minute, ...rest], ['0', '*', '*', '*']);   // gói Hobby chỉ cho mỗi lịch chạy một lần một ngày
+    // Lịch chạy lúc nào trong giờ đó cũng phải là sau 6 giờ sáng Việt Nam, nếu không sẽ tạo đề của hôm trước.
+    const at = dailyQuizWindow(new Date(Date.UTC(2026, 11, 28, Number(hour), 0)));
+    assert.equal(at.dailyDate, new Date(Date.UTC(2026, 11, 28, Number(hour) + 7)).toISOString().slice(0, 10));
+  }
 });

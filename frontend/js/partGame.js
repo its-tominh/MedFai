@@ -58,6 +58,12 @@ export function init(sharedStage) {
   $('#part-prompt').addEventListener('click', (e) => {
     if (e.detail > 0 && isStray()) return;
     if (station.onClick(e)) return;
+    const quick = e.target.closest('button[data-set]');
+    if (quick) {
+      if (mode === 'station') startStations(quick.dataset.set);
+      else startRound(quick.dataset.set);
+      return;
+    }
     const act = e.target.closest('button[data-act]')?.dataset.act;
     if (act === 'next') nextQuestion();
     else if (act === 'hint') showHint();
@@ -402,7 +408,11 @@ function render() {
     renderQuestion();
     renderList();
   } else {
-    $('#part-prompt').innerHTML = `<p class="guess-question">Chọn một bộ câu hỏi để ${mode === 'station' ? 'thi chạy trạm' : 'bắt đầu'}.</p>`;
+    $('#part-prompt').innerHTML = `<p class="guess-question">Chọn một bộ câu hỏi để ${mode === 'station' ? 'thi chạy trạm' : 'bắt đầu'}.</p>
+      <div class="guess-quick" role="group" aria-label="Chọn nhanh bộ câu hỏi">
+        <button type="button" class="btn btn-primary btn-small" data-set="${MIX_ID}">${mode === 'station' ? 'Thi ngay' : 'Chơi ngay'}</button>${data.sets.map((set) => `
+        <button type="button" class="preset-pill" data-set="${escapeHtml(set.id)}">${escapeHtml(set.title)}</button>`).join('')}
+      </div>`;
     renderSets();
   }
 }
