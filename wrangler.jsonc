@@ -1,16 +1,9 @@
 {
-  // Bản MedFai chạy trên Cloudflare, xem README phần "Đưa lên mạng". API và dữ liệu vẫn ở Vercel.
+  // Địa chỉ MedFai trên Cloudflare, xem README phần "Đưa lên mạng". Trang, API và dữ liệu vẫn ở Vercel.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "medfai",
+  "name": "app",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": {
-    "directory": "./frontend",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    // Các tệp khác không qua worker.js nên không tính vào hạn mức miễn phí 100.000 lượt mỗi ngày.
-    "run_worker_first": ["/api/*", "/models/*"]
-  },
   "vars": { "ORIGIN": "https://med-fai.vercel.app" }
 }

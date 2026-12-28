@@ -117,9 +117,9 @@ Khi tạo project mới trên Vercel:
 
 ### Đường vào qua Cloudflare
 
-Mạng Viettel có lúc tới Vercel rất chậm hoặc không tới được, nên MedFai có thêm một địa chỉ trên Cloudflare. Cloudflare gửi giao diện, còn API và mô hình 3D được chuyển tiếp tới Vercel. Hai địa chỉ dùng chung tài khoản và dữ liệu.
+MedFai có thêm địa chỉ <https://app.medfai.workers.dev>, dành cho mạng di động tới Vercel chậm. Cloudflare nhận yêu cầu ở gần người dùng rồi lấy trang, API và mô hình 3D từ Vercel, nên địa chỉ này luôn giống bản chính và không cần đưa lên lại khi sửa web. Hai địa chỉ dùng chung tài khoản và dữ liệu.
 
-1. Vào Cloudflare, mở **Workers & Pages**, tạo ứng dụng từ repo GitHub này. Giữ tên `medfai`, lệnh deploy `npx wrangler deploy`; cấu hình đã có trong `wrangler.jsonc`.
+1. Chỉ khi sửa `cloudflare/worker.js` mới cần đưa lên lại: chạy `npx wrangler deploy` ở thư mục gốc, cấu hình nằm trong `wrangler.jsonc`.
 2. Đặt cùng một chuỗi bí mật `PROXY_SECRET` ở secret của worker và ở biến môi trường của Vercel, để máy chủ giới hạn tần suất theo đúng từng người dùng.
 3. Đăng nhập Google chỉ chạy ở địa chỉ ghi trong `APP_BASE_URL`. Muốn dùng nó ở địa chỉ Cloudflare thì đổi biến này và thêm địa chỉ callback mới trong Google Cloud Console.
 
