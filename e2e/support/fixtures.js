@@ -20,8 +20,11 @@ export async function prepareContext(context, baseURL, errors) {
   await context.route((url) => url.origin !== new URL(baseURL).origin && /^https?:$/.test(url.protocol), (route) => route.abort());
   await context.addInitScript(() => {
     if (!location.protocol.startsWith('http')) return;    // trang trắng lúc mới mở không có localStorage
-    localStorage.setItem('qlv_intro_seen', 'true');       // bỏ màn chào và lời mời xem hướng dẫn
-    localStorage.setItem('qlv_tour_invited', 'true');
+    localStorage.setItem('qlv_tour_invited', 'true');     // bỏ lời mời xem hướng dẫn
+    // Màn chào hiện ở mỗi lần tải trang: vào ngay, trừ test của chính nó (window.keepIntro).
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!window.keepIntro) document.querySelector('#editorial-intro #quick-enter-btn')?.click();
+    });
   });
   context.on('weberror', (e) => errors.push(e.error().stack || String(e.error())));
 }
