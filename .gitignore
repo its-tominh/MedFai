@@ -10,6 +10,9 @@ _site/
 # Cấu hình cục bộ của Claude Code (máy chủ thử)
 .claude/
 
+# Bản chạy thử của Cloudflare (wrangler dev)
+.wrangler/
+
 # Các file tạm thời của hệ thống (nhiệm vụ, tiến trình, v.v.)
 progress.md
 Evaluation_report.md

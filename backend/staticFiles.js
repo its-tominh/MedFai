@@ -1,6 +1,6 @@
 // Gửi các tệp của frontend/ kèm chỉ dẫn lưu đệm cho trình duyệt và CDN.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { stat as statAsync } from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
@@ -28,10 +28,57 @@ function tagOf(filePath, stat) {
   return tag;
 }
 
+// Mã bản web: băm nội dung của js/, data/ và style.css. index.html trỏ mọi tệp đó tới /r-<mã bản>/, nên trình duyệt giữ được
+// lâu mà không kẹt bản cũ: web đổi thì địa chỉ đổi, và các tệp của một trang luôn cùng một bản.
+const releases = new Map();
+function releaseOf(dir) {
+  // Trên Vercel tệp không đổi khi máy chủ đang chạy; ở máy lập trình thì tính lại để sửa xong tải lại là thấy.
+  if (process.env.NODE_ENV === 'production' && releases.has(dir)) return releases.get(dir);
+  const files = ['style.css', ...['js', 'data'].flatMap((folder) => readdirSync(path.join(dir, folder)).sort().map((name) => `${folder}/${name}`))];
+  const hash = createHash('sha1');
+  for (const name of files) {
+    const file = path.join(dir, name);
+    const stat = statSync(file);
+    // Nhãn của tệp lớn chỉ theo kích thước và giờ sửa, mà trên Vercel giờ sửa không đổi, nên phải băm nội dung.
+    hash.update(name).update(stat.size > MAX_HASH_BYTES ? readFileSync(file) : tagOf(file, stat));
+  }
+  const release = hash.digest('hex').slice(0, 10);
+  releases.set(dir, release);
+  return release;
+}
+
+export const indexPage = (dir) => (_req, res) => {
+  const release = releaseOf(dir);
+  const html = readFileSync(path.join(dir, 'index.html'), 'utf8')
+    .replace(/(["'])(?:\.?\/)?(js|data)\//g, `$1/r-${release}/$2/`)
+    .replace('href="style.css"', `href="style.css?v=${release}"`);
+  res.set('Cache-Control', `public, max-age=0, s-maxage=${CDN_SECONDS}, must-revalidate`);
+  res.set('ETag', `"${createHash('sha1').update(html).digest('base64url')}"`);
+  res.type('html').send(html);
+};
+
+// /r-<mã bản>/js/app.js là tệp js/app.js. Mã của bản khác (trang mở từ trước khi web cập nhật) thì vẫn gửi tệp hiện có,
+// nhưng không cho ai giữ lại, để địa chỉ của bản kia không bao giờ chứa nhầm nội dung.
+const releaseFiles = (dir) => {
+  const router = express.Router();
+  router.use('/r-:release', (req, res, next) => {
+    if (!/^\/(?:js|data)\//.test(req.url)) return next('router');
+    res.locals.isCurrentRelease = req.params.release === releaseOf(dir);
+    next();
+  }, express.static(dir, { setHeaders }), (_req, res) => res.set('Cache-Control', 'no-store').sendStatus(404));
+  return router;
+};
+
 function setHeaders(res, filePath, stat) {
+  const isCurrent = res.locals.isCurrentRelease
+    ?? (filePath.endsWith('style.css') && res.req.query.v ? res.req.query.v === releaseOf(path.dirname(filePath)) : undefined);
+  if (isCurrent === false) {
+    res.set('Cache-Control', 'no-store');
+    return;
+  }
   // Mô hình 3D (frontend/js/modelFiles.js) và phông chữ (đầu style.css) có ?v= đổi theo nội dung,
   // thư viện ở vendor/ có số phiên bản trong tên thư mục, nên không bao giờ phải hỏi lại.
-  if ((/\.(?:glb|woff2|webp)$/.test(filePath) && res.req.query.v) || VENDOR_FILE.test(filePath)) {
+  if (isCurrent || (/\.(?:glb|woff2|webp)$/.test(filePath) && res.req.query.v) || VENDOR_FILE.test(filePath)) {
     res.set('Cache-Control', `public, max-age=${YEAR_SECONDS}, s-maxage=${YEAR_SECONDS}, immutable`);
     return;
   }
@@ -72,4 +119,6 @@ const modelPiece = (dir) => async (req, res, next) => {
   }, (err) => { if (err && !res.headersSent) next(err); });
 };
 
-export const staticFiles = (dir) => express.Router().use(modelPiece(dir), express.static(dir, { extensions: ['html'], setHeaders }));
+export const staticFiles = (dir) => express.Router()
+  .get(['/', '/index', '/index.html'], indexPage(dir))
+  .use(releaseFiles(dir), modelPiece(dir), express.static(dir, { extensions: ['html'], setHeaders }));

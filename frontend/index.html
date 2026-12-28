@@ -1248,10 +1248,14 @@
       let isUnlocked = false;
       let draggingUnlock = false;
 
-      // Người chơi mở link quiz, vào thẳng Guessing hay Study, hoặc admin đã xem intro một lần: bỏ qua màn intro.
+      const smallScreen = matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');   // trùng với style.css mục 20
+
+      // Điện thoại: màn chào hiện mỗi lần tải trang, mô hình 3D tải sẵn phía sau. Máy tính: chỉ lần đầu, và không hiện khi
+      // vào thẳng Guessing hay Study. Người mở link quiz luôn vào thẳng quiz.
       let introSeen = false;
       try { introSeen = JSON.parse(localStorage.getItem('qlv_intro_seen')) === true; } catch { introSeen = false; }
-      if (new URLSearchParams(location.search).has('quiz') || location.hash === '#guessing' || location.hash === '#study' || location.hash === '#ca-truc' || introSeen) {
+      const skipsIntro = introSeen || ['#guessing', '#study', '#ca-truc'].includes(location.hash);
+      if (new URLSearchParams(location.search).has('quiz') || (skipsIntro && !smallScreen.matches)) {
         introEl.remove();
         isUnlocked = true;
       }
@@ -1741,7 +1745,6 @@
       const companionBubble = document.getElementById('companion-bubble');
       const companionText = document.getElementById('companion-text');
       const companionShow = document.getElementById('companion-show');
-      const smallScreen = matchMedia('(max-width: 640px), (max-height: 480px) and (pointer: coarse)');   // trùng với style.css mục 20
       // Hẹp hơn mức này thì lề trang không đủ chỗ, lời nhắn sẽ đè lên nội dung: mèo im lặng, chỉ chào người mới một lần.
       const roomyScreen = matchMedia('(min-width: 1500px)');
       const tipsByFlow = {

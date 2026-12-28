@@ -1,0 +1,9 @@
+{
+  // Địa chỉ MedFai trên Cloudflare, xem README phần "Đưa lên mạng". Trang, API và dữ liệu vẫn ở Vercel.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "app",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "ORIGIN": "https://med-fai.vercel.app" }
+}

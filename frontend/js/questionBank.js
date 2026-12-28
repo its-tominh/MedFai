@@ -192,6 +192,7 @@ function updateCategoryCounts(counts) {
     const base = CATEGORY_LABELS[key] || key;
     const n = counts[key] ?? 0;
     btn.textContent = `${base} (${n})`;
+    btn.hidden = !n && key !== 'all' && key !== filter.category;
   });
 }
 

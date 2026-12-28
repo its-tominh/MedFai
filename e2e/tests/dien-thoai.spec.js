@@ -93,6 +93,19 @@ test('người mới: không có hộp mời, nút Hướng dẫn được làm 
   await expect(page.locator('#open-tour-btn')).not.toHaveClass(/is-inviting/);
 });
 
+test('điện thoại: màn chào hiện lại mỗi lần tải trang, mô hình 3D tải xong ngay phía sau', async ({ page }) => {
+  await page.addInitScript(() => { window.keepIntro = true; });
+  await page.goto('/#study');
+  const intro = page.locator('#editorial-intro');
+  await expect(intro).toBeVisible();
+  await expect(page.locator('#study-3d-loading')).toBeHidden();
+  await expect(intro).toBeVisible();
+  await page.getByRole('button', { name: 'Vào ngay' }).tap();
+  await expect(intro).toBeHidden();
+  await page.reload();
+  await expect(intro).toBeVisible();
+});
+
 test('Study: Nhãn tên và Tách rời nằm trong nút Công cụ, không đè lên mô hình', async ({ page }) => {
   await page.goto('/#study');
   await expect(page.locator('#study-3d-loading')).toBeHidden();

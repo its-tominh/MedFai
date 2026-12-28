@@ -5,10 +5,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import { AppError } from './errors.js';
-import { createRateLimits, trustProxyHops } from './rateLimits.js';
+import { createRateLimits, realClientIp, trustProxyHops } from './rateLimits.js';
 import { createShortCache } from './shortCache.js';
 import { preparedAnswer } from './preparedAnswers.js';
-import { staticFiles } from './staticFiles.js';
+import { indexPage, staticFiles } from './staticFiles.js';
 import * as defaultDb from './db.js';
 import {
   MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, OTP_TTL_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_MS,
@@ -88,6 +88,7 @@ const app = express();
 app.set('trust proxy', trustProxyHops());
 app.disable('x-powered-by');
 app.use(securityHeaders);
+app.use(realClientIp);
 if (process.env.CORS_ORIGIN) app.use(cors({ origin: process.env.CORS_ORIGIN.split(',').map((s) => s.trim()) }));
 // Tài liệu dán hoặc file nhỏ gửi thẳng trong một yêu cầu; file lớn được trình duyệt chia thành từng phần.
 const jsonDefault = express.json({ limit: '200kb' });
@@ -1497,7 +1498,7 @@ app.use('/api', (_req, _res, next) => next(new AppError(404, 'Không tìm thấy
 // ---------- Frontend tĩnh ----------
 
 app.use(staticFiles(FRONTEND_DIR));
-app.get('/{*splat}', (_req, res) => res.sendFile(path.join(FRONTEND_DIR, 'index.html')));
+app.get('/{*splat}', indexPage(FRONTEND_DIR));
 
 // ---------- Xử lý lỗi ----------
 

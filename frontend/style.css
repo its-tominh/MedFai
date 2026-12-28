@@ -261,7 +261,7 @@ html, body {
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
 
 /* ==========================================================================
-   1. MÀN INTRO POSTER 3D (chỉ admin lần đầu)
+   1. MÀN INTRO POSTER 3D (điện thoại: mỗi lần tải trang; máy tính: lần đầu)
    ========================================================================== */
 .editorial-intro {
   position: fixed;

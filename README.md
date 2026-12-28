@@ -115,6 +115,14 @@ Khi tạo project mới trên Vercel:
 2. Thêm các biến môi trường, kèm `NODE_ENV=production` và `TRUST_PROXY=1`.
 3. Đặt `APP_BASE_URL` là địa chỉ web (bắt buộc khi `NODE_ENV=production`) và `CRON_SECRET` là một chuỗi ngẫu nhiên từ 16 ký tự, chỉ gồm chữ và số. Thiếu khoá này thì lịch tạo Daily Quiz mỗi sáng không chạy. Nếu dùng đăng nhập Google, thêm `<địa chỉ web>/api/auth/google/callback` vào Google Cloud Console.
 
+### Đường vào qua Cloudflare
+
+MedFai có thêm địa chỉ <https://app.medfai.workers.dev>, dành cho mạng di động tới Vercel chậm. Cloudflare nhận yêu cầu ở gần người dùng rồi lấy trang, API và mô hình 3D từ Vercel, nên địa chỉ này luôn giống bản chính và không cần đưa lên lại khi sửa web. Hai địa chỉ dùng chung tài khoản và dữ liệu.
+
+1. Chỉ khi sửa `cloudflare/worker.js` mới cần đưa lên lại: chạy `npx wrangler deploy` ở thư mục gốc, cấu hình nằm trong `wrangler.jsonc`.
+2. Đặt cùng một chuỗi bí mật `PROXY_SECRET` ở secret của worker và ở biến môi trường của Vercel, để máy chủ giới hạn tần suất theo đúng từng người dùng.
+3. Đăng nhập Google chỉ chạy ở địa chỉ ghi trong `APP_BASE_URL`. Muốn dùng nó ở địa chỉ Cloudflare thì đổi biến này và thêm địa chỉ callback mới trong Google Cloud Console.
+
 Máy chủ đặt ở Singapore để gần cơ sở dữ liệu. Nếu chuyển vùng của Neon, đổi cả `regions` trong `backend/vercel.json`.
 
 ## Bên trong

@@ -26,7 +26,6 @@ try {
     if (['error', 'warning'].includes(msg.type()) && !msg.text().includes('GL Driver Message')) problems.push(msg.text());
   });
   await page.addInitScript(() => {
-    localStorage.setItem('qlv_intro_seen', 'true');
     localStorage.setItem('qlv_companion', JSON.stringify({ hidden: true, rx: 0, ry: 1 }));
     sessionStorage.setItem('qv_tour_prompted', '1');
   });
