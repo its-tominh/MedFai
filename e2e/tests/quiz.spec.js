@@ -232,7 +232,7 @@ test('đáp án không lộ trước khi trả lời, và chỉ chủ quiz xem �
 test('bản nháp chưa mở cho người chơi', async ({ page, account }) => {
   const quiz = await createQuiz(account.api, { status: 'draft' });
   await page.goto(`/?quiz=${quiz.id}`);
-  await expect(page.locator('#toasts')).toContainText('chưa');
+  await expect(page.locator('#play-empty')).toContainText('chưa mở cho người chơi');
   await expect(page.locator('#start-btn')).toBeHidden();
 });
 
@@ -271,4 +271,65 @@ test('Danh sách quiz: nhóm chưa có quiz thì ẩn, có quiz thì hiện', as
   await page.route('**/api/quizzes/public*', reply({ all: 3, daily: 0, 'giai-phau': 2, 'lam-sang': 1 }));
   await tabs.nth(1).click();
   await expect(tabs).toHaveText(['Tất cả (3)', 'Giải phẫu (2)', 'Lâm sàng (1)']);
+});
+
+test('Danh sách quiz: gõ không dấu vẫn tìm ra', async ({ page, account }) => {
+  await createQuiz(account.api, { title: 'Đường dẫn truyền và Thận' });
+  await page.goto('/#bo-cau-hoi');
+  await page.locator('#bank-search').fill('duong dan truyen va than');
+  await expect(page.locator('#screen-bank')).toContainText('Đường dẫn truyền và Thận');
+});
+
+test('link quiz chưa tới giờ: lý do và giờ mở nằm lại trong khung', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api, { startsAt: new Date(Date.now() + 86_400_000).toISOString() });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await expect(page.locator('#play-empty')).toContainText(/Quiz mở lúc \d\d:\d\d ngày/);
+  await expect(page.locator('.toast')).toHaveCount(0);
+});
+
+test('quiz hết giờ giữa lượt: tự nộp bài, hiện điểm, tải lại trang vẫn còn kết quả', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api, { endsAt: new Date(Date.now() + 9000).toISOString() });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  await pickAnswer(page, QUESTIONS[0], rightChoices(QUESTIONS[0]));
+  await expect(page.locator('#next-btn')).toBeVisible();
+  await expect(page.locator('#screen-result')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#toasts')).toContainText('nộp tự động');
+  await expect(page.locator('#result-detail')).toContainText('Đúng 1/5 câu');
+  await page.reload();
+  await expect(page.locator('#result-detail')).toContainText('Đúng 1/5 câu');
+});
+
+test('Danh sách quiz: bấm Làm bài thì tới thẳng nút Bắt đầu', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api, { isPublic: true });
+  await page.goto('/#bo-cau-hoi');
+  await page.locator('#bank-search').fill(quiz.title);
+  await page.locator('#bank-list-wrap .bank-row').filter({ hasText: quiz.title }).getByRole('button', { name: 'Làm bài' }).click();
+  await expect(page.locator('#intro-title')).toBeInViewport();
+  await expect(page.locator('#start-btn')).toBeInViewport();
+});
+
+test('link quiz bị chép thiếu: báo rõ thay vì mở Study', async ({ page }) => {
+  await page.goto('/?quiz=0ba1c2d3-1111');
+  await expect(page.locator('#play-empty')).toContainText('thiếu hoặc sai ký tự');
+});
+
+test('câu nhiều đáp án: ô chọn đúng chuyển sang xanh', async ({ page, account }) => {
+  const at = QUESTIONS.findIndex((q) => q.questionType === 'multiple');
+  const quiz = await createQuiz(account.api, { questions: [QUESTIONS[at], ...QUESTIONS.filter((_, i) => i !== at)] });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  await pickAnswer(page, QUESTIONS[at], rightChoices(QUESTIONS[at]));
+  await expect(page.locator('#next-btn')).toBeVisible();
+  const good = await page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--good-bg)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  for (const choice of rightChoices(QUESTIONS[at])) await expect(page.locator(`#q-options [data-choice="${choice}"]`)).toHaveCSS('background-color', good);
 });

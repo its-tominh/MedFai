@@ -213,6 +213,9 @@ async function inferPublicCategories() {
   return promise;
 }
 
+// Bỏ dấu tiếng Việt và chữ hoa ngay trong SQL để "than" tìm ra "Thận". `expression` là đoạn SQL viết sẵn trong mã, không phải dữ liệu người dùng.
+const plainTextSql = (expression) => `lower(translate(regexp_replace(normalize(${expression}, NFD), '[\\u0300-\\u036f]', '', 'g'), 'đĐ', 'dd'))`;
+
 export async function listPublicQuizzes({ category = null, onlyDaily = false, search = '', sort = 'newest', limit = 15, offset = 0 } = {}) {
   const inferred = category ? await inferPublicCategories() : null;
   const conditions = [`q.status = 'published'`, `q.is_public = TRUE`, `q.${MEDFAI_QUIZZES_SQL}`];
@@ -226,9 +229,9 @@ export async function listPublicQuizzes({ category = null, onlyDaily = false, se
   }
   const cleanSearch = String(search || '').trim();
   if (cleanSearch) {
-    params.push(`%${cleanSearch}%`);
-    const p = `$${params.length}`;
-    conditions.push(`(q.title ILIKE ${p} OR COALESCE(q.topic, '') ILIKE ${p} OR COALESCE(q.hashtags, '') ILIKE ${p})`);
+    params.push(cleanSearch);
+    const p = plainTextSql(`$${params.length}::text`);
+    conditions.push(`position(${p} IN ${plainTextSql(`concat_ws(' | ', q.title, q.topic, q.hashtags)`)}) > 0`);
   }
   const whereSql = conditions.join(' AND ');
   const orderSql = PUBLIC_QUIZ_SORT_SQL[sort] || PUBLIC_QUIZ_SORT_SQL.newest;
@@ -425,6 +428,20 @@ export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, an
       WHERE id = $1 AND quiz_id = $2 AND current_index = $6 AND completed_at IS NULL
       RETURNING id, current_index, answers, completed_at`,
     [attemptId, quizId, questionIndex + 1, JSON.stringify([answer]), completed, questionIndex, nextDelayMs]
+  );
+  return rows[0] || null;
+}
+
+// Quiz hết giờ giữa lượt: ghi các câu còn lại là bỏ trống và khoá lượt chơi. Câu vừa được ghi song song thì trả null để đọc lại.
+export async function finishAttempt({ attemptId, quizId, questionIndex, blanks }) {
+  const { rows } = await query(
+    `UPDATE quiz_attempts
+        SET answers = answers || $4::jsonb,
+            current_index = current_index + $5::int,
+            completed_at = NOW()
+      WHERE id = $1 AND quiz_id = $2 AND current_index = $3 AND completed_at IS NULL
+      RETURNING id`,
+    [attemptId, quizId, questionIndex, JSON.stringify(blanks), blanks.length]
   );
   return rows[0] || null;
 }

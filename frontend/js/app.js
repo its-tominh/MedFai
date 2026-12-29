@@ -220,8 +220,12 @@ export function formatSeconds(sec) {
 
 // ---------- Quiz & điều hướng ----------
 
+// Máy chủ trả lời rõ là không mở được quiz này; khác với mất mạng hay máy chủ lỗi, bấm "Thử lại" cũng không ích gì.
+export const isRefusal = (err) => err?.status === 403 || err?.status === 404;
+
 export async function loadQuiz(id) {
   const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}`);
+  if (quiz.endsInMs !== undefined) quiz.endsAt = Date.now() + quiz.endsInMs;
   state.quiz = quiz;
   storage.set('qlv_last_quiz', quiz.id);
   return quiz;
@@ -231,6 +235,20 @@ export async function loadQuiz(id) {
 // qlv_last_play = { quizId, attemptId, completed, localScore }.
 export function saveLastPlay(play) {
   storage.set('qlv_last_play', play);
+}
+
+// Quiz đã hết giờ mà máy này có lượt chơi của nó (làm dở hoặc vừa xong rồi tải lại trang): nộp bài và mở lại được kết quả.
+async function restoreEndedPlay(id) {
+  const saved = readLastPlay(id);
+  if (!saved) return false;
+  try {
+    const { quiz } = await api(`/api/quizzes/${id}/finish`, { method: 'POST', body: { attemptId: saved.attemptId } });
+    state.quiz = quiz;
+    saveLastPlay({ ...saved, completed: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function readLastPlay(quizId) {
@@ -262,7 +280,7 @@ export function showScreen(name, opts = {}) {
   if ((name === 'play' || name === 'leaderboard') && !isPlayerMode()) {
     const embeddedTab = name;
     name = 'create';
-    opts = { ...opts, tab: embeddedTab };
+    opts = { ...opts, tab: embeddedTab, toPanel: true };
   }
 
   const prev = requested ?? state.current;
@@ -283,6 +301,7 @@ export function showScreen(name, opts = {}) {
   const historyState = { ...(history.state || {}), screen: name, adminContext };
   if (name === 'create' && tab) historyState.tab = tab;
   else delete historyState.tab;
+  delete historyState.studyOpen;   // dấu "đang mở bài" của study.js chỉ thuộc về bước lịch sử đã tạo nó
   if (mode === 'push') history.pushState(historyState, '', url);
   else if (mode === 'replace') history.replaceState(historyState, '', url);
 
@@ -340,7 +359,8 @@ async function onPopState(e) {
     try {
       await loadQuiz(id);
     } catch (err) {
-      toastError(err, () => location.reload());
+      if (isRefusal(err)) playQuiz.explainEmpty(err.message);
+      if (!isRefusal(err) || target !== 'play') toastError(err, () => location.reload());
     }
   }
   if (target === 'result' && !state.lastPlay && !readLastPlay(state.quiz?.id)?.completed) {
@@ -377,11 +397,13 @@ export function loadAppScreens() {
 async function boot() {
   const params = new URLSearchParams(location.search);
   const id = parseQuizId(params.get('quiz'));
+  // Link quiz bị chép thiếu ký tự: vẫn vào màn làm bài để nói rõ, thay vì mở Study như không có gì.
+  const brokenLink = params.has('quiz') && !id && !APP_HASHES.includes(location.hash);
   const adminContext = history.state?.adminContext === true;
   const screenBeforeReload = history.state?.screen;
   const tabBeforeReload = history.state?.tab;
   // Chỉ ẩn khu vực admin khi mở link quiz từ bên ngoài, không phải khi admin refresh lúc đang chơi thử hoặc xem bảng xếp hạng.
-  document.body.classList.toggle('is-player', Boolean(id) && !adminContext && !APP_HASHES.includes(location.hash));
+  document.body.classList.toggle('is-player', (Boolean(id) || brokenLink) && !adminContext && !APP_HASHES.includes(location.hash));
   if (!isPlayerMode()) {
     try {
       await loadAppScreens();
@@ -417,6 +439,10 @@ async function boot() {
   if (location.hash === '#guessing') return showScreen('guessing', { history: 'replace' });
   if (location.hash === '#study') return showScreen('study', { history: 'replace' });
   if (location.hash === '#ca-truc') return showScreen('shift', { history: 'replace' });
+  if (brokenLink) {
+    playQuiz.explainEmpty('Đường dẫn quiz bị thiếu hoặc sai ký tự, bạn chép lại cả đường dẫn nhé.');
+    return showScreen('play', { history: 'replace', adminContext });
+  }
   if (id) {
     const loadingScreen = wantsBoard || (!isPlayerMode() && tabBeforeReload === 'leaderboard')
       ? 'leaderboard'
@@ -426,7 +452,9 @@ async function boot() {
     try {
       await loadQuiz(id);
     } catch (err) {
-      toastError(err, () => location.reload());
+      if (err.status === 403 && !wantsBoard && await restoreEndedPlay(id)) return showScreen('result', { history: 'replace' });
+      if (isRefusal(err)) playQuiz.explainEmpty(err.message);
+      if (!isRefusal(err) || loadingScreen !== 'play') toastError(err, () => location.reload());
     }
     await fontReady;
   }

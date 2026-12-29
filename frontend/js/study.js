@@ -99,7 +99,54 @@ let pendingLesson = null;      // bài được mở sẵn từ màn khác (ca t
 let wanted = null;             // thứ mèo bác sĩ yêu cầu mở: { id, base?, pair?, model? }, chờ nội dung và mô hình 3D tải xong
 let answered = null;           // câu tự kiểm tra vừa trả lời trong bài: { id, quiz, choice }, để hỏi mèo bác sĩ
 
+// ---------- Nút Quay lại của điện thoại ----------
+
+// Màn hẹp: bài học là ngăn kéo che gần hết trang, nên Quay lại phải đóng bài chứ không rời Study.
+// Mỗi lớp đang mở (bài, rồi thẻ nhớ, học từng bước hay so sánh trong bài) là một bước lịch sử mang studyOpen = 1, 2.
+// Bước phải được thêm ngay lúc chạm: Chrome bỏ qua bước thêm vào khi người dùng chưa chạm gì.
+const FOCUS_SETTLE_MS = 400;
+let backDepth = 0;         // số lớp mà lịch sử đang giữ
+let goingBack = false;     // đang chờ popstate do chính history.go() ở đây
+
+function openDepth() {
+  if (!narrow.matches || $('#study-detail').hidden) return 0;
+  return cards || guide || compare || review?.lesson ? 2 : 1;
+}
+
+function syncBackEntry() {
+  // Đang phóng to mô hình thì bước trên cùng thuộc về modelFocus.js, chờ nó đóng.
+  if (!active || goingBack || history.state?.modelFocus) return;
+  const depth = openDepth();
+  let marked = history.state?.studyOpen || 0;
+  while (marked < depth) {
+    marked += 1;
+    history.pushState({ ...history.state, studyOpen: marked }, '', location.href);
+  }
+  if (marked > depth) {
+    goingBack = true;
+    history.go(depth - marked);
+  }
+  backDepth = depth;
+}
+
+function onPopState(e) {
+  if (goingBack) {
+    goingBack = false;
+    e.stopImmediatePropagation();
+    syncBackEntry();
+    return;
+  }
+  const depth = e.state?.studyOpen || 0;
+  const closing = active && depth < backDepth && !e.state?.modelFocus && e.state?.screen === 'study' && openDepth() > depth;
+  backDepth = depth;
+  if (!closing) return;
+  e.stopImmediatePropagation();
+  closeLesson();
+}
+
 export function init() {
+  window.addEventListener('popstate', onPopState);
+  document.addEventListener('qlv:model-focus', (e) => { if (!e.detail.open) setTimeout(syncBackEntry, FOCUS_SETTLE_MS); });
   // Tiến độ từ tài khoản vừa về: nạp lại, nếu không lần lưu sau sẽ ghi đè bằng bản cũ trong bộ nhớ.
   document.addEventListener('qlv:progress-synced', () => {
     if (!active) return;
@@ -290,6 +337,7 @@ export function leave() {
   guide = null;
   compare = null;
   wanted = null;
+  backDepth = 0;
   active = false;
   session += 1;
   onSearch.cancel();
@@ -945,6 +993,7 @@ function renderDetail() {
   renderMemoryBar();
   renderApart();
   refreshModelFocus();
+  syncBackEntry();
   if (review) {
     renderReview();
     return;
@@ -1152,6 +1201,7 @@ function startCards(kind, size) {
 
 // Màn hẹp: ngăn kéo che mô hình, nên đưa cả hai vào khung phóng to.
 function showBesideModel() {
+  syncBackEntry();   // trước khi phóng to, để bước lịch sử của lớp vừa mở nằm dưới bước phóng to
   if (!narrow.matches || !viewerReady) return;
   openModelFocus('study');
   showModelFocusSide({ force: true });
@@ -1976,7 +2026,11 @@ async function startViewer() {
 
 // Đang ôn thì chỉ hiện bộ phận sau khi đã trả lời.
 function bodyTarget() {
-  if (compare) return { ...compare.pair, meshes: ['a', 'b'].flatMap((name) => keysOfSide(compare.pair[name])) };
+  if (compare) {
+    const { pair } = compare;
+    const sides = ['a', 'b'].map((name) => ({ id: `side-${name}`, name: pair[name].name, keys: keysOfSide(pair[name]) }));
+    return { ...pair, meshes: sides.flatMap((side) => side.keys), sides, veiled: pair.veil ? keysOfSide(pair[pair.veil]) : [] };
+  }
   const item = review?.items[review.at];
   return meshMap[item && item.choice !== null ? item.id : selectedId] || OVERVIEW;
 }

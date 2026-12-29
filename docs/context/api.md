@@ -13,7 +13,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "200": { "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|unavailable", "quiz": "object|null" } }
   },
   "GET /api/quizzes/:id": {
-    "200": { "quiz": { "id": "uuid", "title": "string", "topic": "string|null", "timeLimitSeconds": 30, "streakBonus": "boolean", "boostsEnabled": "boolean",
+    "200": { "quiz": { "id": "uuid", "title": "string", "topic": "string|null", "timeLimitSeconds": 30, "streakBonus": "boolean", "boostsEnabled": "boolean", "endsInMs": "integer, only when the quiz has an end time",
                         "questions": [{ "questionType": "single | boolean | multiple", "question": "string", "options": ["string x2 (boolean) | x4"], "imageUrl": "string (optional)" }] } }
   },
   "POST /api/knowledge": {
@@ -52,6 +52,11 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "body": { "attemptId": "uuid", "questionIndex": "integer 1 to N-1, the question about to be shown" },
     "200": { "elapsedMs": "0 when this call started the clock, else the time already elapsed (a repeated call never resets it)" },
     "400 / 409": "invalid / question not reached yet or attempt completed"
+  },
+  "POST /api/quizzes/:id/finish": {
+    "body": { "attemptId": "uuid" },
+    "200": { "quiz": "same public quiz as GET /api/quizzes/:id, without endsInMs; the attempt is completed, unanswered questions are stored as choice null" },
+    "400 / 404 / 409": "invalid / unknown attemptId / the quiz has not ended yet. Calling it again on a completed attempt changes nothing"
   },
   "POST /api/quizzes/:id/boost-fifty": {
     "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1" },

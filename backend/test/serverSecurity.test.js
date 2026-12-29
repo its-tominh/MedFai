@@ -312,6 +312,14 @@ function createMemoryDb() {
       else row.question_started_at = new Date(Date.now() + nextDelayMs);
       return row;
     },
+    async finishAttempt({ attemptId, quizId, questionIndex, blanks }) {
+      const row = attempts.get(attemptId);
+      if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
+      row.answers = [...row.answers, ...blanks];
+      row.current_index += blanks.length;
+      row.completed_at = new Date();
+      return row;
+    },
     async openNextQuestion({ attemptId, quizId, questionIndex }) {
       const row = attempts.get(attemptId);
       if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
@@ -1035,6 +1043,40 @@ test('POST /api/auth/password-reset/request: phản hồi đồng nhất 200 dù
     if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom;
     else delete process.env.EMAIL_FROM;
   }
+});
+
+test('POST /api/quizzes/:id/finish: quiz hết giờ giữa lượt thì nộp bài, câu còn lại là bỏ trống', async (t) => {
+  const { db, req } = startTestServer(t);
+  const call = async (path, body) => {
+    const res = await req(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return { status: res.status, body: await res.json() };
+  };
+  const quiz = await db.getQuiz(db.dailyId);
+  quiz.ends_at = new Date(Date.now() + 60_000).toISOString();
+  const base = `/api/quizzes/${db.dailyId}`;
+  const { endsInMs } = (await call(base)).body.quiz;
+  assert.ok(endsInMs > 0 && endsInMs <= 60_000);
+  const { body: { attemptId } } = await call(`${base}/attempts`, {});
+  await call(`${base}/check`, { attemptId, questionIndex: 0, choice: quiz.questions[0].correctIndex });
+
+  assert.equal((await call(`${base}/finish`, { attemptId })).status, 409, 'chưa hết giờ thì chưa nộp thay được');
+  quiz.ends_at = new Date(Date.now() - 1000).toISOString();
+  assert.equal((await call(`${base}/next`, { attemptId, questionIndex: 1 })).status, 403);
+  assert.equal((await call(`${base}/finish`, { attemptId: randomUUID() })).status, 404);
+
+  const done = await call(`${base}/finish`, { attemptId });
+  assert.equal(done.status, 200);
+  assert.equal(done.body.quiz.questions.length, quiz.questions.length);
+  assert.ok(!JSON.stringify(done.body).includes('correctIndex'), 'không lộ đáp án');
+  assert.equal((await call(`${base}/finish`, { attemptId })).status, 200, 'gọi lại không lỗi');
+  const row = await db.getQuizAttempt(attemptId, db.dailyId);
+  assert.equal(row.answers.length, quiz.questions.length);
+  assert.equal(row.answers.at(-1).choice, null);
+
+  const { status, body } = await call(`${base}/preview-score`, { attemptId });
+  assert.equal(status, 200);
+  assert.equal(body.correctCount, 1);
+  assert.ok(body.score >= 100 && body.score <= 390);
 });
 
 test('POST /api/quizzes/:id/next: đồng hồ câu sau chạy từ lúc bấm "Câu tiếp", mỗi câu chỉ đặt lại một lần', async (t) => {

@@ -17,7 +17,7 @@ Sản phẩm của VIPER Studio: Nguyễn Thái Minh, Phạm Thành Long, Trần
 - Ca trực hôm nay: mỗi ngày một ca bệnh ngắn.
 
 **Guessing: chơi với cơ thể 3D**
-- Đoán bộ phận: 190 câu, trả lời bằng cách bấm vào mô hình, có thêm chế độ thi chạy trạm.
+- Đoán bộ phận: 193 câu, trả lời bằng cách bấm vào mô hình, có thêm chế độ thi chạy trạm.
 - Đoán bệnh: 12 ca bệnh có tổn thương minh hoạ.
 - Khám phá: bật tắt từng lớp, tách rời các bộ phận, xem lát cắt kiểu CT và MRI.
 - Mô phỏng: dòng máu, nhịp tim và lực cơ khi vận động.

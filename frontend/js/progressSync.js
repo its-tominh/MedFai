@@ -16,6 +16,7 @@ const DEVICE_KEYS = ['qlv_study_last', 'qlv_shift_run', 'qlv_study_mock'];   // 
 const SYNCED = new Set(Object.values(KEYS));
 const PUSH_DELAY_MS = 2_000;
 const PULL_EVERY_MS = 60_000;
+const FLUSH_WAIT_MS = 4_000;
 
 let changes = 0;               // tăng mỗi lần tiến độ trên máy đổi, để biết có gì mới trong lúc chờ máy chủ
 let running = false;
@@ -103,19 +104,34 @@ export function startProgressSync(accountId) {
   sync();
 }
 
-export function stopProgressSync() {
+// Trước khi đăng xuất: gửi nốt phần chưa kịp gửi. Mạng chậm thì thôi, forgetProgress() cất lại trên máy.
+export function flushProgress() {
+  if (!readSync().dirty) return Promise.resolve();
   pushSoon.cancel();
-  patchSync({ on: false });
+  return Promise.race([sync(), new Promise((done) => { setTimeout(done, FLUSH_WAIT_MS); })]);
 }
 
-// Máy dùng chung: tiến độ của người trước không được trộn vào tài khoản của người sau.
-function switchOwner(from, to, dirty) {
-  const stash = read(STASH_KEY);
-  if (dirty) stash[from] = collect();
+// Đăng xuất: máy dùng chung không được để lại tiến độ của người vừa học. Phần chưa gửi được giữ riêng, chờ đúng tài khoản đó đăng nhập lại.
+export function forgetProgress() {
+  pushSoon.cancel();
+  const { owner, dirty } = readSync();
+  if (owner) clearDevice(owner, dirty);
+  storage.set(SYNC_KEY, { owner: null, on: false, dirty: false, firstTime: false });
+  if (owner) document.dispatchEvent(new CustomEvent('qlv:progress-synced'));
+}
+
+function clearDevice(owner, dirty) {
+  if (dirty) storage.set(STASH_KEY, { ...read(STASH_KEY), [owner]: collect() });
   changes += 1;
   saving = true;
   [...SYNCED, ...DEVICE_KEYS].forEach((key) => storage.remove(key));
   saving = false;
+}
+
+// Máy dùng chung: tiến độ của người trước không được trộn vào tài khoản của người sau.
+function switchOwner(from, to, dirty) {
+  clearDevice(from, dirty);
+  const stash = read(STASH_KEY);
   if (stash[to]) save(stash[to]);
   delete stash[to];
   storage.set(STASH_KEY, stash);
@@ -132,6 +148,13 @@ async function sync() {
   running = true;
   const before = changes;
   try {
+    // Phần cất lại từ lần đăng xuất trước gửi riêng, để không lẫn với phần học lúc chưa đăng nhập.
+    const left = read(STASH_KEY)[owner];
+    if (left) {
+      await api('/api/progress/sync', { method: 'POST', admin: true, body: { accountId: owner, firstTime: false, progress: left } });
+      const { [owner]: _sent, ...others } = read(STASH_KEY);
+      storage.set(STASH_KEY, others);
+    }
     const { progress } = await api('/api/progress/sync', {
       method: 'POST', admin: true, body: { accountId: owner, firstTime, progress: collect() },
     });
