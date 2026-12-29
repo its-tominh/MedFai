@@ -1877,6 +1877,17 @@
      "explain": "Thần kinh vận nhãn chi phối bốn cơ vận nhãn, cơ nâng mi trên và cơ co đồng tử."
     },
     {
+     "id": "ts-rong-roc",
+     "question": "Liệt thần kinh nào gây nhìn đôi khi nhìn xuống, rõ nhất lúc bước xuống cầu thang?",
+     "keys": [
+      "trochlear_nerve_l",
+      "trochlear_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số IV, mảnh nhất trong các dây thần kinh sọ.",
+     "explain": "Thần kinh ròng rọc chi phối cơ chéo trên và là dây sọ duy nhất thoát ra ở mặt sau thân não."
+    },
+    {
      "id": "ts-van-nhan-ngoai",
      "question": "Thần kinh nào chi phối cơ thẳng ngoài, liệt thì mắt không đưa ra ngoài được?",
      "keys": [
@@ -1919,6 +1930,28 @@
      "view": "left",
      "hint": "Đôi số VII, tỏa nhánh ra mặt từ trước tai.",
      "explain": "Thần kinh mặt ra khỏi sọ qua lỗ trâm chũm rồi đi qua tuyến mang tai."
+    },
+    {
+     "id": "ts-tien-dinh-oc-tai",
+     "question": "Ù tai và nghe kém một bên kèm chóng mặt gợi ý tổn thương thần kinh nào?",
+     "keys": [
+      "vestibulocochlear_nerve_l",
+      "vestibulocochlear_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số VIII, đi vào ống tai trong cùng thần kinh mặt.",
+     "explain": "U bao Schwann tiền đình mọc từ phần tiền đình của thần kinh này, thường nằm ở góc cầu tiểu não."
+    },
+    {
+     "id": "ts-luoi-hau",
+     "question": "Thần kinh nào nhận cảm giác họng và vị giác ở một phần ba sau của lưỡi?",
+     "keys": [
+      "glossopharyngeal_nerve_l",
+      "glossopharyngeal_nerve_r"
+     ],
+     "view": "left",
+     "hint": "Đôi số IX, ra khỏi sọ cùng dây X và dây XI.",
+     "explain": "Thần kinh lưỡi hầu ra khỏi sọ qua lỗ tĩnh mạch cảnh và là đường cảm giác của phản xạ nôn."
     },
     {
      "id": "ts-lang-thang",

@@ -10,8 +10,11 @@ const ROWS = {
 const baseOf = (key) => key.replace(/_[lr]$/, '');
 
 // Cách gõ tắt hay gặp trên điện thoại.
-const SHORT_WORDS = { đm: 'động mạch', tm: 'tĩnh mạch', tk: 'thần kinh' };
-const SHORT_RE = /(^|[^\p{L}\p{N}])(đm|tm|tk)(?![\p{L}\p{N}])/giu;
+const SHORT_WORDS = {
+  đm: 'động mạch', tm: 'tĩnh mạch', tk: 'thần kinh',
+  acl: 'dây chằng chéo trước', pcl: 'dây chằng chéo sau', mcl: 'dây chằng bên chày', lcl: 'dây chằng bên mác',
+};
+const SHORT_RE = new RegExp(`(^|[^\\p{L}\\p{N}])(${Object.keys(SHORT_WORDS).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 const spellOut = (text) => String(text ?? '').normalize('NFC').replace(SHORT_RE, (_, before, word) => before + SHORT_WORDS[word.toLowerCase()]);
 
 function nameOf(base) {

@@ -1292,7 +1292,9 @@ app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) =
 // ---------- Người chơi (công khai) ----------
 
 app.get('/api/quizzes/:id', playLimiter, loadPlayQuiz, requirePlayableQuiz, (req, res) => {
-  res.json({ quiz: toPublicQuiz(req.quiz) });
+  // Số mili giây còn lại thay cho mốc giờ: đồng hồ điện thoại có thể chạy sai.
+  const endsInMs = req.quiz.ends_at ? Math.max(0, new Date(req.quiz.ends_at).getTime() - Date.now()) : null;
+  res.json({ quiz: { ...toPublicQuiz(req.quiz), ...(endsInMs === null ? {} : { endsInMs }) } });
 });
 
 app.post('/api/quizzes/:id/attempts', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
@@ -1417,6 +1419,25 @@ app.post('/api/quizzes/:id/next', playLimiter, loadPlayQuiz, requirePlayableQuiz
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
   }
   res.json({ elapsedMs: questionElapsedMs(attempt) });
+});
+
+// Quiz hết giờ khi đang làm dở: bài được nộp luôn, câu chưa trả lời tính là bỏ trống. Gọi lại với lượt đã xong thì không đổi gì.
+// Trả kèm quiz vì lúc này GET /api/quizzes/:id đã bị chặn, mà màn kết quả cần tên và số câu.
+app.post('/api/quizzes/:id/finish', playLimiter, loadPlayQuiz, async (req, res) => {
+  const attemptId = normalizePlayId(req.body?.attemptId);
+  if (!attemptId) throw new AppError(400, 'Thiếu mã lượt chơi.');
+  // Lần đọc sau chỉ cần khi câu đang trả lời được ghi đúng lúc này.
+  for (let turn = 0; turn < 3; turn += 1) {
+    const attempt = await db.getQuizAttempt(attemptId, req.quiz.id);
+    if (!attempt) throw new AppError(404, 'Không tìm thấy lượt chơi.');
+    if (!attempt.completed_at) {
+      if (getQuizAvailability(req.quiz).state !== 'expired') throw new AppError(409, 'Quiz chưa hết giờ, bạn làm tiếp nhé.');
+      const blanks = req.quiz.questions.slice(attempt.current_index).map(() => ({ choice: null, elapsedMs: TIME_LIMIT_MS }));
+      if (!await db.finishAttempt({ attemptId, quizId: req.quiz.id, questionIndex: attempt.current_index, blanks })) continue;
+    }
+    return res.json({ quiz: toPublicQuiz(req.quiz) });
+  }
+  throw new AppError(409, 'Chưa nộp được bài, bạn thử lại nhé.');
 });
 
 async function getCompletedAttempt(req) {

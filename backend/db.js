@@ -432,6 +432,20 @@ export async function recordAttemptAnswer({ attemptId, quizId, questionIndex, an
   return rows[0] || null;
 }
 
+// Quiz hết giờ giữa lượt: ghi các câu còn lại là bỏ trống và khoá lượt chơi. Câu vừa được ghi song song thì trả null để đọc lại.
+export async function finishAttempt({ attemptId, quizId, questionIndex, blanks }) {
+  const { rows } = await query(
+    `UPDATE quiz_attempts
+        SET answers = answers || $4::jsonb,
+            current_index = current_index + $5::int,
+            completed_at = NOW()
+      WHERE id = $1 AND quiz_id = $2 AND current_index = $3 AND completed_at IS NULL
+      RETURNING id`,
+    [attemptId, quizId, questionIndex, JSON.stringify(blanks), blanks.length]
+  );
+  return rows[0] || null;
+}
+
 // Đặt lại đồng hồ khi người chơi mở câu kế tiếp. Dấu "opened" nằm trên câu vừa trả lời nên mỗi câu chỉ đặt lại được một lần:
 // gọi lại (mất mạng, cố ý) không được thêm giờ.
 export async function openNextQuestion({ attemptId, quizId, questionIndex }) {

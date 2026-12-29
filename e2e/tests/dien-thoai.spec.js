@@ -208,3 +208,37 @@ test('nằm ngang: thông báo khi đang chơi không che đáp án', async ({ p
   const option = await page.locator('#q-options .option').first().boundingBox();
   expect(toast.y + toast.height).toBeLessThanOrEqual(option.y);
 });
+
+test('Study: nút Quay lại đóng bài trước khi rời trang', async ({ page }) => {
+  await page.goto('/#guessing');
+  await page.locator('.nav-btn[data-nav="study"]').tap();
+  await waitForStudyModel(page);
+  const title = page.locator('#study-detail-title');
+  const open = async () => {
+    if (await page.locator('#study-map [data-ward]').first().isVisible()) await page.locator('#study-map [data-ward]').first().tap();
+    await page.locator('#study-map [data-node]').first().tap();
+    await expect(title).toBeVisible();
+  };
+  await open();
+  await page.goBack();
+  await expect(title).toBeHidden();
+  await expect(page).toHaveURL(/#study$/);
+  await open();
+  await page.locator('#study-detail [data-close]').tap();
+  await expect(title).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/#guessing$/);
+});
+
+test('Khám phá: tìm bộ phận chỉ có ở cơ thể nữ thì gợi ý đổi cơ thể', async ({ page }) => {
+  await page.goto('/#guessing');
+  await expect(page.locator('#anatomy-loading')).toBeHidden({ timeout: 60_000 });
+  await page.locator('[data-guess-tab="explore"]').tap();
+  const results = page.locator('#anatomy-search-results');
+  await page.locator('#anatomy-search').fill('thận');
+  await expect(results).toContainText('Thận (phải)');
+  await expect(results).not.toContainText('Thanh quản');
+  await page.locator('#anatomy-search').fill('tử cung');
+  await results.locator('[data-other-sex]').tap();
+  await expect(results.locator('[data-part-key="uterus"]')).toBeVisible({ timeout: 60_000 });
+});

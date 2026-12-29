@@ -31,6 +31,7 @@ const LAYER_PRESETS = {
   skeleton: ['skeleton', 'joints'],
 };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const stacked = window.matchMedia('(max-width: 920px)');   // bảng điều khiển nằm dưới mô hình
 const FOCUS_SIDE = { parts: 'Danh sách câu', cases: 'Dấu hiệu', explore: 'Lớp và tìm kiếm', sim: 'Kịch bản' };   // tên nút cột bên khi phóng to
 const TABS = { parts: partGame, cases: caseGame, explore: null, sim: simTab };
 
@@ -152,6 +153,12 @@ export function init() {
   $('#anatomy-search').addEventListener('input', onSearchInput);
   $('#anatomy-search-results').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-part-key]');
+    if (e.target.closest('[data-other-sex]')) {
+      const other = $(`#anatomy-sex-switch [value="${sex === 'male' ? 'female' : 'male'}"]`);
+      other.checked = true;
+      other.dispatchEvent(new Event('change', { bubbles: true }));   // tải xong mô hình thì danh sách kết quả tự vẽ lại
+      return;
+    }
     if (!btn) return;
     selectAndFocusPart(btn.dataset.partKey);
     revealStage();
@@ -601,7 +608,18 @@ function selectAndFocusPart(key) {
   updatePartCard(key);
 }
 
-const onSearchInput = debounce((e) => renderSearchResults(e.target.value), 140);
+const onSearchInput = debounce((e) => {
+  renderSearchResults(e.target.value);
+  showSearchResults(e.target);
+}, 140);
+
+// Màn hẹp: ô tìm nằm sát đáy và bàn phím che thêm, nên kéo ô lên đầu để thấy kết quả ngay bên dưới.
+function showSearchResults(input) {
+  if (!stacked.matches || !input.value.trim()) return;
+  const bottom = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+  if ($('#anatomy-search-results').getBoundingClientRect().bottom <= bottom) return;
+  input.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+}
 
 function renderSearchResults(rawQuery) {
   const box = $('#anatomy-search-results');
@@ -613,17 +631,47 @@ function renderSearchResults(rawQuery) {
   }
   // Tên bắt đầu bằng từ khóa đứng trước: gõ "gan" thì Gan phải trên Cơ gân kheo, đúng cả dấu thì trên nữa ("thận" trước Thanh quản).
   // Sau đó đến tên có chứa từ khóa, cuối cùng là các cơ chỉ khớp theo tên nhóm.
+  // Trọn từ đứng trước nữa: gõ "than" thì Thận trên Thanh quản.
   const typed = rawQuery.trim().toLowerCase().normalize('NFC');
+  const exact = (text) => text.toLowerCase().normalize('NFC').includes(typed);
   const rank = (info) => {
-    const at = libs.vi.normalizeSearchText(info.viName).indexOf(query);
-    return (at === 0 ? 0 : at > 0 ? 2 : 4) + (info.viName.toLowerCase().includes(typed) ? 0 : 1);
+    const name = libs.vi.normalizeSearchText(info.viName);
+    const at = name.indexOf(query);
+    return (at === 0 ? 0 : at > 0 ? 2 : 4) + (exact(info.viName) ? 0 : 1) + (` ${name} `.includes(` ${query} `) ? 0 : 0.5);
   };
   // Nhóm (Tim, Gan, Cột sống cổ...) cũng tìm được, chọn vào thì chỉ ra cả nhóm.
-  const matches = [...viewer.groupInfos(), ...viewer.infos()].filter((info) => info.searchHaystack.includes(query))
+  // Nhóm trùng tên với bộ phận duy nhất của nó (Bàng quang) thì chỉ hiện nhóm.
+  const names = new Set();
+  const found = [...viewer.groupInfos(), ...viewer.infos()].filter((info) => {
+    if (!info.searchHaystack.includes(query) || names.has(info.viName)) return false;
+    names.add(info.viName);
+    return true;
+  });
+  // Gõ có dấu thì "thận" không ra "thanh quản"; không có tên nào đúng dấu thì mới tìm bỏ dấu.
+  const marked = typed.normalize('NFD') !== typed || typed.includes('đ');
+  const strict = marked ? found.filter((info) => exact([info.viName, info.groupVi, info.systemVi, info.categoryVi].join(' | '))) : [];
+  const matches = (strict.length ? strict : found)
     .sort((a, b) => rank(a) - rank(b) || a.viName.localeCompare(b.viName, 'vi')).slice(0, 12);
-  box.innerHTML = matches.map((info) => `
+  const advice = searchAdvice(query, matches.some((info) => exact(info.viName)));
+  box.innerHTML = advice + matches.map((info) => `
     <button type="button" class="anatomy-search-item" data-part-key="${escapeHtml(info.key)}">
       <span>${escapeHtml(info.viName)}</span>
       <small>${escapeHtml(info.systemVi)} · ${escapeHtml(info.enName)}</small>
-    </button>`).join('') || '<p class="hint">Không tìm thấy bộ phận khớp từ khóa này.</p>';
+    </button>`).join('') || advice || '<p class="hint">Không tìm thấy bộ phận khớp từ khóa này.</p>';
+}
+
+// Tìm bộ phận mà cơ thể đang xem không có: nói rõ lý do thay vì chỉ báo không thấy.
+function searchAdvice(query, hasExact) {
+  if (hasExact || query.length < 3) return '';
+  const { ONLY_IN_SEX, NOT_IN_MODEL, partNames, normalizeSearchText } = libs.vi;
+  const has = (name) => query.includes(normalizeSearchText(name));
+  // Mới gõ "tuyến" thì chưa đoán là "tuyến vú".
+  const hit = (name) => has(name) || (normalizeSearchText(name).startsWith(query) && name.includes(' ') === query.includes(' '));
+  const missing = NOT_IN_MODEL.find(has);
+  if (missing) return `<p class="hint">Mô hình 3D chưa có ${missing}.</p>`;
+  const [other, label] = sex === 'male' ? ['female', 'nữ'] : ['male', 'nam'];
+  const key = ONLY_IN_SEX[other].find((part) => partNames(part).some(hit));
+  if (!key) return '';
+  return `<p class="hint">${escapeHtml(partNames(key)[0])} chỉ có ở cơ thể ${label}.</p>
+    <button type="button" class="btn btn-ghost" data-other-sex>Xem cơ thể ${label}</button>`;
 }

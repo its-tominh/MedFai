@@ -599,6 +599,7 @@ export function enter(opts = {}) {
   mount(opts.host || $('#screen-play'));
   stopTimer();
   clearTimeout(retryTimer);
+  clearTimeout(endTimer);
   $('#play-stage').hidden = true;
   hideAnswerBar();
   $('#play-loading').hidden = !opts.loading;
@@ -623,11 +624,52 @@ export function leave() {
   active = false;
   stopTimer();
   clearTimeout(retryTimer);
+  clearTimeout(endTimer);
   hideAnswerBar();
   fx.clearFx();
 }
 
+// ---------- Quiz hết giờ khi đang làm ----------
+
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;      // setTimeout chạy ngay nếu số lớn hơn
+const END_MARGIN_MS = 400;               // chắc chắn máy chủ cũng đã qua giờ kết thúc
+let endTimer = 0;
+let ending = false;
+
+function watchEnd() {
+  clearTimeout(endTimer);
+  ending = false;
+  const left = state.quiz.endsAt - Date.now();
+  if (left < MAX_TIMEOUT_MS) endTimer = setTimeout(submitUnfinished, Math.max(0, left) + END_MARGIN_MS);
+}
+
+// Hết giờ thì bài làm kết thúc: máy chủ ghi các câu còn lại là bỏ trống, rồi hiện điểm như một lượt chơi xong.
+async function submitUnfinished() {
+  if (!active || !attemptId || ending || $('#play-stage').hidden) return;
+  ending = true;
+  locked = true;
+  stopTimer();
+  clearTimeout(retryTimer);
+  updateBoostToolbar();
+  const askedAttempt = attemptId;
+  const isStale = () => !active || attemptId !== askedAttempt;
+  try {
+    await api(`/api/quizzes/${state.quiz.id}/finish`, { method: 'POST', body: { attemptId } });
+    if (isStale()) return;
+    saveLastPlay({ quizId: state.quiz.id, attemptId, completed: true, localScore: score });
+    const done = state.quiz.questions.map((_, i) => answers[i] || { choice: null, elapsedMs: TIME_LIMIT_MS });
+    state.lastPlay = { quizId: state.quiz.id, playId, attemptId, answers: done, localScore: score };
+    toast('Quiz đã hết giờ nên bài làm được nộp tự động.', 'info', 6000);
+    showScreen('result');
+  } catch (err) {
+    if (isStale()) return;
+    ending = false;
+    toastError(err, submitUnfinished);
+  }
+}
+
 function beginStage() {
+  watchEnd();
   $('#play-intro').hidden = true;
   $('#play-stage').hidden = false;
   timerBoxEl = $('.timer');
@@ -747,8 +789,15 @@ function showAnswerBar({ next = '' } = {}) {
   $('#play-stage').style.paddingBottom = `${bar.offsetHeight + 12}px`;
   nextBtn.focus({ preventScroll: true });
   // Tính từ chiều cao dải, không từ vị trí hiện tại: dải còn đang trượt lên.
-  const lastCorrect = [...document.querySelectorAll('#q-options .correct')].pop();
-  const hiddenBy = lastCorrect ? lastCorrect.getBoundingClientRect().bottom + 12 - (window.innerHeight - bar.offsetHeight) : 0;
+  // Hiện đủ mọi đáp án; không đủ chỗ thì ít nhất phải thấy đáp án đúng cuối cùng.
+  const box = (el) => el.getBoundingClientRect();
+  const options = [...document.querySelectorAll('#q-options .option')];
+  const freeBottom = window.innerHeight - bar.offsetHeight - 12;
+  const lastCorrect = options.filter((el) => el.classList.contains('correct')).pop();
+  const hiddenBy = options.length ? Math.max(
+    lastCorrect ? box(lastCorrect).bottom - freeBottom : 0,
+    Math.min(box(options.at(-1)).bottom - freeBottom, box(options[0]).top - $('.topbar').offsetHeight - 12)
+  ) : 0;
   if (hiddenBy > 0) window.scrollBy({ top: hiddenBy, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 }
 
@@ -758,7 +807,7 @@ function hideAnswerBar() {
 }
 
 async function goNext(e) {
-  if (!active || !locked) return;
+  if (!active || !locked || ending) return;
   // Chạm đúp vào đáp án thì cú thứ hai dễ rơi trúng nút vừa hiện ra.
   if (e.detail > 0 && performance.now() - answerShownAt < STRAY_CLICK_MS) return;
   const nextIndex = index + 1;
@@ -779,7 +828,9 @@ async function goNext(e) {
     renderQuestion(elapsedMs);
     window.scrollTo({ top: Math.min(window.scrollY, stageTop()), behavior: 'instant' });
   } catch (err) {
-    if (!isStale()) toastError(err, () => { if (!isStale()) btn.click(); });
+    if (isStale()) return;
+    if (err.status === 403) submitUnfinished();   // hết giờ đúng lúc đang đọc giải thích
+    else toastError(err, () => { if (!isStale()) btn.click(); });
   } finally {
     setBusy(btn, false);
   }
@@ -903,7 +954,7 @@ function renderQuestion(alreadyElapsedMs = 0) {
 }
 
 function tick() {
-  if (activeBoosts.freeze) return;
+  if (activeBoosts.freeze || ending) return;
   const elapsed = performance.now() - startedAt;
   const remaining = Math.max(0, TIME_LIMIT_MS - elapsed);
   const inGrace = elapsed <= currentGraceMs;
@@ -1012,7 +1063,11 @@ async function submitAnswer(ctx, attempt = 0) {
       },
     });
   } catch (err) {
-    if (askedIndex !== index || !active) return;
+    if (askedIndex !== index || !active || ending) return;
+    if (err.status === 403) {   // hết giờ trước khi đáp án tới máy chủ
+      submitUnfinished();
+      return;
+    }
     if (isRetryable(err) && attempt < RETRY_DELAYS_MS.length) {
       feedback.className = 'feedback';
       feedback.textContent = 'Mạng chập chờn, đang gửi lại đáp án...';
@@ -1031,7 +1086,7 @@ async function submitAnswer(ctx, attempt = 0) {
     }, { once: true });
     return;
   }
-  if (askedIndex !== index || !active) return;
+  if (askedIndex !== index || !active || ending) return;
   showAnswerResult(ctx, res);
 }
 

@@ -26,6 +26,13 @@ test('tra được xương, thần kinh, dây chằng và bài học', () => {
   }
 });
 
+test('gõ tắt tên dây chằng khớp gối thì ra đúng dây chằng', () => {
+  assert.equal(first('ACL')?.base, 'anterior_cruciate_ligament');
+  assert.equal(first('pcl')?.base, 'posterior_cruciate_ligament');
+  assert.equal(first('MCL')?.base, 'tibial_collateral_ligament');
+  assert.equal(first('lcl')?.base, 'fibular_collateral_ligament');
+});
+
 test('từ không có trong MedFai thì không trả về mục lạc đề', () => {
   assert.deepEqual(lookUp('kháng sinh beta-lactam', lookup), []);
   assert.deepEqual(lookUp('', lookup), []);

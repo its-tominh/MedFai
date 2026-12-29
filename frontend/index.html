@@ -1810,7 +1810,9 @@
         try { localStorage.setItem(COMPANION_KEY, JSON.stringify(companionState)); } catch { /* trình duyệt chặn bộ nhớ: bỏ qua */ }
       }
 
-      const companionSpot = () => (smallScreen.matches ? companionState.small : companionState);
+      // Mèo bản bé: điện thoại, máy tính bảng và màn khoảng 1024px. Trùng với style.css mục 20.
+      const smallCat = matchMedia('(max-width: 1100px), (max-width: 1194px) and (pointer: coarse), (max-height: 480px) and (pointer: coarse)');
+      const companionSpot = () => (smallCat.matches ? companionState.small : companionState);
       const companionRoom = () => ({
         w: Math.max(1, document.documentElement.clientWidth - companion.offsetWidth - EDGE * 2),
         h: Math.max(1, window.innerHeight - companion.offsetHeight - EDGE * 2)
@@ -1831,8 +1833,8 @@
 
       function placeCompanion() {
         // Điện thoại: nút mèo đã nhỏ bằng nút gọi lại nên luôn có mặt; ai từng ẩn mèo thì mèo chỉ im lặng.
-        companion.hidden = companionState.hidden && !smallScreen.matches;
-        companionShow.hidden = !companionState.hidden || smallScreen.matches;
+        companion.hidden = companionState.hidden && !smallCat.matches;
+        companionShow.hidden = !companionState.hidden || smallCat.matches;
         if (companion.hidden || !companion.offsetWidth) return;
         const room = companionRoom();
         const { rx, ry } = companionSpot();
@@ -1847,7 +1849,7 @@
         const onLeft = isCompanionLeft();
         Object.assign(companionBubble.style, { width: '', maxWidth: '', top: '', bottom: '' });
         companionBubble.classList.remove('cat-left', 'cat-right');
-        if (smallScreen.matches) {
+        if (smallCat.matches) {
           // Dải mỏng sát đáy; mèo đứng cùng hàng thì dải chừa chỗ, mèo ở cao hơn thì dải dùng cả bề ngang.
           const strip = Math.min(viewWidth - STRIP_EDGE * 2, STRIP_MAX);
           const catBottom = companionPos.y + companion.offsetHeight;
@@ -1935,7 +1937,7 @@
           return;
         }
         saveCompanion();
-        openBubble(smallScreen.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.', null, GREET_MS);
+        openBubble(smallCat.matches ? 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ.' : 'Bấm vào mình để hỏi bài hoặc tra cứu, kéo để đổi chỗ, bấm × để ẩn.', null, GREET_MS);
       }
 
       // Điện thoại: cuộn xuống là đang đọc nên mèo lánh đi, cuộn lên hoặc về đầu trang thì trở lại. Đang nói thì đứng yên cho kịp đọc.
@@ -1945,7 +1947,7 @@
         if (y === scrollLast) return;
         if ((y > scrollLast) !== (scrollLast > scrollTurn)) scrollTurn = scrollLast;
         scrollLast = y;
-        if (!smallScreen.matches || companionDrag) return;
+        if (!smallCat.matches || companionDrag) return;
         if (!companionBubble.hidden) {
           if (y - scrollTurn <= SCROLL_TURN || performance.now() - bubbleAt < BUBBLE_READ_MS) return;
           closeBubble();
@@ -1994,7 +1996,7 @@
         skipCompanionClick = companionDrag.moved && e.type === 'pointerup';
         companion.classList.remove('is-dragging');
         if (companionDrag.moved) {
-          if (smallScreen.matches) settleCompanion();
+          if (smallCat.matches) settleCompanion();
           saveCompanion();
         }
         companionDrag = null;
@@ -2006,7 +2008,7 @@
         const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
         if (!step) return;
         e.preventDefault();
-        moveCompanion(companionPos.x + step[0] * (smallScreen.matches ? window.innerWidth : 1), companionPos.y + step[1]);
+        moveCompanion(companionPos.x + step[0] * (smallCat.matches ? window.innerWidth : 1), companionPos.y + step[1]);
         saveCompanion();
       });
       document.getElementById('companion-hide').addEventListener('click', () => setCompanionHidden(true));

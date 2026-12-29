@@ -220,6 +220,8 @@ export function enter(opts = {}) {
   const targetTab = opts.tab || activeTab;
   if (opts.tab || targetTab === 'play' || targetTab === 'leaderboard') {
     selectTab(targetTab, opts);
+    // Từ màn khác bấm "Làm bài" hay "BXH": khung cần xem nằm dưới phần giới thiệu của màn Tạo quiz.
+    if (opts.toPanel && !opts.sameScreen && !opts.loading) $(`#panel-${targetTab}`).scrollIntoView({ behavior: 'instant', block: 'start' });
   } else {
     document.title = DEFAULT_PAGE_TITLE;
   }
@@ -1050,6 +1052,18 @@ function fillEditors(quiz) {
   reindexEditorContainer('#question-editors', 'correct');
 }
 
+// Dán nhầm một câu hai lần: vẫn lưu, chỉ nhắc để người soạn xem lại.
+function warnSameQuestions(questions) {
+  const plain = (text) => text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const places = new Map();
+  questions.forEach((q, i) => {
+    const key = JSON.stringify([plain(q.question), q.options.map(plain).sort()]);
+    places.set(key, [...(places.get(key) || []), i + 1]);
+  });
+  const same = [...places.values()].filter((list) => list.length > 1).map((list) => `câu ${list.join(', ')}`);
+  if (same.length) toast(`Có câu hỏi giống hệt nhau: ${same.join('; ')}. Bạn xem lại nhé.`, 'info', 8000);
+}
+
 async function onManualSave(e) {
   e.preventDefault();
   if (!requireToken()) return;
@@ -1074,6 +1088,7 @@ async function onManualSave(e) {
       body: { title: $('#manual-title').value, category, isPublic, hashtags, questions, streakBonus, boostsEnabled, status: 'draft' },
     });
     toast('Đã lưu bản nháp. Kiểm tra câu hỏi và thời hạn trước khi công khai.', 'success');
+    warnSameQuestions(questions);
     // Bản nháp mở ngay bên dưới để sửa tiếp; dọn ô soạn để bấm lưu lần nữa không tạo quiz trùng.
     resetManualForm();
     renderCreated(quiz);
@@ -1800,6 +1815,7 @@ async function saveDraftOrPublish(id, targetStatus, btn) {
         : 'Đã lưu bản nháp.',
       'success'
     );
+    warnSameQuestions(payload.questions);
     renderCreated(quiz);
     loadMyQuizzes();
   } catch (err) {
@@ -2030,6 +2046,7 @@ async function onQuizListClick(e) {
       fillEditors(lastCreated);
       $('#manual-title').value = `${lastCreated.title} (bản sửa)`;
       selectTab('manual');
+      $('#panel-manual').scrollIntoView({ behavior: 'smooth', block: 'start' });
       toast('Đã chép vào form Tự soạn. Chỉnh sửa rồi bấm "Lưu bản nháp quiz".');
     } else if (action === 'manage') {
       await openQuizManager(id, btn);

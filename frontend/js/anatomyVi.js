@@ -964,6 +964,16 @@ export const isUnitKey = (key) => {
   return base in MUSCLE_VI || base in DETAIL_VI || base.endsWith(REST);
 };
 
+// Bộ phận chỉ có ở một giới, để ô tìm ở Khám phá gợi ý đổi cơ thể.
+export const ONLY_IN_SEX = {
+  female: ['uterus', 'vagina', 'fallopian_tubes', 'ovary_l', 'breast_l'],
+  male: ['prostate', 'testis', 'epididymis', 'seminal_vesicle', 'deferent_duct', 'glans_penis', 'corpus_cavernosum'],
+};
+export const partNames = (key) => (DETAIL_VI[key] || [PART_VI[key], key.replace(/_l$/, '').replaceAll('_', ' ')]).map((name) => name.replace(/ \((trái|phải)\)$/, ''));
+
+// Hay được tìm nhưng mô hình 3D không có.
+export const NOT_IN_MODEL = ['tuyến giáp', 'tuyến cận giáp'];
+
 // Gỡ dấu tiếng Việt để tìm kiếm không phân biệt dấu ("co nguc" khớp "Cơ ngực").
 // Tên gọi khác hay gặp trong giáo trình, đổi về cách gọi dùng trong MedFai ở cả nội dung lẫn từ khóa.
 const SYNONYMS = [['gian suon', 'lien suon'], ['phe vi', 'lang thang'], ['khop hong', 'khop hang'], ['mong giua', 'mong nho']];

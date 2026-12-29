@@ -14,6 +14,8 @@ const LABEL_ROW_PX = 58;
 const LABEL_MIN_WIDTH = 420;        // khung hẹp hơn thì mặc định tắt nhãn
 const LABEL_MIN_MM2 = 45;
 const TOOLBAR_PX = 62;              // hàng nút đè lên mép ảnh: không đặt tên cho chỗ bị che, không để bộ phận đang chọn nằm dưới nó
+const NARROW_BAR_PX = 52;
+const narrow = window.matchMedia('(max-width: 640px)');
 const TRUNK_HEIGHT = 0.98;          // cắt dọc thì mở vừa đầu và thân, chân kéo xuống xem sau
 const FOOT_ROOM = 0.16;             // cắt dọc ở chân: chừa chỗ trống dưới bàn chân cho dòng chữ hoặc hàng nút ở đáy ảnh
 const HEAD_FIELD = 0.24;            // bề rộng (mét) lấy vừa khung khi cắt ngang đầu và cổ, rồi rộng dần xuống thân
@@ -114,9 +116,12 @@ export function createSliceView(hooks) {
   }
 
   // Số mét của một điểm ảnh CSS khi zoom = 1: vừa lát cắt, chừa hai cột nhãn. Hai tay ở mức thân được phép ra ngoài khung.
+  // Màn hẹp (style.css mục 18): tiêu đề ở trên và hàng nút ở dưới chiếm chỗ của ảnh, nên cắt dọc phải vừa phần còn lại.
+  const trunkRoom = () => (narrow.matches ? box.clientHeight - 2 * NARROW_BAR_PX : box.clientHeight * 0.84);
+
   function baseScale() {
     const usable = labelsOn ? 1 - 2 * LABEL_SIDE : 0.96;
-    if (plane !== 'axial') return Math.max(TRUNK_FIELD / (box.clientWidth * usable), TRUNK_HEIGHT / (box.clientHeight * 0.84));
+    if (plane !== 'axial') return Math.max(TRUNK_FIELD / (box.clientWidth * usable), TRUNK_HEIGHT / trunkRoom());
     const t = between((neck.high - at.axial) / (neck.high - neck.low), 0, 1);
     const wide = HEAD_FIELD + (TRUNK_FIELD - HEAD_FIELD) * t * t * (3 - 2 * t);
     return Math.max(wide / (box.clientWidth * usable), (wide * 0.72) / (box.clientHeight - 130));
@@ -317,6 +322,7 @@ export function createSliceView(hooks) {
     for (const btn of document.querySelectorAll('#slice-looks button')) btn.setAttribute('aria-pressed', String(btn.dataset.look === look));
     $('#slice-names-btn').setAttribute('aria-pressed', String(labelsOn));
     box.classList.toggle('is-film', look !== 'atlas');
+    box.parentElement.classList.toggle('is-upright', plane !== 'axial');
     SIDES[plane].forEach((text, i) => { box.querySelector(`[data-side="${i}"]`).textContent = text; });
     $('#slice-note').innerHTML = `<b>${escapeHtml(LOOK_NAMES[look])}.</b> ${escapeHtml(LOOK_NOTES[look])}`;
     $('#slice-plane-note').textContent = PLANE_NOTES[plane];
