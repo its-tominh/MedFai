@@ -1166,3 +1166,17 @@ test('GET /api/quizzes/:id/leaderboard: quiz đã hết hạn vẫn xem được
   assert.equal((await req(`/api/quizzes/${db.dailyId}`)).status, 403);
   assert.equal((await board()).quiz.endedAt, quiz.ends_at);
 });
+
+test('GET /api/health: database hỏng thì trả 503 kèm lời báo, chạy lại được thì về 200', async (t) => {
+  const { db, req } = startTestServer(t);
+  assert.equal((await req('/api/health')).status, 200);
+  db.checkDb = async () => ({ ok: false, message: 'Không kết nối được tới PostgreSQL.' });
+  const down = await req('/api/health');
+  assert.equal(down.status, 503);
+  const body = await down.json();
+  assert.equal(body.error, 'Chưa lưu được dữ liệu');
+  assert.equal(body.database.ok, false);
+  assert.ok('ai' in body && 'pinecone' in body, 'vẫn báo đủ trạng thái các dịch vụ');
+  db.checkDb = async () => ({ ok: true });
+  assert.equal((await req('/api/health')).status, 200);
+});

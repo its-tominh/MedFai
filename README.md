@@ -77,7 +77,7 @@ npm run admin:create      # tạo tài khoản đầu tiên
 npm start
 ```
 
-Mở http://localhost:3000. Muốn biết dịch vụ nào chưa cấu hình, mở http://localhost:3000/api/health.
+Mở http://localhost:3000. Muốn biết dịch vụ nào chưa cấu hình, mở http://localhost:3000/api/health; trang này trả mã 503 khi database hỏng, nên dùng được cho công cụ theo dõi web.
 
 ### Các lệnh khác
 
