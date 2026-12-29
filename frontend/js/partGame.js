@@ -33,6 +33,8 @@ let pinned = null;      // điểm mốc xương đang hiện trên mô hình
 let hideMode = false;
 let finishTimer = 0;
 let requestedSet = null;
+let recalled = null;    // lượt chơi nhớ từ trước khi tải lại trang, chờ dữ liệu tải xong
+let reopen = false;     // vừa dựng lại lượt chơi, chờ mô hình để đưa camera về câu đang mở
 // Bấm đúp: cú thứ hai rơi vào câu hoặc nút vừa hiện nên bỏ qua, trừ thao tác bằng bàn phím.
 const STRAY_CLICK_MS = 400;
 let shownAt = 0;
@@ -85,6 +87,45 @@ export function requestSet(id) {
   requestedSet = id;
 }
 
+// ---------- Nhớ lượt chơi qua lần tải lại trang ----------
+
+export function snapshot() {
+  if (!data) return recalled;
+  const saved = { mode, station: station.snapshot(), round: null };
+  if (round) {
+    const { setId, redo, index, streak, done, items } = round;
+    saved.round = {
+      setId, redo, index, streak, done, elapsed: (round.pausedAt || performance.now()) - round.startedAt,
+      items: items.map(({ q, set, ...item }) => ({ ...item, id: q.id, set: set.id })),
+    };
+  }
+  return saved;
+}
+
+export function recall(saved) {
+  recalled = saved;
+}
+
+function applyRecall() {
+  const saved = recalled;
+  recalled = null;
+  if (!saved || round || station.isOpen()) return;
+  const find = ({ id, set: setId }) => {
+    const set = setOf(setId);
+    return { q: set?.questions.find((q) => q.id === id), set };
+  };
+  // Bộ câu hỏi đã đổi từ lúc chơi: không dựng lại đúng câu được nên bỏ.
+  const usable = (part) => part?.items.length && part.items.every((item) => find(item).q);
+  mode = MODES[saved.mode] ? saved.mode : mode;
+  if (usable(saved.station)) station.restore(stationHost(saved.station.setId), saved.station, find);
+  else if (usable(saved.round)) {
+    const { elapsed, items, ...rest } = saved.round;
+    round = { ...rest, pausedAt: 0, startedAt: performance.now() - elapsed, items: items.map((item) => ({ ...item, ...find(item) })) };
+    reopen = true;
+  } else return;
+  if (stage.viewer) onModelReady();
+}
+
 function startRequested() {
   const id = requestedSet;
   requestedSet = null;
@@ -120,7 +161,9 @@ export async function enter() {
     return;
   }
   if (stage.isActive('parts')) {
+    applyRecall();
     render();
+    station.resume();
     startRequested();
   }
 }
@@ -138,6 +181,9 @@ export function onModelReady() {
   if (station.isOpen()) {
     station.showStation();
     station.resume();
+  } else if (reopen && round) {
+    reopen = false;
+    openQuestion(round.index);
   } else showLayers();
   renderTools();
 }
@@ -171,6 +217,16 @@ function draw(setId) {
   return shuffled(pool).slice(0, data.roundSize);
 }
 
+const stationHost = (setId) => ({
+  stage, pin, exit: backToSets, replay: () => startStations(setId),
+  showLayers: ({ q, set }) => {
+    shownAt = performance.now();
+    setHideMode(false);
+    paintSet(set, q);
+    stage.viewer.mark({});
+  },
+});
+
 function startStations(setId) {
   // Tên để chọn lấy từ mô hình, nên phải đợi mô hình tải xong.
   if (!stage.viewer) {
@@ -179,15 +235,7 @@ function startStations(setId) {
   }
   shownAt = performance.now();
   resetExplode();
-  station.start({
-    stage, pin, exit: backToSets, replay: () => startStations(setId),
-    showLayers: ({ q, set }) => {
-      shownAt = performance.now();
-      setHideMode(false);
-      paintSet(set, q);
-      stage.viewer.mark({});
-    },
-  }, { setId, title: titleOf(setId), picked: draw(setId) });
+  station.start(stationHost(setId), { setId, title: titleOf(setId), picked: draw(setId) });
   renderTools();
   $(window.matchMedia('(max-width: 640px)').matches ? '#part-prompt' : '#guess-tabs').scrollIntoView({ block: 'start' });
 }
@@ -411,6 +459,7 @@ function render() {
     return;
   }
   if (station.isOpen()) return;
+  stage.remember();
   if (round) {
     renderQuestion();
     renderList();

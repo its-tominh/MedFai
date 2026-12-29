@@ -184,10 +184,16 @@ export function getAiGenerationStatus() {
   return isGeminiConfigured() ? { ok: true, provider: 'gemini', model: MODEL, chatModel: CHAT_MODELS[0] } : { ok: false, provider: 'gemini', message: 'Chưa cấu hình GEMINI_API_KEY' };
 }
 
+// Người dùng không sửa được cấu hình nên chỉ thấy câu dễ hiểu; tên biến thiếu nằm trong nhật ký máy chủ.
+function notConfigured(name) {
+  console.error(`[aiAgent] Thiếu ${name} trong file .env.`);
+  return new AppError(503, 'Phần AI chưa sẵn sàng. Bạn thử lại sau nhé.');
+}
+
 function getClient(provider = GENERATION_PROVIDER) {
   if (provider === 'motapis') {
     if (!isMotapisConfigured()) {
-      throw new AppError(503, 'Máy chủ chưa cấu hình Motapis (thiếu MOTAPIS_API_KEY trong file .env).');
+      throw notConfigured('MOTAPIS_API_KEY');
     }
     return null;
   }
@@ -196,7 +202,7 @@ function getClient(provider = GENERATION_PROVIDER) {
 
 function geminiClient() {
   if (!isGeminiConfigured()) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình Gemini (thiếu GEMINI_API_KEY trong file .env).');
+    throw notConfigured('GEMINI_API_KEY');
   }
   if (!client) client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   return client;
@@ -1017,16 +1023,15 @@ async function generateWithGemini(request) {
 }
 
 function toGenerationAppError(err) {
-  const providerName = GENERATION_PROVIDER === 'motapis' ? 'Motapis' : 'Gemini';
-  const keyName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_API_KEY' : 'GEMINI_API_KEY';
-  const modelName = GENERATION_PROVIDER === 'motapis' ? 'MOTAPIS_MODEL' : 'GEMINI_MODEL';
   if (err.refused) return new AppError(502, 'Dịch vụ AI đang từ chối yêu cầu từ MedFai. Bạn thử lại sau, hoặc tạo quiz bằng cách tự soạn hay từ hình trong sách.');
   if (err.busy) return new AppError(503, 'Đang có nhiều người dùng AI cùng lúc. Bạn đợi một chút rồi thử lại nhé.');
-  if (err.status === 429) return new AppError(429, `${providerName} hết hạn mức. Vui lòng thử lại sau ít phút.`);
-  if ([400, 401, 403].includes(err.status)) return new AppError(502, `${providerName} từ chối yêu cầu. Kiểm tra lại ${keyName} và tên model.`);
-  if (err.status === 404) return new AppError(502, `Model ${providerName} đang cấu hình không còn dùng được. Hãy đổi ${modelName} trong file .env.`);
-  if (!err.status || TRANSIENT_STATUSES.has(err.status)) return new AppError(502, `${providerName} đang quá tải. Vui lòng thử lại sau ít phút.`);
-  return new AppError(502, `Không kết nối được tới ${providerName}. Vui lòng thử lại.`);
+  if (err.status === 429) return new AppError(429, 'AI đã hết lượt dùng trong lúc này. Bạn thử lại sau ít phút nhé.');
+  if ([400, 401, 403, 404].includes(err.status)) {
+    const [key, model] = GENERATION_PROVIDER === 'motapis' ? ['MOTAPIS_API_KEY', 'MOTAPIS_MODEL'] : ['GEMINI_API_KEY', 'GEMINI_MODEL'];
+    console.error(`[aiAgent] Mã ${err.status}: kiểm tra lại ${key} và ${model} trong .env.`);
+    return new AppError(502, 'AI đang tạm ngưng nên chưa trả lời được. Bạn thử lại sau nhé.');
+  }
+  return new AppError(502, 'AI đang quá tải. Bạn thử lại sau ít phút nhé.');
 }
 
 async function attachUnsplashImages(questions, rawQuestions, topic, warnings) {

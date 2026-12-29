@@ -38,6 +38,20 @@ export function start(nextHost, { setId, title, picked }) {
   openStation(0);
 }
 
+// Lượt thi đang mở, để tải lại trang vẫn thi tiếp (guessing.js giữ). Câu hỏi chỉ ghi mã, nội dung lấy lại từ dữ liệu.
+export function snapshot() {
+  if (!exam) return null;
+  const left = exam.deadline ? Math.max(0, exam.deadline - performance.now()) : exam.left;
+  const { setId, title, index, spent, done, items } = exam;
+  return { setId, title, index, left, spent, done, items: items.map(({ q, set, answer, choices, choice }) => ({ id: q.id, set: set.id, answer, choices, choice })) };
+}
+
+// find({ id, set }) -> { q, set }. Đồng hồ chạy tiếp khi mô hình tải xong (partGame.onModelReady).
+export function restore(nextHost, saved, find) {
+  host = nextHost;
+  exam = { ...saved, deadline: 0, items: saved.items.map((item) => ({ ...item, ...find(item) })) };
+}
+
 export function stop() {
   clearInterval(ticker);
   exam = null;
@@ -187,6 +201,7 @@ function nextLabel() {
 }
 
 function render() {
+  host.stage.remember();
   const item = current();
   const { items, index, done } = exam;
   const ask = item.q.spot ? 'Mốc xương ở chỗ chấm đỏ tên là gì?' : 'Cấu trúc đang được tô sáng tên là gì?';

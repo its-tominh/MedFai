@@ -1,5 +1,5 @@
 // Quản lý tài khoản và đăng nhập dùng chung toàn ứng dụng (Google OAuth, Email OTP 6 số, Mật khẩu, Quên mật khẩu, Liên kết email).
-import { $, api, escapeHtml, isPlayerMode, loadAppScreens, setBusy, showScreen, storage, toast, toastError } from './app.js';
+import { $, api, escapeHtml, isPlayerMode, openStudy, setBusy, storage, toast, toastError } from './app.js';
 import { flushProgress, forgetProgress, startProgressSync } from './progressSync.js';
 
 const IN_APP_BROWSER_RE = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger/i;
@@ -15,6 +15,43 @@ let forgotIdentifier = '';
 let forgotCooldownTimer = 0;
 let forgotCooldownLeft = 0;
 let emailVerifyTarget = '';
+
+// Mở app Mail lấy mã thì điện thoại hay tải lại trang, nên nhớ mã đang chờ tới khi mã hết hiệu lực.
+const OTP_KEY = 'qlv_otp';   // { kind: 'login' | 'forgot', target, sentAt, cooldown }
+const OTP_VALID_MS = 10 * 60 * 1000;
+
+function rememberOtp(kind, target, cooldown) {
+  storage.set(OTP_KEY, { kind, target, sentAt: Date.now(), cooldown });
+}
+
+function restoreOtp() {
+  const saved = storage.get(OTP_KEY);
+  if (!saved) return;
+  const age = Date.now() - saved.sentAt;
+  if (!saved.target || !(age >= 0 && age < OTP_VALID_MS)) {
+    storage.remove(OTP_KEY);
+    return;
+  }
+  const left = Math.max(0, Math.ceil(saved.cooldown - age / 1000));
+  if (saved.kind === 'forgot') {
+    if (forgotIdentifier) return;
+    forgotIdentifier = saved.target;
+    setGuestView('forgot', { focus: false });
+    $('#forgot-identifier').value = saved.target;
+    $('#forgot-confirm-box').hidden = false;
+    startCooldown('forgot', left);
+  } else {
+    if (otpEmail) return;
+    otpEmail = saved.target;
+    setAuthMode('otp');
+    $('#otp-email').value = saved.target;
+    $('#otp-target-email').textContent = saved.target;
+    $('#otp-request-form').hidden = true;
+    $('#otp-verify-form').hidden = false;
+    startCooldown('otp', left);
+  }
+  setStatus('Mã 6 số đã gửi vẫn còn hiệu lực, bạn nhập mã để tiếp tục.');
+}
 
 export function getAccount() {
   return currentAccount;
@@ -67,12 +104,13 @@ function setStatus(text = '') {
   if (el) el.textContent = text;
 }
 
-function setGuestView(view) {
+function setGuestView(view, { focus = true } = {}) {
   guestView = view;
   $('#auth-main-panel').hidden = view !== 'main';
   $('#account-form').hidden = view !== 'register';
   $('#forgot-form').hidden = view !== 'forgot';
   setStatus('');
+  if (!focus) return;
   if (view === 'register') $('#account-email')?.focus();
   else if (view === 'forgot') $('#forgot-identifier')?.focus();
   else if (activeAuthMode === 'otp') ($('#otp-verify-form')?.hidden ? $('#otp-email') : $('#otp-code'))?.focus();
@@ -162,6 +200,8 @@ function showButtonAvatar(url) {
 
 function renderAccount(account) {
   currentAccount = account || null;
+  guestKnown = false;
+  if (currentAccount) storage.remove(OTP_KEY);
   const btn = $('#account-btn');
   const guestBox = $('#auth-guest-view');
   const memberBox = $('#auth-member-view');
@@ -243,13 +283,57 @@ function renderAccount(account) {
   emitAuthChanged();
 }
 
-export async function refreshSession() {
+// Chỉ 401 mới là chưa đăng nhập. Mất mạng lúc mở trang thì chưa biết, nên hỏi lại khi có mạng thay vì hiện "Đăng nhập" mãi.
+const RECHECK_MS = [3_000, 10_000, 30_000];
+let recheckTimer = 0;
+let recheckCount = 0;
+let sessionUnknown = false;
+let guestKnown = false;
+
+// quiet: chỉ xem phiên còn không; còn thì không vẽ lại khung tài khoản (đang có lời báo lỗi trong đó).
+export async function refreshSession({ quiet = false } = {}) {
+  clearTimeout(recheckTimer);
   try {
     const { account } = await api('/api/admin/me', { admin: true });
-    renderAccount(account);
-  } catch {
-    renderAccount(null);
+    sessionUnknown = false;
+    recheckCount = 0;
+    if (!quiet || account.id !== currentAccount?.id) renderAccount(account);
+  } catch (err) {
+    if (err.status === 401) {
+      sessionUnknown = false;
+      const expired = Boolean(currentAccount);
+      // Đã là khách thì giữ nguyên khung đang mở (có thể đang nhập mã), chỉ báo cho màn vừa mở biết.
+      if (guestKnown) emitAuthChanged();
+      else renderAccount(null);
+      guestKnown = true;
+      restoreOtp();
+      if (expired) sayExpired();
+      return;
+    }
+    sessionUnknown = true;
+    if (!currentAccount && recheckCount === 0) renderAccount(null);
+    recheckTimer = setTimeout(() => refreshSession(), RECHECK_MS[Math.min(recheckCount, RECHECK_MS.length - 1)]);
+    recheckCount += 1;
   }
+}
+
+function recheckIfUnknown() {
+  if (sessionUnknown && !document.hidden) refreshSession();
+}
+
+function sayExpired() {
+  toast('Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại để tiếp tục, bài đang soạn vẫn còn trên trang.', 'error', 9000,
+    { label: 'Đăng nhập', onClick: () => openAccountMenu() });
+}
+
+// Hết 30 ngày hoặc đổi mật khẩu ở máy khác: máy chủ đã từ chối mà trang vẫn hiện tên tài khoản.
+// Hỏi lại /me trước, vì có API trả 401 cho lý do khác (VD nhập sai mật khẩu hiện tại).
+let checkingExpiry = false;
+async function onUnauthorized() {
+  if (!currentAccount || checkingExpiry) return;
+  checkingExpiry = true;
+  await refreshSession({ quiet: true });
+  checkingExpiry = false;
 }
 
 async function loadProviders() {
@@ -257,7 +341,7 @@ async function loadProviders() {
     const data = await api('/api/auth/providers');
     if (data?.providers) providers = data.providers;
     // Mặc định chọn tab Mã Email nếu Resend đã được bật trên máy chủ.
-    if (providers.emailOtp && !currentAccount) setAuthMode('otp');
+    if (providers.emailOtp && !currentAccount && !forgotIdentifier && !otpEmail) setAuthMode('otp');
     renderProviders();
   } catch {
     renderProviders();
@@ -316,6 +400,7 @@ async function onOtpRequest(e) {
     $('#otp-code').value = '';
     $('#otp-code').focus();
     startCooldown('otp', Number(data.cooldownSeconds) || 60);
+    rememberOtp('login', otpEmail, otpCooldownLeft);
     setStatus('Đã gửi mã 6 số tới hộp thư của bạn (hiệu lực 10 phút).');
     toast('Đã gửi mã đăng nhập tới email của bạn.', 'success');
   } catch (err) {
@@ -333,6 +418,7 @@ async function onOtpResend() {
   try {
     const data = await api('/api/auth/email-otp/request', { method: 'POST', body: { email: otpEmail } });
     startCooldown('otp', Number(data.cooldownSeconds) || 60);
+    rememberOtp('login', otpEmail, otpCooldownLeft);
     toast('Đã gửi lại mã 6 số mới.', 'success');
   } catch (err) {
     setStatus(err.message);
@@ -434,6 +520,7 @@ async function onForgotRequest(e) {
     $('#forgot-new-password').value = '';
     $('#forgot-code').focus();
     startCooldown('forgot', Number(data.cooldownSeconds) || 60);
+    rememberOtp('forgot', identifier, forgotCooldownLeft);
     setStatus(data.message || 'Nếu tài khoản có email liên kết, mã 6 số đã được gửi tới hộp thư của bạn.');
   } catch (err) {
     setStatus(err.message);
@@ -536,15 +623,27 @@ async function onPasswordSettingsSubmit(e) {
 }
 
 async function onLogout() {
-  await flushProgress();
-  try { await api('/api/admin/logout', { method: 'POST', admin: true }); }
-  finally {
-    forgetProgress();
-    storage.remove('qlv_chat');   // khung chat có thể chưa từng được mở nên không tự xoá được
-    renderAccount(null);
-    toggleAccountMenu(false);
-    toast('Đã đăng xuất. Tiến độ học được cất theo tài khoản, đăng nhập lại là có.', 'success', 6000);
+  const btn = $('#admin-logout');
+  setBusy(btn, true, 'Đang đăng xuất...');
+  try {
+    await flushProgress();
+    await api('/api/admin/logout', { method: 'POST', admin: true });
+  } catch (err) {
+    // Phiên vẫn còn trên máy chủ: báo "đã đăng xuất" thì người dùng chung máy mở lại trang là vào được tài khoản.
+    if (err.status !== 401) {
+      toast('Chưa đăng xuất được vì không kết nối được tới máy chủ. Bạn kiểm tra mạng rồi thử lại nhé.', 'error', 9000,
+        { label: 'Thử lại', onClick: onLogout });
+      return;
+    }
+  } finally {
+    setBusy(btn, false);
   }
+  forgetProgress();
+  storage.remove('qlv_guess_now');
+  storage.remove('qlv_chat');   // khung chat có thể chưa từng được mở nên không tự xoá được
+  renderAccount(null);
+  toggleAccountMenu(false);
+  toast('Đã đăng xuất. Tiến độ học được cất theo tài khoản, đăng nhập lại là có.', 'success', 6000);
 }
 
 function wirePasswordToggles() {
@@ -587,6 +686,8 @@ export function init() {
   $('#otp-verify-form')?.addEventListener('submit', onOtpVerify);
   $('#otp-resend-btn')?.addEventListener('click', onOtpResend);
   $('#otp-change-email')?.addEventListener('click', () => {
+    storage.remove(OTP_KEY);
+    otpEmail = '';
     $('#otp-verify-form').hidden = true;
     $('#otp-request-form').hidden = false;
     $('#otp-email')?.focus();
@@ -602,6 +703,8 @@ export function init() {
     setGuestView('forgot');
   });
   $('#cancel-forgot-form')?.addEventListener('click', () => {
+    storage.remove(OTP_KEY);
+    forgotIdentifier = '';
     $('#forgot-confirm-box').hidden = true;
     setGuestView('main');
   });
@@ -634,17 +737,19 @@ export function init() {
     const btn = e.currentTarget;
     setBusy(btn, true, 'Đang mở...');
     try {
-      await loadAppScreens();
+      await openStudy();
+      toggleAccountMenu(false);
     } catch {
       toast('Chưa mở được ứng dụng. Kiểm tra mạng rồi tải lại trang.', 'error');
       return;
     } finally {
       setBusy(btn, false);
     }
-    document.body.classList.remove('is-player');
-    toggleAccountMenu(false);
-    showScreen('study');
   });
+
+  document.addEventListener('qlv:unauthorized', onUnauthorized);
+  window.addEventListener('online', recheckIfUnknown);
+  document.addEventListener('visibilitychange', recheckIfUnknown);
 
   handleOAuthReturnNotice();
   loadProviders();

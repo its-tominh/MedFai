@@ -2,6 +2,7 @@
 // Nội dung: /data/study-roadmap.json. Bài thuộc khoa nào: /data/study-departments.json. Ánh xạ node <-> mesh: /data/study-mesh-map.json. Nguyên ủy, bám tận, thần kinh và động tác từng cơ: /data/study-muscles.json. Chỗ bám và vai trò của dây chằng, sụn, bao khớp, dây thần kinh lớn: /data/study-joints.json. Các cặp dễ nhầm: /data/study-compare.json.
 import { $, api, debounce, escapeHtml, showScreen, state, storage, toast, toastError } from './app.js';
 import * as fx from './fx.js';
+import { confirmDialog, dismissConfirm } from './createQuiz.js';
 import { closeModelFocus, openModelFocus, refreshModelFocus, registerModelFocus, showModelFocusSide } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
 import { isLiteModel, loadLibrary, setModelQuality } from './modelQuality.js';
@@ -11,7 +12,7 @@ import { PASS_SHARE, buildDeck, deckPassed, firstTry, isDeckDone, rateCard } fro
 import { setNameMask } from './studyLabels.js';
 import { closeExamForm, examLessons, initExamCard, renderExamCard, startExamReview } from './studyExamCard.js';
 import { QUESTIONS_PER_REVIEW } from './studyExam.js';
-import { initMockCard, leaveMock, resumeMock } from './studyMockCard.js';
+import { initMockCard, isMockRunning, leaveMock, pauseMock, resumeMock } from './studyMockCard.js';
 import { MOCK_SIZES } from './studyMock.js';
 import { closeStats, initStatsCard, renderStats } from './studyStatsCard.js';
 import { addToLog, markWrong } from './studyStats.js';
@@ -101,21 +102,47 @@ let answered = null;           // câu tự kiểm tra vừa trả lời trong b
 
 // ---------- Nút Quay lại của điện thoại ----------
 
-// Màn hẹp: bài học là ngăn kéo che gần hết trang, nên Quay lại phải đóng bài chứ không rời Study.
-// Mỗi lớp đang mở (bài, rồi thẻ nhớ, học từng bước hay so sánh trong bài) là một bước lịch sử mang studyOpen = 1, 2.
+// Quay lại phải đóng thứ đang mở (bài, khoa, bài thi) chứ không rời Study ngay.
+// Màn hẹp: bài học là ngăn kéo che gần hết trang nên cũng là một lớp. Mỗi lớp đang mở (khoa, bài, rồi thẻ nhớ, học từng bước hay so sánh trong bài) là một bước lịch sử mang studyOpen = 1, 2.
 // Bước phải được thêm ngay lúc chạm: Chrome bỏ qua bước thêm vào khi người dùng chưa chạm gì.
 const FOCUS_SETTLE_MS = 400;
 let backDepth = 0;         // số lớp mà lịch sử đang giữ
 let goingBack = false;     // đang chờ popstate do chính history.go() ở đây
 
-function openDepth() {
+function lessonDepth() {
   if (!narrow.matches || $('#study-detail').hidden) return 0;
   return cards || guide || compare || review?.lesson ? 2 : 1;
 }
 
+// Dưới cùng là khoa hoặc hệ đang mở (màn rộng cũng vậy), rồi tới bài học, trên cùng là bài thi thử đang làm.
+const openDepth = () => (openedWard() ? 1 : 0) + lessonDepth() + (isMockRunning() ? 1 : 0);
+
+// Đang thi mà lỡ chạm Quay lại: hỏi trước, chưa trả lời thì vẫn ở trong bài thi.
+let askingLeave = false;
+async function askLeaveMock() {
+  askingLeave = true;
+  const ok = await confirmDialog({
+    title: 'Rời bài thi thử?',
+    body: 'Các câu đã làm được giữ lại nhưng đồng hồ vẫn chạy. Muốn làm tiếp, bạn bấm "Thi thử".',
+    confirmLabel: 'Rời bài thi',
+  });
+  askingLeave = false;
+  if (ok && active) pauseMock();
+}
+
+function closeTopLayer() {
+  if (askingLeave) dismissConfirm();
+  else if (isMockRunning()) askLeaveMock();
+  else if (lessonDepth()) closeLesson();
+  else if (isFiltering()) clearFilter();   // đang tìm hay lọc trong một khoa: bỏ lọc trước, chưa rời khoa
+  else closeWard();
+  syncBackEntry();
+}
+
 function syncBackEntry() {
   // Đang phóng to mô hình thì bước trên cùng thuộc về modelFocus.js, chờ nó đóng.
-  if (!active || goingBack || history.state?.modelFocus) return;
+  // Khung chat đang mở cũng vậy.
+  if (!active || goingBack || history.state?.modelFocus || history.state?.chatOpen) return;
   const depth = openDepth();
   let marked = history.state?.studyOpen || 0;
   while (marked < depth) {
@@ -141,11 +168,12 @@ function onPopState(e) {
   backDepth = depth;
   if (!closing) return;
   e.stopImmediatePropagation();
-  closeLesson();
+  closeTopLayer();
 }
 
 export function init() {
   window.addEventListener('popstate', onPopState);
+  document.addEventListener('qlv:chat-closed', syncBackEntry);
   document.addEventListener('qlv:model-focus', (e) => { if (!e.detail.open) setTimeout(syncBackEntry, FOCUS_SETTLE_MS); });
   // Tiến độ từ tài khoản vừa về: nạp lại, nếu không lần lưu sau sẽ ghi đè bằng bản cũ trong bộ nhớ.
   document.addEventListener('qlv:progress-synced', () => {
@@ -193,6 +221,7 @@ export function init() {
     },
     openLesson: (id) => openLesson(id, { scrollToNode: true }),
     onClose: () => showOnBody(),
+    onView: syncBackEntry,
   });
   $('#study-search').addEventListener('input', onSearch);
   $('#study-levels').addEventListener('click', (e) => pickFilter(e, 'level'));
@@ -331,6 +360,8 @@ export function leave() {
   closeModelFocus({ instant: true });
   fx.clearFx();
   closeExamForm();
+  if (askingLeave) dismissConfirm();
+  active = false;   // trước khi dọn các lớp đang mở, để chúng không đụng vào lịch sử của màn sắp mở
   leaveMock();
   closeStats();
   dropCards();
@@ -338,7 +369,6 @@ export function leave() {
   compare = null;
   wanted = null;
   backDepth = 0;
-  active = false;
   session += 1;
   onSearch.cancel();
   document.removeEventListener('keydown', escListener);
@@ -799,6 +829,7 @@ function renderWards() {
 // ---------- Xem theo sơ đồ lộ trình ----------
 
 function renderMap() {
+  syncBackEntry();
   if (groupBy !== 'map') {
     renderWards();
     return;

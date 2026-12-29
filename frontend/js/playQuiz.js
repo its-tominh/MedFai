@@ -1,7 +1,7 @@
 // Màn 2: chơi quiz — hỗ trợ 3 dạng câu hỏi (single, boolean, multiple), thưởng chuỗi trả lời đúng (Streak >= 3) và 3 quyền trợ giúp (Boost).
 import {
   $, state, api, toast, toastError, escapeHtml, loadQuiz, clearSelectedQuiz, showScreen, parseQuizId, setBusy,
-  saveLastPlay, readLastPlay, isRefusal,
+  saveLastPlay, readLastPlay, isRefusal, openStudy, storage, endTime,
 } from './app.js';
 import { isSoundOn } from './celebrate.js';
 import * as fx from './fx.js';
@@ -415,6 +415,36 @@ function updateBoostToolbar() {
   }
 }
 
+function showFrozenTimer() {
+  const timerBox = timerBoxEl || $('.timer');
+  if (timerBox) {
+    timerBox.classList.remove('danger', 'grace');
+    timerBox.classList.add('is-frozen');
+  }
+  fx.frostOn(timerBox);
+  const remSec = Math.ceil(Math.max(0, TIME_LIMIT_MS - frozenElapsedMs) / 1000);
+  const frozenText = `Đã đóng băng (${remSec}s) · Đúng = 390 điểm`;
+  if (timerBarEl) timerBarEl.style.transform = `scaleX(${1 - frozenElapsedMs / TIME_LIMIT_MS})`;
+  if (timerTextEl) timerTextEl.textContent = frozenText;
+  lastTimerLabel = frozenText;
+}
+
+function slashOptions(removeIndices) {
+  const optButtons = [...document.querySelectorAll('#q-options .option')];
+  return (removeIndices || []).map((i) => optButtons[i]).filter(Boolean).map((btn, order) => {
+    btn.disabled = true;
+    btn.style.setProperty('--slash-delay', `${order * 110}ms`);
+    btn.classList.add('option-slashed');
+    return btn;
+  });
+}
+
+// Máy chủ ghi quyền ngay lúc bấm để tải lại trang vẫn còn. Lời báo bị mất cũng không sao: đáp án có gửi kèm cờ.
+function reportBoost(boost) {
+  api(`/api/quizzes/${state.quiz.id}/boost`, { method: 'POST', body: { attemptId, questionIndex: index, boost } })
+    .catch((err) => console.warn('[playQuiz] Chưa báo được quyền trợ giúp:', err.message));
+}
+
 async function onBoostClick(e) {
   if (!isBoostsEnabled()) return;
   const btn = e.target.closest('.boost-btn[data-boost]');
@@ -428,17 +458,9 @@ async function onBoostClick(e) {
     frozenElapsedMs = Math.min(TIME_LIMIT_MS, Math.max(0, performance.now() - startedAt));
     stopTimer();
     playBoostSound('freeze');
-    const timerBox = timerBoxEl || $('.timer');
-    if (timerBox) {
-      timerBox.classList.remove('danger');
-      timerBox.classList.add('is-frozen');
-    }
-    fx.frostOn(timerBox);
-    const remSec = Math.ceil(Math.max(0, TIME_LIMIT_MS - frozenElapsedMs) / 1000);
-    const frozenText = `Đã đóng băng (${remSec}s) · Đúng = 390 điểm`;
-    if (timerTextEl) timerTextEl.textContent = frozenText;
-    lastTimerLabel = frozenText;
+    showFrozenTimer();
     updateBoostToolbar();
+    reportBoost('freeze');
     toast('Đã đóng băng giờ. Trả lời đúng câu này nhận 390 điểm.', 'info');
     return;
   }
@@ -451,7 +473,8 @@ async function onBoostClick(e) {
     updateStreakHud();
     updateBoostToolbar();
     fx.shieldBurst($('#streak-pill'));
-    toast('Đã bật giữ chuỗi. Sai câu này bạn không mất chuỗi.', 'info');
+    reportBoost('shield');
+    toast('Đã bật giữ chuỗi. Lần sai đầu tiên bạn không mất chuỗi.', 'info');
     return;
   }
 
@@ -467,28 +490,18 @@ async function onBoostClick(e) {
         method: 'POST',
         body: { attemptId, questionIndex: index },
       });
-      // Đã trả lời hoặc sang câu khác trong lúc chờ: không gạch nhầm đáp án, quyền trợ giúp vẫn còn.
+      if (attemptId === askedAttempt) boostsUsed.fifty = true;
+      // Đã trả lời hoặc sang câu khác trong lúc chờ: không gạch nhầm đáp án.
       if (isStale()) return;
-      boostsUsed.fifty = true;
       activeBoosts.fifty = true;
       playBoostSound('fifty');
-      const optButtons = [...document.querySelectorAll('#q-options .option')];
-      const slashed = [];
-      (removeIndices || []).forEach((rmIdx, slashOrder) => {
-        const targetBtn = optButtons[rmIdx];
-        if (!targetBtn) return;
-        targetBtn.disabled = true;
-        targetBtn.style.setProperty('--slash-delay', `${slashOrder * 110}ms`);
-        targetBtn.classList.add('option-slashed');
-        slashed.push(targetBtn);
-      });
-      fx.slashStrike(slashed);
+      fx.slashStrike(slashOptions(removeIndices));
       updateBoostToolbar();
       toast('Đã loại 2 đáp án sai.', 'info');
     } catch (err) {
       if (isStale()) return;
       updateBoostToolbar();
-      toast(err.message, 'error');
+      if (!leftDeletedQuiz(err)) toast(err.message, 'error');
     }
   }
 }
@@ -603,9 +616,12 @@ export function enter(opts = {}) {
   $('#play-stage').hidden = true;
   hideAnswerBar();
   $('#play-loading').hidden = !opts.loading;
-  $('#play-empty').hidden = Boolean(opts.loading || state.quiz);
-  $('#play-intro').hidden = Boolean(opts.loading || !state.quiz);
-  if (state.quiz && !opts.loading) {
+  // Quiz hết hạn chỉ mở để xem bảng xếp hạng nên không có câu hỏi.
+  const playable = state.quiz && !state.quiz.endedAt;
+  $('#play-empty').hidden = Boolean(opts.loading || playable);
+  $('#play-intro').hidden = Boolean(opts.loading || !playable);
+  if (state.quiz?.endedAt) explainEmpty(`Quiz đã kết thúc lúc ${endTime(state.quiz.endedAt)}.`);
+  if (playable && !opts.loading) {
     explainEmpty('');
     $('#intro-title').textContent = state.quiz.title;
     $('#intro-count').textContent = state.quiz.questions.length;
@@ -627,6 +643,17 @@ export function leave() {
   clearTimeout(endTimer);
   hideAnswerBar();
   fx.clearFx();
+}
+
+// Chủ quiz xoá quiz khi đang làm: không còn gì để nộp nên đưa về Study kèm lý do.
+function leftDeletedQuiz(err) {
+  if (err.status !== 404) return false;
+  storage.remove('qlv_last_play');
+  clearSelectedQuiz();
+  openStudy().catch(() => showScreen('play')).then(() => {
+    toast('Quiz này đã bị xoá nên không làm tiếp được. Bạn học tiếp ở Study nhé.', 'error', 8000);
+  });
+  return true;
 }
 
 // ---------- Quiz hết giờ khi đang làm ----------
@@ -664,6 +691,7 @@ async function submitUnfinished() {
   } catch (err) {
     if (isStale()) return;
     ending = false;
+    if (leftDeletedQuiz(err)) return;
     toastError(err, submitUnfinished);
   }
 }
@@ -704,31 +732,32 @@ async function resumeAttempt(saved) {
       shield: Boolean(a.shield),
       fifty: Boolean(a.fifty),
     }));
-    boostsUsed = {
-      freeze: attempt.answered.some((a) => a.freeze),
-      shield: attempt.answered.some((a) => a.shield),
-      fifty: attempt.answered.some((a) => a.fifty),
-    };
+    const boosts = attempt.boosts || {};
+    const wasUsed = (name) => Boolean(boosts[name]) || attempt.answered.some((a) => a[name]);
+    boostsUsed = { freeze: wasUsed('freeze'), shield: wasUsed('shield'), fifty: wasUsed('fifty') };
     activeBoosts = { freeze: false, shield: false, fifty: false };
     score = 0;
     streak = 0;
-    let shieldRemaining = true;
+    // Khiên bật ở câu nào thì giữ tới lần sai đầu tiên kể từ câu đó, như computeScore() trên máy chủ.
+    let shielded = false;
     attempt.answered.forEach((a, i) => {
+      if (a.shield) shielded = true;
       const effectiveMs = a.freeze ? 0 : a.elapsedMs;
       if (a.correct) {
         streak += 1;
         score += pointsFor(true, effectiveMs, state.quiz.questions[i]) + streakBonusFor(streak, isStreakBonusEnabled());
-      } else if (a.shield && shieldRemaining) {
-        shieldRemaining = false;
+      } else if (shielded) {
+        shielded = false;
       } else {
         streak = 0;
       }
     });
+    activeBoosts.shield = shielded || boosts.shield?.index === index;
     // Tải lại trang lúc đang đọc giải thích: giờ bấm "Tiếp tục" mới là lúc câu này bắt đầu tính giờ.
     const elapsedMs = attempt.waitingNext ? await openQuestion(index) : attempt.elapsedMs;
     if (!active) return true;
     beginStage();
-    renderQuestion(elapsedMs);
+    renderQuestion(elapsedMs, boosts);
     return true;
   } catch (err) {
     if (err.status === 404) return false;
@@ -758,7 +787,7 @@ async function start() {
     beginStage();
     renderQuestion();
   } catch (err) {
-    toastError(err, () => { if (active) start(); });
+    if (!leftDeletedQuiz(err)) toastError(err, () => { if (active) start(); });
   } finally {
     setBusy(btn, false);
   }
@@ -829,6 +858,7 @@ async function goNext(e) {
     window.scrollTo({ top: Math.min(window.scrollY, stageTop()), behavior: 'instant' });
   } catch (err) {
     if (isStale()) return;
+    if (leftDeletedQuiz(err)) return;
     if (err.status === 403) submitUnfinished();   // hết giờ đúng lúc đang đọc giải thích
     else toastError(err, () => { if (!isStale()) btn.click(); });
   } finally {
@@ -842,7 +872,8 @@ function stageTop() {
   return Math.max(0, $('#play-stage').getBoundingClientRect().top + window.scrollY - margin);
 }
 
-function renderQuestion(alreadyElapsedMs = 0) {
+// boosts: quyền trợ giúp đã dùng ở câu này trước khi tải lại trang.
+function renderQuestion(alreadyElapsedMs = 0, boosts = {}) {
   hideAnswerBar();
   const q = state.quiz.questions[index];
   const qType = normalizeQuestionType(q.questionType);
@@ -950,6 +981,16 @@ function renderQuestion(alreadyElapsedMs = 0) {
 
   shownAt = performance.now();
   startedAt = shownAt - alreadyElapsedMs;
+  if (boosts.fifty?.index === index) {
+    activeBoosts.fifty = true;
+    slashOptions(boosts.fifty.removeIndices);
+  }
+  if (boosts.freeze?.index === index) {
+    activeBoosts.freeze = true;
+    frozenElapsedMs = boosts.freeze.elapsedMs;
+    showFrozenTimer();
+  }
+  updateBoostToolbar();
   tick();
 }
 
@@ -1064,6 +1105,7 @@ async function submitAnswer(ctx, attempt = 0) {
     });
   } catch (err) {
     if (askedIndex !== index || !active || ending) return;
+    if (leftDeletedQuiz(err)) return;
     if (err.status === 403) {   // hết giờ trước khi đáp án tới máy chủ
       submitUnfinished();
       return;
@@ -1090,12 +1132,14 @@ async function submitAnswer(ctx, attempt = 0) {
   showAnswerResult(ctx, res);
 }
 
-function showAnswerResult({ choice, elapsedMs, usedFreeze, usedShield, askedIndex, askedQuestion, qType, buttons }, res) {
+function showAnswerResult({ choice, elapsedMs: shownMs, usedFreeze, usedShield, askedIndex, askedQuestion, qType, buttons }, res) {
   const feedback = $('#q-feedback');
   const correctIndices = decodeMultiChoice(res.correctIndices ?? res.correctIndex);
+  // Mạng chậm thì máy chủ ghi giờ dài hơn đồng hồ trên máy: tính điểm theo giờ của máy chủ để khớp điểm chính thức.
+  const elapsedMs = res.elapsedMs ?? shownMs;
   // Giữ đáp án máy chủ trả về sau khi đã trả lời để màn tổng kết có "Xem đáp án".
   if (answers[askedIndex]) {
-    Object.assign(answers[askedIndex], { correct: Boolean(res.correct), correctIndices, explanation: res.explanation || '' });
+    Object.assign(answers[askedIndex], { elapsedMs, correct: Boolean(res.correct), correctIndices, explanation: res.explanation || '' });
   }
   correctIndices.forEach((cIdx) => {
     buttons[cIdx]?.classList.add('correct');
@@ -1113,9 +1157,7 @@ function showAnswerResult({ choice, elapsedMs, usedFreeze, usedShield, askedInde
 
   let shieldSaved = false;
   if (res.correct) {
-    streak += 1;
-    // Khi trả lời đúng mà đang bọc khiên giữ chuỗi từ trước và chưa gửi tiêu thụ lên server, hoặc dùng ở câu này:
-    if (usedShield) activeBoosts.shield = false;
+    streak += 1;   // khiên vẫn bật tới lần sai đầu tiên, như computeScore() trên máy chủ
   } else if (usedShield) {
     shieldSaved = true;
     activeBoosts.shield = false;

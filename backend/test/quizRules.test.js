@@ -12,7 +12,7 @@ import {
   pickFiftyFiftyWrongIndices, inferQuestionType, encodeMultiChoice,
   normalizeQuestionCount, questionTypeMix, missingQuestionTypes, normalizeHashtags, validateImageCredit,
   normalizeQuizCategory, dailyQuizWindow, pickDailyTopic, usesLibraryTopic, DAILY_QUIZ_TOPICS,
-  isQuizOwner,
+  isQuizOwner, vietnamStamp, assertNotEnded,
 } from '../quizRules.js';
 
 // Kiểm tra lỗi là AppError đúng mã HTTP, kèm thông điệp (nếu truyền) để chắc chắn người dùng thấy câu tiếng Việt đúng.
@@ -675,4 +675,17 @@ describe('isQuizOwner', () => {
     assert.equal(isQuizOwner({ owner_id: null }, 'a'), false);
     assert.equal(isQuizOwner({ owner_id: null }, null), false);
   });
+});
+
+test('vietnamStamp ghi giờ Việt Nam cho file CSV, kể cả khi đã sang ngày khác', () => {
+  assert.equal(vietnamStamp('2026-12-29T08:33:00Z'), '29/12/2026 15:33');
+  assert.equal(vietnamStamp('2026-12-31T17:05:00Z'), '01/01/2027 00:05');
+});
+
+test('assertNotEnded: không công khai được quiz đã qua giờ đóng', () => {
+  const now = Date.parse('2026-12-29T08:00:00Z');
+  assert.throws(() => assertNotEnded('published', '2026-12-29T07:59:00Z', now), appError(400, /Giờ đóng của quiz đã qua/));
+  assertNotEnded('published', '2026-12-29T08:01:00Z', now);
+  assertNotEnded('published', null, now);
+  assertNotEnded('draft', '2026-12-29T07:59:00Z', now);
 });

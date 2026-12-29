@@ -1,5 +1,5 @@
 // Màn 4: Top 10 người chơi (điểm cao nhất, cùng điểm thì ai nhanh hơn xếp trên), tự làm mới 10 giây/lần.
-import { $, state, api, storage, escapeHtml, showScreen, formatSeconds, toast } from './app.js';
+import { $, state, api, storage, escapeHtml, showScreen, formatSeconds, toast, endTime } from './app.js';
 
 const REFRESH_MS = 10_000;
 let timer = 0;
@@ -37,6 +37,7 @@ export function enter(opts = {}) {
   // Bản nháp chưa mở cho người khác nên mã QR sẽ dẫn vào trang báo lỗi.
   $('#lb-project-btn').hidden = Boolean(opts.loading) || !state.quiz || state.quiz.status === 'draft';
   stop();
+  $('#lb-play-btn').hidden = Boolean(state.quiz?.endedAt);
   if (opts.loading) {
     $('#lb-quiz-title').textContent = 'Đang tải quiz...';
     $('#lb-list').innerHTML = `<li class="visually-hidden" role="status">Đang tải bảng xếp hạng...</li>${
@@ -50,12 +51,18 @@ export function enter(opts = {}) {
     $('#lb-updated').textContent = '';
     return;
   }
-  $('#lb-quiz-title').textContent = state.quiz.title;
+  renderTitle(state.quiz.endedAt);
   // Skeleton chỉ dựng một lần khi vào màn; các lần tự làm mới 10 giây thay thẳng nội dung, không hiệu ứng.
   $('#lb-list').innerHTML = `<li class="visually-hidden" role="status">Đang tải bảng xếp hạng...</li>${
     '<li class="lb-row lb-skeleton" aria-hidden="true"><span class="skeleton sk-rank"></span><span class="skeleton sk-line"></span><span class="skeleton sk-score"></span></li>'.repeat(5)}`;
   $('#lb-updated').textContent = '';
   refresh();
+}
+
+// Quiz đã kết thúc: bảng là kết quả cuối, không còn làm bài được nên cất nút "Chơi ngay".
+function renderTitle(endedAt) {
+  $('#lb-quiz-title').innerHTML = escapeHtml(state.quiz.title) + (endedAt ? `<br>Quiz đã kết thúc lúc ${escapeHtml(endTime(endedAt))}.` : '');
+  $('#lb-play-btn').hidden = Boolean(endedAt);
 }
 
 export function leave() {
@@ -75,8 +82,9 @@ async function refresh() {
   const quizId = state.quiz.id;
   const playerId = storage.get('qlv_lead')?.playerId;
   try {
-    const { leaderboard, updatedAt } = await api(`/api/quizzes/${quizId}/leaderboard${playerId ? `?player=${playerId}` : ''}`);
+    const { quiz, leaderboard, updatedAt } = await api(`/api/quizzes/${quizId}/leaderboard${playerId ? `?player=${playerId}` : ''}`);
     if (!active || state.quiz?.id !== quizId) return;
+    renderTitle(quiz.endedAt);
     $('#lb-list').innerHTML = leaderboard.length
       ? leaderboard.map((p) => `
         <li class="lb-row ${p.isYou ? 'me' : ''}">

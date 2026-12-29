@@ -1,5 +1,5 @@
 // Tra cứu nhanh của mèo bác sĩ: tên cơ, xương, khớp, dây thần kinh, huyệt hoặc tên bài -> định nghĩa ngắn có sẵn trong MedFai, không gọi AI. Hàm thuần.
-import { DETAIL_VI, MUSCLE_VI, PART_VI, isRestKey, normalizeSearchText } from './anatomyVi.js';
+import { DETAIL_VI, MUSCLE_VI, PART_VI, familiarName, familiarNamesOf, isRestKey, normalizeSearchText } from './anatomyVi.js';
 import { searchDoc, searchLessons } from './studySearch.js';
 
 const ROWS = {
@@ -72,7 +72,7 @@ export function buildLookup({ roadmap, nodes, muscles, joints, partLessons = {},
 
 // Đúng tên lên trước, rồi tới tên ngắn hơn. Từ chỉ được nhắc trong phần giải thích thì không tính là tìm thấy.
 export function lookUp(typed, { items, docs }, limit = 5) {
-  const query = spellOut(typed);
+  const query = familiarName(spellOut(typed));
   const hits = searchLessons(query, docs);
   if (!hits) return [];
   const wanted = normalizeSearchText(query);
@@ -80,12 +80,16 @@ export function lookUp(typed, { items, docs }, limit = 5) {
     const names = [item.name, item.latin].map(normalizeSearchText);
     return names.includes(wanted) ? 0 : names[0].startsWith(wanted) ? 1 : 2;
   };
+  // Đủ chữ nhưng nằm rải ở nhiều từ khoá ("cơ ... tam giác đùi") thì không phải thứ được hỏi: thà báo không thấy còn hơn chỉ sai.
+  const words = wanted.split(/\s+/);
+  const names = (item) => [item.name, item.latin, ...(item.keywords || [])]
+    .some((label) => { const text = ` ${normalizeSearchText(label).replace(/[^\p{L}\p{N}]+/gu, ' ')}`; return words.every((word) => text.includes(` ${word}`)); });
   // Bài và bộ phận trùng tên ("Tim"): giữ mục có nhiều thông tin hơn.
   const byName = new Map();
   for (const [key, where] of hits) {
     const item = items.get(key);
     const same = byName.get(item.name);
-    if (where === 'main' && (!same || item.rows.length > same.rows.length)) byName.set(item.name, item);
+    if (where === 'main' && names(item) && (!same || item.rows.length > same.rows.length)) byName.set(item.name, item);
   }
   return [...byName.values()].sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length).slice(0, limit);
 }
@@ -117,6 +121,7 @@ function nameIndex(items) {
   for (const item of items.values()) {
     if (item.type === 'point' || item.flat) continue;
     add(item.name, item, true);
+    familiarNamesOf(item.name).forEach((k) => add(k, item, false));
     if (item.type === 'lesson') [item.name.split(' và ')[0], ...item.keywords].forEach((k) => add(k, item, false));
   }
   // Tên dài trước: "cơ cánh tay quay" không bị nhận thành "cơ cánh tay". Trùng tên thì lấy mục nhiều thông tin hơn.

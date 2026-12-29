@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildLookup, definedIn, fullNames, lookUp, pairIn, placesIn, urgentIn } from '../../frontend/js/companionLookup.js';
-import { DETAIL_VI, correctMeshKey } from '../../frontend/js/anatomyVi.js';
+import { DETAIL_VI, NOT_IN_MODEL, correctMeshKey, familiarName } from '../../frontend/js/anatomyVi.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../frontend/data/${name}.json`, import.meta.url)));
 const { nodes } = read('study-mesh-map');
@@ -125,4 +125,13 @@ test('chuyện nguy hiểm đang xảy ra được nhận ra, câu hỏi học b
   for (const question of ['Mình muốn chết quá', 'em khong muon song nua']) assert.equal(urgentIn(question), 'mind', question);
   for (const question of ['Vì sao nhồi máu cơ tim gây đau ngực lan tay trái?', 'Cho em hỏi vì sao bệnh nhân khó thở khi nằm?', 'Mình đang học về đau thắt ngực', 'Vì sao liệt thần kinh quay gây bàn tay rủ?',
     'Cho mình hỏi nguyên tử tự do là gì', 'Yếu tố nguy cơ tự sát ở người trầm cảm', 'Cơ hoành liệt thì sao?']) assert.equal(urgentIn(question), null, question);
+});
+
+test('tên dân gian ra đúng bộ phận, không ra tên chỉ giống vài chữ', () => {
+  for (const query of ['bao tử', 'bắp tay', 'xương quai xanh', 'cuong hong', 'trái cật']) {
+    assert.ok(first(query), `"${query}" phải có kết quả`);
+    assert.notEqual(familiarName(query), query, `"${query}" phải có trong danh sách tên quen thuộc`);
+  }
+  assert.ok(NOT_IN_MODEL.includes('xương cụt'));
+  assert.ok(!/xương cùng/i.test(first('xương cụt')?.name || ''), 'xương cụt không phải xương cùng');
 });

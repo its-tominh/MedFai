@@ -20,6 +20,7 @@ let lesion = null;
 let data = null;
 let layerIndex = 0;
 let play = null;       // { info, options, found: Set, wrong: [], status: 'open' | 'good' | 'bad', startedAt, pausedAt }
+let recalled = null;   // ca đang chơi trước khi tải lại trang, chờ dữ liệu tải xong
 let scrollFrame = 0;
 let lastWheelAt = 0;
 let drag = null;
@@ -68,8 +69,32 @@ export async function enter() {
     renderRoller();
   }
   if (play) render();
-  else startCase(nextCaseId());
+  else if (!applyRecall()) startCase(nextCaseId());
   rollTo(layerIndex, true);
+}
+
+export function snapshot() {
+  if (!play) return recalled;
+  const { info, options, found, wrong, status } = play;
+  return { id: info.id, options, found: [...found], wrong, status, layer: layerIndex, elapsed: (play.pausedAt || performance.now()) - play.startedAt };
+}
+
+export function recall(saved) {
+  recalled = saved;
+}
+
+function applyRecall() {
+  const saved = recalled;
+  recalled = null;
+  const info = data.cases.find((c) => c.id === saved?.id);
+  if (!info || !info.options.every((text) => saved.options.includes(text)) || !data.layers[saved.layer]) return false;
+  const { options, found, wrong, status, layer, elapsed } = saved;
+  play = { info, options, found: new Set(found), wrong, status, startedAt: performance.now() - elapsed, pausedAt: 0 };
+  layerIndex = layer;
+  stage.syncBody();
+  showLayer();
+  render();
+  return true;
 }
 
 export function leave() {
@@ -161,6 +186,7 @@ function rollTo(index, immediate = false) {
 
 function setLayer(index) {
   layerIndex = index;
+  stage.remember();
   showLayer();
 }
 
@@ -325,6 +351,7 @@ function render() {
     $('#case-side').innerHTML = '';
     return;
   }
+  stage.remember();
   const { info, options, found, wrong, status } = play;
   const number = data.cases.findIndex((c) => c.id === info.id) + 1;
   $('#case-prompt').innerHTML = `

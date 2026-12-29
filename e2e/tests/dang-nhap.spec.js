@@ -104,3 +104,39 @@ test('quên mật khẩu: đặt lại bằng mã email, mật khẩu cũ và ph
   expect((await login(first)).status()).toBe(401);
   expect((await login('mat-khau-moi-789')).status()).toBe(200);
 });
+
+test('đang chờ mã email mà tải lại trang thì vẫn nhập được mã', async ({ page }) => {
+  const { email } = newPerson();
+  await page.goto('/');
+  await openAccountMenu(page);
+  await page.getByRole('tab', { name: 'Mã Email' }).click();
+  await page.locator('#otp-email').fill(email);
+  await page.locator('#otp-send-btn').click();
+  await expect(page.locator('#otp-target-email')).toHaveText(email);
+  const code = await readMailCode(page.request, email);
+
+  await page.reload();
+  await openAccountMenu(page);
+  await expect(page.locator('#otp-target-email')).toHaveText(email);
+  await page.locator('#otp-code').fill(code);
+  await page.getByRole('button', { name: 'Xác nhận đăng nhập' }).click();
+  await expect(page.locator('#account-menu')).toBeHidden();
+  await expect(page.locator('#account-btn')).not.toHaveText('Đăng nhập');
+});
+
+test('mất mạng khi mở trang hay khi đăng xuất thì tài khoản vẫn hiện đúng', async ({ page, account }) => {
+  await page.goto('/');
+  await logIn(page, account);
+  await page.route('**/api/admin/logout', (route) => route.abort());
+  await openAccountMenu(page);
+  await page.locator('#admin-logout').click();
+  await expect(page.locator('#toasts')).toContainText('Thử lại');
+  await expect(page.locator('#account-btn')).toHaveText(account.name);
+
+  let down = true;
+  await page.route('**/api/admin/me', (route) => (down ? route.abort() : route.continue()));
+  await page.reload();
+  await page.waitForTimeout(500);
+  down = false;
+  await expect(page.locator('#account-btn')).toHaveText(account.name, { timeout: 10_000 });
+});

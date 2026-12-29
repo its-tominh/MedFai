@@ -610,6 +610,19 @@ function vietnamTime(value) {
   return `${at.toLocaleTimeString('vi-VN', { ...options, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} ngày ${at.toLocaleDateString('vi-VN', { ...options, day: '2-digit', month: '2-digit', year: 'numeric' })}`;
 }
 
+// "29/12/2026 15:33" cho file CSV.
+export function vietnamStamp(value) {
+  const [time, , date] = vietnamTime(value).split(' ');
+  return `${date} ${time}`;
+}
+
+// Công khai một quiz đã qua giờ đóng thì gửi link cho lớp cũng không ai vào được.
+export function assertNotEnded(status, endsAt, now = Date.now()) {
+  if (status === 'published' && endsAt && new Date(endsAt).getTime() <= now) {
+    throw new AppError(400, 'Giờ đóng của quiz đã qua. Bạn sửa hoặc xoá giờ đóng rồi công khai lại nhé.');
+  }
+}
+
 export function getQuizAvailability(quiz, now = new Date()) {
   const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
   const status = quiz?.status || 'published';
