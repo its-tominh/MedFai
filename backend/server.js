@@ -414,7 +414,9 @@ function requirePlayableQuiz(req, _res, next) {
 app.get('/api/health', async (_req, res) => {
   const [database, pinecone] = await Promise.all([db.checkDb(), checkPinecone()]);
   const aiStatus = getAiGenerationStatus();
-  res.json({
+  // Công cụ theo dõi web chỉ nhìn mã HTTP. Chỉ database hỏng mới tính là web hỏng: thiếu AI hay Pinecone thì vẫn học và làm quiz được.
+  res.status(database.ok ? 200 : 503).json({
+    ...(database.ok ? {} : { error: 'Chưa lưu được dữ liệu' }),
     database,
     pinecone,
     ai: aiStatus,

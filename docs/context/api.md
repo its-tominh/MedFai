@@ -8,6 +8,10 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "query": "?q=&category=giai-phau|sinh-ly|benh-hoc|duoc-ly|lam-sang|khac&daily=0|1&sort=newest|popular|questions&page=1&limit=15",
     "200": { "quizzes": [{ "id": "uuid", "title": "string", "topic": "string|null", "category": "string", "categoryLabel": "string", "questionCount": "integer", "playCount": "integer", "authorName": "string", "isDaily": "boolean", "dailyNumber": "integer|null", "playable": "boolean" }], "total": "integer", "page": "integer", "limit": "integer", "categoryCounts": "object", "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|generating|unavailable", "quiz": "object|null" } }
   },
+  "GET /api/health": {
+    "200": { "database": { "ok": true }, "pinecone": { "ok": "boolean", "message?": "string" }, "ai": "same, plus provider and model", "gemini": "same", "unsplash": "same" },
+    "503": "database not working: same body with error added, so an uptime monitor that only reads the status code notices. Pinecone, AI or Unsplash failing stays 200"
+  },
   "GET / POST /api/cron/daily-quiz": {
     "headers": "Required Authorization: Bearer <CRON_SECRET> (503 if CRON_SECRET is unset, 401 if missing/wrong; ?secret= query param is not accepted)",
     "200": { "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|unavailable", "quiz": "object|null" } }
