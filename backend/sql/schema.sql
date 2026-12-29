@@ -202,11 +202,14 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     completed_at        TIMESTAMPTZ,
     lead_submitted_at   TIMESTAMPTZ,
     lead_player         VARCHAR(15),
+    boosts              JSONB       NOT NULL DEFAULT '{}'::jsonb,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_submitted_at TIMESTAMPTZ;
 ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_player VARCHAR(15);
+-- Quyền trợ giúp ghi ngay lúc bấm: { freeze: { index, elapsedMs }, shield: { index }, fifty: { index } }, tải lại trang không dùng được lần hai.
+ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS boosts JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_quiz_attempts_quiz ON quiz_attempts (quiz_id, created_at DESC);
 

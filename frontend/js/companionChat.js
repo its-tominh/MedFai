@@ -1,6 +1,6 @@
 // Khung chat của mèo bác sĩ. Hai chế độ: "Tra cứu" (dữ liệu có sẵn và tìm chữ trong sách, không gọi AI) và "Hỏi đáp" (AI, có giới hạn lượt mỗi ngày).
 // Nạp bằng import() khi bấm mèo lần đầu. Đoạn chat lưu trên trình duyệt này (`qlv_chat`) nên tải lại trang vẫn còn; bấm "Đoạn mới", đăng xuất hoặc đổi tài khoản là xoá.
-import { $, api, copyText, debounce, escapeHtml, state, storage, toast } from './app.js';
+import { $, api, copyText, debounce, escapeHtml, setBackLayer, state, storage, toast } from './app.js';
 import { getAccount, openAccountMenu } from './auth.js';
 import { buildLookup, definedIn, fullNames, lookUp, pairIn, placesIn, urgentIn } from './companionLookup.js';
 import { openWithTopic } from './createQuiz.js';
@@ -50,6 +50,7 @@ export function open({ about = false } = {}) {
   panel.classList.toggle('is-right', cat.left + cat.width / 2 > innerWidth / 2);
   panel.hidden = false;
   document.body.classList.add('has-chat');
+  holdBack();
   loadIndex().catch(() => {});
   if (!$('.chat-msg', panel)) renderStart();
   fitKeyboard();
@@ -58,7 +59,47 @@ export function open({ about = false } = {}) {
   (touch.matches ? $('#chat-title') : $('#chat-input')).focus({ preventScroll: true });
 }
 
-function close() {
+// ---------- Nút Quay lại của điện thoại ----------
+
+// `history` trong file này là đoạn chat, nên lịch sử trình duyệt phải gọi qua window.
+let held = false;                  // khung chat đang giữ một bước lịch sử
+let goingBack = false;             // đang chờ popstate do chính close() gây ra
+let afterBack = null;
+
+function holdBack() {
+  if (!isOpen() || goingBack || !narrow.matches || window.history.state?.chatOpen) return;
+  window.history.pushState({ ...window.history.state, chatOpen: true }, '', location.href);
+  held = true;
+}
+
+function onBack(e) {
+  if (goingBack) {
+    goingBack = false;
+    const then = afterBack;
+    afterBack = null;
+    document.dispatchEvent(new Event('qlv:chat-closed'));
+    then?.();
+    holdBack();   // khung chat vừa được mở lại trong lúc chờ
+    return true;
+  }
+  if (!isOpen() || !held || e.state?.chatOpen) return false;
+  hide();
+  document.dispatchEvent(new Event('qlv:chat-closed'));
+  return true;
+}
+
+// then: việc làm tiếp (mở bài, đổi màn), phải đợi bước lịch sử của khung chat được gỡ xong.
+function close(then) {
+  hide();
+  if (window.history.state?.chatOpen) {
+    goingBack = true;
+    afterBack = then || null;
+    window.history.back();
+  } else then?.();
+}
+
+function hide() {
+  held = false;
   panel.hidden = true;
   document.body.classList.remove('has-chat');
   const cat = $('#companion-cat');
@@ -126,6 +167,8 @@ function build() {
       else restore();
     }
   });
+  setBackLayer(onBack);
+  document.addEventListener('qlv:screen', holdBack);
   document.addEventListener('qlv:screen', () => { if ($('.chat-start', panel)) renderStart(); });
   window.visualViewport?.addEventListener('resize', fitKeyboard);
   window.visualViewport?.addEventListener('scroll', fitKeyboard);
@@ -785,9 +828,12 @@ function growInput() {
 
 // Khung chat che mất chỗ vừa mở ra (màn hẹp, hoặc khung đang nằm bên phải, nơi có mô hình 3D) thì đóng lại.
 function openItem({ lessonId, ...want }) {
-  if (narrow.matches || panel.classList.contains('is-right')) close();
-  if (lessonId) study.openFromChat(lessonId, want);
-  else guessing.openPart(want.base);
+  const go = () => {
+    if (lessonId) study.openFromChat(lessonId, want);
+    else guessing.openPart(want.base);
+  };
+  if (narrow.matches || panel.classList.contains('is-right')) close(go);
+  else go();
 }
 
 function onClick(e) {
@@ -797,7 +843,7 @@ function onClick(e) {
   const message = btn.closest('.chat-msg');
   if ('close' in btn.dataset) close();
   else if ('new' in btn.dataset) { reset(); $('#chat-input').focus({ preventScroll: true }); }
-  else if ('login' in btn.dataset) { close(); openAccountMenu('Đăng nhập để hỏi mèo bác sĩ.'); }
+  else if ('login' in btn.dataset) close(() => openAccountMenu('Đăng nhập để hỏi mèo bác sĩ.'));
   else if (cite) {
     const source = [...message.querySelectorAll('.chat-source')].find((el) => el.textContent.startsWith(`[${cite}] `));
     if (!source) return;
@@ -820,8 +866,8 @@ function onClick(e) {
   else if (pick) pickAnswer(message, Number(pick));
   else if ('checkNext' in btn.dataset) nextCheck(message);
   else if ('quiz' in btn.dataset) {
-    close();   // form tạo quiz nằm ngay dưới khung chat
-    openWithTopic(entries.get(message).reply.topic);
+    const { topic } = entries.get(message).reply;
+    close(() => openWithTopic(topic));   // form tạo quiz nằm ngay dưới khung chat
   } else if ('copy' in btn.dataset) copyText(plainAnswer(entries.get(message))).then((ok) => toast(ok ? 'Đã chép câu trả lời kèm nguồn.' : 'Trình duyệt không cho chép. Bạn bôi đen chữ để chép nhé.', ok ? 'success' : 'error'));
   else if (askAbout) {
     setMode('ask');

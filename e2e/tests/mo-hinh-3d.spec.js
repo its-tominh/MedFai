@@ -214,3 +214,15 @@ test('máy không có WebGL: báo rõ lý do, bài học vẫn dùng được', 
   await page.locator('#study-map [data-node]').first().click();
   await expect(page.locator('#study-detail-title')).toBeVisible();
 });
+
+test('Đoán bộ phận: tải lại trang vẫn ở đúng câu đang làm', async ({ page }) => {
+  await page.goto('/#guessing');
+  await waitForGuessModel(page);
+  await page.locator('#part-side [data-set]').first().click();
+  const prompt = page.locator('#part-prompt');
+  await expect(prompt).toContainText('Câu 1/10');
+  const asked = await prompt.textContent();
+  await page.reload();
+  await waitForGuessModel(page);
+  await expect(prompt).toHaveText(asked);
+});

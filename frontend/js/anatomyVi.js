@@ -972,11 +972,60 @@ export const ONLY_IN_SEX = {
 export const partNames = (key) => (DETAIL_VI[key] || [PART_VI[key], key.replace(/_l$/, '').replaceAll('_', ' ')]).map((name) => name.replace(/ \((trái|phải)\)$/, ''));
 
 // Hay được tìm nhưng mô hình 3D không có.
-export const NOT_IN_MODEL = ['tuyến giáp', 'tuyến cận giáp'];
+export const NOT_IN_MODEL = ['tuyến giáp', 'tuyến cận giáp', 'xương cụt'];
 
 // Gỡ dấu tiếng Việt để tìm kiếm không phân biệt dấu ("co nguc" khớp "Cơ ngực").
 // Tên gọi khác hay gặp trong giáo trình, đổi về cách gọi dùng trong MedFai ở cả nội dung lẫn từ khóa.
 const SYNONYMS = [['gian suon', 'lien suon'], ['phe vi', 'lang thang'], ['khop hong', 'khop hang'], ['mong giua', 'mong nho']];
+
+// Tên quen gọi hằng ngày -> tên dùng trong MedFai, chung cho ô tìm của Study, Khám phá và mèo bác sĩ.
+// Chỉ đổi khi gõ đúng cả cụm: "cơ bụng" là cơ thành bụng, còn "cơ bụng chân" giữ nguyên.
+const FAMILIAR = {
+  'lách': ['lá lách'],
+  'dạ dày': ['bao tử'],
+  'tim': ['cơ tim', 'quả tim', 'trái tim'],
+  'gan': ['lá gan'],
+  'phổi': ['lá phổi', 'buồng phổi'],
+  'thận': ['quả thận', 'trái thận', 'trái cật', 'quả cật'],
+  'bàng quang': ['bọng đái', 'bóng đái'],
+  'tử cung': ['dạ con'],
+  'hầu': ['cuống họng', 'cổ họng', 'họng'],
+  'phế quản': ['cuống phổi'],
+  'cơ delta': ['cơ tam giác', 'cơ đen ta'],
+  'cơ thành bụng': ['cơ bụng'],
+  'cơ thẳng bụng': ['cơ sáu múi', 'cơ 6 múi'],
+  'cơ thang': ['cơ cầu vai'],
+  'cơ lưng rộng': ['cơ xô'],
+  'cơ nhị đầu cánh tay': ['bắp tay', 'cơ bắp tay', 'cơ chuột', 'con chuột', 'cơ hai đầu', 'cơ 2 đầu'],
+  'xương đòn': ['xương quai xanh'],
+  'xương cùng': ['xương cùng cụt'],
+  'xương chày': ['xương ống chân', 'xương ống quyển'],
+  'xương bánh chè': ['xương đầu gối'],
+  'xương hàm dưới': ['xương quai hàm'],
+  'cột sống': ['xương sống'],
+  'gân gót': ['gân achilles', 'gân asin', 'gót achilles'],
+  'van hai lá': ['van 2 lá'],
+  'van ba lá': ['van 3 lá'],
+  'hạch bạch huyết': ['hạch', 'nổi hạch', 'hạch lympho'],
+};
+
+// "tuỵ" và "tụy", "hoà" và "hòa" là một: đưa dấu thanh về cách đặt dùng trong MedFai ("tụy", "hòa").
+const TONE_PAIRS = [['oà', 'òa'], ['oá', 'óa'], ['oả', 'ỏa'], ['oã', 'õa'], ['oạ', 'ọa'], ['oè', 'òe'], ['oé', 'óe'], ['oẻ', 'ỏe'], ['oẽ', 'õe'], ['oẹ', 'ọe'],
+  ['uỳ', 'ùy'], ['uý', 'úy'], ['uỷ', 'ủy'], ['uỹ', 'ũy'], ['uỵ', 'ụy']];
+const TONE_MAP = new Map(TONE_PAIRS);
+const TONE_WORD_RE = new RegExp(`(^|[^qQ])(${TONE_PAIRS.map(([from]) => from).join('|')})(?!\\p{L})`, 'gu');
+export const oldToneMarks = (text) => String(text ?? '').normalize('NFC').replace(TONE_WORD_RE, (_, before, pair) => before + TONE_MAP.get(pair));
+
+const bareWords = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
+const FAMILIAR_BY_NAME = new Map(Object.entries(FAMILIAR).flatMap(([name, others]) => others.map((other) => [other, name])));
+const FAMILIAR_BY_BARE = new Map([...FAMILIAR_BY_NAME].map(([other, name]) => [bareWords(other), bareWords(name)]));
+
+export function familiarName(typed) {
+  const text = oldToneMarks(typed).toLowerCase().replace(/\s+/g, ' ').trim();
+  // Gõ không dấu thì trả về tên không dấu, để các bước sau vẫn biết người dùng không gõ dấu.
+  return FAMILIAR_BY_NAME.get(text) || (bareWords(text) === text ? FAMILIAR_BY_BARE.get(text) : undefined) || oldToneMarks(typed);
+}
+export const familiarNamesOf = (name) => FAMILIAR[name.toLowerCase()] || [];
 
 export function normalizeSearchText(str) {
   const text = String(str || '')

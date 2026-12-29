@@ -1,6 +1,6 @@
 // Màn 375px với cảm ứng: phần lớn người chơi mở link quiz bằng điện thoại.
 import {
-  test, expect, createQuiz, expectModelPainted, leaveCelebration, playQuiz, waitForCamera, waitForGuessModel, waitForStudyModel,
+  test, expect, QUESTIONS, createQuiz, expectModelPainted, leaveCelebration, playQuiz, waitForCamera, waitForGuessModel, waitForStudyModel,
 } from '../support/fixtures.js';
 
 const SCREENS = ['#study', '#guessing', '#bo-cau-hoi', '#tao-quiz', '#ca-truc'];
@@ -226,6 +226,10 @@ test('Study: nút Quay lại đóng bài trước khi rời trang', async ({ pag
   await open();
   await page.locator('#study-detail [data-close]').tap();
   await expect(title).toBeHidden();
+  // Khoa vẫn đang mở: Quay lại về danh sách khoa trước, lần nữa mới rời Study.
+  await page.goBack();
+  await expect(page).toHaveURL(/#study$/);
+  await expect(page.locator('#study-map [data-ward]').first()).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/#guessing$/);
 });
@@ -241,4 +245,26 @@ test('Khám phá: tìm bộ phận chỉ có ở cơ thể nữ thì gợi ý đ
   await page.locator('#anatomy-search').fill('tử cung');
   await results.locator('[data-other-sex]').tap();
   await expect(results.locator('[data-part-key="uterus"]')).toBeVisible({ timeout: 60_000 });
+});
+
+test('Mèo bác sĩ: nút Quay lại đóng khung chat, vẫn ở nguyên trang', async ({ page }) => {
+  await page.goto('/#guessing');
+  await page.locator('.nav-btn[data-nav="study"]').tap();
+  await page.locator('#companion-cat').tap();
+  await expect(page.locator('#companion-chat')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#companion-chat')).toBeHidden();
+  await expect(page).toHaveURL(/#study$/);
+});
+
+test('câu hỏi dài: đồng hồ dính mép trên khi cuộn', async ({ page, account }) => {
+  const questions = QUESTIONS.map((q) => ({ ...q, question: `${'Bệnh nhân nam 45 tuổi đau vùng trước cánh tay. '.repeat(5)}${q.question}`, options: q.options.map((o) => (q.options.length === 4 ? `${o}, xét khi người bệnh nằm ngửa và để tay dọc theo thân mình` : o)) }));
+  const quiz = await createQuiz(account.api, { questions });
+  await page.setViewportSize({ width: 375, height: 560 });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').tap();
+  await expect(page.locator('#q-options .option').first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await expect(page.locator('.timer')).toBeInViewport({ ratio: 1 });
 });

@@ -333,3 +333,77 @@ test('câu nhiều đáp án: ô chọn đúng chuyển sang xanh', async ({ pag
   });
   for (const choice of rightChoices(QUESTIONS[at])) await expect(page.locator(`#q-options [data-choice="${choice}"]`)).toHaveCSS('background-color', good);
 });
+
+test('tải lại trang giữa câu: đóng băng và 50/50 vẫn còn, không dùng lại được', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  const saved = page.waitForResponse((r) => r.url().endsWith('/boost'));
+  await page.locator('#boost-freeze').click();
+  await saved;
+  await page.locator('#boost-fifty').click();
+  const slashed = page.locator('#q-options .option:disabled');
+  await expect(slashed).toHaveCount(2);
+  const before = await slashed.evaluateAll((els) => els.map((el) => el.dataset.choice));
+
+  await page.reload();
+  await page.locator('#start-btn').click();
+  await expect(slashed).toHaveCount(2);
+  expect(await slashed.evaluateAll((els) => els.map((el) => el.dataset.choice))).toEqual(before);
+  await expect(page.locator('#boost-freeze')).toBeDisabled();
+  await expect(page.locator('#boost-fifty')).toBeDisabled();
+});
+
+test('điểm lúc chơi bằng điểm chính thức dù mạng chậm; lưu điểm rồi tải lại vẫn thấy đã lưu', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.route('**/check', async (route) => { await new Promise((r) => { setTimeout(r, 1500); }); await route.continue(); });
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  const preview = await playQuiz(page, [true, true, true, true, true]);
+  await leaveCelebration(page);
+  expect(toNumber(await page.locator('#result-score').textContent())).toBe(preview);
+
+  await page.locator('#lead-name').fill('Trần Thị Lưu');
+  await page.locator('#lead-consent').check();
+  await page.locator('#lead-submit').click();
+  await expect(page.locator('#lead-done')).toContainText('hạng #1');
+  await page.reload();
+  await expect(page.locator('#lead-done')).toContainText('hạng #1');
+  await expect(page.locator('#lead-submit')).toBeHidden();
+});
+
+test('quiz bị xoá khi đang làm thì về Study và báo rõ', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  await page.goto(`/?quiz=${quiz.id}`);
+  await page.locator('#start-btn').click();
+  await waitForQuestion(page, 1);
+  expect((await account.api.delete(`/api/quizzes/${quiz.id}`)).ok()).toBe(true);
+  await page.waitForTimeout(5500);   // máy chủ nhớ quiz cho người chơi 5 giây
+  await pickAnswer(page, QUESTIONS[0], rightChoices(QUESTIONS[0]));
+  await expect(page.locator('#screen-study')).toBeVisible();
+  await expect(page.locator('#toasts')).toContainText('đã bị xoá');
+});
+
+test('bảng xếp hạng của quiz đã hết hạn vẫn mở được, có giờ kết thúc và không còn nút chơi', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api, { endsAt: new Date(Date.now() + 3000).toISOString() });
+  await page.waitForTimeout(3500);
+  await page.goto(`/?quiz=${quiz.id}#bang-xep-hang`);
+  const board = page.locator('#screen-leaderboard');
+  await expect(board).toContainText(quiz.title);
+  await expect(board).toContainText('Quiz đã kết thúc lúc');
+  await expect(board.getByRole('button', { name: 'Chơi ngay' })).toHaveCount(0);
+});
+
+test('mạng hỏng lúc mở link quiz: bấm "Thử lại" vẫn vào đúng quiz', async ({ page, account }) => {
+  const quiz = await createQuiz(account.api);
+  let down = true;
+  await page.route(`**/api/quizzes/${quiz.id}`, (route) => (down ? route.abort() : route.continue()));
+  await page.goto(`/?quiz=${quiz.id}`);
+  const retry = page.locator('#toasts').getByRole('button', { name: 'Thử lại' });
+  await expect(retry).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`quiz=${quiz.id}`));
+  down = false;
+  await retry.click();
+  await expect(page.locator('#intro-title')).toHaveText(quiz.title);
+});

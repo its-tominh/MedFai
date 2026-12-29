@@ -45,6 +45,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
   },
   "GET /api/quizzes/:id/attempts/:attemptId": {
     "200": { "attempt": { "attemptId": "uuid", "currentIndex": "integer 0-N (N = number of questions, 3–10)", "completed": "boolean", "elapsedMs": "integer 0-30000 (current question)", "waitingNext": "true when the previous question is answered but /next has not been called",
+                          "boosts": { "freeze?": { "index": "question index", "elapsedMs": "when it was pressed" }, "shield?": { "index": 0 }, "fifty?": { "index": 0, "removeIndices": ["integer", "integer"] } },
                           "answered": [{ "choice": "stored choice | null", "elapsedMs": "integer", "freeze": "boolean", "shield": "boolean", "fifty": "boolean", "correct": "boolean" }] } },
     "400 / 404": "invalid / unknown attemptId"
   },
@@ -60,14 +61,21 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
   },
   "POST /api/quizzes/:id/boost-fifty": {
     "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1" },
-    "200": { "removeIndices": ["integer", "integer"] }
+    "200": { "removeIndices": ["integer", "integer"] },
+    "409": "question not open, or already used on another question. Calling it again for the same question returns the same two options"
+  },
+  "POST /api/quizzes/:id/boost": {
+    "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1, the open question", "boost": "freeze | shield" },
+    "200": { "boosts": "same shape as attempt.boosts" },
+    "400 / 409": "unknown boost / question not open or boost already used on another question"
   },
   "POST /api/quizzes/:id/check": {
     "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1",
               "choice": "single: integer 0-3 | boolean: 0-1 | multiple: integer[] or 100 + bitmask (101-115) | null (timeout)",
-              "freeze": "boolean (optional)", "shield": "boolean (optional)", "fifty": "boolean (optional)" },
+              "freeze": "boolean (optional)", "shield": "boolean (optional)", "fifty": "boolean (optional; the three flags count only when the boost was never recorded by /boost or /boost-fifty)" },
     "200": { "correct": "boolean", "correctIndex": "integer (0-3, or 100 + bitmask for multiple)", "correctIndices": "integer[]",
-             "explanation": "string", "replayed": "true when this question was already recorded (idempotent resend)" }
+             "explanation": "string", "elapsedMs": "integer, the time the server recorded; the play screen scores with it",
+             "replayed": "true when this question was already recorded (idempotent resend)" }
   },
   "POST /api/quizzes/:id/preview-score": {
     "body": { "attemptId": "uuid (server-issued, completed)", "returning": "boolean, optional: this browser already saved a lead for the quiz, so totalPlayers is not +1" },
@@ -81,7 +89,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
   },
   "GET /api/quizzes/:id/leaderboard": {
     "query": "?player=<playerId>, optional",
-    "200": { "quiz": { "id": "uuid", "title": "string" },
+    "200": { "quiz": { "id": "uuid", "title": "string", "questionCount": "integer", "endedAt": "ISO-8601 when the quiz has ended (the board still opens), else null" },
              "leaderboard": [{ "rank": 1, "fullName": "string", "isYou": "boolean, true for the row of ?player=", "score": 0, "correctCount": 0, "completionTime": 0 }],
              "updatedAt": "ISO-8601" }
   },

@@ -1,7 +1,7 @@
 // Màn 3 & 5: điểm + hạng tạm thời, form thu lead (localStorage + PostgreSQL), nút chia sẻ Facebook.
 import {
   $, state, api, toast, toastError, storage, escapeHtml, setBusy, copyText, quizUrl, showScreen, formatSeconds,
-  readLastPlay,
+  readLastPlay, saveLastPlay,
 } from './app.js';
 import { openCelebration, closeCelebration } from './celebrate.js';
 import { getAccount } from './auth.js';
@@ -67,6 +67,8 @@ export async function enter() {
   setScore(state.lastPlay.localScore);
   $('#result-detail').textContent = 'Đang tính điểm...';
   $('#result-rank').textContent = '';
+  const savedAs = savedLead();
+  if (savedAs) showSaved(savedAs);
   try {
     // Đã từng lưu điểm quiz này trên máy này thì đã có tên trên bảng: không tính thêm vào tổng người chơi.
     const returning = storage.get('qlv_history', []).some((h) => h.quizId === state.quiz.id && h.synced);
@@ -74,7 +76,12 @@ export async function enter() {
       method: 'POST', body: { attemptId: state.lastPlay.attemptId, returning },
     });
     setScore(r.score);
+    const { attemptId } = state.lastPlay;
     $('#result-detail').textContent = `Đúng ${r.correctCount}/${state.quiz.questions.length} câu · Tổng thời gian ${formatSeconds(r.completionTime)}`;
+    if (savedAs) {
+      await refreshSaved(savedAs, attemptId);
+      return;
+    }
     $('#result-rank').textContent = `Hạng tạm thời: #${r.rank} / ${r.totalPlayers} người chơi`;
     // Màn tổng kết theo số câu đúng chính thức của máy chủ (>= 60% ăn mừng, dưới 60% động viên).
     // Phủ lên trên màn kết quả; "Tiếp tục" dẫn thẳng tới form lưu số.
@@ -94,6 +101,34 @@ export async function enter() {
   } catch (err) {
     $('#result-detail').textContent = 'Chưa xếp hạng được lúc này.';
     toastError(err, () => { if (state.current === 'result') enter(); });
+  }
+}
+
+// Lượt này đã lưu điểm rồi (tải lại trang, hoặc quay lại màn kết quả): hiện "Đã lưu điểm" thay vì mời điền lại.
+function savedLead() {
+  const saved = readLastPlay(state.quiz.id);
+  return saved?.attemptId === state.lastPlay.attemptId && saved.lead?.playerId ? saved.lead : null;
+}
+
+function showSaved(lead, r = null) {
+  $('#lead-form').hidden = true;
+  $('#lead-done').hidden = false;
+  const improved = r && r.best.score === r.current.score && r.best.completionTime === r.current.completionTime;
+  $('#lead-done').innerHTML = `
+      <p class="feedback good">Đã lưu điểm cho ${escapeHtml(lead.fullName)}.</p>
+      ${!r ? '' : `<p class="lead">${improved
+        ? `Bạn đang đứng <b>hạng #${r.rank}</b> trên ${r.totalPlayers} người chơi.`
+        : `Thành tích tốt nhất của bạn vẫn là <b>${r.best.score.toLocaleString('vi-VN')} điểm</b>, đang đứng hạng #${r.rank}.`}</p>`}`;
+  if (r) $('#result-rank').textContent = `Hạng chính thức: #${r.rank} / ${r.totalPlayers} người chơi`;
+}
+
+// Gửi lại đúng người, đúng lượt thì máy chủ không ghi thêm, chỉ trả về hạng hiện tại.
+async function refreshSaved(lead, attemptId) {
+  try {
+    const r = await api(`/api/quizzes/${state.quiz.id}/leads`, { method: 'POST', body: { ...lead, attemptId } });
+    if (state.current === 'result' && state.lastPlay?.attemptId === attemptId) showSaved(lead, r);
+  } catch (err) {
+    console.warn('[resultLead] Chưa lấy được hạng chính thức:', err.message);
   }
 }
 
@@ -193,17 +228,21 @@ async function onSubmitLead(e) {
       method: 'POST', body: { ...lead, attemptId: state.lastPlay.attemptId },
     });
     saveLocal(lead, true);
-    const improved = r.best.score === r.current.score && r.best.completionTime === r.current.completionTime;
-    $('#lead-form').hidden = true;
-    $('#lead-done').hidden = false;
-    $('#lead-done').innerHTML = `
-      <p class="feedback good">Đã lưu điểm cho ${escapeHtml(fullName)}.</p>
-      <p class="lead">${improved
-        ? `Bạn đang đứng <b>hạng #${r.rank}</b> trên ${r.totalPlayers} người chơi.`
-        : `Thành tích tốt nhất của bạn vẫn là <b>${r.best.score.toLocaleString('vi-VN')} điểm</b>, đang đứng hạng #${r.rank}.`}</p>`;
-    $('#result-rank').textContent = `Hạng chính thức: #${r.rank} / ${r.totalPlayers} người chơi`;
+    saveLastPlay({
+      quizId: state.quiz.id, attemptId: state.lastPlay.attemptId, completed: true, localScore: displayedScore, lead,
+    });
+    showSaved(lead, r);
     toast('Đã lưu điểm lên bảng xếp hạng.', 'success');
   } catch (error) {
+    // Lượt này đã lưu dưới tên khác: gửi lại cũng vô ích, và không được đè tên vừa gõ lên người chơi đang nhớ trên máy.
+    if (error.status === 409) {
+      err.textContent = error.message;
+      return;
+    }
+    if (error.status === 404) {
+      err.textContent = 'Quiz này đã bị xoá nên không lưu điểm được nữa.';
+      return;
+    }
     saveLocal(lead, false);
     // Lỗi do thông tin nhập (400) thì gửi lại y như cũ cũng không được: chỉ nói lý do.
     if (error.status === 400) showLeadError('#lead-name', error.message);

@@ -30,6 +30,7 @@ import {
 } from './vectorDb.js';
 import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages, MAX_TEXT_CHARS } from './knowledgeSources.js';
 import {
+  assertNotEnded, vietnamStamp,
   validateQuestions, normalizeQuestionCount, validateTitle, validateSchedule, validateQuizStatus, getQuizAvailability,
   computeScore, normalizeName, normalizePlayId, playerKey, toPublicQuiz, normalizeHashtags,
   normalizeQuizCategory, QUIZ_CATEGORIES, DAILY_QUIZ_EPOCH, DAILY_QUIZ_ROLLOVER_HOUR_VN, dailyQuizWindow, pickDailyTopic, usesLibraryTopic,
@@ -857,6 +858,7 @@ app.post('/api/quizzes', requireAdmin, jsonQuiz, async (req, res) => {
   const category = normalizeQuizCategory(req.body?.category, { topic: req.body?.topic, title });
   const hashtags = normalizeHashtags(req.body?.hashtags);
   const { startsAt, endsAt } = validateSchedule(req.body);
+  assertNotEnded(status, endsAt);
   const quiz = await db.createQuiz({
     ownerId: req.admin.id,
     title,
@@ -880,6 +882,7 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   if (topic.length < 2 || topic.length > 150) throw new AppError(400, 'Chủ đề phải dài từ 2 đến 150 ký tự.');
   const { startsAt, endsAt } = validateSchedule(req.body);
   const status = validateQuizStatus(req.body?.status, 'draft');
+  assertNotEnded(status, endsAt);
   const streakBonus = req.body?.streakBonus !== undefined ? Boolean(req.body.streakBonus) : true;
   const boostsEnabled = req.body?.boostsEnabled !== undefined ? Boolean(req.body.boostsEnabled) : true;
   const isPublic = req.body?.isPublic !== undefined ? Boolean(req.body.isPublic) : true;
@@ -1034,6 +1037,7 @@ async function updateQuizHandler(req, res) {
     startsAt: req.body?.startsAt !== undefined ? req.body.startsAt : req.quiz.starts_at,
     endsAt: req.body?.endsAt !== undefined ? req.body.endsAt : req.quiz.ends_at,
   });
+  if (!isPublished) assertNotEnded(status, endsAt);
 
   const quiz = await db.updateQuiz({
     id: req.quiz.id,
@@ -1276,7 +1280,7 @@ app.get('/api/quizzes/:id/leads.csv', requireAdmin, loadQuiz, async (req, res) =
   const leads = await db.getLeads(req.quiz.id);
   // Chặn CSV/formula injection khi mở bằng Excel.
   const cell = (v) => {
-    let s = v instanceof Date ? v.toISOString() : String(v ?? '');
+    let s = v instanceof Date ? vietnamStamp(v) : String(v ?? '');
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return `"${s.replace(/"/g, '""')}"`;
   };
@@ -1315,6 +1319,17 @@ const questionElapsedMs = (attempt) => Math.min(
   Math.max(0, Math.round(Date.now() - new Date(attempt.question_started_at).getTime()))
 );
 
+const fiftyRemoved = (q, attemptId, index) => pickFiftyFiftyWrongIndices(q, `${attemptId}:${index}`);
+
+// Quyền trợ giúp đã dùng, để tải lại trang thì câu đang mở vẫn đóng băng giờ hoặc vẫn gạch hai đáp án.
+function publicBoosts({ freeze, shield, fifty } = {}, questions, attemptId) {
+  return {
+    ...(freeze ? { freeze } : {}),
+    ...(shield ? { shield } : {}),
+    ...(fifty ? { fifty: { ...fifty, removeIndices: fiftyRemoved(questions[fifty.index], attemptId, fifty.index) } } : {}),
+  };
+}
+
 // Lượt chơi dở dang (F5 giữa chừng): trả câu đang chơi, thời gian đã trôi và kết quả các câu đã trả lời.
 app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadPlayQuiz, async (req, res) => {
   const attemptId = normalizePlayId(req.params.attemptId);
@@ -1338,11 +1353,15 @@ app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadPlayQuiz, async
         fifty: Boolean(a.fifty),
         correct: answerResult(req.quiz.questions[i], a.choice).correct,
       })),
+      boosts: publicBoosts(attempt.boosts, req.quiz.questions, attemptId),
     },
   });
 });
 
-app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
+const BOOST_NAMES = { freeze: 'Đóng băng giờ', shield: 'Giữ chuỗi', fifty: 'Chém 50% sai' };
+
+// Ghi ngay lúc bấm, không đợi tới lúc trả lời: tải lại trang trước khi trả lời cũng không lấy lại được quyền đã dùng.
+async function useBoost(req, boost) {
   if ((req.quiz.boosts_enabled ?? true) === false) {
     throw new AppError(403, 'Quiz này không cho phép sử dụng quyền trợ giúp.');
   }
@@ -1350,18 +1369,31 @@ app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadPlayQuiz, requirePlaya
   const index = Number(req.body?.questionIndex);
   const q = req.quiz.questions[index];
   if (!attemptId || !Number.isInteger(index) || !q) throw new AppError(400, 'Lượt chơi không hợp lệ.');
-  if (inferQuestionType(q) !== 'single') {
+  if (boost === 'fifty' && inferQuestionType(q) !== 'single') {
     throw new AppError(400, 'Trợ giúp loại 50% đáp án sai không áp dụng cho câu hỏi Đúng/Sai hoặc Chọn nhiều đáp án.');
   }
   const attempt = await db.getQuizAttempt(attemptId, req.quiz.id);
   if (!attempt || attempt.completed_at || attempt.current_index !== index) {
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
   }
-  if (attempt.answers.some((a) => a?.fifty)) {
-    throw new AppError(409, 'Bạn đã sử dụng trợ giúp Loại 50% sai trong lượt chơi này rồi.');
-  }
-  const removeIndices = pickFiftyFiftyWrongIndices(q, `${attemptId}:${index}`);
-  res.json({ removeIndices });
+  const use = { index, ...(boost === 'freeze' ? { elapsedMs: questionElapsedMs(attempt) } : {}) };
+  const boosts = attempt.answers.some((a) => a?.[boost]) ? {}
+    : await db.recordAttemptBoost({ attemptId, quizId: req.quiz.id, questionIndex: index, boost, use });
+  if (!boosts) throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
+  // Gọi lại cho đúng câu đã dùng (mất mạng giữa chừng) thì trả như lần đầu.
+  if (boosts[boost]?.index !== index) throw new AppError(409, `Bạn đã dùng quyền ${BOOST_NAMES[boost]} trong lượt chơi này rồi.`);
+  return publicBoosts(boosts, req.quiz.questions, attemptId);
+}
+
+app.post('/api/quizzes/:id/boost-fifty', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
+  const { fifty } = await useBoost(req, 'fifty');
+  res.json({ removeIndices: fifty.removeIndices });
+});
+
+app.post('/api/quizzes/:id/boost', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
+  const { boost } = req.body || {};
+  if (boost !== 'freeze' && boost !== 'shield') throw new AppError(400, 'Quyền trợ giúp không hợp lệ.');
+  res.json({ boosts: await useBoost(req, boost) });
 });
 
 app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQuiz, async (req, res) => {
@@ -1374,16 +1406,19 @@ app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQui
   if (!attempt) throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
   // Gửi lại câu đã ghi nhận (mất mạng, bấm "Thử lại"): trả kết quả đã lưu, không ghi lần hai.
   const recorded = attempt.answers[index];
-  if (recorded) return res.json({ ...answerResult(q, recorded.choice), replayed: true });
+  if (recorded) return res.json({ ...answerResult(q, recorded.choice), elapsedMs: recorded.elapsedMs, replayed: true });
   if (attempt.completed_at || attempt.current_index !== index) {
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
   }
   const completed = index === req.quiz.questions.length - 1;
   const elapsedMs = questionElapsedMs(attempt);
   const allowBoosts = Boolean(req.quiz.boosts_enabled ?? true);
-  const freeze = allowBoosts && Boolean(req.body?.freeze) && !attempt.answers.some((a) => a?.freeze);
-  const shield = allowBoosts && Boolean(req.body?.shield) && !attempt.answers.some((a) => a?.shield);
-  const fifty = allowBoosts && Boolean(req.body?.fifty) && !attempt.answers.some((a) => a?.fifty) && inferQuestionType(q) === 'single';
+  // Quyền đã ghi lúc bấm thì theo bản ghi đó; lời báo lúc bấm bị mất thì theo cờ gửi kèm đáp án.
+  const usedHere = (boost) => allowBoosts && !attempt.answers.some((a) => a?.[boost])
+    && (attempt.boosts?.[boost] ? attempt.boosts[boost].index === index : Boolean(req.body?.[boost]));
+  const freeze = usedHere('freeze');
+  const shield = usedHere('shield');
+  const fifty = usedHere('fifty') && inferQuestionType(q) === 'single';
   const answerPayload = {
     choice,
     elapsedMs,
@@ -1399,10 +1434,11 @@ app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQui
     // Hai request cùng câu chạy song song: request thua trả lại kết quả request thắng đã lưu.
     const latest = await db.getQuizAttempt(attemptId, req.quiz.id);
     const raced = latest?.answers?.[index];
-    if (raced) return res.json({ ...answerResult(q, raced.choice), replayed: true });
+    if (raced) return res.json({ ...answerResult(q, raced.choice), elapsedMs: raced.elapsedMs, replayed: true });
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc đã được gửi.');
   }
-  res.json(answerResult(q, choice));
+  // Thời gian chính thức của câu, để điểm trên màn chơi khớp điểm cuối dù mạng chậm.
+  res.json({ ...answerResult(q, choice), elapsedMs });
 });
 
 // Người chơi bấm "Câu tiếp": đồng hồ của câu questionIndex bắt đầu từ đây. Gọi lại thì trả thời gian đã trôi, không đặt lại đồng hồ.
@@ -1501,7 +1537,11 @@ app.get('/api/quizzes/:id/leaderboard', playLimiter, loadPlayQuiz, async (req, r
   const player = req.query.player ? playerKey(req.quiz.id, req.query.player) : null;
   const rows = await db.getLeaderboard(req.quiz.id);
   res.json({
-    quiz: { id: req.quiz.id, title: req.quiz.title },
+    // Đủ để xem bảng của quiz đã hết hạn, vì lúc đó GET /api/quizzes/:id trả 403.
+    quiz: {
+      id: req.quiz.id, title: req.quiz.title, questionCount: req.quiz.questions.length,
+      endedAt: getQuizAvailability(req.quiz).state === 'expired' ? new Date(req.quiz.ends_at).toISOString() : null,
+    },
     leaderboard: rows.map((r, i) => ({
       rank: i + 1,
       fullName: r.full_name,

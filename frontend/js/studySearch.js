@@ -1,8 +1,8 @@
 // Tìm bài trong trang Study. Khớp theo từng từ trọn vẹn chứ không theo chuỗi con, để "gan" không ra "gân" hay "gần".
-import { normalizeSearchText } from './anatomyVi.js';
+import { familiarName, normalizeSearchText, oldToneMarks } from './anatomyVi.js';
 
 // Mỗi chuỗi có khoảng trắng ở hai đầu, nên tìm " gan " là tìm trọn từ, " ga" là tìm từ bắt đầu bằng "ga".
-const wordsOf = (text) => ` ${String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+const wordsOf = (text) => ` ${oldToneMarks(text || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 const plain = (words) => ` ${normalizeSearchText(words)} `;
 const formsOf = (text) => {
   const exact = wordsOf(text);
@@ -16,7 +16,7 @@ const allWords = (text, words) => words.every((word) => text.includes(` ${word} 
 
 // Từ chặt tới lỏng: đúng dấu, bỏ dấu, từ cuối đang gõ dở, rồi đủ các từ nhưng không liền nhau.
 function rulesOf(query) {
-  const exact = wordsOf(query).trim();
+  const exact = wordsOf(familiarName(query)).trim();
   const bare = plain(exact).trim();
   if (!exact) return null;
   const rules = [

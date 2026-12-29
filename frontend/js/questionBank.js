@@ -1,5 +1,5 @@
 // Mục Danh sách quiz công khai (mặc định khi mở luồng Quiz): bố cục bảng kiểu VNOI + Daily Quiz mỗi ngày.
-import { $, api, debounce, escapeHtml, loadQuiz, setBusy, showScreen, toastError } from './app.js';
+import { $, api, debounce, escapeHtml, loadBoardQuiz, loadQuiz, setBusy, showScreen, toastError } from './app.js';
 
 const BANK_PAGE_TITLE = 'Danh sách quiz — MedFai';
 const PAGE_SIZE = 15;
@@ -301,7 +301,7 @@ async function onBankActionClick(e) {
   if (bankAction === 'play' || bankAction === 'board') {
     setBusy(btn, true, 'Đang mở...');
     try {
-      await loadQuiz(id);
+      await (bankAction === 'play' ? loadQuiz(id) : loadBoardQuiz(id));
       showScreen(bankAction === 'play' ? 'play' : 'leaderboard');
     } catch (err) {
       toastError(err, () => btn.click());

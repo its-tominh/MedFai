@@ -408,12 +408,24 @@ export async function createQuizAttempt({ attemptId, quizId }) {
 
 export async function getQuizAttempt(attemptId, quizId) {
   const { rows } = await query(
-    `SELECT id, quiz_id, current_index, answers, question_started_at, completed_at, lead_submitted_at, lead_player
+    `SELECT id, quiz_id, current_index, answers, boosts, question_started_at, completed_at, lead_submitted_at, lead_player
        FROM quiz_attempts
       WHERE id = $1 AND quiz_id = $2`,
     [attemptId, quizId]
   );
   return rows[0] || null;
+}
+
+// Ghi quyền trợ giúp vào câu đang mở. Quyền đã ghi rồi thì giữ nguyên; trả null khi câu đó không còn mở.
+export async function recordAttemptBoost({ attemptId, quizId, questionIndex, boost, use }) {
+  const { rows } = await query(
+    `UPDATE quiz_attempts
+        SET boosts = jsonb_build_object($4::text, $5::jsonb) || boosts
+      WHERE id = $1 AND quiz_id = $2 AND current_index = $3 AND completed_at IS NULL
+      RETURNING boosts`,
+    [attemptId, quizId, questionIndex, boost, JSON.stringify(use)]
+  );
+  return rows[0]?.boosts || null;
 }
 
 // Câu tiếp theo tính giờ lại khi người chơi bấm "Câu tiếp" (openNextQuestion); nextDelayMs là mốc dự phòng nếu không có lời báo đó.

@@ -156,6 +156,7 @@ export async function api(path, { method = 'GET', body, admin = false, timeoutMs
     if (!res.ok) {
       const err = new Error(data?.error || `Máy chủ trả về lỗi (${res.status}).`);
       err.status = res.status;
+      if (res.status === 401 && path !== '/api/admin/me') document.dispatchEvent(new Event('qlv:unauthorized'));
       throw err;
     }
     return data;
@@ -231,6 +232,25 @@ export async function loadQuiz(id) {
   return quiz;
 }
 
+// "15:33 ngày 29/12/2026", theo giờ Việt Nam như các câu báo của máy chủ.
+export function endTime(iso) {
+  const at = (options) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', ...options });
+  return `${at({ hour: '2-digit', minute: '2-digit' })} ngày ${at({ day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+}
+
+// Mở quiz để xem bảng xếp hạng: quiz đã hết hạn vẫn xem được kết quả cuối, chỉ không làm bài được nữa.
+export async function loadBoardQuiz(id) {
+  try {
+    return await loadQuiz(id);
+  } catch (err) {
+    if (err.status !== 403) throw err;
+    const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}/leaderboard`);
+    if (!quiz.endedAt) throw err;
+    state.quiz = { id: quiz.id, title: quiz.title, endedAt: quiz.endedAt, questions: Array(quiz.questionCount).fill({ question: '', options: [] }) };
+    return state.quiz;
+  }
+}
+
 // Lượt chơi gần nhất giữ qua F5 để tiếp tục chơi dở hoặc vẫn lưu được điểm:
 // qlv_last_play = { quizId, attemptId, completed, localScore }.
 export function saveLastPlay(play) {
@@ -287,7 +307,8 @@ export function showScreen(name, opts = {}) {
   requested = name;
   if (name === 'study' || name === 'guessing') preloadBody();
   const sameScreen = prev === name;
-  const mode = opts.history || (prev && !sameScreen && !swapping ? 'push' : 'replace');
+  // Khung chat đang mở thì bước trên cùng là của nó: màn mới thế chỗ, khung chat tự thêm lại bước của mình sau đó.
+  const mode = opts.history || (prev && !sameScreen && !swapping && !history.state?.chatOpen ? 'push' : 'replace');
   const adminContext = opts.adminContext
     ?? history.state?.adminContext
     ?? (name === 'create' || name === 'bank' || name === 'guessing' || name === 'study' || name === 'shift');
@@ -296,11 +317,14 @@ export function showScreen(name, opts = {}) {
   const params = new URLSearchParams();
   const keepQuizInUrl = name === 'play' || name === 'result' || name === 'leaderboard'
     || (name === 'create' && (tab === 'play' || tab === 'leaderboard'));
-  if (state.quiz && keepQuizInUrl) params.set('quiz', state.quiz.id);
+  // Quiz chưa tải xong hoặc tải hỏng vẫn phải còn mã trong địa chỉ, nếu không tải lại trang sẽ rơi vào Study.
+  const quizId = state.quiz?.id ?? opts.quizId;
+  if (quizId && keepQuizInUrl) params.set('quiz', quizId);
   const url = `${location.pathname}${params.toString() ? `?${params}` : ''}${HASH_BY_SCREEN[name]}`;
   const historyState = { ...(history.state || {}), screen: name, adminContext };
   if (name === 'create' && tab) historyState.tab = tab;
   else delete historyState.tab;
+  delete historyState.chatOpen;
   delete historyState.studyOpen;   // dấu "đang mở bài" của study.js chỉ thuộc về bước lịch sử đã tạo nó
   if (mode === 'push') history.pushState(historyState, '', url);
   else if (mode === 'replace') history.replaceState(historyState, '', url);
@@ -341,6 +365,18 @@ export function showScreen(name, opts = {}) {
   document.startViewTransition(swap).ready.catch(() => {});
 }
 
+// Khung chat che gần hết màn hẹp nên giữ một bước lịch sử riêng (chatOpen): Back đóng khung chat trước, trang phía sau đứng yên.
+// Đăng ký ngay khi nạp module để chạy trước mọi trình nghe popstate khác. `layer(e)` trả về true là đã xử lý xong.
+let backLayer = null;
+export function setBackLayer(layer) {
+  backLayer = layer;
+}
+const dropChatMark = () => history.replaceState({ ...history.state, chatOpen: undefined }, '', location.href);
+window.addEventListener('popstate', (e) => {
+  if (backLayer?.(e)) e.stopImmediatePropagation();
+  else if (e.state?.chatOpen) dropChatMark();   // bấm Forward tới bước của khung chat đã đóng
+});
+
 // Nút Back/Forward của trình duyệt: dựng lại màn từ history.state, nạp lại quiz nếu URL trỏ tới quiz khác.
 async function onPopState(e) {
   const params = new URLSearchParams(location.search);
@@ -357,7 +393,7 @@ async function onPopState(e) {
   if (isPlayerMode() && (target === 'guessing' || target === 'study' || target === 'shift' || target === 'bank' || target === 'create')) target = 'play';
   if (id && state.quiz?.id !== id) {
     try {
-      await loadQuiz(id);
+      await (target === 'leaderboard' || tab === 'leaderboard' ? loadBoardQuiz(id) : loadQuiz(id));
     } catch (err) {
       if (isRefusal(err)) playQuiz.explainEmpty(err.message);
       if (!isRefusal(err) || target !== 'play') toastError(err, () => location.reload());
@@ -394,7 +430,15 @@ export function loadAppScreens() {
   return appScreens;
 }
 
+// Người chơi vào từ link quiz chưa tải các màn của ứng dụng.
+export async function openStudy() {
+  await loadAppScreens();
+  document.body.classList.remove('is-player');
+  showScreen('study');
+}
+
 async function boot() {
+  if (history.state?.chatOpen) dropChatMark();   // tải lại trang thì khung chat đã đóng
   const params = new URLSearchParams(location.search);
   const id = parseQuizId(params.get('quiz'));
   // Link quiz bị chép thiếu ký tự: vẫn vào màn làm bài để nói rõ, thay vì mở Study như không có gì.
@@ -447,10 +491,10 @@ async function boot() {
     const loadingScreen = wantsBoard || (!isPlayerMode() && tabBeforeReload === 'leaderboard')
       ? 'leaderboard'
       : 'play';
-    showScreen(loadingScreen, { loading: true, history: 'replace', adminContext });
+    showScreen(loadingScreen, { loading: true, history: 'replace', adminContext, quizId: id });
     const fontReady = titleFont();
     try {
-      await loadQuiz(id);
+      await (loadingScreen === 'leaderboard' ? loadBoardQuiz(id) : loadQuiz(id));
     } catch (err) {
       if (err.status === 403 && !wantsBoard && await restoreEndedPlay(id)) return showScreen('result', { history: 'replace' });
       if (isRefusal(err)) playQuiz.explainEmpty(err.message);
@@ -467,7 +511,7 @@ async function boot() {
     return showScreen('create', { history: 'replace', tab: initialTab });
   }
   // Study là trang chính: mở app không kèm đường dẫn riêng thì vào đây.
-  showScreen(id ? 'play' : 'study', { history: 'replace', tab: tabBeforeReload });
+  showScreen(id ? 'play' : 'study', { history: 'replace', tab: tabBeforeReload, quizId: id });
 }
 
 boot();

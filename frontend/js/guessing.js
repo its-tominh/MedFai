@@ -1,7 +1,7 @@
 // Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh), phần Khám phá và phần Mô phỏng.
 // File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; ba tab còn lại nằm ở partGame.js, caseGame.js và simTab.js.
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
-import { $, debounce, escapeHtml, showScreen, toast } from './app.js';
+import { $, debounce, escapeHtml, showScreen, storage, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
@@ -69,13 +69,41 @@ const stage = {
     $(`#anatomy-sex-switch [value="${next}"]`).checked = true;
     if (active) loadModel(sessionSeq);
   },
+  remember,
   // Gọi khi ca bệnh vừa đổi: chỉ tải lại khi người bệnh khác giới với mô hình đang có hoặc đang tải.
   syncBody() { if (viewer && bodySex() !== requestedSex) loadModel(sessionSeq); },
 };
 
+// ---------- Nhớ lượt chơi qua lần tải lại trang ----------
+
+// Điện thoại hay tự tải lại trang khi chuyển qua app khác. Để quá lâu thì mở lại như mới (Sun chọn 15 phút, 29/12/2026).
+const NOW_KEY = 'qlv_guess_now';   // { at, tab, parts, cases }, chỉ trên máy này
+const KEEP_MS = 15 * 60 * 1000;
+let recalled = false;
+
+function remember() {
+  if (active && recalled) storage.set(NOW_KEY, { at: Date.now(), tab, parts: partGame.snapshot(), cases: caseGame.snapshot() });
+}
+
+function recallOnce() {
+  if (recalled) return;
+  recalled = true;
+  const saved = storage.get(NOW_KEY);
+  const age = Date.now() - saved?.at;
+  if (!(age >= 0 && age < KEEP_MS)) {
+    storage.remove(NOW_KEY);
+    return;
+  }
+  if (saved.tab in TABS) tab = saved.tab;
+  partGame.recall(saved.parts);
+  caseGame.recall(saved.cases);
+}
+
 // ---------- Khởi tạo nhẹ (gọi 1 lần lúc boot, KHÔNG tải mã 3D) ----------
 
 export function init() {
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
   partGame.init(stage);
   caseGame.init(stage);
   simTab.init(stage);
@@ -174,6 +202,7 @@ export function init() {
 export function enter({ guessSet, part } = {}) {
   document.title = PAGE_TITLE;
   active = true;
+  recallOnce();
   if (guessSet) {
     tab = 'parts';
     partGame.requestSet(guessSet);
@@ -234,6 +263,7 @@ function selectTab(next) {
   closeCelebration(true);
   hideTooltip();
   tab = next;
+  remember();
   renderTab();
   TABS[tab]?.enter();
   if (viewer) loadModel(sessionSeq);
@@ -624,7 +654,8 @@ function showSearchResults(input) {
 function renderSearchResults(rawQuery) {
   const box = $('#anatomy-search-results');
   if (!stage.viewer) return;
-  const query = libs.vi.normalizeSearchText(rawQuery);
+  const wanted = libs.vi.familiarName(rawQuery);
+  const query = libs.vi.normalizeSearchText(wanted);
   if (!query) {
     box.innerHTML = '<p class="hint">Nhập tên tiếng Việt hoặc tiếng Anh để lọc và phóng tới bộ phận.</p>';
     return;
@@ -632,7 +663,7 @@ function renderSearchResults(rawQuery) {
   // Tên bắt đầu bằng từ khóa đứng trước: gõ "gan" thì Gan phải trên Cơ gân kheo, đúng cả dấu thì trên nữa ("thận" trước Thanh quản).
   // Sau đó đến tên có chứa từ khóa, cuối cùng là các cơ chỉ khớp theo tên nhóm.
   // Trọn từ đứng trước nữa: gõ "than" thì Thận trên Thanh quản.
-  const typed = rawQuery.trim().toLowerCase().normalize('NFC');
+  const typed = wanted.trim().toLowerCase().normalize('NFC');
   const exact = (text) => text.toLowerCase().normalize('NFC').includes(typed);
   const rank = (info) => {
     const name = libs.vi.normalizeSearchText(info.viName);

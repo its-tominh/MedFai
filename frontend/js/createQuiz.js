@@ -1,6 +1,6 @@
 // Màn 1: tạo quiz thủ công, AI soạn giúp (RAG + Gemini), duyệt nháp & cài thời hạn trước khi công khai, nạp kho tri thức, quản lý quiz & xuất lead.
 import {
-  $, api, storage, toast, toastError, debounce, escapeHtml, setBusy, copyText, quizUrl, loadQuiz, showScreen,
+  $, api, storage, toast, toastError, debounce, escapeHtml, setBusy, copyText, quizUrl, loadBoardQuiz, loadQuiz, showScreen,
   state, clearSelectedQuiz,
 } from './app.js';
 import * as playQuiz from './playQuiz.js';
@@ -19,7 +19,7 @@ const KB_DIRECT_FILE_BYTES = 3 * 1024 * 1024;   // file lớn hơn thì tải l�
 const KB_STEP_TIMEOUT_MS = 60_000;
 const KB_QUOTA_WAIT_MS = 60_000;
 const KB_QUOTA_RETRIES = 5;
-const MAX_IMAGE_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_FILE_BYTES = 15 * 1024 * 1024;
 const KB_SOURCE_LABELS = { text: 'Văn bản', file: 'File', url: 'Link' };
 const QUIZ_CATEGORY_OPTIONS = [
   ['giai-phau', 'Giải phẫu'],
@@ -37,6 +37,7 @@ const MINE_SEARCH_DEBOUNCE_MS = 150;
 let aiStepTimer = 0;
 let kbDocs = [];
 let kbIngestingId = null;  // tài liệu dài đang được nạp tiếp trong trang này
+export const dismissConfirm = () => closeConfirm?.();
 let closeConfirm = null;   // hộp xác nhận xoá đang mở: gọi để đóng (coi như Huỷ)
 let adminSession = null;
 let lastCreated = null;
@@ -115,6 +116,21 @@ function markUnsaved(e) {
   else if (e.target.closest('#created-result')) unsaved.review = true;
 }
 
+const EDIT_BUTTONS = ['clear-q-image', 'remove-question', 'review-add-question', 'pick-unsplash-photo', 'auto-unsplash']
+  .map((action) => `button[data-action="${action}"]`).join(', ');
+
+// Khung sửa quiz sắp bị đóng hoặc thay bằng quiz khác: hỏi trước khi bỏ phần chưa lưu. Trả về false là ở lại.
+async function mayDropReview() {
+  if (!unsaved.review) return true;
+  const ok = await confirmDialog({
+    title: 'Bỏ phần vừa sửa?',
+    body: `Bạn đã sửa quiz "${lastCreated?.title || ''}" nhưng chưa lưu. Nếu tiếp tục, phần vừa sửa sẽ mất.`,
+    confirmLabel: 'Bỏ thay đổi',
+  });
+  if (ok) unsaved.review = false;
+  return ok;
+}
+
 export function init() {
   document.addEventListener('input', markUnsaved);
   document.addEventListener('change', markUnsaved);
@@ -124,6 +140,11 @@ export function init() {
   buildEditors();
   initCustomSelects();
   $('#screen-create').addEventListener('error', onCreateImageError, true);
+
+  // Xoá, thêm câu hoặc đổi ảnh không phát ra sự kiện nhập liệu nhưng cũng là sửa chưa lưu.
+  for (const [box, key] of [['#manual-form', 'manual'], ['#created-result', 'review']]) {
+    $(box).addEventListener('click', (e) => { if (e.target.closest(EDIT_BUTTONS)) unsaved[key] = true; });
+  }
 
   document.querySelectorAll('.tab').forEach((tab) =>
     tab.addEventListener('click', () => {
@@ -296,6 +317,7 @@ function selectTab(name, opts = {}) {
     openEmbeddedLeaderboard(opts);
   } else {
     document.title = DEFAULT_PAGE_TITLE;
+    if (unsaved.review) $('#created-result').hidden = false;   // khung đang sửa dở bị giấu lúc xem tab Chơi, BXH
     if (name === 'mine') loadMyQuizzes();
     if (name === 'knowledge') loadKnowledgeDocs();
   }
@@ -400,9 +422,10 @@ async function onPlayQuickPickClick(e) {
 }
 
 // Quiz chưa mở hoặc đã hết hạn thì máy chủ không trả bản công khai, nhưng người soạn vẫn cần xem bảng xếp hạng.
-async function loadBoardQuiz(id) {
+// Bản nháp và quiz chưa tới giờ chỉ chủ quiz xem được, nên lấy qua trang quản lý.
+async function openBoardQuiz(id) {
   try {
-    await loadQuiz(id);
+    await loadBoardQuiz(id);
   } catch (err) {
     if (err.status !== 403) throw err;
     const { quiz } = await api(`/api/quizzes/${encodeURIComponent(id)}/detail`, { admin: true });
@@ -425,7 +448,7 @@ async function onLeaderboardQuickPickClick(e) {
   const id = btn.dataset.pickLb;
   setBusy(btn, true, 'Đang mở...');
   try {
-    await loadBoardQuiz(id);
+    await openBoardQuiz(id);
     showScreen('leaderboard');
   } catch (err) {
     toastError(err, () => btn.click());
@@ -477,7 +500,7 @@ async function refreshHealth() {
       [h.pinecone, 'Chưa dùng được tài liệu ôn tập'],
     ].filter(([s]) => !s?.ok);
     box.innerHTML = problems
-      .map(([s, label]) => `<span class="chip bad" title="${escapeHtml(s?.message || '')}">${label}</span>`)
+      .map(([, label]) => `<span class="chip bad">${label}</span>`)
       .join('');
   } catch (err) {
     box.innerHTML = `<span class="chip bad">${escapeHtml(err.message)}</span>`;
@@ -493,7 +516,7 @@ function compressImageToDataUrl(file, maxDim = 960, quality = 0.82) {
       return;
     }
     if (file.size > MAX_IMAGE_FILE_BYTES) {
-      reject(new Error('File ảnh quá lớn (tối đa 4 MB).'));
+      reject(new Error('File ảnh quá lớn (tối đa 15 MB).'));
       return;
     }
     const reader = new FileReader();
@@ -1080,6 +1103,7 @@ async function onManualSave(e) {
   const hashtags = $('#manual-hashtags')?.value.trim() || undefined;
 
   const btn = e.submitter;
+  if (!await mayDropReview()) return;
   setBusy(btn, true, 'Đang lưu bản nháp...');
   try {
     const { quiz } = await api('/api/quizzes', {
@@ -1281,6 +1305,7 @@ function syncAiSubmitLabel() {
 async function onGenerate(e) {
   e.preventDefault();
   if (!requireToken()) return;
+  if (!await mayDropReview()) return;
   const btn = $('#ai-submit');
   const questionCount = aiQuestionCount();
   const hashtags = $('#ai-hashtags')?.value.trim() || undefined;
@@ -1326,6 +1351,7 @@ async function onGenerateFromFigures() {
   if (!requireToken()) return;
   const topicInput = $('#ai-topic');
   if (!topicInput.reportValidity()) return;
+  if (!await mayDropReview()) return;
   const btn = $('#figure-submit');
   setBusy(btn, true, 'Đang tìm hình...');
   try {
@@ -1802,6 +1828,11 @@ async function saveDraftOrPublish(id, targetStatus, btn) {
     return;
   }
   if (!payload) return;
+  if (targetStatus === 'published' && payload.endsAt && new Date(payload.endsAt).getTime() <= Date.now()) {
+    toast('Giờ đóng của quiz đã qua. Bạn sửa hoặc xoá giờ đóng rồi công khai lại nhé.', 'error', 7000);
+    $('#review-ends-at')?.focus();
+    return;
+  }
   setBusy(btn, true, targetStatus === 'published' ? 'Đang công khai...' : 'Đang lưu nháp...');
   try {
     const { quiz } = await api(`/api/quizzes/${id}`, {
@@ -2039,7 +2070,7 @@ async function onQuizListClick(e) {
       showScreen('play');
       $('#panel-play')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'board') {
-      await loadBoardQuiz(id);
+      await openBoardQuiz(id);
       showScreen('leaderboard');
       $('#panel-leaderboard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (action === 'edit' && lastCreated) {
@@ -2049,7 +2080,7 @@ async function onQuizListClick(e) {
       $('#panel-manual').scrollIntoView({ behavior: 'smooth', block: 'start' });
       toast('Đã chép vào form Tự soạn. Chỉnh sửa rồi bấm "Lưu bản nháp quiz".');
     } else if (action === 'manage') {
-      await openQuizManager(id, btn);
+      if (await mayDropReview()) await openQuizManager(id, btn);
     } else if (action === 'publish') {
       await saveDraftOrPublish(id, 'published', btn);
     } else if (action === 'save-draft') {
@@ -2059,7 +2090,7 @@ async function onQuizListClick(e) {
     } else if (action === 'clear-schedule') {
       await savePublishedSchedule(id, true, btn);
     } else if (action === 'close-review') {
-      unsaved.review = false;
+      if (!await mayDropReview()) return;
       $('#created-result').hidden = true;
     } else if (action === 'csv') {
       await downloadLeads(id, btn);
@@ -2075,7 +2106,7 @@ async function onQuizListClick(e) {
 
 // Hộp xác nhận dùng lại kính mờ của popup "Xem hướng dẫn nhanh?". Trả về true khi bấm nút xác nhận;
 // Huỷ, Esc, bấm ra ngoài hoặc rời màn đều là false. Focus mặc định ở "Huỷ" vì hành động không hoàn tác được.
-function confirmDialog({ title, body, confirmLabel }) {
+export function confirmDialog({ title, body, confirmLabel }) {
   closeConfirm?.();
   const modal = $('#confirm-modal');
   const okBtn = $('#confirm-ok');
@@ -2133,6 +2164,7 @@ async function deleteQuiz(id, btn) {
     myQuizzes = myQuizzes.filter((q) => q.id !== id);
     if (lastCreated?.id === id) {
       lastCreated = null;
+      unsaved.review = false;
       $('#created-result').hidden = true;
     }
     if (state.quiz?.id === id) clearSelectedQuiz();

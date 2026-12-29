@@ -169,7 +169,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 - CSV export must keep formula-injection protection (the existing `cell()` helper).
 
 ### Environment variables
-- Read via `process.env` after `import 'dotenv/config'` on the first line of `server.js`. Missing required variable = `AppError(503, 'Máy chủ chưa cấu hình ... (thiếu X trong file .env).')` plus a startup warning; NEVER mock a missing service.
+- Read via `process.env` after `import 'dotenv/config'` on the first line of `server.js`. Missing required variable = `AppError(503, 'Máy chủ chưa cấu hình ... (thiếu X trong file .env).')` plus a startup warning (AI and the knowledge base: a plain sentence for the user, the variable name only in `console.error`); NEVER mock a missing service.
 - New variable: add to `.env.example` (empty or safe default) with a comment; add it to the README table only when it switches on a feature.
 
 ### Gemini & RAG
@@ -182,7 +182,7 @@ Plain HTML/CSS/JS, no UI or animation library. Colours only from the tokens in `
 - Retrieval: the topic plus up to 3 AI-generated sub-queries, by meaning and by keyword, fused by rank, sized by `contextBudget(count)`, always filtered to the allowed document ids. A failed sub-query step must not block quiz generation.
 - URL ingestion must keep the SSRF guard in `knowledgeSources.js` (public IPs only, checked after DNS resolution, ports 80/443, max 3 redirects).
 - Pinecone failing or unconfigured: still generate the quiz but return a warning in `warnings[]` — never fail silently.
-- Map provider errors with `toGenerationAppError()` (after retries and fallback; messages name Gemini or Motapis): `refused` → 502 "từ chối yêu cầu từ MedFai"; 429 → `AppError` 429 "hết hạn mức"; 400/401/403 → 502 "check the key"; 404 → 502 "change GEMINI_MODEL"; 5xx or no status → 502 "Gemini đang quá tải"; anything else → 502.
+- Map provider errors with `toGenerationAppError()` (after retries and fallback). Messages for users never name a provider, key or model; the cause goes to `console.error`: 429 → `AppError` 429 "AI đã hết lượt dùng"; `refused` → 502 "Dịch vụ AI đang từ chối yêu cầu từ MedFai"; 400/401/403/404 → 502 "AI đang tạm ngưng"; 5xx, no status or anything else → 502 "AI đang quá tải".
 
 ### Public API schemas
 The schemas are the contract with the frontend: field names must stay exactly as written in `docs/context/api.md`. Read that file before adding or changing a route or a call to it.

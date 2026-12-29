@@ -16,13 +16,18 @@ const MIN_QUERY_TOP_K = 8;      // số đoạn tối thiểu lấy cho mỗi c�
 let pinecone = null;
 let genai = null;
 
+function notConfigured(name) {
+  console.error(`[vectorDb] Thiếu ${name} trong file .env.`);
+  return new AppError(503, 'Kho tài liệu chưa sẵn sàng. Bạn thử lại sau nhé.');
+}
+
 export function isPineconeConfigured() {
   return Boolean(process.env.PINECONE_API_KEY && process.env.PINECONE_INDEX);
 }
 
 export function getPinecone() {
   if (!process.env.PINECONE_API_KEY) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình Pinecone (thiếu PINECONE_API_KEY trong file .env).');
+    throw notConfigured('PINECONE_API_KEY');
   }
   if (!pinecone) pinecone = new Pinecone({ apiKey: process.env.PINECONE_API_KEY });
   return pinecone;
@@ -38,14 +43,14 @@ export const SHARED_NAMESPACE = `${NAMESPACE}--shared`;
 // Báo thiếu cấu hình ngay từ đầu, trước khi nhận và đọc một file lớn.
 export function assertIngestReady() {
   if (!isPineconeConfigured()) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình Pinecone (thiếu PINECONE_API_KEY hoặc PINECONE_INDEX).');
+    throw notConfigured('PINECONE_API_KEY hoặc PINECONE_INDEX');
   }
   getGenAI();
 }
 
 function getIndex(namespace) {
   if (!isPineconeConfigured()) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình Pinecone (thiếu PINECONE_API_KEY hoặc PINECONE_INDEX).');
+    throw notConfigured('PINECONE_API_KEY hoặc PINECONE_INDEX');
   }
   if (!namespace) throw new AppError(500, 'Thiếu ngăn lưu của kho tri thức.');
   return getPinecone().index({ name: process.env.PINECONE_INDEX, namespace });
@@ -53,7 +58,7 @@ function getIndex(namespace) {
 
 function getGenAI() {
   if (!process.env.GEMINI_API_KEY) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình Gemini (thiếu GEMINI_API_KEY trong file .env).');
+    throw notConfigured('GEMINI_API_KEY');
   }
   if (!genai) genai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   return genai;
@@ -62,9 +67,12 @@ function getGenAI() {
 function toEmbedError(err) {
   if (err instanceof AppError) return err;
   console.error('[vectorDb] Tạo embedding thất bại:', err.status || '', err.message);
-  if (err.status === 429) return new AppError(429, 'Gemini đã hết lượt đọc tài liệu trong lúc này. Vui lòng đợi khoảng 1 phút rồi thử lại.');
-  if ([400, 401, 403, 404].includes(err.status)) return new AppError(502, 'Gemini từ chối tạo vector. Kiểm tra lại GEMINI_API_KEY và GEMINI_EMBEDDING_MODEL.');
-  return new AppError(502, 'Gemini đang quá tải nên chưa đọc được tài liệu. Vui lòng thử lại sau ít phút.');
+  if (err.status === 429) return new AppError(429, 'AI đã hết lượt đọc tài liệu trong lúc này. Vui lòng đợi khoảng 1 phút rồi thử lại.');
+  if ([400, 401, 403, 404].includes(err.status)) {
+    console.error('[vectorDb] Kiểm tra lại GEMINI_API_KEY và GEMINI_EMBEDDING_MODEL trong .env.');
+    return new AppError(502, 'AI đang tạm ngưng nên chưa đọc được tài liệu. Bạn thử lại sau nhé.');
+  }
+  return new AppError(502, 'AI đang quá tải nên chưa đọc được tài liệu. Vui lòng thử lại sau ít phút.');
 }
 
 async function embed(texts, taskType) {
@@ -82,7 +90,7 @@ async function embed(texts, taskType) {
       throw toEmbedError(err);
     }
     if (!res.embeddings || res.embeddings.length !== batch.length) {
-      throw new AppError(502, 'Gemini trả về số lượng vector không khớp khi tạo embedding.');
+      throw new AppError(502, 'AI chưa đọc hết tài liệu. Bạn thử lại nhé.');
     }
     vectors.push(...res.embeddings.map((e) => e.values));
   }
@@ -222,7 +230,7 @@ export async function ingestChunks({ namespace, docId, title, sourceType, startI
   } catch (err) {
     if (err instanceof AppError) throw err;
     console.error('[vectorDb] Ghi Pinecone thất bại:', err.message);
-    throw new AppError(502, 'Không lưu được tài liệu vào Pinecone. Vui lòng thử lại sau ít phút.');
+    throw new AppError(502, 'Chưa lưu được tài liệu. Vui lòng thử lại sau ít phút.');
   }
 }
 

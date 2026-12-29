@@ -10,7 +10,7 @@ const RESULTS_KEY = 'qlv_study_mocks'; // { [mốc ms]: { right, total } }, đ�
 const HURRY_MS = 60000;                // phút cuối đồng hồ đổi màu
 const SPOKEN_MINUTES = [5, 1];         // chỉ đọc giờ còn lại cho trình đọc màn hình ở các mốc này
 
-let host = null;        // { ward(), lessons(), count(id), pick(id), toItem(id, qid), quizOf(id, qid), scope(), record(items), review(items), openLesson, source(quiz), onClose }
+let host = null;        // { ward(), lessons(), count(id), pick(id), toItem(id, qid), quizOf(id, qid), scope(), record(items), review(items), openLesson, source(quiz), onClose, onView }
 let view = null;        // null | 'form' | 'run' | 'done'
 let run = null;         // như run trong bộ nhớ, mỗi câu kèm quiz
 let asking = false;     // đang hỏi lại trước khi nộp
@@ -70,10 +70,18 @@ export function leaveMock() {
   show();
 }
 
+export const isMockRunning = () => view === 'run';
+
+// Rời bài đang làm mà không nộp: bài và đồng hồ nằm trong bộ nhớ, bấm "Thi thử" là làm tiếp.
+export function pauseMock() {
+  if (view === 'run') close();
+}
+
 function show() {
   card().hidden = !view;
   $('#screen-study').classList.toggle('is-mock', view === 'run' || view === 'done');
   $('#study-mock-open').setAttribute('aria-expanded', String(Boolean(view)));
+  host.onView();
 }
 
 function close() {

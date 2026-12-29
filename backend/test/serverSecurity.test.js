@@ -282,6 +282,7 @@ function createMemoryDb() {
       quizzes.delete(id);
       return true;
     },
+    async getLeaderboard() { return []; },
     async getLeads(quizId) {
       return [...leads.values()].filter((l) => l.quiz_id === quizId);
     },
@@ -295,6 +296,7 @@ function createMemoryDb() {
         completed_at: null,
         lead_submitted_at: null,
         lead_player: null,
+        boosts: {},
       };
       attempts.set(attemptId, row);
       return row;
@@ -302,6 +304,12 @@ function createMemoryDb() {
     async getQuizAttempt(attemptId, quizId) {
       const row = attempts.get(attemptId);
       return row && row.quiz_id === quizId ? row : null;
+    },
+    async recordAttemptBoost({ attemptId, quizId, questionIndex, boost, use }) {
+      const row = attempts.get(attemptId);
+      if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
+      row.boosts = { [boost]: use, ...row.boosts };
+      return row.boosts;
     },
     async recordAttemptAnswer({ attemptId, quizId, questionIndex, answer, completed, nextDelayMs = 0 }) {
       const row = attempts.get(attemptId);
@@ -1104,4 +1112,57 @@ test('POST /api/quizzes/:id/next: đồng hồ câu sau chạy từ lúc bấm "
   assert.ok(again.body.elapsedMs >= 10_000, 'gọi lại không được thêm giờ');
   await call(`${base}/check`, { attemptId, questionIndex: 1, choice: 0 });
   assert.ok(row.answers[1].elapsedMs >= 10_000);
+});
+
+test('trợ giúp ghi ở máy chủ ngay khi bấm: tải lại trang vẫn còn, mỗi quyền một lần, có tính vào điểm', async (t) => {
+  const { db, req } = startTestServer(t);
+  const call = async (path, body) => {
+    const res = await req(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return { status: res.status, body: await res.json() };
+  };
+  const quiz = await db.getQuiz(db.dailyId);
+  const base = `/api/quizzes/${db.dailyId}`;
+  const { body: { attemptId } } = await call(`${base}/attempts`, {});
+  const row = await db.getQuizAttempt(attemptId, db.dailyId);
+  const boost = (questionIndex, name) => call(`${base}/boost`, { attemptId, questionIndex, boost: name });
+
+  assert.equal((await boost(0, 'la')).status, 400);
+  assert.equal((await boost(1, 'freeze')).status, 409, 'câu chưa mở');
+
+  row.question_started_at = new Date(Date.now() - 6_000);
+  const { boosts } = (await boost(0, 'freeze')).body;
+  assert.equal(boosts.freeze.index, 0);
+  assert.ok(boosts.freeze.elapsedMs >= 6_000 && boosts.freeze.elapsedMs < 8_000);
+
+  const fifty = await call(`${base}/boost-fifty`, { attemptId, questionIndex: 0 });
+  const again = await call(`${base}/boost-fifty`, { attemptId, questionIndex: 0 });
+  assert.equal(fifty.status, 200);
+  assert.deepEqual(again.body, fifty.body, 'bấm lại cùng câu thì bỏ đúng hai đáp án cũ');
+
+  const resumed = (await call(`${base}/attempts/${attemptId}`)).body.attempt;
+  assert.deepEqual(resumed.boosts.freeze, boosts.freeze);
+  assert.equal(resumed.boosts.fifty.removeIndices.length, 2);
+  assert.ok(!resumed.boosts.fifty.removeIndices.includes(quiz.questions[0].correctIndex));
+
+  // Không gửi kèm "freeze" như sau khi tải lại trang: máy chủ vẫn tính theo lần bấm đã ghi.
+  row.question_started_at = new Date(Date.now() - 20_000);
+  const checked = await call(`${base}/check`, { attemptId, questionIndex: 0, choice: quiz.questions[0].correctIndex });
+  assert.equal(checked.body.elapsedMs, row.answers[0].elapsedMs, 'trang nhận đúng số giờ máy chủ dùng để tính điểm');
+  assert.equal(row.answers[0].freeze, true);
+  assert.equal(row.answers[0].fifty, true);
+
+  await call(`${base}/next`, { attemptId, questionIndex: 1 });
+  assert.equal((await boost(1, 'freeze')).status, 409, 'quyền đã dùng ở câu trước');
+  assert.equal((await call(`${base}/boost-fifty`, { attemptId, questionIndex: 1 })).status, 409);
+});
+
+test('GET /api/quizzes/:id/leaderboard: quiz đã hết hạn vẫn xem được bảng, kèm giờ kết thúc', async (t) => {
+  const { db, req } = startTestServer(t);
+  const quiz = await db.getQuiz(db.dailyId);
+  const board = async () => (await req(`/api/quizzes/${db.dailyId}/leaderboard`)).json();
+  quiz.ends_at = new Date(Date.now() + 60_000).toISOString();
+  assert.deepEqual((await board()).quiz, { id: db.dailyId, title: quiz.title, questionCount: quiz.questions.length, endedAt: null });
+  quiz.ends_at = new Date(Date.now() - 1000).toISOString();
+  assert.equal((await req(`/api/quizzes/${db.dailyId}`)).status, 403);
+  assert.equal((await board()).quiz.endedAt, quiz.ends_at);
 });
