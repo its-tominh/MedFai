@@ -7,6 +7,8 @@ const current = new AsyncLocalStorage();
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const BUDGET_WARNING = 0.8;
 const DEFAULT_CHAT_LIMIT = 20;
+const DEFAULT_UNVERIFIED_DAILY_LIMIT = 1;
+const DEFAULT_UNVERIFIED_CHAT_LIMIT = 5;
 
 const isOn = (value, fallback) => (value === undefined || value === '' ? fallback : String(value).trim().toLowerCase() === 'true');
 
@@ -26,6 +28,9 @@ export function readAiPolicy() {
     dailyLimit: amount('AI_DAILY_LIMIT'),
     monthlyLimit: amount('AI_MONTHLY_LIMIT'),
     chatDailyLimit: amount('AI_CHAT_DAILY_LIMIT') ?? DEFAULT_CHAT_LIMIT,
+    unverifiedDailyLimit: amount('AI_UNVERIFIED_DAILY_LIMIT') ?? DEFAULT_UNVERIFIED_DAILY_LIMIT,
+    unverifiedChatDailyLimit: amount('AI_UNVERIFIED_CHAT_DAILY_LIMIT') ?? DEFAULT_UNVERIFIED_CHAT_LIMIT,
+    requireEmailVerified: isOn(process.env.AI_REQUIRE_EMAIL_VERIFIED, false),
     dailyBudgetVnd: amount('AI_DAILY_BUDGET_VND'),
     inputPrice: amount('AI_PRICE_INPUT_VND'),
     outputPrice: amount('AI_PRICE_OUTPUT_VND'),
@@ -60,17 +65,24 @@ function warnBudget(spent, budget) {
   }
 }
 
-// run nhận { usedToday }: số lượt cùng loại hôm nay của tài khoản, không tính lượt này.
-export async function withAiUsage({ accountId = null, kind }, run) {
+// run nhận { usedToday, limit }: số lượt cùng loại hôm nay của tài khoản (chưa tính lượt này) và hạn mức hiệu lực.
+export async function withAiUsage({ accountId = null, kind, db: dbClient = db }, run) {
   const policy = readAiPolicy();
-  // Trò chuyện luôn có trần lượt mỗi ngày, nên không đếm được thì không cho gọi.
-  const enforced = kind === 'chat' || policy.limitsEnabled || policy.dailyBudgetVnd !== null;
+  // Trò chuyện và chính sách theo trạng thái xác minh email luôn cần đếm lượt, nên không đếm được thì không cho gọi.
+  const enforced = kind === 'chat'
+    || policy.limitsEnabled
+    || policy.dailyBudgetVnd !== null
+    || policy.requireEmailVerified
+    || policy.unverifiedDailyLimit !== null
+    || policy.unverifiedChatDailyLimit !== null;
   let id = null;
   let usedToday = 0;
+  let limit = null;
   try {
-    const started = await db.startAiUsage({ accountId, kind, policy, since: vnPeriodStarts() });
+    const started = await dbClient.startAiUsage({ accountId, kind, policy, since: vnPeriodStarts() });
     id = started.id;
     usedToday = started.usedToday;
+    limit = started.limit ?? null;
     warnBudget(started.spentToday, policy.dailyBudgetVnd);
   } catch (err) {
     // Chưa chạy db:init mà cũng chưa bật giới hạn nào: vẫn soạn quiz như trước, chỉ không đo được.
@@ -81,12 +93,12 @@ export async function withAiUsage({ accountId = null, kind }, run) {
   const usage = { model: null, inputTokens: null, outputTokens: null };
   let status = 'failed';
   try {
-    const result = await current.run(usage, run, { usedToday });
+    const result = await current.run(usage, run, { usedToday, limit });
     status = 'ok';
     return result;
   } finally {
     if (id !== null) {
-      await db.finishAiUsage({ id, status, ...usage, costVnd: estimateCost(usage, policy) })
+      await dbClient.finishAiUsage({ id, status, ...usage, costVnd: estimateCost(usage, policy) })
         .catch((err) => console.error('[aiUsage] Không ghi được kết quả gọi AI:', err.message));
     }
   }

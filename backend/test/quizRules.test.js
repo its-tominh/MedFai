@@ -89,6 +89,160 @@ describe('gracePeriodMs & pointsFor — thời gian đọc đề (đã giảm h�
     }
   });
 
+  test('frontend playQuiz.js đồng bộ logic giữ chuỗi (shield) và khôi phục khi F5 với computeScore()', async () => {
+    const src = await readFile(new URL('../../frontend/js/playQuiz.js', import.meta.url), 'utf8');
+    const graceMatch = src.match(/export function gracePeriodMs\(question\) \{[\s\S]*?\n\}/);
+    const pointsMatch = src.match(/export function pointsFor\(isCorrect, elapsedMs, question\) \{[\s\S]*?\n\}/);
+    const streakMatch = src.match(/export function streakBonusFor\(currentStreak, enabled = true\) \{[\s\S]*?\n\}/);
+    const resumeBlock = src.match(/const allowBoosts = isBoostsEnabled\(\);[\s\S]*?activeBoosts\.shield = .*?;/);
+    const answerBlock = src.match(/let shieldSaved = false;[\s\S]*?score \+= pts;/);
+    assert.ok(graceMatch && pointsMatch && streakMatch && resumeBlock && answerBlock, 'thiếu khối xử lý shield trong playQuiz.js');
+
+    const limit = Number(src.match(/const TIME_LIMIT_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const minGrace = Number(src.match(/const MIN_GRACE_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const maxGrace = Number(src.match(/const MAX_GRACE_MS = ([\d_]+);/)[1].replace(/_/g, ''));
+    const charsPerSec = Number(src.match(/const CHARS_PER_GRACE_SECOND = ([\d_]+);/)[1].replace(/_/g, ''));
+    const streakMin = Number(src.match(/const STREAK_MIN_COUNT = ([\d_]+);/)[1].replace(/_/g, ''));
+    const streakStep = Number(src.match(/const STREAK_BONUS_STEP = ([\d_]+);/)[1].replace(/_/g, ''));
+
+    // Tạo harness chạy chính xác hai đoạn logic từ playQuiz.js mà không cần DOM.
+    const createHarness = new Function('questions', 'streakBonus', 'boostsEnabled', `
+      const TIME_LIMIT_MS = ${limit};
+      const MIN_GRACE_MS = ${minGrace};
+      const MAX_GRACE_MS = ${maxGrace};
+      const CHARS_PER_GRACE_SECOND = ${charsPerSec};
+      const STREAK_MIN_COUNT = ${streakMin};
+      const STREAK_BONUS_STEP = ${streakStep};
+      const state = { quiz: { questions, streakBonus, boostsEnabled } };
+      const isStreakBonusEnabled = () => state.quiz?.streakBonus !== false;
+      const isBoostsEnabled = () => state.quiz?.boostsEnabled !== false;
+      ${graceMatch[0].replace('export ', '')}
+      ${pointsMatch[0].replace('export ', '')}
+      ${streakMatch[0].replace('export ', '')}
+      return {
+        resume(attempt) {
+          const index = attempt.currentIndex;
+          let boostsUsed = { freeze: false, shield: false, fifty: false };
+          let activeBoosts = { freeze: false, shield: false, fifty: false };
+          let score = 0;
+          let streak = 0;
+          ${resumeBlock[0]}
+          return { score, streak, activeBoosts, boostsUsed };
+        },
+        step(current, res, { usedFreeze = false, usedShield = false, elapsedMs = 1000, askedQuestion }) {
+          let streak = current.streak;
+          let score = current.score;
+          let activeBoosts = { ...current.activeBoosts };
+          ${answerBlock[0]}
+          return { score, streak, activeBoosts, shieldSaved };
+        },
+      };
+    `);
+
+    const questions = makeQuestions(5);
+    const playSeq = (answers, { streakBonus = true, boostsEnabled = true } = {}) => {
+      const h = createHarness(questions, streakBonus, boostsEnabled);
+      let cur = { score: 0, streak: 0, activeBoosts: { freeze: false, shield: false, fifty: false } };
+      answers.forEach((a, i) => {
+        if (boostsEnabled && streakBonus && a.shield) cur.activeBoosts.shield = true;
+        const correct = a.choice !== null && a.choice === questions[i].correctIndex;
+        cur = h.step(cur, { correct }, {
+          usedFreeze: boostsEnabled && Boolean(a.freeze),
+          usedShield: cur.activeBoosts.shield,
+          elapsedMs: a.elapsedMs,
+          askedQuestion: questions[i],
+        });
+      });
+      return cur;
+    };
+
+    // 1) Shield bật ở Q0 -> Q0 đúng (vẫn giữ shield) -> Q1 sai (tiêu thụ shield, giữ streak) -> Q2, Q3, Q4 đúng
+    const seq1 = [
+      { choice: 0, elapsedMs: 1_000, shield: true },
+      { choice: 9, elapsedMs: 2_000 }, // sai ở Q1
+      { choice: 2, elapsedMs: 1_000 },
+      { choice: 3, elapsedMs: 1_000 },
+      { choice: 0, elapsedMs: 1_000 },
+    ];
+    const p1 = playSeq(seq1, { streakBonus: true, boostsEnabled: true });
+    const c1 = computeScore(questions, seq1, { streakBonus: true, boostsEnabled: true });
+    assert.equal(p1.score, c1.score);
+    assert.equal(p1.streak, 4);
+    assert.equal(p1.activeBoosts.shield, false);
+
+    // 2) Shield bật ở Q0 -> Q0 sai ngay (tiêu thụ shield ở Q0)
+    const seq2 = [
+      { choice: 9, elapsedMs: 1_000, shield: true },
+      { choice: 1, elapsedMs: 1_000 },
+      { choice: 2, elapsedMs: 1_000 },
+      { choice: 3, elapsedMs: 1_000 },
+      { choice: 0, elapsedMs: 1_000 },
+    ];
+    const p2 = playSeq(seq2, { streakBonus: true, boostsEnabled: true });
+    const c2 = computeScore(questions, seq2, { streakBonus: true, boostsEnabled: true });
+    assert.equal(p2.score, c2.score);
+    assert.equal(p2.activeBoosts.shield, false);
+
+    // 3) F5 giữa chừng khi đã dùng shield ở Q0 (Q0 đúng -> F5 ở Q1 -> Q1 sai -> Q2..Q4 đúng)
+    const hResume = createHarness(questions, true, true);
+    const resumedMidShield = hResume.resume({
+      currentIndex: 1,
+      answered: [{ choice: 0, elapsedMs: 1_000, shield: true, correct: true }],
+      boosts: { shield: { index: 0 } },
+    });
+    assert.equal(resumedMidShield.activeBoosts.shield, true);
+    assert.equal(resumedMidShield.boostsUsed.shield, true);
+    assert.equal(resumedMidShield.streak, 1);
+    let afterF5 = resumedMidShield;
+    for (let i = 1; i < seq1.length; i += 1) {
+      const a = seq1[i];
+      afterF5 = hResume.step(afterF5, { correct: a.choice === questions[i].correctIndex }, {
+        usedShield: afterF5.activeBoosts.shield,
+        elapsedMs: a.elapsedMs,
+        askedQuestion: questions[i],
+      });
+    }
+    assert.equal(afterF5.score, c1.score);
+
+    // F5 sau khi shield đã cứu ở Q0 sai -> activeBoosts.shield = false
+    const resumedConsumed = hResume.resume({
+      currentIndex: 1,
+      answered: [{ choice: 9, elapsedMs: 1_000, shield: true, correct: false }],
+      boosts: { shield: { index: 0 } },
+    });
+    assert.equal(resumedConsumed.activeBoosts.shield, false);
+    assert.equal(resumedConsumed.boostsUsed.shield, true);
+    assert.equal(resumedConsumed.streak, 0);
+
+    // F5 ngay trước khi trả lời Q1 khi vừa bấm shield ở Q1 -> activeBoosts.shield = true
+    const resumedPending = hResume.resume({
+      currentIndex: 1,
+      answered: [{ choice: 0, elapsedMs: 1_000, correct: true }],
+      boosts: { shield: { index: 1 } },
+    });
+    assert.equal(resumedPending.activeBoosts.shield, true);
+    assert.equal(resumedPending.boostsUsed.shield, true);
+
+    // 4) Tắt boosts hoặc tắt streakBonus -> resumeAttempt khóa activeBoosts.shield = false và khớp computeScore
+    const hNoBoost = createHarness(questions, true, false);
+    const rNoBoost = hNoBoost.resume({
+      currentIndex: 1,
+      answered: [{ choice: 0, elapsedMs: 1_000, shield: true, freeze: true, correct: true }],
+      boosts: { shield: { index: 1 } },
+    });
+    assert.equal(rNoBoost.activeBoosts.shield, false);
+    assert.equal(rNoBoost.score, computeScore(questions.slice(0, 1), [{ choice: 0, elapsedMs: 1_000, shield: true, freeze: true }], { streakBonus: true, boostsEnabled: false }).score);
+
+    const hNoStreak = createHarness(questions, false, true);
+    const rNoStreak = hNoStreak.resume({
+      currentIndex: 1,
+      answered: [{ choice: 0, elapsedMs: 1_000, shield: true, correct: true }],
+      boosts: { shield: { index: 1 } },
+    });
+    assert.equal(rNoStreak.activeBoosts.shield, false);
+    assert.equal(rNoStreak.score, computeScore(questions.slice(0, 1), [{ choice: 0, elapsedMs: 1_000, shield: true }], { streakBonus: false, boostsEnabled: true }).score);
+  });
+
 });
 
 describe('computeScore — điểm chính thức do máy chủ tính (kèm Streak & Boost)', () => {

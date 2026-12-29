@@ -24,9 +24,14 @@ import { readAiPolicy, withAiUsage } from './aiUsage.js';
 import { normalizeProgress } from './progressRules.js';
 import { normalizeChat } from './chatRules.js';
 import { ACUPOINTS, CUN_NOTE } from './acupoints.js';
-import { answerChat, generateQuiz, generateDailyQuiz, getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, readyAnswer, searchUnsplashPhotos } from './aiAgent.js';
 import {
-  assertIngestReady, buildChunks, ingestChunks, deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone,
+  answerChat as defaultAnswerChat, generateQuiz as defaultGenerateQuiz, generateDailyQuiz,
+  getAiGenerationStatus, isGeminiConfigured, isUnsplashConfigured, lookUpBooks, readyAnswer,
+  searchUnsplashPhotos as defaultSearchUnsplashPhotos,
+} from './aiAgent.js';
+import {
+  assertIngestReady as defaultAssertIngestReady, buildChunks, ingestChunks as defaultIngestChunks,
+  deleteDocumentVectors, namespaceFor, SHARED_NAMESPACE, checkPinecone as defaultCheckPinecone,
 } from './vectorDb.js';
 import { checkFile, decodeBase64, extractFromFile, extractFromUrl, preparePages, MAX_TEXT_CHARS } from './knowledgeSources.js';
 import {
@@ -83,6 +88,12 @@ function securityHeaders(req, res, next) {
 
 export function createApp(deps = {}) {
 const db = deps.db || defaultDb;
+const checkPinecone = deps.checkPinecone || defaultCheckPinecone;
+const assertIngestReady = deps.assertIngestReady || defaultAssertIngestReady;
+const ingestChunks = deps.ingestChunks || defaultIngestChunks;
+const answerChat = deps.answerChat || defaultAnswerChat;
+const generateQuiz = deps.generateQuiz || defaultGenerateQuiz;
+const searchUnsplashPhotos = deps.searchUnsplashPhotos || defaultSearchUnsplashPhotos;
 const sendAuthCodeEmail = deps.sendAuthCodeEmail || defaultSendAuthCodeEmail;
 const exchangeGoogleCode = deps.exchangeGoogleCode || defaultExchangeGoogleCode;
 const app = express();
@@ -179,7 +190,7 @@ async function ensureTodayDailyQuiz({ force = false } = {}) {
         const sharedDocuments = await searchableDocuments(null);
         const picked = pickDailyTopic(recentTopics, Math.random, { libraryOnly: sharedDocuments.length > 0 && usesLibraryTopic(win.dailyNumber) });
         const asked = await askedQuestions(null, picked.topic);
-        const generated = await withAiUsage({ kind: 'daily_quiz' }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments, asked));
+        const generated = await withAiUsage({ kind: 'daily_quiz', db }, () => generateDailyQuiz(picked, win.dailyNumber, sharedDocuments, asked));
         const saved = await db.createDailyQuiz({
           dailyDate: win.dailyDate,
           dailyNumber: win.dailyNumber,
@@ -409,10 +420,27 @@ function requirePlayableQuiz(req, _res, next) {
   next();
 }
 
+function assertEmailVerifiedIfRequired(req) {
+  if (readAiPolicy().requireEmailVerified && !req.admin?.email_verified_at) {
+    throw new AppError(403, 'Vui lòng xác minh email của tài khoản trước khi sử dụng tính năng AI.');
+  }
+}
+
+function effectiveChatLimit(account, policy = readAiPolicy()) {
+  if (account?.email_verified_at) return policy.chatDailyLimit;
+  if (policy.chatDailyLimit === 0) return 0;
+  return Math.min(policy.chatDailyLimit, policy.unverifiedChatDailyLimit ?? 5);
+}
+
 // ---------- Hệ thống ----------
 
 app.get('/api/health', async (_req, res) => {
-  const [database, pinecone] = await Promise.all([db.checkDb(), checkPinecone()]);
+  const [database, rawPinecone] = await Promise.all([db.checkDb(), checkPinecone()]);
+  let pinecone = rawPinecone;
+  if (!rawPinecone?.ok && rawPinecone?.message && !rawPinecone.message.startsWith('Chưa cấu hình')) {
+    console.error('[health] Lỗi kết nối Pinecone:', rawPinecone.message);
+    pinecone = { ok: false, message: 'Chưa kết nối được Pinecone' };
+  }
   const aiStatus = getAiGenerationStatus();
   // Công cụ theo dõi web chỉ nhìn mã HTTP. Chỉ database hỏng mới tính là web hỏng: thiếu AI hay Pinecone thì vẫn học và làm quiz được.
   res.status(database.ok ? 200 : 503).json({
@@ -819,6 +847,7 @@ app.post('/api/progress/sync', requireAdmin, syncLimiter, async (req, res) => {
 });
 
 app.get('/api/unsplash/search', requireAdmin, playLimiter, async (req, res) => {
+  assertEmailVerifiedIfRequired(req);
   const q = String(req.query?.q || '').replace(/\s+/g, ' ').trim();
   if (q.length < 2) {
     throw new AppError(400, 'Vui lòng nhập từ khoá tìm ảnh (ít nhất 2 ký tự).');
@@ -880,6 +909,7 @@ app.post('/api/quizzes', requireAdmin, jsonQuiz, async (req, res) => {
 });
 
 app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
+  assertEmailVerifiedIfRequired(req);
   const topic = String(req.body?.topic || '').replace(/\s+/g, ' ').trim();
   if (topic.length < 2 || topic.length > 150) throw new AppError(400, 'Chủ đề phải dài từ 2 đến 150 ký tự.');
   const { startsAt, endsAt } = validateSchedule(req.body);
@@ -894,7 +924,7 @@ app.post('/api/quizzes/generate', requireAdmin, aiLimiter, async (req, res) => {
   const questionCount = normalizeQuestionCount(req.body?.questionCount);
   const documents = await searchableDocuments(req.admin.id);
   const asked = await askedQuestions(req.admin.id, topic);
-  const generated = await withAiUsage({ accountId: req.admin.id, kind: 'generate_quiz' },
+  const generated = await withAiUsage({ accountId: req.admin.id, kind: 'generate_quiz', db },
     () => generateQuiz(topic, { documents, questionCount, autoImages, asked }));
   const title = req.body?.title ? validateTitle(req.body.title) : generated.title;
   const category = normalizeQuizCategory(req.body?.category, { topic, title });
@@ -1129,6 +1159,7 @@ app.get('/api/knowledge', requireAdmin, async (req, res) => {
 });
 
 app.post('/api/knowledge/uploads', requireAdmin, ingestLimiter, async (req, res) => {
+  assertEmailVerifiedIfRequired(req);
   assertIngestReady();
   const size = Number(req.body?.size);
   const { name } = checkFile(req.body?.name, size);
@@ -1137,11 +1168,13 @@ app.post('/api/knowledge/uploads', requireAdmin, ingestLimiter, async (req, res)
 });
 
 app.put('/api/knowledge/uploads/:id/parts/:index', requireAdmin, ingestLimiter, jsonUploadPart, async (req, res) => {
-  const upload = await loadOwnUpload(req, req.params.id);
+  assertEmailVerifiedIfRequired(req);
   const index = Number(req.params.index);
+  if (!Number.isInteger(index) || index < 0) throw new AppError(400, 'Phần file tải lên không hợp lệ.');
+  const upload = await loadOwnUpload(req, req.params.id);
   const expected = Math.min(UPLOAD_PART_BYTES, upload.byte_size - index * UPLOAD_PART_BYTES);
   const data = decodeBase64(req.body?.dataBase64);
-  if (!Number.isInteger(index) || expected <= 0 || data.length !== expected) throw new AppError(400, 'Phần file tải lên không hợp lệ.');
+  if (expected <= 0 || data.length !== expected) throw new AppError(400, 'Phần file tải lên không hợp lệ.');
   await db.saveKnowledgeUploadPart(upload.id, index, data);
   res.json({ ok: true });
 });
@@ -1160,6 +1193,7 @@ async function readSource(req, body) {
 // Body: { title?, shared?, và đúng một nguồn: text | url | file: { name, dataBase64 } | uploadId }.
 // Tài liệu dài chỉ nạp loạt đoạn đầu ở đây (`ready: false`), trình duyệt gọi /continue tới khi xong.
 app.post(KNOWLEDGE_UPLOAD_PATH, requireAdmin, aiLimiter, jsonKnowledge, async (req, res) => {
+  assertEmailVerifiedIfRequired(req);
   const body = req.body || {};
   const given = ['text', 'url', 'file', 'uploadId'].filter((k) => body[k]);
   if (given.length !== 1) throw new AppError(400, 'Hãy chọn đúng một nguồn: dán văn bản, tải file hoặc nhập link.');
@@ -1183,8 +1217,8 @@ app.post(KNOWLEDGE_UPLOAD_PATH, requireAdmin, aiLimiter, jsonKnowledge, async (r
   });
   let document;
   try {
-    // Chỉ bọc loạt đầu: mỗi tài liệu tính là một lượt, các lần /continue không tính thêm.
-    document = await withAiUsage({ accountId: req.admin.id, kind: 'ingest_document' }, () => ingestNextStep(created));
+    // Chỉ bọc loạt đầu: mỗi tài liệu tính là một lượt, các lần /continue không tính thêm vào hạn mức ngày.
+    document = await withAiUsage({ accountId: req.admin.id, kind: 'ingest_document', db }, () => ingestNextStep(created));
   } catch (err) {
     // Loạt đầu đã lỗi thì coi như chưa nạp, không để lại tài liệu trống trong danh sách.
     await removeVectors(created).catch(() => {});
@@ -1205,7 +1239,9 @@ async function loadManagedDocument(req) {
 }
 
 app.post('/api/knowledge/:id/continue', requireAdmin, ingestLimiter, async (req, res) => {
-  const document = await ingestNextStep(await loadManagedDocument(req));
+  assertEmailVerifiedIfRequired(req);
+  const doc = await loadManagedDocument(req);
+  const document = await withAiUsage({ accountId: req.admin.id, kind: 'ingest_continue', db }, () => ingestNextStep(doc));
   res.json({ document: toPublicDocument(document) });
 });
 
@@ -1220,7 +1256,7 @@ app.delete('/api/knowledge/:id', requireAdmin, async (req, res) => {
 
 app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   const chat = normalizeChat(req.body);
-  const { chatDailyLimit: limit } = readAiPolicy();
+  const limit = effectiveChatLimit(req.admin);
   // Không gọi AI thì không tính lượt, nên không có `remaining`.
   const prepared = await preparedAnswer(chat.question, db.findSharedPassage);
   if (prepared) return res.json({ reply: prepared, limit });
@@ -1234,8 +1270,10 @@ app.post('/api/chat', requireAdmin, chatLimiter, async (req, res) => {
   };
   const live = req.body.progress === true ? { onFound: (found) => send({ found }), onText: send } : {};
   try {
-    const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat' }, async ({ usedToday }) => (
-      { reply: await answerChat(chat, documents, live), limit, remaining: Math.max(0, limit - usedToday - 1) }));
+    const answer = await withAiUsage({ accountId: req.admin.id, kind: 'chat', db }, async ({ usedToday, limit: effectiveLimit }) => {
+      const chatLimit = effectiveLimit ?? limit;
+      return { reply: await answerChat(chat, documents, live), limit: chatLimit, remaining: Math.max(0, chatLimit - usedToday - 1) };
+    });
     if (!res.headersSent) return res.json(answer);
     send({ done: answer });
   } catch (err) {
@@ -1355,7 +1393,12 @@ app.get('/api/quizzes/:id/attempts/:attemptId', playLimiter, loadPlayQuiz, async
         fifty: Boolean(a.fifty),
         correct: answerResult(req.quiz.questions[i], a.choice).correct,
       })),
-      boosts: publicBoosts(attempt.boosts, req.quiz.questions, attemptId),
+      boosts: publicBoosts({
+        ...(attempt.boosts || {}),
+        ...(attempt.fifty_question_index !== null && attempt.fifty_question_index !== undefined
+          ? { fifty: { index: attempt.fifty_question_index } }
+          : {}),
+      }, req.quiz.questions, attemptId),
     },
   });
 });
@@ -1377,6 +1420,26 @@ async function useBoost(req, boost) {
   const attempt = await db.getQuizAttempt(attemptId, req.quiz.id);
   if (!attempt || attempt.completed_at || attempt.current_index !== index) {
     throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
+  }
+  if (boost === 'fifty') {
+    const usedOnOther = (attempt.fifty_question_index !== null && attempt.fifty_question_index !== undefined && attempt.fifty_question_index !== index)
+      || attempt.answers.some((a) => a?.fifty);
+    if (usedOnOther) {
+      throw new AppError(409, `Bạn đã dùng quyền ${BOOST_NAMES.fifty} trong lượt chơi này rồi.`);
+    }
+    const updated = await db.recordAttemptFifty({ attemptId, quizId: req.quiz.id, questionIndex: index });
+    if (!updated) {
+      const latest = await db.getQuizAttempt(attemptId, req.quiz.id);
+      if (!latest || latest.completed_at || latest.current_index !== index) {
+        throw new AppError(409, 'Lượt chơi đã hết hạn hoặc câu hỏi không đúng thứ tự.');
+      }
+      throw new AppError(409, `Bạn đã dùng quyền ${BOOST_NAMES.fifty} trong lượt chơi này rồi.`);
+    }
+    const boostsWithFifty = {
+      ...(updated.boosts || {}),
+      fifty: { index: updated.fifty_question_index ?? index },
+    };
+    return publicBoosts(boostsWithFifty, req.quiz.questions, attemptId);
   }
   const use = { index, ...(boost === 'freeze' ? { elapsedMs: questionElapsedMs(attempt) } : {}) };
   const boosts = attempt.answers.some((a) => a?.[boost]) ? {}
@@ -1416,8 +1479,13 @@ app.post('/api/quizzes/:id/check', playLimiter, loadPlayQuiz, requirePlayableQui
   const elapsedMs = questionElapsedMs(attempt);
   const allowBoosts = Boolean(req.quiz.boosts_enabled ?? true);
   // Quyền đã ghi lúc bấm thì theo bản ghi đó; lời báo lúc bấm bị mất thì theo cờ gửi kèm đáp án.
-  const usedHere = (boost) => allowBoosts && !attempt.answers.some((a) => a?.[boost])
-    && (attempt.boosts?.[boost] ? attempt.boosts[boost].index === index : Boolean(req.body?.[boost]));
+  const usedHere = (boost) => {
+    if (!allowBoosts || attempt.answers.some((a) => a?.[boost])) return false;
+    if (boost === 'fifty' && attempt.fifty_question_index !== null && attempt.fifty_question_index !== undefined) {
+      return attempt.fifty_question_index === index;
+    }
+    return attempt.boosts?.[boost] ? attempt.boosts[boost].index === index : Boolean(req.body?.[boost]);
+  };
   const freeze = usedHere('freeze');
   const shield = usedHere('shield');
   const fifty = usedHere('fifty') && inferQuestionType(q) === 'single';

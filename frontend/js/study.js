@@ -1101,7 +1101,8 @@ const tabPanel = (name, html) => `<div class="study-tab-panel" role="tabpanel" i
 const summaryHtml = (lesson) => `<h3>Tổng quan</h3><p>${escapeHtml(lesson.overview)}</p>
   <h3>Vị trí</h3><p>${escapeHtml(lesson.location)}</p>
   <h3>Chức năng</h3><p>${escapeHtml(lesson.function)}</p>
-  <h3>Mốc cần nhớ</h3><ul>${lesson.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>${lesson.source ? `
+  <h3>Mốc cần nhớ</h3><ul>${lesson.landmarks.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>${lesson.noteDiff ? `
+  <p class="hint"><b>Khác biệt giáo trình:</b> ${escapeHtml(lesson.noteDiff)}</p>` : ''}${lesson.source ? `
   <p class="hint">${escapeHtml(sourceText(lesson.source, 'Soạn theo'))}</p>` : ''}`;
 
 const sourceText = ({ book, page }, lead) => `${lead}: ${roadmap.books[book]}, trang ${page}.`;
@@ -1421,7 +1422,8 @@ function renderCompare() {
         ${pair.rows.map((row) => `<tbody><tr><th colspan="2" scope="rowgroup">${escapeHtml(row.label)}</th></tr>
           <tr>${['a', 'b'].map((name) => `<td${side === name ? ' class="is-on"' : ''}>${escapeHtml(row[name])}</td>`).join('')}</tr></tbody>`).join('')}
       </table>
-      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>${pair.source ? `
+      <p class="study-clinical"><b>Mẹo nhớ:</b> ${escapeHtml(pair.tip)}</p>${pair.noteDiff ? `
+      <p class="hint"><b>Khác biệt giáo trình:</b> ${escapeHtml(pair.noteDiff)}</p>` : ''}${pair.source ? `
       <p class="hint">${escapeHtml(sourceText(pair.source, 'Nguồn'))}</p>` : ''}
       <div class="study-detail-links"><button type="button" class="btn btn-primary btn-small" data-compare-quiz>${quiz ? 'Làm lại' : 'Tự phân biệt'}</button></div>`;
   }
@@ -1455,7 +1457,7 @@ function quizHtml(quiz, order, titleId, choice = null) {
 }
 
 const verdict = (quiz, choice) =>
-  `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}${quiz.source ? ` ${sourceText(quiz.source, 'Nguồn')}` : ''}`;
+  `${choice === quiz.answer ? 'Chính xác.' : `Chưa đúng. Đáp án: ${quiz.options[quiz.answer]}.`} ${quiz.explain}${quiz.noteDiff ? ` Khác biệt giáo trình: ${quiz.noteDiff}` : ''}${quiz.source ? ` ${sourceText(quiz.source, 'Nguồn')}` : ''}`;
 
 // ---------- Từng bộ phận trong bài ----------
 
@@ -1490,6 +1492,7 @@ function factsHtml(base, brief = false) {
   const all = muscles[base] ? FACT_ROWS : base.endsWith('_nerve') ? NERVE_ROWS : JOINT_ROWS;
   const rows = (brief ? all.slice(-1) : all).filter(([field]) => facts[field]);
   return rows.map(([field, label]) => `<p><b>${label}:</b> ${escapeHtml(facts[field])}</p>`).join('')
+    + (!brief && facts.noteDiff ? `<p class="hint"><b>Khác biệt giáo trình:</b> ${escapeHtml(facts.noteDiff)}</p>` : '')
     + (rows.length && facts.source ? `<p class="hint">${escapeHtml(sourceText(facts.source, 'Nguồn'))}</p>` : '');
 }
 

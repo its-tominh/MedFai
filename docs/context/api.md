@@ -9,7 +9,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
     "200": { "quizzes": [{ "id": "uuid", "title": "string", "topic": "string|null", "category": "string", "categoryLabel": "string", "questionCount": "integer", "playCount": "integer", "authorName": "string", "isDaily": "boolean", "dailyNumber": "integer|null", "playable": "boolean" }], "total": "integer", "page": "integer", "limit": "integer", "categoryCounts": "object", "daily": { "date": "YYYY-MM-DD", "number": "integer", "status": "ready|generating|unavailable", "quiz": "object|null" } }
   },
   "GET /api/health": {
-    "200": { "database": { "ok": true }, "pinecone": { "ok": "boolean", "message?": "string" }, "ai": "same, plus provider and model", "gemini": "same", "unsplash": "same" },
+    "200": { "database": { "ok": true }, "pinecone": { "ok": "boolean", "message?": "string (generic 'Chưa kết nối được Pinecone' on failure; raw error logged server-side)" }, "ai": "same, plus provider and model", "gemini": "same", "unsplash": "same" },
     "503": "database not working: same body with error added, so an uptime monitor that only reads the status code notices. Pinecone, AI or Unsplash failing stays 200"
   },
   "GET / POST /api/cron/daily-quiz": {
@@ -22,16 +22,17 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
   },
   "POST /api/knowledge": {
     "body": { "title": "string (optional for file/url)", "shared": "boolean, only for SHARED_LIBRARY_ADMINS (403)", "exactly one of": "text | url | file { name, dataBase64 } | uploadId" },
-    "201": { "document": { "id": "uuid", "title": "string", "sourceType": "text|file|url", "sourceName": "string|null", "charCount": "integer", "pageCount": "integer|null", "chunkCount": "integer", "embeddedCount": "integer", "ready": "boolean", "shared": "boolean", "createdAt": "ISO-8601" }, "warnings": ["string"] }
+    "201": { "document": { "id": "uuid", "title": "string", "sourceType": "text|file|url", "sourceName": "string|null", "charCount": "integer", "pageCount": "integer|null", "chunkCount": "integer", "embeddedCount": "integer", "ready": "boolean", "shared": "boolean", "createdAt": "ISO-8601" }, "warnings": ["string"] },
+    "403 / 413": "email not verified when AI_REQUIRE_EMAIL_VERIFIED=true / file > 25 MB or DOCX uncompressed > 50 MB (ZIP bomb guard)"
   },
   "GET /api/knowledge": { "200": { "documents": ["own documents"], "shared": ["shared library"], "canManageShared": "boolean" } },
-  "POST /api/knowledge/:id/continue": { "200": { "document": "same shape, call again until ready" }, "429": "Gemini quota, wait and retry" },
-  "POST /api/knowledge/uploads": { "body": { "name": "string", "size": "integer bytes, max 25 MB" }, "201": { "uploadId": "uuid", "partBytes": "integer" } },
-  "PUT /api/knowledge/uploads/:id/parts/:index": { "body": { "dataBase64": "exactly partBytes, the last part may be shorter" }, "200": { "ok": true } },
+  "POST /api/knowledge/:id/continue": { "200": { "document": "same shape, call again until ready" }, "403 / 429": "email not verified when AI_REQUIRE_EMAIL_VERIFIED=true / daily budget or Gemini quota reached (tracked via withAiUsage kind 'ingest_continue')" },
+  "POST /api/knowledge/uploads": { "body": { "name": "string", "size": "integer bytes, max 25 MB" }, "201": { "uploadId": "uuid", "partBytes": "integer" }, "403": "email not verified when AI_REQUIRE_EMAIL_VERIFIED=true" },
+  "PUT /api/knowledge/uploads/:id/parts/:index": { "body": { "dataBase64": "exactly partBytes, the last part may be shorter" }, "200": { "ok": true }, "400 / 403": "invalid or negative index / email not verified when AI_REQUIRE_EMAIL_VERIFIED=true" },
   "POST /api/quizzes/from-figures": { "body": { "topic": "string 2-150", "questionCount": "3-10", "title, category, isPublic, hashtags": "optional" }, "201": { "quiz": "draft", "sources": ["book"], "warnings": ["string"] }, "404 / 503": "no matching figures / figures not imported" },
   "POST /api/chat": {
     "body": { "messages": [{ "role": "user | assistant", "text": "string, last one = question, max 500" }], "context": { "topic": "string", "text": "string max 2000" }, "terms": "optional, up to 3 full part names for a question typed short or without diacritics", "suggested": "boolean, optional, the question is one of the offered next", "progress": "boolean, optional" },
-    "200": { "reply": { "text": "string with [n] marks", "sources": [{ "title": "string", "pageFrom": "integer|null", "pageTo": "integer|null", "printed": "boolean, false = PDF page", "section": "string|null", "text": "string", "url": "string, acupoints only" }], "searchFailed": "boolean", "prepared": "true only for a prepared answer (no AI call, no `remaining`; source text may be empty)", "next": ["string, 0-3 follow-up questions"], "topic": "string, quiz topic, empty for thanks and greetings" }, "limit": "integer", "remaining": "integer, missing when no AI was called and no turn was used" },
+    "200": { "reply": { "text": "string with [n] marks", "sources": [{ "title": "string", "pageFrom": "integer|null", "pageTo": "integer|null", "printed": "boolean, false = PDF page", "section": "string|null", "text": "string", "url": "string, acupoints only" }], "searchFailed": "boolean", "prepared": "true only for a prepared answer or pre-cached 29 compare pairs (no AI call, no `remaining`; source text may be empty)", "next": ["string, 0-3 follow-up questions"], "topic": "string, quiz topic, empty for thanks and greetings" }, "limit": "integer (effective daily limit by email verification status)", "remaining": "integer, missing when no AI was called and no turn was used" },
     "200 with progress: true": "application/x-ndjson, one JSON per line: { found: sources } when passages were found (before the AI call), any number of { text: answer so far with [n] marks, order: [index from 1 in found of source 1, 2, ...] }, then { done: same body as above } or { error, status }. A later text replaces the earlier one. Errors before the first line keep their normal status",
     "401 / 409 / 429 / 502 / 503": "not logged in / previous question still running / daily limit / AI error / db:init not run"
   },
@@ -66,7 +67,7 @@ Part of the shared project context: index and team rules are in `GEMINI.md` (rea
   "POST /api/quizzes/:id/boost-fifty": {
     "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1" },
     "200": { "removeIndices": ["integer", "integer"] },
-    "409": "question not open, or already used on another question. Calling it again for the same question returns the same two options"
+    "409": "question not open, or already used on another question (persisted in `quiz_attempts.fifty_question_index`, so even sending `fifty: false` to `/check` still locks out reuse on later questions). Calling it again for the same question returns the same two options"
   },
   "POST /api/quizzes/:id/boost": {
     "body": { "attemptId": "uuid", "questionIndex": "integer 0 to N-1, the open question", "boost": "freeze | shield" },

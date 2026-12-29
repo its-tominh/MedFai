@@ -48,7 +48,7 @@ const COMPARE_MIDDLE_RE = / (?:(?:có )?khác(?: biệt| nhau)?(?: gì)?(?: so)?
 const OTHER_RE = /(?<!\p{L})(?:các|những|nhiều|một số|mấy|gì|nào)(?: \p{L}+){0,4} khác(?! (?:nhau|biệt|gì|với|so))(?!\p{L})/iu;   // "các nhánh khác" không phải so sánh
 
 const sidesOf = (text) => text.replace(COMPARE_HEAD_RE, '').replace(COMPARE_TAIL_RE, '');
-const compares = (text) => sidesOf(text) !== text || (/ (?:khác|so với) /iu.test(text) && !OTHER_RE.test(text));
+export const compares = (text) => sidesOf(text) !== text || (/ (?:khác|so với) /iu.test(text) && !OTHER_RE.test(text));
 
 function joinSides(text) {
   const sides = sidesOf(text);

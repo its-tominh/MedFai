@@ -732,6 +732,8 @@ async function resumeAttempt(saved) {
       shield: Boolean(a.shield),
       fifty: Boolean(a.fifty),
     }));
+    const allowBoosts = isBoostsEnabled();
+    const allowStreak = isStreakBonusEnabled();
     const boosts = attempt.boosts || {};
     const wasUsed = (name) => Boolean(boosts[name]) || attempt.answered.some((a) => a[name]);
     boostsUsed = { freeze: wasUsed('freeze'), shield: wasUsed('shield'), fifty: wasUsed('fifty') };
@@ -740,19 +742,26 @@ async function resumeAttempt(saved) {
     streak = 0;
     // Khiên bật ở câu nào thì giữ tới lần sai đầu tiên kể từ câu đó, như computeScore() trên máy chủ.
     let shielded = false;
+    let usedShield = false;
+    let usedFreeze = false;
     attempt.answered.forEach((a, i) => {
-      if (a.shield) shielded = true;
-      const effectiveMs = a.freeze ? 0 : a.elapsedMs;
+      if (allowBoosts && a.shield && !usedShield) {
+        usedShield = true;
+        shielded = true;
+      }
+      const applyFreeze = allowBoosts && a.freeze && !usedFreeze;
+      if (applyFreeze) usedFreeze = true;
+      const effectiveMs = applyFreeze ? 0 : a.elapsedMs;
       if (a.correct) {
         streak += 1;
-        score += pointsFor(true, effectiveMs, state.quiz.questions[i]) + streakBonusFor(streak, isStreakBonusEnabled());
+        score += pointsFor(true, effectiveMs, state.quiz.questions[i]) + streakBonusFor(streak, allowStreak);
       } else if (shielded) {
         shielded = false;
       } else {
         streak = 0;
       }
     });
-    activeBoosts.shield = shielded || boosts.shield?.index === index;
+    activeBoosts.shield = allowBoosts && allowStreak && (shielded || (!usedShield && boosts.shield?.index === index));
     // Tải lại trang lúc đang đọc giải thích: giờ bấm "Tiếp tục" mới là lúc câu này bắt đầu tính giờ.
     const elapsedMs = attempt.waitingNext ? await openQuestion(index) : attempt.elapsedMs;
     if (!active) return true;

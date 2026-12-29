@@ -40,19 +40,27 @@
           "Tùy mặt phẳng cắt"
         ],
         "answer": 0,
-        "explain": "Phải và trái tính theo cơ thể được mô tả, nên khi nhìn đối diện, tay phải nằm bên trái người quan sát."
+        "explain": "Phải và trái tính theo cơ thể được mô tả, nên khi nhìn đối diện, tay phải nằm bên trái người quan sát.",
+        "source": {
+          "book": "t1",
+          "page": 18
+        }
       },
       "clinical": "Nhầm bên phải và trái là một sự cố an toàn người bệnh có thật. Vì vậy trước khi mổ, vị trí phẫu thuật phải được đánh dấu trên người bệnh và đối chiếu với hồ sơ.",
       "clinicalQuiz": {
-        "question": "Trên phim X-quang ngực thẳng treo theo quy ước, bóng tim lệch về phía nào của người đọc phim?",
+        "question": "Khi thăm khám vùng nách hoặc khoeo, cách học giải phẫu nào gom đồng thời xương, cơ, mạch và thần kinh tại chỗ?",
         "options": [
-          "Bên trái",
-          "Bên phải",
-          "Luôn ở chính giữa",
-          "Tùy tuổi người bệnh"
+          "Giải phẫu theo vùng",
+          "Giải phẫu theo hệ",
+          "Giải phẫu đại thể",
+          "Giải phẫu phát triển"
         ],
-        "answer": 1,
-        "explain": "Phim được đọc như đang đối diện người bệnh, nên bên trái của người bệnh nằm ở bên phải người đọc."
+        "answer": 0,
+        "explain": "Giải phẫu theo vùng (định khu) xem xét tất cả cấu trúc trong cùng một khu vực, rất sát với thực hành thăm khám và phẫu thuật.",
+        "source": {
+          "book": "t1",
+          "page": 16
+        }
       },
       "topics": [
         {
@@ -194,7 +202,12 @@
                 "page": 15
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "18–42"
+          }
         },
         {
           "id": "mat-phang",
@@ -235,15 +248,19 @@
           },
           "clinical": "CT thường được xem đầu tiên trên lát cắt ngang, và nhìn từ phía chân người bệnh lên. Vì vậy trên lát cắt ngang qua bụng, gan nằm ở bên trái màn hình.",
           "clinicalQuiz": {
-            "question": "Trên lát cắt CT ngang qua bụng theo quy ước, gan nằm ở phía nào của màn hình?",
+            "question": "Mặt phẳng nào chia cơ thể thành phần trên và phần dưới, thường dùng để mô tả động tác xoay?",
             "options": [
-              "Bên phải",
-              "Phía dưới",
-              "Bên trái",
-              "Chính giữa"
+              "Mặt phẳng đứng dọc",
+              "Mặt phẳng đứng ngang",
+              "Mặt phẳng nằm ngang",
+              "Mặt phẳng đứng dọc giữa"
             ],
             "answer": 2,
-            "explain": "Lát cắt được nhìn từ phía chân lên, nên bên phải người bệnh, nơi có gan, nằm ở bên trái màn hình."
+            "explain": "Mặt phẳng nằm ngang vuông góc với trục dài cơ thể, chia thành phần trên và dưới; các động tác xoay diễn ra trong mặt phẳng này.",
+            "source": {
+              "book": "t1",
+              "page": 17
+            }
           },
           "moreQuiz": [
             {
@@ -270,7 +287,11 @@
                 "Đứng dọc giữa"
               ],
               "answer": 2,
-              "explain": "Dạng và khép đưa chi ra xa hoặc lại gần đường giữa trong mặt phẳng đứng ngang."
+              "explain": "Dạng và khép đưa chi ra xa hoặc lại gần đường giữa trong mặt phẳng đứng ngang.",
+              "source": {
+                "book": "hn",
+                "page": 21
+              }
             },
             {
               "question": "Mặt phẳng đứng dọc giữa chia cơ thể thành hai phần nào?",
@@ -332,7 +353,12 @@
                 "page": 15
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "15"
+          }
         },
         {
           "id": "thuat-ngu-dinh-huong",
@@ -447,7 +473,12 @@
                 "page": 15
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "17–18"
+          }
         },
         {
           "id": "da",
@@ -591,7 +622,12 @@
                 "page": 255
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "255–256"
+          }
         },
         {
           "id": "phan-phu-da",
@@ -712,7 +748,11 @@
             "Nông"
           ],
           "answer": 2,
-          "explain": "Đối bên là khác nửa cơ thể, cùng bên là cùng một nửa; ví dụ bán cầu đại não phải điều khiển nửa thân đối bên."
+          "explain": "Đối bên là khác nửa cơ thể, cùng bên là cùng một nửa; ví dụ bán cầu đại não phải điều khiển nửa thân đối bên.",
+          "source": {
+            "book": "gy",
+            "page": 15
+          }
         },
         {
           "question": "Học giải phẫu theo vùng nghĩa là gì?",
@@ -759,7 +799,12 @@
             "page": 15
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "t1",
+        "page": "16–18"
+      }
     },
     {
       "short": "Hệ xương",
@@ -855,24 +900,28 @@
           },
           "clinical": "Vỡ nền sọ có thể biểu hiện bằng chảy dịch não tủy qua mũi hoặc tai, bầm tím quanh hai mắt hoặc bầm tím vùng xương chũm.",
           "clinicalQuiz": {
-            "question": "Chảy dịch trong qua mũi sau chấn thương đầu gợi ý điều gì?",
+            "question": "Xương hàm dưới khớp với xương sọ nào để tạo thành khớp thái dương hàm giúp nhai và nói?",
             "options": [
-              "Viêm xoang cấp",
-              "Vỡ nền sọ",
-              "Trật khớp thái dương hàm",
-              "Gãy xương hàm dưới"
+              "Xương thái dương",
+              "Xương hàm trên",
+              "Xương gò má",
+              "Xương bướm"
             ],
-            "answer": 1,
-            "explain": "Dịch não tủy có thể rò qua mảnh sàng khi nền sọ trước bị vỡ."
+            "answer": 0,
+            "explain": "Chỏm lồi cầu xương hàm dưới khớp với hố hàm của xương thái dương, là khớp hoạt dịch duy nhất của khối xương sọ mặt.",
+            "source": {
+              "book": "t1",
+              "page": 238
+            }
           },
           "moreQuiz": [
             {
               "question": "Hành não liên tiếp với tủy sống qua lỗ nào?",
               "options": [
-                "Lỗ bầu dục",
+                "Lỗ bầu dục xương bướm",
                 "Lỗ lớn xương chẩm",
-                "Lỗ tròn",
-                "Lỗ cảnh"
+                "Lỗ tròn xương bướm",
+                "Lỗ rách nền sọ"
               ],
               "answer": 1,
               "explain": "Lỗ lớn nằm ở xương chẩm, là nơi hộp sọ thông với ống sống.",
@@ -941,7 +990,12 @@
                 "page": 60
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "238"
+          }
         },
         {
           "id": "cot-song",
@@ -1091,7 +1145,12 @@
                 "page": 65
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "65"
+          }
         },
         {
           "id": "long-nguc",
@@ -1195,7 +1254,7 @@
               "options": [
                 "Trực tiếp vào thân ức",
                 "Trực tiếp vào mỏm mũi kiếm",
-                "Không nối với sụn nào",
+                "Trực tiếp vào cán ức",
                 "Gián tiếp qua sụn sườn VII"
               ],
               "answer": 3,
@@ -1220,7 +1279,12 @@
                 "page": 71
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "69–71"
+          }
         },
         {
           "id": "xuong-chi-tren",
@@ -1267,15 +1331,19 @@
           },
           "clinical": "Gãy Colles là gãy đầu dưới xương quay với mảnh gãy di lệch ra sau, thường do ngã chống bàn tay ở tư thế duỗi.",
           "clinicalQuiz": {
-            "question": "Trong gãy Colles, mảnh gãy đầu dưới xương quay di lệch chủ yếu về phía nào?",
+            "question": "Tổn thương thần kinh quay khi gãy thân xương cánh tay gây dấu hiệu lâm sàng điển hình nào?",
             "options": [
-              "Ra trước",
-              "Ra sau",
-              "Vào trong",
-              "Lên trên và ra trước"
+              "Bàn tay rủ do liệt duỗi cổ tay",
+              "Bàn tay vuốt trụ ở ngón út",
+              "Mất dạng các ngón tay",
+              "Mất gấp khớp khuỷu hoàn toàn"
             ],
-            "answer": 1,
-            "explain": "Mảnh gãy di lệch ra sau (phía mu tay), tạo biến dạng cổ tay điển hình."
+            "answer": 0,
+            "explain": "Thần kinh quay chi phối các cơ duỗi cổ tay và các ngón, nên khi tổn thương sẽ gây dấu hiệu bàn tay rủ.",
+            "source": {
+              "book": "gy",
+              "page": 223
+            }
           },
           "moreQuiz": [
             {
@@ -1317,7 +1385,11 @@
                 "Khớp ức đòn"
               ],
               "answer": 3,
-              "explain": "Xương bả vai chỉ áp vào lồng ngực nhờ cơ, nên khớp ức đòn là chỗ nối xương duy nhất."
+              "explain": "Xương bả vai chỉ áp vào lồng ngực nhờ cơ, nên khớp ức đòn là chỗ nối xương duy nhất.",
+              "source": {
+                "book": "t1",
+                "page": 30
+              }
             },
             {
               "question": "Các xương hàng trên cổ tay xếp từ ngoài vào trong theo thứ tự nào?",
@@ -1349,7 +1421,12 @@
                 "page": 108
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "30–34"
+          }
         },
         {
           "id": "xuong-chi-duoi",
@@ -1395,15 +1472,19 @@
           },
           "clinical": "Gãy cổ xương đùi có di lệch thường làm chân bên gãy ngắn hơn và xoay ngoài. Người cao tuổi ngã rồi không đi lại được cần nghĩ tới gãy xương này.",
           "clinicalQuiz": {
-            "question": "Chân bên gãy cổ xương đùi di lệch thường ở tư thế nào?",
+            "question": "Sau va đập vùng cổ xương mác, người bệnh không gấp được mu chân và có dáng đi bàn chân rủ do liệt dây thần kinh nào?",
             "options": [
-              "Dài ra và xoay trong",
-              "Ngắn lại và xoay trong",
-              "Ngắn lại và xoay ngoài",
-              "Bình thường"
+              "Thần kinh mác chung",
+              "Thần kinh chày sau",
+              "Thần kinh hiển lớn",
+              "Thần kinh bịt ngoài"
             ],
-            "answer": 2,
-            "explain": "Lực kéo của các cơ quanh háng làm chi ngắn lại và xoay ngoài."
+            "answer": 0,
+            "explain": "Thần kinh mác chung đi vòng ngay sát cổ xương mác nên rất dễ bị chèn ép hoặc đứt, làm yếu các cơ khoang trước và ngoài cẳng chân.",
+            "source": {
+              "book": "gy",
+              "page": 226
+            }
           },
           "moreQuiz": [
             {
@@ -1496,7 +1577,12 @@
                 "page": 96
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "124"
+          }
         }
       ],
       "moreQuiz": [
@@ -1509,7 +1595,11 @@
             "Xương dẹt và thân đốt sống"
           ],
           "answer": 3,
-          "explain": "Ở người lớn, ống tủy thân xương dài chủ yếu là tủy vàng chứa mỡ."
+          "explain": "Ở người lớn, ống tủy thân xương dài chủ yếu là tủy vàng chứa mỡ.",
+          "source": {
+            "book": "gy",
+            "page": 49
+          }
         },
         {
           "question": "Xương nào là xương vừng lớn nhất cơ thể?",
@@ -1574,10 +1664,10 @@
         {
           "question": "Xương thái dương được xếp vào loại nào theo hình thể?",
           "options": [
-            "Xương dài",
-            "Xương ngắn",
+            "Xương dài ống chi",
+            "Xương ngắn cổ tay",
             "Xương bất định hình",
-            "Xương vừng"
+            "Xương vừng trong gân"
           ],
           "answer": 2,
           "explain": "Xương thái dương và xương hàm trên là xương bất định hình. Các xương ở vòm sọ và xương ức là xương dẹt.",
@@ -1601,7 +1691,12 @@
             "page": 49
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "47–50"
+      }
     },
     {
       "short": "Hệ khớp",
@@ -1767,7 +1862,12 @@
                 "page": 101
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "44–46"
+          }
         },
         {
           "id": "khop-khuyu-co-tay",
@@ -1873,7 +1973,7 @@
                 "Khớp khuỷu không có bao khớp ở phía ngoài",
                 "Chỏm xương quay nằm ngoài ổ khớp",
                 "Bao khớp bám thấp, vào cổ xương quay",
-                "Không có dây chằng nào quanh chỏm"
+                "Chỏm xương quay dính chặt vào mỏm khuỷu"
               ],
               "answer": 2,
               "explain": "Bao khớp bám vào cổ xương quay chứ không dính vào chỏm, nên chỏm quay được bên trong.",
@@ -1897,7 +1997,12 @@
                 "page": 50
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "223"
+          }
         },
         {
           "id": "khop-hang",
@@ -1958,7 +2063,11 @@
                 "Duỗi háng quá mức"
               ],
               "answer": 3,
-              "explain": "Dây chằng này căng khi duỗi háng, giúp đứng thẳng mà ít tốn sức cơ."
+              "explain": "Dây chằng này căng khi duỗi háng, giúp đứng thẳng mà ít tốn sức cơ.",
+              "source": {
+                "book": "t1",
+                "page": 145
+              }
             },
             {
               "question": "Ở người lớn, chỏm xương đùi được nuôi chủ yếu bởi nhánh của mạch nào?",
@@ -2011,7 +2120,7 @@
                 "Ổ cối không có thành sau",
                 "Bao khớp phía sau mỏng hơn",
                 "Chỏm đùi hướng ra sau",
-                "Không có cơ nào ở phía sau"
+                "Cổ xương đùi hướng ra trước"
               ],
               "answer": 1,
               "explain": "Bao khớp và dây chằng ở mặt trước dày hơn mặt sau. Khi đùi gấp và khép, khớp càng dễ trật ra sau.",
@@ -2020,7 +2129,12 @@
                 "page": 146
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "144–146"
+          }
         },
         {
           "id": "khop-goi",
@@ -2152,7 +2266,12 @@
                 "page": 149
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "148–149"
+          }
         },
         {
           "id": "khop-co-chan",
@@ -2191,15 +2310,19 @@
           },
           "clinical": "Quy tắc Ottawa giúp quyết định có cần chụp X-quang cổ chân không, dựa vào đau khi ấn ở mắt cá và khả năng đi được bốn bước.",
           "clinicalQuiz": {
-            "question": "Quy tắc Ottawa cho cổ chân dùng để làm gì?",
+            "question": "Khi bàn chân bị lật nghiêng mạnh vào trong lúc tiếp đất, dây chằng nào ở mặt ngoài cổ chân có thể bị rách cùng nhóm dây chằng bên ngoài?",
             "options": [
-              "Chọn loại nẹp",
-              "Quyết định có cần chụp X-quang không",
-              "Tính liều thuốc giảm đau",
-              "Phân độ thoái hóa khớp"
+              "Dây chằng mác gót",
+              "Dây chằng delta",
+              "Dây chằng chày sên",
+              "Dây chằng chày thuyền"
             ],
-            "answer": 1,
-            "explain": "Quy tắc này giúp loại trừ gãy xương mà không phải chụp X-quang cho mọi người bệnh."
+            "answer": 0,
+            "explain": "Dây chằng mác gót nối xương mác tới xương gót, thuộc nhóm dây chằng bên ngoài cổ chân và dễ tổn thương khi lật bàn chân vào trong.",
+            "source": {
+              "book": "hn",
+              "page": 453
+            }
           },
           "moreQuiz": [
             {
@@ -2211,7 +2334,11 @@
                 "Khớp dưới sên"
               ],
               "answer": 3,
-              "explain": "Khớp cổ chân là khớp bản lề, chủ yếu cho gấp mu chân và gấp gan chân."
+              "explain": "Khớp cổ chân là khớp bản lề, chủ yếu cho gấp mu chân và gấp gan chân.",
+              "source": {
+                "book": "t1",
+                "page": 151
+              }
             },
             {
               "question": "Xương nào nằm trong mộng chày mác?",
@@ -2273,7 +2400,12 @@
                 "page": 150
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "150–151"
+          }
         }
       ],
       "moreQuiz": [
@@ -2316,7 +2448,11 @@
             "Chỉ liên quan ở khớp sợi"
           ],
           "answer": 1,
-          "explain": "Khớp vai rất di động nhưng dễ trật, khớp háng ít di động hơn nhưng vững."
+          "explain": "Khớp vai rất di động nhưng dễ trật, khớp háng ít di động hơn nhưng vững.",
+          "source": {
+            "book": "gy",
+            "page": 99
+          }
         },
         {
           "question": "Khớp nào sau đây là khớp sụn?",
@@ -2348,7 +2484,12 @@
             "page": 99
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "99"
+      }
     },
     {
       "short": "Hệ cơ",
@@ -2387,15 +2528,19 @@
       },
       "clinical": "Sức cơ thường được chấm từ 0 đến 5. Bậc 3 nghĩa là cơ nâng được chi thắng trọng lực nhưng không thắng được sức cản của người khám.",
       "clinicalQuiz": {
-        "question": "Người bệnh nâng được tay khỏi giường nhưng không chống được sức cản. Sức cơ bậc mấy?",
+        "question": "Khi khám vận động gấp khuỷu chủ động, cơ nào đóng vai trò chủ vận chính và cơ nào là cơ đối vận?",
         "options": [
-          "Bậc 1",
-          "Bậc 2",
-          "Bậc 3",
-          "Bậc 5"
+          "Nhị đầu là chủ vận, tam đầu là đối vận",
+          "Tam đầu là chủ vận, nhị đầu là đối vận",
+          "Delta là chủ vận, ngực lớn là đối vận",
+          "Ngực lớn là chủ vận, lưng rộng là đối vận"
         ],
-        "answer": 2,
-        "explain": "Thắng được trọng lực nhưng không thắng sức cản là bậc 3 trên 5."
+        "answer": 0,
+        "explain": "Cơ chủ vận tạo ra động tác chính, còn cơ đối vận thực hiện chiều ngược lại giúp kiểm soát vận động trơn tru.",
+        "source": {
+          "book": "t1",
+          "page": 60
+        }
       },
       "practice": "co",
       "topics": [
@@ -2557,7 +2702,12 @@
                 "page": 122
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "117–122"
+          }
         },
         {
           "id": "co-co-thang",
@@ -2717,7 +2867,12 @@
                 "page": 122
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "289"
+          }
         },
         {
           "id": "co-lung",
@@ -2876,7 +3031,13 @@
                 "page": 125
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "125"
+          },
+          "noteDiff": "Sách tiếng Việt thường ghi cơ lưng rộng bám từ T6 (quốc tế thường ghi T7), cơ răng sau trên bám C6–T2 tới bốn sườn trên (quốc tế ghi C7–T3 tới sườn 2–5), cơ răng sau dưới bám tới L3 (quốc tế ghi L2), và các cơ nâng sườn nhận nhánh sau thần kinh gai sống (một số tài liệu ghi thần kinh liên sườn)."
         },
         {
           "id": "co-nguc",
@@ -3034,7 +3195,12 @@
                 "page": 141
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "131–141"
+          }
         },
         {
           "id": "co-hoanh",
@@ -3121,9 +3287,9 @@
               "question": "Tổn thương tủy cổ ở mức nào có nguy cơ liệt cơ hoành?",
               "options": [
                 "Trên C3",
-                "C7",
-                "T1",
-                "T6"
+                "Dưới C7",
+                "Đoạn T1",
+                "Đoạn T6"
               ],
               "answer": 0,
               "explain": "Thần kinh hoành nhận sợi từ C3 đến C5, nên tổn thương trên mức này làm mất hô hấp tự chủ.",
@@ -3192,7 +3358,12 @@
                 "page": 137
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "137"
+          }
         },
         {
           "id": "co-thanh-bung",
@@ -3354,7 +3525,12 @@
                 "page": 135
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "132–135"
+          }
         },
         {
           "id": "co-vai",
@@ -3395,15 +3571,19 @@
           },
           "clinical": "Rách gân cơ trên gai gây đau và yếu khi dạng cánh tay. Đau trong khoảng dạng 60 đến 120 độ gợi ý hội chứng chèn ép dưới mỏm cùng vai.",
           "clinicalQuiz": {
-            "question": "Đau khi dạng vai trong khoảng 60 đến 120 độ gợi ý điều gì?",
+            "question": "Sau chấn thương vùng vai, người bệnh yếu động tác xoay ngoài cánh tay. Tổn thương thường liên quan hai cơ nào của chóp xoay?",
             "options": [
-              "Trật khớp khuỷu",
-              "Chèn ép dưới mỏm cùng vai",
-              "Liệt thần kinh trụ",
-              "Gãy xương đòn"
+              "Cơ dưới gai và cơ tròn bé",
+              "Cơ trên gai và cơ dưới vai",
+              "Cơ delta và cơ ngực lớn",
+              "Cơ tròn lớn và cơ lưng rộng"
             ],
-            "answer": 1,
-            "explain": "Ở cung dạng này, gân chóp xoay và túi hoạt dịch bị ép dưới mỏm cùng vai."
+            "answer": 0,
+            "explain": "Trong bốn cơ chóp xoay, cơ dưới gai và cơ tròn bé đều bám vào củ lớn xương cánh tay và có tác dụng xoay ngoài cánh tay.",
+            "source": {
+              "book": "t1",
+              "page": 58
+            }
           },
           "practice": "co-chi-tren",
           "moreQuiz": [
@@ -3512,7 +3692,13 @@
                 "page": 141
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "141"
+          },
+          "noteDiff": "Nguyên ủy cơ tròn bé: Bài giảng Giải phẫu học (Tập 1, TP.HCM) ghi phần trên bờ ngoài xương vai, còn sách Giải phẫu người (Đại học Y Hà Nội) ghi phần dưới bờ ngoài."
         },
         {
           "id": "co-canh-tay",
@@ -3576,7 +3762,11 @@
                 "Cơ quạ cánh tay"
               ],
               "answer": 1,
-              "explain": "Vặn tua vít theo chiều ngửa cần nhiều sức của cơ nhị đầu."
+              "explain": "Vặn tua vít theo chiều ngửa cần nhiều sức của cơ nhị đầu.",
+              "source": {
+                "book": "gy",
+                "page": 142
+              }
             },
             {
               "question": "Phản xạ gân cơ nhị đầu kiểm tra chủ yếu rễ nào?",
@@ -3643,7 +3833,7 @@
               "options": [
                 "Đầu ngoài",
                 "Đầu trong",
-                "Cả ba đầu",
+                "Đầu ngắn",
                 "Đầu dài"
               ],
               "answer": 3,
@@ -3668,7 +3858,12 @@
                 "page": 141
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "141–143"
+          }
         },
         {
           "id": "co-cang-tay",
@@ -3831,7 +4026,12 @@
                 "page": 147
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "111–112"
+          }
         },
         {
           "id": "co-mong",
@@ -3977,7 +4177,12 @@
                 "page": 153
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "161–176"
+          }
         },
         {
           "id": "co-dui",
@@ -4138,7 +4343,12 @@
                 "page": 159
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "153–159"
+          }
         },
         {
           "id": "co-cang-chan",
@@ -4183,10 +4393,10 @@
           "clinicalQuiz": {
             "question": "Dấu hiệu sớm và gợi ý nhất của chèn ép khoang cẳng chân là gì?",
             "options": [
-              "Mất mạch mu chân",
-              "Da tím",
+              "Mất mạch mu chân ở cổ chân",
+              "Da vùng cẳng chân tím tái",
               "Đau tăng khi kéo giãn thụ động cơ",
-              "Teo cơ"
+              "Teo cơ cẳng chân rõ rệt"
             ],
             "answer": 2,
             "explain": "Đau quá mức và đau khi kéo giãn thụ động xuất hiện sớm, còn mất mạch là dấu hiệu muộn.",
@@ -4302,7 +4512,13 @@
                 "page": 164
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "208"
+          },
+          "noteDiff": "Cơ gian cốt mu chân thứ nhất ngoài thần kinh gan chân ngoài có thể nhận thêm nhánh của thần kinh mác sâu tùy tài liệu giải phẫu."
         },
         {
           "id": "co-san-chau",
@@ -4462,7 +4678,12 @@
                 "page": 167
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "165–169"
+          }
         }
       ],
       "moreQuiz": [
@@ -4497,15 +4718,19 @@
           }
         },
         {
-          "question": "Vì sao đi bộ giúp máu từ chân về tim tốt hơn?",
+          "question": "Khi một cơ vân co lại, đầu bám nào thường di động tiến về phía đầu bám còn lại?",
           "options": [
-            "Cơ co làm tim đập yếu đi",
-            "Động mạch chân tự co bóp",
-            "Cơ co ép lên tĩnh mạch có van",
-            "Máu chảy ngược qua mao mạch"
+            "Đầu bám tận tiến về nguyên ủy",
+            "Nguyên ủy tiến về đầu bám tận",
+            "Hai đầu không hề thay đổi vị trí",
+            "Chỉ phần cân mạc ở giữa di động"
           ],
-          "answer": 2,
-          "explain": "Cơ bắp chân ép tĩnh mạch sâu, các van giữ cho máu chỉ chảy về tim."
+          "answer": 0,
+          "explain": "Nguyên ủy thường gần gốc chi và cố định hơn, nên khi co cơ, đầu bám tận thường bị kéo về phía nguyên ủy.",
+          "source": {
+            "book": "gy",
+            "page": 115
+          }
         },
         {
           "question": "Gân dẹt và rộng của một cơ được gọi là gì?",
@@ -4567,7 +4792,12 @@
             "page": 117
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "115–117"
+      }
     },
     {
       "short": "Tuần hoàn",
@@ -4711,15 +4941,19 @@
               }
             },
             {
-              "question": "Mỏm tim đập ở khoang liên sườn 6, ra ngoài đường giữa đòn trái gợi ý điều gì?",
+              "question": "Ở người bình thường, mỏm tim chủ yếu do buồng tim nào tạo nên và nằm ở đâu?",
               "options": [
-                "Tim bình thường",
-                "Nhĩ phải nhỏ",
-                "Thất trái to",
-                "Phổi trái giãn"
+                "Tâm thất trái, khoang liên sườn 5",
+                "Tâm thất phải, khoang liên sườn 2",
+                "Tâm nhĩ trái, khoang liên sườn 4",
+                "Tâm nhĩ phải, bờ phải xương ức"
               ],
-              "answer": 2,
-              "explain": "Mỏm tim bình thường ở khoang liên sườn 5 đường giữa đòn trái; thất trái to đẩy mỏm xuống dưới và ra ngoài."
+              "answer": 0,
+              "explain": "Tâm thất trái có thành dày nhất và tạo nên mỏm tim, thường đập ở khoang liên sườn 5 trên đường giữa đòn trái.",
+              "source": {
+                "book": "t2",
+                "page": 82
+              }
             },
             {
               "question": "Lớp nào của ngoại tâm mạc dày, chắc, không đàn hồi và ở ngoài cùng?",
@@ -4766,7 +5000,13 @@
                 "page": 321
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t2",
+            "page": "81–85"
+          },
+          "noteDiff": "Ổ nghe van ba lá: Oxford Handbook of Clinical Medicine ghi ở bờ trái phần dưới xương ức, còn sách Giải phẫu người (Đại học Y Hà Nội) ghi ở góc dưới bên phải xương ức."
         },
         {
           "id": "dong-mach-vanh",
@@ -4895,7 +5135,12 @@
                 "page": 331
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "330–331"
+          }
         },
         {
           "id": "dong-mach-chu",
@@ -4981,9 +5226,9 @@
               "question": "Khối đập theo nhịp mạch ở giữa bụng người lớn tuổi hút thuốc gợi ý bệnh nào?",
               "options": [
                 "Phình động mạch chủ bụng",
-                "Thoát vị rốn",
-                "Viêm tụy cấp",
-                "Sỏi túi mật"
+                "Thoát vị thành bụng vùng rốn",
+                "Viêm tụy cấp thể xuất huyết",
+                "Sỏi kẹt cổ túi mật cấp"
               ],
               "answer": 0,
               "explain": "Phình thường nằm dưới chỗ tách động mạch thận; vỡ phình là cấp cứu.",
@@ -5025,10 +5270,10 @@
             {
               "question": "Động mạch chậu ngoài đổi tên thành động mạch đùi khi đi qua đâu?",
               "options": [
-                "Lỗ bịt",
-                "Khuyết ngồi lớn",
+                "Lỗ bịt của xương chậu",
+                "Khuyết ngồi lớn vùng mông",
                 "Sau điểm giữa dây chằng bẹn",
-                "Hố khoeo"
+                "Đỉnh trên của hố khoeo"
               ],
               "answer": 2,
               "explain": "Động mạch chậu ngoài đi cùng cơ thắt lưng chậu xuống chi dưới.",
@@ -5037,7 +5282,12 @@
                 "page": 344
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "334–344"
+          }
         },
         {
           "id": "dong-mach-dau-co",
@@ -5076,23 +5326,27 @@
           },
           "clinical": "Mảng xơ vữa hay nằm ở chỗ chia đôi động mạch cảnh và có thể gây đột quỵ do cục tắc. Khi bắt mạch cảnh, không ấn cả hai bên cùng lúc.",
           "clinicalQuiz": {
-            "question": "Vì sao không nên ấn mạch cảnh hai bên cùng lúc?",
+            "question": "Xoa hoặc ấn vào phình xoang cảnh ở chỗ chia đôi động mạch cảnh chung kích thích thụ thể áp lực gây phản ứng nào?",
             "options": [
-              "Có thể làm giảm máu lên não",
-              "Làm tăng huyết áp",
-              "Làm rách khí quản",
-              "Làm liệt dây thanh"
+              "Nhịp tim chậm và hạ huyết áp",
+              "Nhịp tim nhanh và tăng huyết áp",
+              "Co thắt phế quản và khó thở",
+              "Giãn đồng tử hai bên mắt"
             ],
             "answer": 0,
-            "explain": "Ấn cả hai bên có thể giảm tưới máu não và kích thích xoang cảnh gây nhịp chậm."
+            "explain": "Xoang cảnh chứa thụ thể nhận cảm áp lực; khi bị kích thích mạnh sẽ gây phản xạ chậm nhịp tim và giảm tưới máu não.",
+            "source": {
+              "book": "t1",
+              "page": 315
+            }
           },
           "moreQuiz": [
             {
               "question": "Động mạch cảnh chung thường chia đôi ở mức nào?",
               "options": [
-                "Hõm ức",
-                "Góc hàm",
-                "Sụn nhẫn",
+                "Bờ trên hõm ức",
+                "Ngang góc hàm dưới",
+                "Bờ dưới sụn nhẫn",
                 "Bờ trên sụn giáp"
               ],
               "answer": 3,
@@ -5162,7 +5416,12 @@
                 "page": 338
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t1",
+            "page": "297–315"
+          }
         },
         {
           "id": "mach-phoi",
@@ -5279,7 +5538,7 @@
                 "Chỉ thùy dưới",
                 "Thùy trên và thùy giữa",
                 "Thùy giữa và thùy dưới",
-                "Cả ba thùy"
+                "Thùy trên và thùy dưới"
               ],
               "answer": 1,
               "explain": "Tĩnh mạch phổi dưới nhận máu của thùy dưới.",
@@ -5288,7 +5547,12 @@
                 "page": 398
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t2",
+            "page": "430"
+          }
         },
         {
           "id": "tinh-mach-chu",
@@ -5371,15 +5635,19 @@
               }
             },
             {
-              "question": "Thai phụ những tháng cuối tụt huyết áp khi nằm ngửa. Nên cho nằm nghiêng bên nào?",
+              "question": "Trên đường đi lên tâm nhĩ phải, tĩnh mạch chủ dưới liên quan thế nào với mặt sau gan?",
               "options": [
-                "Bên phải",
-                "Nằm sấp",
-                "Nằm đầu cao",
-                "Bên trái"
+                "Nằm trong rãnh tĩnh mạch chủ của gan",
+                "Đi hoàn toàn phía trước thùy vuông",
+                "Chui vào tĩnh mạch cửa trước khi vào gan",
+                "Chạy dọc bờ tự do của dây chằng liềm"
               ],
-              "answer": 3,
-              "explain": "Tử cung lớn đè lên tĩnh mạch chủ dưới nằm bên phải; nghiêng trái giúp giảm chèn ép."
+              "answer": 0,
+              "explain": "Tĩnh mạch chủ dưới áp sát mặt sau gan trong rãnh tĩnh mạch chủ và nhận máu từ các tĩnh mạch gan trước khi qua cơ hoành ở ngang T8.",
+              "source": {
+                "book": "gy",
+                "page": 351
+              }
             },
             {
               "question": "Hệ tĩnh mạch nào là cầu nối giữa tĩnh mạch chủ trên và chủ dưới?",
@@ -5411,7 +5679,13 @@
                 "page": 351
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "351–352"
+          },
+          "noteDiff": "Sách tiếng Việt thường ghi tĩnh mạch chủ dưới hợp thành ngang L4; nhiều tài liệu quốc tế ghi ngang L5."
         },
         {
           "id": "mach-chi",
@@ -5452,15 +5726,19 @@
           },
           "clinical": "Huyết khối tĩnh mạch sâu thường gây sưng, đau một bên chân. Tắc động mạch chi cấp gây đau, da nhợt, lạnh, mất mạch, tê và liệt.",
           "clinicalQuiz": {
-            "question": "Chân đau đột ngột, nhợt, lạnh và mất mạch gợi ý tình trạng nào?",
+            "question": "Ở nếp khuỷu, muốn đặt ống nghe đúng vị trí động mạch cánh tay để đo huyết áp, cần tìm phía nào so với gân cơ nhị đầu?",
             "options": [
-              "Giãn tĩnh mạch",
-              "Huyết khối tĩnh mạch nông",
-              "Tắc động mạch chi cấp",
-              "Viêm mô tế bào"
+              "Phía trong gân cơ nhị đầu",
+              "Phía ngoài gân cơ nhị đầu",
+              "Phía sau mỏm khuỷu xương trụ",
+              "Trên mặt sau mỏm trên lồi cầu ngoài"
             ],
-            "answer": 2,
-            "explain": "Mất tưới máu động mạch làm chi nhợt, lạnh và mất mạch, cần xử trí cấp cứu."
+            "answer": 0,
+            "explain": "Động mạch cánh tay chạy ở phía trong gân cơ nhị đầu cánh tay tại nếp khuỷu trước khi chia thành động mạch quay và động mạch trụ.",
+            "source": {
+              "book": "gy",
+              "page": 340
+            }
           },
           "moreQuiz": [
             {
@@ -5523,7 +5801,12 @@
                 "page": 226
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "226–345"
+          }
         }
       ],
       "moreQuiz": [
@@ -5617,7 +5900,12 @@
             "page": 319
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "fa",
+        "page": "319"
+      }
     },
     {
       "short": "Hô hấp",
@@ -5824,9 +6112,9 @@
             "question": "Khàn tiếng sau mổ tuyến giáp gợi ý tổn thương thần kinh nào?",
             "options": [
               "Thần kinh thanh quản quặt ngược",
-              "Thần kinh hạ thiệt",
-              "Thần kinh hoành",
-              "Thần kinh mặt"
+              "Thần kinh hạ thiệt vùng cổ",
+              "Thần kinh hoành xuống ngực",
+              "Thần kinh mặt qua mang tai"
             ],
             "answer": 0,
             "explain": "Thần kinh này chạy sát mặt sau tuyến giáp và chi phối hầu hết cơ nội tại thanh quản.",
@@ -5860,7 +6148,11 @@
                 "Qua sụn giáp"
               ],
               "answer": 0,
-              "explain": "Màng nhẫn giáp nằm nông, giữa sụn giáp và sụn nhẫn, dễ sờ thấy."
+              "explain": "Màng nhẫn giáp nằm nông, giữa sụn giáp và sụn nhẫn, dễ sờ thấy.",
+              "source": {
+                "book": "t1",
+                "page": 394
+              }
             },
             {
               "question": "Sụn nào của thanh quản tạo thành vòng kín quanh đường thở?",
@@ -5922,7 +6214,12 @@
                 "page": 388
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "382–388"
+          }
         },
         {
           "id": "khi-quan",
@@ -5996,10 +6293,10 @@
             {
               "question": "Khí quản chia đôi ở khoảng mức đốt sống nào?",
               "options": [
-                "C6",
+                "C6–C7",
                 "T4–T5",
-                "T8",
-                "T12"
+                "T8–T9",
+                "L1–L2"
               ],
               "answer": 1,
               "explain": "Mức này gần ngang góc ức.",
@@ -6053,7 +6350,12 @@
                 "page": 391
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "391"
+          }
         },
         {
           "id": "phoi",
@@ -6078,12 +6380,12 @@
             "Tế bào phế nang loại II tiết surfactant."
           ],
           "quiz": {
-            "question": "Khe ngang có ở phổi nào?",
+            "question": "Khe ngang có ở phổi nào và ngăn cách các thùy nào?",
             "options": [
-              "Phổi phải",
-              "Phổi trái",
-              "Cả hai phổi",
-              "Không phổi nào"
+              "Phổi phải, thùy trên và giữa",
+              "Phổi phải, thùy giữa và dưới",
+              "Phổi trái, thùy trên và dưới",
+              "Phổi trái, phần đỉnh và lưỡi"
             ],
             "answer": 0,
             "explain": "Phổi phải có khe ngang ngăn thùy trên với thùy giữa.",
@@ -6184,7 +6486,12 @@
                 "page": 401
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "394–401"
+          }
         }
       ],
       "moreQuiz": [
@@ -6212,7 +6519,11 @@
             "Phế nang"
           ],
           "answer": 2,
-          "explain": "Từ khí quản trở xuống thường được xếp vào đường dẫn khí dưới."
+          "explain": "Từ khí quản trở xuống thường được xếp vào đường dẫn khí dưới.",
+          "source": {
+            "book": "gy",
+            "page": 374
+          }
         },
         {
           "question": "Khi thở nhanh và sâu hơn nhu cầu, máu thay đổi thế nào?",
@@ -6259,7 +6570,12 @@
             "page": 374
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "374"
+      }
     },
     {
       "short": "Tiêu hóa",
@@ -6359,9 +6675,9 @@
             "question": "Giãn tĩnh mạch thực quản thường là hậu quả của tình trạng nào?",
             "options": [
               "Tăng áp lực tĩnh mạch cửa",
-              "Suy thận cấp",
-              "Viêm phổi",
-              "Cường giáp"
+              "Suy giảm chức năng thận cấp",
+              "Viêm phổi thùy lan rộng",
+              "Cường giáp trạng nguyên phát"
             ],
             "answer": 0,
             "explain": "Máu từ hệ cửa đi vòng qua các tĩnh mạch thực quản để về tim, làm chúng giãn ra.",
@@ -6461,7 +6777,12 @@
                 "page": 273
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t2",
+            "page": "442"
+          }
         },
         {
           "id": "da-day",
@@ -6595,7 +6916,12 @@
                 "page": 283
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "fa",
+            "page": "382–390"
+          }
         },
         {
           "id": "ruot-non",
@@ -6620,10 +6946,10 @@
           "quiz": {
             "question": "Vitamin B12 được hấp thu chủ yếu ở đâu?",
             "options": [
-              "Tá tràng",
-              "Hỗng tràng",
+              "Đoạn đầu tá tràng",
+              "Đoạn giữa hỗng tràng",
               "Đoạn cuối hồi tràng",
-              "Đại tràng"
+              "Đoạn đầu đại tràng"
             ],
             "answer": 2,
             "explain": "Phức hợp B12 và yếu tố nội được hấp thu ở đoạn cuối hồi tràng.",
@@ -6697,9 +7023,9 @@
             {
               "question": "Đoạn nào của tá tràng di động được, còn gọi là hành tá tràng?",
               "options": [
-                "Phần xuống",
-                "Phần ngang",
-                "Phần lên",
+                "Phần xuống tá tràng",
+                "Phần ngang tá tràng",
+                "Phần lên tá tràng",
                 "Đoạn đầu phần trên"
               ],
               "answer": 3,
@@ -6724,7 +7050,12 @@
                 "page": 284
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "fa",
+            "page": "384–396"
+          }
         },
         {
           "id": "dai-trang",
@@ -6859,7 +7190,12 @@
                 "page": 272
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "292–294"
+          }
         },
         {
           "id": "gan-mat",
@@ -7008,7 +7344,12 @@
                 "page": 302
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "299–303"
+          }
         },
         {
           "id": "tuy",
@@ -7139,7 +7480,12 @@
                 "page": 350
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t2",
+            "page": "129–149"
+          }
         }
       ],
       "moreQuiz": [
@@ -7248,7 +7594,12 @@
             "page": 267
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "t2",
+        "page": "431"
+      }
     },
     {
       "short": "Tiết niệu, sinh dục",
@@ -7446,7 +7797,12 @@
                 "page": 426
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "424–431"
+          }
         },
         {
           "id": "nieu-quan-bang-quang",
@@ -7476,9 +7832,9 @@
             "question": "Sỏi niệu quản dễ kẹt ở vị trí nào sau đây?",
             "options": [
               "Đoạn xuyên thành bàng quang",
-              "Đỉnh bàng quang",
-              "Niệu đạo màng",
-              "Đài thận nhỏ"
+              "Vùng đỉnh của bàng quang",
+              "Đoạn niệu đạo màng hẹp",
+              "Vùng đài thận nhỏ trên"
             ],
             "answer": 0,
             "explain": "Đoạn xuyên thành bàng quang là một trong các chỗ hẹp của niệu quản.",
@@ -7491,10 +7847,10 @@
           "clinicalQuiz": {
             "question": "Đau quặn thận do sỏi niệu quản thường lan về đâu?",
             "options": [
-              "Lên vai phải",
+              "Lên vùng vai và cổ bên phải",
               "Xuống bẹn và bộ phận sinh dục",
-              "Ra cánh tay trái",
-              "Lên hàm dưới"
+              "Ra mặt trong cánh tay bên trái",
+              "Lên góc hàm và tai cùng bên"
             ],
             "answer": 1,
             "explain": "Cảm giác của niệu quản về các đoạn T11 đến L2, nên đau quy chiếu xuống vùng bẹn.",
@@ -7579,7 +7935,12 @@
                 "page": 435
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "432–435"
+          }
         },
         {
           "id": "sinh-duc-nam",
@@ -7605,15 +7966,19 @@
             "Ung thư tuyến tiền liệt thường xuất phát từ vùng ngoại vi, có thể sờ qua trực tràng."
           ],
           "quiz": {
-            "question": "Phì đại lành tính tuyến tiền liệt thường xuất phát từ vùng nào?",
+            "question": "Tuyến tiền liệt phì đại thường chèn ép trực tiếp vào cấu trúc nào gây tiểu khó?",
             "options": [
-              "Vùng ngoại vi",
-              "Vùng chuyển tiếp",
-              "Vỏ tuyến",
-              "Túi tinh"
+              "Niệu đạo đoạn tiền liệt",
+              "Niệu quản đoạn chậu",
+              "Ống dẫn tinh đoạn thừng",
+              "Túi tinh hai bên"
             ],
-            "answer": 1,
-            "explain": "Vùng chuyển tiếp bao quanh niệu đạo nên khi phì đại dễ gây tắc nghẽn đường tiểu."
+            "answer": 0,
+            "explain": "Tuyến tiền liệt nằm ngay dưới bàng quang và bao quanh phần đầu niệu đạo, nên khi to lên sẽ gây cản trở dòng tiểu.",
+            "source": {
+              "book": "gy",
+              "page": 450
+            }
           },
           "clinical": "Xoắn tinh hoàn gây đau bìu đột ngột, dữ dội và mất phản xạ da bìu. Đây là cấp cứu, khả năng cứu tinh hoàn cao nhất trong khoảng 6 giờ đầu.",
           "clinicalQuiz": {
@@ -7707,7 +8072,12 @@
                 "page": 450
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "450"
+          }
         },
         {
           "id": "sinh-duc-nu",
@@ -7841,7 +8211,12 @@
                 "page": 458
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "458–462"
+          }
         },
         {
           "id": "tuyen-vu",
@@ -7985,7 +8360,12 @@
                 "page": 470
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "469–470"
+          }
         }
       ],
       "moreQuiz": [
@@ -8049,7 +8429,12 @@
             "page": 424
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "424–439"
+      }
     },
     {
       "short": "Thần kinh",
@@ -8091,9 +8476,9 @@
       "clinicalQuiz": {
         "question": "Thông tin nào quan trọng nhất cần hỏi người nhà khi nghi đột quỵ?",
         "options": [
-          "Món ăn gần nhất",
-          "Nhóm máu",
-          "Tiền sử gãy xương",
+          "Bữa ăn gần nhất trong ngày",
+          "Nhóm máu đã từng truyền trước",
+          "Tiền sử gãy xương từ nhỏ",
           "Thời điểm khởi phát triệu chứng"
         ],
         "answer": 3,
@@ -8236,7 +8621,12 @@
                 "page": 210
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "t2",
+            "page": "347–350"
+          }
         },
         {
           "id": "tieu-nao",
@@ -8262,8 +8652,8 @@
             "options": [
               "Bên trái",
               "Bên phải",
-              "Cả hai bên",
-              "Chỉ ở mặt"
+              "Chỉ ở thân mình",
+              "Chỉ ở nửa mặt"
             ],
             "answer": 1,
             "explain": "Triệu chứng tiểu não xuất hiện cùng bên với tổn thương.",
@@ -8349,7 +8739,12 @@
                 "page": 202
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "202"
+          }
         },
         {
           "id": "than-nao",
@@ -8478,7 +8873,12 @@
                 "page": 202
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "202"
+          }
         },
         {
           "id": "tuy-song",
@@ -8520,9 +8920,9 @@
             "question": "Trong hội chứng Brown-Séquard, cảm giác đau và nhiệt mất ở bên nào?",
             "options": [
               "Cùng bên tổn thương",
-              "Cả hai bên như nhau",
+              "Chỉ mất ở ngang cổ",
               "Bên đối diện tổn thương",
-              "Không bị mất"
+              "Không bị mất cảm giác"
             ],
             "answer": 2,
             "explain": "Bó gai đồi thị bắt chéo gần mức vào tủy, nên cảm giác đau và nhiệt mất ở bên đối diện.",
@@ -8607,7 +9007,12 @@
                 "page": 193
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "193"
+          }
         },
         {
           "id": "than-kinh-so-mat",
@@ -8652,10 +9057,10 @@
           "clinicalQuiz": {
             "question": "Dấu hiệu nào gợi ý liệt mặt ngoại biên hơn là trung ương?",
             "options": [
-              "Vẫn nhăn trán được",
+              "Vẫn nhăn trán được bình thường",
               "Không nhăn trán được cùng bên",
-              "Chỉ yếu tay",
-              "Mất khứu giác"
+              "Chỉ yếu liệt vận động tay chân",
+              "Mất hoàn toàn cảm giác khứu giác"
             ],
             "answer": 1,
             "explain": "Nhân chi phối cơ trán nhận sợi từ cả hai bán cầu, nên liệt trung ương vẫn nhăn trán được.",
@@ -8755,7 +9160,12 @@
                 "page": 219
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "219"
+          }
         },
         {
           "id": "than-kinh-tay",
@@ -9076,10 +9486,10 @@
         {
           "question": "Cấu trúc nào thuộc hệ thần kinh ngoại biên?",
           "options": [
-            "Tủy sống",
+            "Tủy sống trong ống sống",
             "Dây thần kinh gai sống",
-            "Tiểu não",
-            "Thân não"
+            "Tiểu não ở hố sọ sau",
+            "Thân não gồm hành cầu trung"
           ],
           "answer": 1,
           "explain": "Hệ ngoại biên gồm dây sọ, dây gai sống và các hạch.",
@@ -9118,7 +9528,12 @@
             "page": 213
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "gy",
+        "page": "213"
+      }
     },
     {
       "short": "Giác quan",
@@ -9490,15 +9905,19 @@
       },
       "clinical": "Hạch cứng, không đau, dính và to dần cần được khám để loại trừ ác tính. Hạch mềm, đau và di động thường gặp hơn trong nhiễm khuẩn.",
       "clinicalQuiz": {
-        "question": "Hạch cổ có đặc điểm nào cần nghi ngờ ác tính hơn?",
+        "question": "Hạch bạch huyết là cơ quan lympho ngoại vi; vùng nào của hạch chứa chủ yếu tế bào lympho B?",
         "options": [
-          "Mềm và đau",
-          "Cứng, không đau, dính",
-          "Nhỏ dần sau viêm họng",
-          "Di động và đau khi ấn"
+          "Nang lympho ở vùng vỏ",
+          "Vùng cận vỏ của hạch",
+          "Dây tủy ở trung tâm",
+          "Xoang dưới bao hạch"
         ],
-        "answer": 1,
-        "explain": "Hạch di căn thường cứng, không đau và dính vào mô xung quanh."
+        "answer": 0,
+        "explain": "Tại hạch bạch huyết, các nang lympho vùng vỏ giàu tế bào B, còn vùng cận vỏ chứa chủ yếu tế bào T.",
+        "source": {
+          "book": "fa",
+          "page": 96
+        }
       },
       "practice": "noi-tang",
       "topics": [
@@ -9629,7 +10048,12 @@
                 "page": 413
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "413"
+          }
         },
         {
           "id": "tuyen-thuong-than",
@@ -9686,10 +10110,10 @@
             {
               "question": "Phần nào của tuyến thượng thận tiết adrenalin?",
               "options": [
-                "Lớp cầu",
-                "Lớp bó",
+                "Lớp cầu vỏ ngoài",
+                "Lớp bó vùng giữa",
                 "Tủy thượng thận",
-                "Lớp lưới"
+                "Lớp lưới sát tủy"
               ],
               "answer": 2,
               "explain": "U tủy thượng thận có thể gây cơn tăng huyết áp, đau đầu, vã mồ hôi.",
@@ -9758,7 +10182,12 @@
                 "page": 416
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "416"
+          }
         },
         {
           "id": "tuyen-uc",
@@ -9827,9 +10256,9 @@
             {
               "question": "Sau tuổi dậy thì, tuyến ức thay đổi thế nào?",
               "options": [
-                "To dần suốt đời",
-                "Biến thành hạch",
-                "Không thay đổi",
+                "To dần và tăng sinh suốt đời",
+                "Biến thành hạch bạch huyết cổ",
+                "Giữ nguyên kích thước và mô",
                 "Thoái triển dần, thay bằng mỡ"
               ],
               "answer": 3,
@@ -9869,7 +10298,12 @@
                 "page": 418
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "418"
+          }
         },
         {
           "id": "lach",
@@ -9997,7 +10431,12 @@
                 "page": 350
               }
             }
-          ]
+          ],
+          "review": true,
+          "source": {
+            "book": "gy",
+            "page": "350"
+          }
         }
       ],
       "moreQuiz": [
@@ -10076,7 +10515,12 @@
             "page": 416
           }
         }
-      ]
+      ],
+      "review": true,
+      "source": {
+        "book": "fa",
+        "page": "96"
+      }
     }
   ]
 }

@@ -6,6 +6,7 @@ import { openCelebration } from './celebrate.js';
 import * as fx from './fx.js';
 import * as station from './stationGame.js';
 import { answerName, askedAbout, hitsSpot, nearSpot, shuffled } from './stationRules.js';
+import { recordOutsideAnswer } from './study.js';
 
 const DATA_URL = '/data/guess-parts.json';
 const BEST_KEY = 'qlv_guess_best';
@@ -24,11 +25,16 @@ const MODES = {
   drill: { label: 'Luyện tập', unit: 'câu', hint: (size) => `Mỗi lượt có ${size} câu lấy ngẫu nhiên. Mỗi câu được bấm ${MAX_TRIES} lần.` },
   station: { label: 'Thi chạy trạm', unit: 'trạm', hint: (size) => `${size} trạm, mỗi trạm ${station.STATION_SECONDS} giây: nhìn chỗ được đánh dấu trên mô hình và chọn đúng tên. Kết quả chỉ hiện khi xong.` },
 };
+const STATION_STYLES = {
+  choice: { label: 'Chọn 4 tên', hint: MODES.station.hint },
+  recall: { label: 'Tự gõ tên', hint: (size) => `${size} trạm, mỗi trạm ${station.STATION_SECONDS} giây: tự gõ tên cấu trúc được đánh dấu (không có gợi ý A/B/C/D). Kết quả chỉ hiện khi xong.` },
+};
 
 let stage = null;
 let data = null;
 let round = null;      // { setId, items: [{ q, set, tries, wrong, hinted, status, points }], index, streak, startedAt, done }
 let mode = 'drill';     // 'drill' = Luyện tập, 'station' = Thi chạy trạm
+let stationStyle = 'choice'; // 'choice' = Chọn 4 tên, 'recall' = Tự gõ tên
 let pinned = null;      // điểm mốc xương đang hiện trên mô hình
 let hideMode = false;
 let finishTimer = 0;
@@ -53,10 +59,23 @@ export function init(sharedStage) {
     return undefined;
   });
   $('#part-side').addEventListener('change', (e) => {
-    if (e.target.name !== 'part-mode') return;
-    mode = e.target.value;
-    render();
-    $(`#part-side [value="${mode}"]`).focus({ preventScroll: true });
+    if (e.target.name === 'part-mode') {
+      mode = e.target.value;
+      render();
+      $(`#part-side [name="part-mode"][value="${mode}"]`)?.focus({ preventScroll: true });
+    } else if (e.target.name === 'station-style') {
+      stationStyle = e.target.value;
+      render();
+      $(`#part-side [name="station-style"][value="${stationStyle}"]`)?.focus({ preventScroll: true });
+    }
+  });
+  $('#part-prompt').addEventListener('submit', (e) => {
+    if (!e.target.closest('#station-recall-form')) return;
+    e.preventDefault();
+    station.onSubmit(e);
+  });
+  $('#part-prompt').addEventListener('input', (e) => {
+    station.onInput(e);
   });
   $('#part-prompt').addEventListener('click', (e) => {
     if (e.detail > 0 && isStray()) return;
@@ -91,7 +110,7 @@ export function requestSet(id) {
 
 export function snapshot() {
   if (!data) return recalled;
-  const saved = { mode, station: station.snapshot(), round: null };
+  const saved = { mode, stationStyle, station: station.snapshot(), round: null };
   if (round) {
     const { setId, redo, index, streak, done, items } = round;
     saved.round = {
@@ -117,6 +136,8 @@ function applyRecall() {
   // Bộ câu hỏi đã đổi từ lúc chơi: không dựng lại đúng câu được nên bỏ.
   const usable = (part) => part?.items.length && part.items.every((item) => find(item).q);
   mode = MODES[saved.mode] ? saved.mode : mode;
+  const savedStyle = saved.station?.style || saved.stationStyle;
+  stationStyle = STATION_STYLES[savedStyle] ? savedStyle : stationStyle;
   if (usable(saved.station)) station.restore(stationHost(saved.station.setId), saved.station, find);
   else if (usable(saved.round)) {
     const { elapsed, items, ...rest } = saved.round;
@@ -235,7 +256,7 @@ function startStations(setId) {
   }
   shownAt = performance.now();
   resetExplode();
-  station.start(stationHost(setId), { setId, title: titleOf(setId), picked: draw(setId) });
+  station.start(stationHost(setId), { setId, title: titleOf(setId), picked: draw(setId), style: stationStyle });
   renderTools();
   $(window.matchMedia('(max-width: 640px)').matches ? '#part-prompt' : '#guess-tabs').scrollIntoView({ block: 'start' });
 }
@@ -363,6 +384,10 @@ function settle(correct, x, y) {
   item.status = correct ? 'good' : 'bad';
   item.points = correct ? POINTS[item.tries] - (item.hinted ? HINT_COST : 0) : 0;
   round.streak = correct && item.tries === 0 ? round.streak + 1 : 0;
+  if (!correct) {
+    const lessonId = stage.lessonOf?.(item.q.keys);
+    if (lessonId) recordOutsideAnswer(lessonId, false);
+  }
   stage.viewer?.unhideAll();
   showLayers();
   showAnswer(item.q);
@@ -475,13 +500,17 @@ function render() {
 
 function renderSets() {
   const best = storage.get(BEST_KEY, {}) || {};
-  const bestOf = (set) => best[(mode === 'station' ? station.STATION_PREFIX : '') + set.id];
+  const prefix = mode === 'station' ? (stationStyle === 'recall' ? station.STATION_RECALL_PREFIX : station.STATION_PREFIX) : '';
+  const bestOf = (set) => best[prefix + set.id];
   const rows = [...data.sets, { id: MIX_ID, title: titleOf(MIX_ID), questions: data.sets.flatMap((s) => s.questions) }];
+  const hint = mode === 'station' ? STATION_STYLES[stationStyle].hint(data.roundSize) : MODES[mode].hint(data.roundSize);
   $('#part-side').innerHTML = `
     <h2 class="panel-title">Bộ câu hỏi</h2>
     <div class="kb-modes part-modes" role="radiogroup" aria-label="Cách chơi">${Object.entries(MODES).map(([id, { label }]) => `
       <label class="kb-mode"><input type="radio" name="part-mode" value="${id}"${mode === id ? ' checked' : ''}> ${label}</label>`).join('')}</div>
-    <p class="hint">${MODES[mode].hint(data.roundSize)}</p>
+    ${mode === 'station' ? `<div class="kb-modes part-modes" role="radiogroup" aria-label="Kiểu thi chạy trạm">${Object.entries(STATION_STYLES).map(([id, { label }]) => `
+      <label class="kb-mode"><input type="radio" name="station-style" value="${id}"${stationStyle === id ? ' checked' : ''}> ${label}</label>`).join('')}</div>` : ''}
+    <p class="hint">${hint}</p>
     <div class="guess-sets">${rows.map((set) => `
       <button type="button" class="guess-row" data-set="${escapeHtml(set.id)}">
         <span><b>${escapeHtml(set.title)}</b><small>${bestOf(set)

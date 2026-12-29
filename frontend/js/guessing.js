@@ -1,11 +1,12 @@
 // Luồng Guessing: hai trò chơi trên mô hình cơ thể 3D (Đoán bộ phận, Đoán bệnh), phần Khám phá và phần Mô phỏng.
 // File này giữ khung 3D dùng chung, thanh tab và phần Khám phá; ba tab còn lại nằm ở partGame.js, caseGame.js và simTab.js.
 // Three.js và mô hình chỉ được tải trong enter(), leave() dọn sạch.
-import { $, debounce, escapeHtml, showScreen, storage, toast } from './app.js';
+import { $, api, debounce, escapeHtml, showScreen, storage, toast } from './app.js';
 import { closeCelebration } from './celebrate.js';
 import { closeModelFocus, registerModelFocus } from './modelFocus.js';
 import { setPoster } from './modelFiles.js';
 import { isLiteModel, isPlainModel, loadLibrary, setModelQuality } from './modelQuality.js';
+import { buildLessonResolver } from './stationRules.js';
 import * as partGame from './partGame.js';
 import * as caseGame from './caseGame.js';
 import * as simTab from './simTab.js';
@@ -55,6 +56,32 @@ let soloSystem = null;
 let selectedKey = null;
 let pendingPart = null;        // bộ phận mèo bác sĩ yêu cầu mở, chờ mô hình tải xong
 let layerVisible = { skin: true, muscles: true, skeleton: true, organs: true, vessels: true, nerves: true, joints: false };
+let resolveLesson = null;
+let lessonPromise = null;
+
+function loadLessonMap() {
+  if (resolveLesson) return Promise.resolve(resolveLesson);
+  lessonPromise ??= Promise.all([
+    api('/data/study-mesh-map.json').catch(() => null),
+    api('/data/part-lessons.json').catch(() => null),
+    api('/data/study-muscles.json').catch(() => null),
+  ]).then(([meshMap, partLessons, muscles]) => {
+    if (meshMap?.nodes) {
+      resolveLesson = buildLessonResolver({
+        nodes: meshMap.nodes,
+        partLessons: partLessons || {},
+        muscles: muscles || {},
+      });
+    } else {
+      lessonPromise = null;
+    }
+    return resolveLesson;
+  }).catch(() => {
+    lessonPromise = null;
+    return null;
+  });
+  return lessonPromise;
+}
 
 // Phần khung 3D mà hai trò chơi được dùng.
 const stage = {
@@ -70,6 +97,7 @@ const stage = {
     if (active) loadModel(sessionSeq);
   },
   remember,
+  lessonOf: (keys) => resolveLesson?.(keys, (key) => viewer?.info(key)?.groupKey) || null,
   // Gọi khi ca bệnh vừa đổi: chỉ tải lại khi người bệnh khác giới với mô hình đang có hoặc đang tải.
   syncBody() { if (viewer && bodySex() !== requestedSex) loadModel(sessionSeq); },
 };
@@ -202,6 +230,7 @@ export function init() {
 export function enter({ guessSet, part } = {}) {
   document.title = PAGE_TITLE;
   active = true;
+  loadLessonMap();
   recallOnce();
   if (guessSet) {
     tab = 'parts';

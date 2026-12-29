@@ -1,6 +1,7 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import { GoogleGenAI } from '@google/genai';
 import { AppError } from './errors.js';
+import { recordTokens } from './aiUsage.js';
 import { isSyllable } from './vietnameseText.js';
 
 // Vector được tạo bằng Gemini embedding rồi lưu vào một Pinecone index dạng dense (cosine).
@@ -75,7 +76,17 @@ function toEmbedError(err) {
   return new AppError(502, 'AI đang quá tải nên chưa đọc được tài liệu. Vui lòng thử lại sau ít phút.');
 }
 
-async function embed(texts, taskType) {
+export function l2Normalize(vector) {
+  if (!Array.isArray(vector)) return [];
+  const nums = vector.map((v) => (Number.isFinite(v) ? Number(v) : 0));
+  let sumSq = 0;
+  for (const v of nums) sumSq += v * v;
+  const norm = Math.sqrt(sumSq);
+  if (norm > 0 && Number.isFinite(norm)) return nums.map((v) => v / norm);
+  return nums;
+}
+
+export async function embed(texts, taskType) {
   const vectors = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const batch = texts.slice(i, i + EMBED_BATCH);
@@ -92,7 +103,12 @@ async function embed(texts, taskType) {
     if (!res.embeddings || res.embeddings.length !== batch.length) {
       throw new AppError(502, 'AI chưa đọc hết tài liệu. Bạn thử lại nhé.');
     }
-    vectors.push(...res.embeddings.map((e) => e.values));
+    const totalChars = batch.reduce((sum, item) => sum + String(item ?? '').length, 0);
+    const billableChars = res.metadata?.billableCharacterCount;
+    const chars = Number.isFinite(billableChars) && billableChars > 0 ? billableChars : totalChars;
+    const inputTokens = Math.max(1, Math.ceil(chars / 3));
+    recordTokens(EMBEDDING_MODEL, inputTokens, 0);
+    vectors.push(...res.embeddings.map((e) => l2Normalize(e.values)));
   }
   return vectors;
 }

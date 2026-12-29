@@ -8,8 +8,10 @@ const read = (path) => readFile(file(path), 'utf8');
 const parts = JSON.parse(await read('data/guess-parts.json'));
 const cases = JSON.parse(await read('data/guess-cases.json'));
 const source = await read('js/anatomyVi.js');
+const anatomyUrl = `data:text/javascript,${encodeURIComponent(source).replaceAll("'", '%27')}`;
 const { PART_VI, MUSCLE_VI, DETAIL_VI, EXTRA_GROUPS, CATEGORY_VI, CANONICAL_GROUP, SYSTEM_ORDER, isMuscleKey, isUnitKey, correctMeshKey } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
-const rules = await import(`data:text/javascript,${encodeURIComponent(await read('js/stationRules.js'))}`);
+const rulesSource = (await read('js/stationRules.js')).replace(/from '\.\/anatomyVi\.js'/, `from '${anatomyUrl}'`);
+const rules = await import(`data:text/javascript,${encodeURIComponent(rulesSource)}`);
 const VIEWS = ['front', 'back', 'left', 'right'];
 
 // Tên và vị trí các bộ phận nằm trong phần JSON ở đầu tệp GLB.
@@ -291,4 +293,139 @@ test('vùng chậu nữ đúng vị trí giải phẫu, tuyến vú nằm hai b�
       assert.ok(Math.abs(at[`breast_${side}`].mid[0]) > 50, `${name}: tuyến vú ${side}`);
     }
   }
+});
+
+describe('Ánh xạ câu Guessing về bài Study và chấm thi chạy trạm tự gõ tên', () => {
+  test('buildLessonResolver chọn bài có ít mesh nhất, rơi về partLessons rồi muscles.group', () => {
+    const resolve = rules.buildLessonResolver({
+      nodes: {
+        'he-co': { meshes: ['upper_arm_muscles_l', 'upper_arm_muscles_r', 'forearm_muscles_l'] },
+        'co-canh-tay': { meshes: ['upper_arm_muscles_l', 'upper_arm_muscles_r'] },
+      },
+      partLessons: { 'cot-song': ['vertebra_c1'] },
+      muscles: { biceps_brachii: { group: 'upper_arm_muscles' } },
+    });
+    assert.equal(resolve(['upper_arm_muscles_l']), 'co-canh-tay');
+    assert.equal(resolve(['vertebra_c1']), 'cot-song');
+    assert.equal(resolve(['biceps_brachii_l']), 'co-canh-tay');
+    assert.equal(resolve(['linea_alba'], () => 'upper_arm_muscles_l'), 'co-canh-tay');
+    assert.equal(resolve(['unknown_part']), null);
+
+    const resolveFallback = rules.buildLessonResolver({
+      nodes: {
+        'co-thanh-bung': { meshes: ['abdominal_muscles'] },
+        'co-mong': { meshes: ['gluteal_l', 'gluteal_r'] },
+        'co-cang-chan': { meshes: ['calf_l', 'calf_r', 'foot_muscles_l', 'foot_muscles_r'] },
+        'co-nhai-co-mat': { meshes: ['head_muscles_l', 'head_muscles_r'] },
+      },
+    });
+    assert.equal(resolveFallback(['linea_alba']), 'co-thanh-bung');
+    assert.equal(resolveFallback(['rectus_sheath_l']), 'co-thanh-bung');
+    assert.equal(resolveFallback(['iliotibial_tract_l']), 'co-mong');
+    assert.equal(resolveFallback(['calcaneal_tendon_r']), 'co-cang-chan');
+    assert.equal(resolveFallback(['long_plantar_ligament_l']), 'co-cang-chan');
+    assert.equal(resolveFallback(['epicranial_aponeurosis']), 'co-nhai-co-mat');
+  });
+
+  test('buildLessonResolver ánh xạ 100% câu Đoán bộ phận (193) và ca Đoán bệnh (12) về bài Study thật', async () => {
+    const { stages } = JSON.parse(await read('data/study-roadmap.json'));
+    const lessonIds = new Set(stages.flatMap((s) => [s.id, ...s.topics.map((t) => t.id)]));
+    const { nodes } = JSON.parse(await read('data/study-mesh-map.json'));
+    const partLessons = JSON.parse(await read('data/part-lessons.json'));
+    const muscles = JSON.parse(await read('data/study-muscles.json'));
+
+    const parentGroup = new Map();
+    for (const kind of ['body', 'more']) {
+      const json = await modelJson(`${kind}-male-lite`);
+      const rawParent = new Map();
+      for (const n of json.nodes) for (const ci of n.children || []) rawParent.set(ci, n.name);
+      for (let i = 0; i < json.nodes.length; i += 1) {
+        const n = json.nodes[i];
+        if (n.mesh === undefined) continue;
+        const rawGroup = PART_VI[n.name] ? n.name : rawParent.get(i);
+        const pos = json.accessors[json.meshes[n.mesh].primitives[0].attributes.POSITION];
+        const cx = (((pos.min[0] + pos.max[0]) / 2) / 32767) * (n.scale?.[0] ?? 1) + (n.translation?.[0] ?? 0);
+        const fixed = correctMeshKey(n.name, rawGroup, cx);
+        parentGroup.set(fixed.key, fixed.groupKey);
+      }
+    }
+
+    const resolve = rules.buildLessonResolver({ nodes, partLessons, muscles });
+    const questions = parts.sets.flatMap((set) => set.questions);
+    assert.equal(questions.length, 193);
+    for (const q of questions) {
+      const staticLid = resolve(q.keys);
+      assert.ok(staticLid && lessonIds.has(staticLid), `Câu ${q.id} (${q.keys.join(', ')}) không khớp tĩnh khi thiếu groupKeyFn: ${staticLid}`);
+      const lid = resolve(q.keys, (k) => parentGroup.get(k));
+      assert.ok(lid && lessonIds.has(lid), `Câu ${q.id} (${q.keys.join(', ')}) không khớp bài Study: ${lid}`);
+    }
+    assert.equal(cases.cases.length, 12);
+    for (const c of cases.cases) {
+      const keys = c.clues.flatMap((clue) => [clue.anchor, ...(clue.marks || [])]);
+      const lid = resolve(keys, (k) => parentGroup.get(k));
+      assert.ok(lid && lessonIds.has(lid), `Ca ${c.id} không khớp bài Study: ${lid}`);
+    }
+  });
+
+  test('normalizeStationAnswer và matchStationTyped xử lý dấu, đ->d, dấu cũ, viết tắt, tên quen gọi và tiền tố cơ', () => {
+    assert.equal(rules.normalizeStationAnswer('2 la'), 'hai la');
+    assert.equal(rules.normalizeStationAnswer('3 la'), 'ba la');
+    assert.equal(rules.normalizeStationAnswer('c1'), 'dot doi');
+    assert.equal(rules.normalizeStationAnswer('c2'), 'dot truc');
+    assert.equal(rules.normalizeStationAnswer('ACL'), 'day chang cheo truoc');
+
+    // Có dấu, không dấu, đ -> d, dấu thanh kiểu cũ
+    assert.equal(rules.matchStationTyped('Cơ nhị đầu cánh tay', 'Cơ nhị đầu cánh tay'), true);
+    assert.equal(rules.matchStationTyped('co nhi dau canh tay', 'Cơ nhị đầu cánh tay'), true);
+    assert.equal(rules.matchStationTyped('Dong mach chu', 'Động mạch chủ'), true);
+    assert.equal(rules.matchStationTyped('tuyến tuỵ', 'Tuyến tụy'), true);
+
+    // Viết tắt
+    assert.equal(rules.matchStationTyped('đm chủ', 'Động mạch chủ'), true);
+    assert.equal(rules.matchStationTyped('dm canh trong', 'Động mạch cảnh trong'), true);
+    assert.equal(rules.matchStationTyped('đ.m. quay', 'Động mạch quay'), true);
+    assert.equal(rules.matchStationTyped('tm cửa', 'Tĩnh mạch cửa và các nhánh'), true);
+    assert.equal(rules.matchStationTyped('tk giữa', 'Thần kinh giữa'), true);
+    assert.equal(rules.matchStationTyped('dc bẹn', 'Dây chằng bẹn'), true);
+    assert.equal(rules.matchStationTyped('ACL', 'Dây chằng chéo trước'), true);
+    assert.equal(rules.matchStationTyped('pcl', 'Dây chằng chéo sau'), true);
+    assert.equal(rules.matchStationTyped('MCL', 'Dây chằng bên chày'), true);
+    assert.equal(rules.matchStationTyped('lcl', 'Dây chằng bên mác'), true);
+    assert.equal(rules.matchStationTyped('van 2 la', 'Van hai lá'), true);
+    assert.equal(rules.matchStationTyped('van 3 lá', 'Van ba lá'), true);
+    assert.equal(rules.matchStationTyped('c1', 'Đốt đội (C1)'), true);
+    assert.equal(rules.matchStationTyped('c2', 'Đốt trục (C2)'), true);
+
+    // Tên quen gọi & đồng nghĩa & cắt trái/phải trước familiarName
+    assert.equal(rules.matchStationTyped('bắp tay', 'Cơ nhị đầu cánh tay'), true);
+    assert.equal(rules.matchStationTyped('bap tay trai', 'Cơ nhị đầu cánh tay (trái)'), true);
+    assert.equal(rules.matchStationTyped('bap tay phai', 'Cơ nhị đầu cánh tay (trái)'), false);
+    assert.equal(rules.matchStationTyped('xương quai xanh (phải)', 'Xương đòn'), true);
+    assert.equal(rules.matchStationTyped('bao tử', 'Dạ dày'), true);
+    assert.equal(rules.matchStationTyped('khớp hông', 'Khớp háng'), true);
+    assert.equal(rules.matchStationTyped('cơ gian sườn ngoài', 'Cơ liên sườn ngoài'), true);
+    assert.equal(rules.matchStationTyped('tk phế vị', 'Thần kinh lang thang (dây X)'), true);
+
+    // extraNames & lược bỏ "cơ " khi còn >= 2 từ (không áp dụng cho tên vùng giải phẫu chung)
+    assert.equal(rules.matchStationTyped('Biceps brachii', 'Cơ nhị đầu cánh tay', { extraNames: ['Biceps brachii'] }), true);
+    assert.equal(rules.matchStationTyped('nhị đầu cánh tay', 'Cơ nhị đầu cánh tay'), true);
+    assert.equal(rules.matchStationTyped('ức đòn chũm', 'Cơ ức đòn chũm'), true);
+    assert.equal(rules.matchStationTyped('may', 'Cơ may'), false);
+    assert.equal(rules.matchStationTyped('cắn', 'Cơ cắn'), false);
+    assert.equal(rules.matchStationTyped('cánh tay', 'Cơ cánh tay'), false);
+    assert.equal(rules.matchStationTyped('thái dương', 'Cơ thái dương'), false);
+    assert.equal(rules.matchStationTyped('thành bụng', 'Cơ thành bụng'), false);
+
+    // Mở rộng dạng ngoặc / nhánh
+    assert.equal(rules.matchStationTyped('đại tràng', 'Đại tràng (ruột già)'), true);
+    assert.equal(rules.matchStationTyped('đm mạc treo tràng trên', 'Động mạch mạc treo tràng trên và các nhánh'), true);
+
+    // Từ chối rỗng, từ chung chung 1 khái niệm và đáp án sai
+    for (const bad of ['', '   ', 'co', 'cơ', 'xuong', 'xương', 'mach', 'mạch', 'than kinh', 'thần kinh']) {
+      assert.equal(rules.matchStationTyped(bad, 'Cơ nhị đầu cánh tay'), false, `Không được nhận "${bad}"`);
+      assert.equal(rules.matchStationTyped(bad, 'Thần kinh giữa'), false, `Không được nhận "${bad}"`);
+    }
+    assert.equal(rules.matchStationTyped('Cơ tam đầu cánh tay', 'Cơ nhị đầu cánh tay'), false);
+    assert.equal(rules.matchStationTyped('Thần kinh trụ', 'Thần kinh giữa'), false);
+  });
 });

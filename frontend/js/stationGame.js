@@ -2,10 +2,12 @@
 // Hết giờ thì tự sang trạm sau, không quay lại, chỉ biết đúng sai khi xong. partGame.js gọi các hàm ở đây khi lượt thi đang mở.
 import { $, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
-import { answerName, askedAbout, stationChoices, stationSide } from './stationRules.js';
+import { answerName, askedAbout, matchStationTyped, stationChoices, stationSide } from './stationRules.js';
+import { recordOutsideAnswer } from './study.js';
 
 const BEST_KEY = 'qlv_guess_best';
 export const STATION_PREFIX = 'tram-';
+export const STATION_RECALL_PREFIX = 'tram-go-';
 export const STATION_SECONDS = 40;
 const POINTS = 100;
 const HURRY_SECONDS = 10;
@@ -25,15 +27,26 @@ export const isOpen = () => Boolean(exam);
 export const isDone = () => Boolean(exam?.done);
 export const current = () => exam?.items[exam.index] || null;
 
-export function start(nextHost, { setId, title, picked }) {
+export function start(nextHost, { setId, title, picked, style = 'choice' }) {
   host = nextHost;
   const { viewer } = host.stage;
+  const examStyle = style === 'recall' ? 'recall' : 'choice';
   const nameOf = (key) => viewer.info(key)?.viName || '';
+  const aliasesOf = (q) => (q.spot || q.answer
+    ? (q.aliases || [])
+    : [...new Set([...(q.aliases || []), ...q.keys.map((k) => viewer.info(k)?.enName?.replace(/\s*\((?:Left|Right)\)$/, '')).filter(Boolean)])]);
   const placeOf = (q) => (q.spot ? viewer.spotAt(q.spot.at[0]) : viewer.centerOf(stationSide(q.keys)[0]));
   const distance = (a, b) => placeOf(a).distanceTo(placeOf(b));
   exam = {
-    setId, title, index: 0, left: STATION_SECONDS * 1000, deadline: 0, spent: 0, done: false,
-    items: picked.map(({ q, set }) => ({ q, set, answer: answerName(q, nameOf), choices: stationChoices(q, set, nameOf, distance), choice: null })),
+    setId, title, style: examStyle, index: 0, left: STATION_SECONDS * 1000, deadline: 0, spent: 0, done: false,
+    items: picked.map(({ q, set }) => ({
+      q,
+      set,
+      answer: answerName(q, nameOf),
+      aliases: aliasesOf(q),
+      choices: examStyle === 'recall' ? [] : stationChoices(q, set, nameOf, distance),
+      choice: examStyle === 'recall' ? '' : null,
+    })),
   };
   openStation(0);
 }
@@ -42,14 +55,25 @@ export function start(nextHost, { setId, title, picked }) {
 export function snapshot() {
   if (!exam) return null;
   const left = exam.deadline ? Math.max(0, exam.deadline - performance.now()) : exam.left;
-  const { setId, title, index, spent, done, items } = exam;
-  return { setId, title, index, left, spent, done, items: items.map(({ q, set, answer, choices, choice }) => ({ id: q.id, set: set.id, answer, choices, choice })) };
+  const { setId, title, style, index, spent, done, items } = exam;
+  return {
+    setId, title, style, index, left, spent, done,
+    items: items.map(({ q, set, answer, aliases, choices, choice }) => ({
+      id: q.id, set: set.id, answer, aliases, choices, choice,
+    })),
+  };
 }
 
 // find({ id, set }) -> { q, set }. Đồng hồ chạy tiếp khi mô hình tải xong (partGame.onModelReady).
 export function restore(nextHost, saved, find) {
   host = nextHost;
-  exam = { ...saved, deadline: 0, items: saved.items.map((item) => ({ ...item, ...find(item) })) };
+  const style = saved.style === 'recall' ? 'recall' : 'choice';
+  exam = {
+    ...saved,
+    style,
+    deadline: 0,
+    items: saved.items.map((item) => ({ aliases: [], ...item, ...find(item) })),
+  };
 }
 
 export function stop() {
@@ -131,29 +155,38 @@ export function showStation() {
 }
 
 function next() {
+  if (exam.style === 'recall') current().choice = String(current().choice || '').trim();
   exam.spent += STATION_SECONDS * 1000 - Math.max(0, exam.deadline - performance.now());
   clearInterval(ticker);
   if (exam.index + 1 < exam.items.length) openStation(exam.index + 1);
   else finish();
 }
 
-const isRight = (item) => item.choice === item.answer;
+const isRight = (item) => (exam?.style === 'recall'
+  ? matchStationTyped(item.choice, item.answer, { extraNames: item.aliases })
+  : item.choice === item.answer);
 
 // Các trạm sai của lượt vừa nộp, để hỏi mèo bác sĩ. Đang thi thì không cho biết gì.
 export function chatContext() {
   if (!exam.done) return null;
   const missed = exam.items.filter((item) => !isRight(item));
   return askedAbout((missed.length ? missed : [current()]).map((item) => ({
-    question: 'Cấu trúc được đánh dấu trên mô hình tên là gì?', answer: item.answer, picked: item.choice, explain: item.q.explain, right: isRight(item),
+    question: 'Cấu trúc được đánh dấu trên mô hình tên là gì?', answer: item.answer, picked: item.choice || '', explain: item.q.explain, right: isRight(item),
   })));
 }
 
 function finish() {
   exam.done = true;
   const { items, setId, title } = exam;
+  for (const item of items) {
+    if (!isRight(item)) {
+      const lessonId = host.stage.lessonOf?.(item.q.keys);
+      if (lessonId) recordOutsideAnswer(lessonId, false);
+    }
+  }
   const correctCount = items.filter(isRight).length;
   const score = correctCount * POINTS;
-  const key = STATION_PREFIX + setId;
+  const key = (exam.style === 'recall' ? STATION_RECALL_PREFIX : STATION_PREFIX) + setId;
   const best = storage.get(BEST_KEY, {}) || {};
   if (score > (best[key]?.score ?? -1)) storage.set(BEST_KEY, { ...best, [key]: { score, correctCount, total: items.length } });
   showStation();
@@ -165,11 +198,30 @@ function finish() {
   });
 }
 
+export function onInput(e) {
+  if (!exam || exam.done || exam.style !== 'recall') return false;
+  const input = e.target.closest('#station-recall-input');
+  if (!input) return false;
+  current().choice = input.value;
+  const nextBtn = $('#station-next');
+  if (nextBtn) nextBtn.textContent = nextLabel();
+  host.stage.remember();
+  return true;
+}
+
+export function onSubmit(e) {
+  if (!exam || exam.done || exam.style !== 'recall') return false;
+  const input = e?.target?.querySelector?.('#station-recall-input') || $('#station-recall-input');
+  if (input) current().choice = input.value.trim();
+  next();
+  return true;
+}
+
 // Trả về true nếu cú bấm thuộc về lượt thi.
 export function onClick(e) {
   if (!exam) return false;
   const option = e.target.closest('button[data-station-choice]');
-  if (option && !exam.done) {
+  if (option && !exam.done && exam.style !== 'recall') {
     const item = current();
     item.choice = item.choices[Number(option.dataset.stationChoice)];
     for (const btn of document.querySelectorAll('#part-prompt [data-station-choice]')) {
@@ -197,7 +249,8 @@ export function onClick(e) {
 
 function nextLabel() {
   if (exam.index + 1 === exam.items.length) return 'Nộp bài';
-  return current().choice ? 'Trạm tiếp theo' : 'Bỏ qua trạm này';
+  const hasChoice = exam.style === 'recall' ? Boolean(String(current().choice || '').trim()) : Boolean(current().choice);
+  return hasChoice ? 'Trạm tiếp theo' : 'Bỏ qua trạm này';
 }
 
 function render() {
@@ -207,7 +260,8 @@ function render() {
   const ask = item.q.spot ? 'Mốc xương ở chỗ chấm đỏ tên là gì?' : 'Cấu trúc đang được tô sáng tên là gì?';
   if (done) {
     const right = isRight(item);
-    const yours = right ? '' : item.choice ? ` Bạn đã chọn: ${item.choice}.` : ' Bạn chưa chọn đáp án.';
+    const verb = exam.style === 'recall' ? 'gõ' : 'chọn';
+    const yours = right ? '' : item.choice ? ` Bạn đã ${verb}: ${item.choice}.` : ` Bạn chưa ${verb} đáp án.`;
     $('#part-prompt').innerHTML = `
       <div class="guess-meta"><span class="chip">Trạm ${index + 1}/${items.length}</span><span class="chip">Đúng ${items.filter(isRight).length}/${items.length}</span></div>
       <p class="feedback ${right ? 'good' : 'bad'}">${escapeHtml(`${right ? 'Đúng' : 'Đáp án'}: ${item.answer}.${yours}`)}<small>${escapeHtml(item.q.explain)}</small></p>
@@ -215,13 +269,16 @@ function render() {
         <button type="button" class="btn btn-ghost btn-small" data-station-act="exit">Chọn bộ khác</button>${items.every(isRight) ? ''
     : '<button type="button" class="btn btn-ghost btn-small" data-ask-cat>Hỏi mèo bác sĩ</button>'}</div>`;
   } else {
+    const answerArea = exam.style === 'recall'
+      ? `<form id="station-recall-form" class="stack"><input id="station-recall-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Gõ tên cấu trúc (có hoặc không dấu)..." aria-label="Tên cấu trúc" value="${escapeHtml(item.choice || '')}"><div class="guess-actions"><button type="submit" class="btn btn-primary btn-small">Xác nhận trạm</button></div></form>`
+      : `<div class="options station-options">${item.choices.map((name, i) => `
+        <button type="button" class="option${item.choice === name ? ' picked' : ''}" data-station-choice="${i}" aria-pressed="${item.choice === name}"><span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(name)}</span></button>`).join('')}</div>`;
     $('#part-prompt').innerHTML = `
       <div class="guess-meta station-meta"><span class="chip">Trạm ${index + 1}/${items.length}</span><span class="chip station-clock" id="station-clock" role="timer" aria-live="off">${STATION_SECONDS} giây</span>
         <button type="button" class="btn btn-primary btn-small" id="station-next" data-station-act="next">${nextLabel()}</button></div>
       <div class="station-track" aria-hidden="true"><span id="station-bar"></span></div>
       <p class="guess-question">${ask}</p>
-      <div class="options station-options">${item.choices.map((name, i) => `
-        <button type="button" class="option${item.choice === name ? ' picked' : ''}" data-station-choice="${i}" aria-pressed="${item.choice === name}"><span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(name)}</span></button>`).join('')}</div>`;
+      ${answerArea}`;
   }
   const state = (it) => (isRight(it) ? ['is-good', 'Đúng'] : ['is-bad', it.choice ? 'Sai' : 'Bỏ trống']);
   $('#part-side').innerHTML = `

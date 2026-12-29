@@ -1,7 +1,12 @@
 // Kiểm thử phần tài liệu ôn tập (RAG): làm sạch trang, cắt đoạn, chọn ngữ cảnh, nhãn nguồn. Chạy: npm test (không gọi mạng).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { preparePages, checkFile, MAX_TEXT_CHARS, MAX_FILE_BYTES } from '../knowledgeSources.js';
+import zlib from 'node:zlib';
+import {
+  preparePages, checkFile, extractFromFile, isPublicAddress, assertSafeDocxZip,
+  MAX_TEXT_CHARS, MAX_FILE_BYTES, MAX_DOCX_UNCOMPRESSED_BYTES, MAX_DOCX_ENTRIES,
+} from '../knowledgeSources.js';
+import { AppError } from '../errors.js';
 import { buildChunks, pickContexts } from '../vectorDb.js';
 import {
   dropFigureLabels, dropOutlineLines, dropMisreadAsides, dropQuizBlock, dropScanNoise, hasBrokenSpacing, isSyllable, looksUnmarkedVietnamese, repairFives, repairSpacing,
@@ -311,4 +316,194 @@ test('dropQuizBlock bỏ câu hỏi điền khuyết theo hình ở cuối bài'
   assert.equal(dropQuizBlock(`${lesson}\n390. Chi tiết số (1) là :\n391. Chi tiết số (2) là :`), lesson);
   const plain = `${lesson}\nDùng các ngón tay ép chặt mép vết thương.\nDùng hình vẽ để mô tả đường đi của động mạch.`;
   assert.equal(dropQuizBlock(plain), plain);
+});
+
+describe('isPublicAddress — chặn SSRF IPv6 chuyển tiếp và dải đặc biệt', () => {
+  test('chặn IPv4 nội bộ, loopback, ULA, link-local, multicast, site-local, zone ID và IPv6 đặc biệt', () => {
+    for (const addr of [
+      '127.0.0.1', '10.0.0.1', '169.254.169.254', '192.168.1.1',
+      '::1', '::', 'fc00::1', 'fd12:3456:789a::1', 'fe80::1', 'ff02::1',
+      '2001:db8::1', 'fec0::1', '100::1', '2001:2::1', '2001:10::1',
+      'fe80::1%eth0', '2606:4700:4700::1111%eth0',
+    ]) {
+      assert.equal(isPublicAddress(addr), false, addr);
+    }
+  });
+
+  test('chặn IPv4-mapped dạng hex, IPv4-compatible, 6to4, Teredo và NAT64', () => {
+    for (const addr of [
+      '::ffff:7f00:1',
+      '0:0:0:0:0:ffff:7f00:0001',
+      '::ffff:0a00:0001',
+      '::ffff:a9fe:a9fe',
+      '::ffff:127.0.0.1',
+      '::ffff:169.254.169.254',
+      '::7f00:1',
+      '::127.0.0.1',
+      '2002:7f00:1::',
+      '2001::1',
+      '64:ff9b::127.0.0.1',
+      '64:ff9b:1::7f00:1',
+    ]) {
+      assert.equal(isPublicAddress(addr), false, addr);
+    }
+  });
+
+  test('vẫn cho phép địa chỉ IPv6 công khai và IPv4-mapped công khai', () => {
+    for (const addr of [
+      '93.184.216.34',
+      '2606:4700:4700::1111',
+      '2001:4860:4860::8888',
+      '::ffff:93.184.216.34',
+      '::ffff:5db8:d822',
+      '0:0:0:0:0:ffff:5db8:d822',
+    ]) {
+      assert.equal(isPublicAddress(addr), true, addr);
+    }
+  });
+});
+
+function crc32(buf) {
+  if (typeof zlib.crc32 === 'function') return zlib.crc32(buf) >>> 0;
+  let crc = 0xffffffff;
+  for (const byte of buf) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildZip(entries) {
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, 'utf8');
+    const rawData = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data || '', 'utf8');
+    const method = entry.method ?? 8;
+    const compData = method === 8 ? zlib.deflateRawSync(rawData) : rawData;
+    const flags = entry.dataDescriptor ? 0x08 : 0x00;
+    const crc = entry.crc ?? crc32(rawData);
+    const declaredUncomp = entry.declaredUncompressedSize ?? rawData.length;
+    const localComp = entry.dataDescriptor ? 0 : compData.length;
+    const localUncomp = entry.dataDescriptor ? 0 : declaredUncomp;
+
+    const lfh = Buffer.alloc(30 + nameBuf.length);
+    lfh.writeUInt32LE(0x04034b50, 0);
+    lfh.writeUInt16LE(20, 4);
+    lfh.writeUInt16LE(flags, 6);
+    lfh.writeUInt16LE(method, 8);
+    lfh.writeUInt32LE(crc, 14);
+    lfh.writeUInt32LE(localComp, 18);
+    lfh.writeUInt32LE(localUncomp, 22);
+    lfh.writeUInt16LE(nameBuf.length, 26);
+    nameBuf.copy(lfh, 30);
+
+    const dd = entry.dataDescriptor ? Buffer.alloc(16) : Buffer.alloc(0);
+    if (entry.dataDescriptor) {
+      dd.writeUInt32LE(0x08074b50, 0);
+      dd.writeUInt32LE(crc, 4);
+      dd.writeUInt32LE(compData.length, 8);
+      dd.writeUInt32LE(declaredUncomp, 12);
+    }
+
+    localParts.push(lfh, compData, dd);
+
+    const cdh = Buffer.alloc(46 + nameBuf.length);
+    cdh.writeUInt32LE(0x02014b50, 0);
+    cdh.writeUInt16LE(20, 4);
+    cdh.writeUInt16LE(20, 6);
+    cdh.writeUInt16LE(flags, 8);
+    cdh.writeUInt16LE(method, 10);
+    cdh.writeUInt32LE(crc, 16);
+    cdh.writeUInt32LE(compData.length, 20);
+    cdh.writeUInt32LE(declaredUncomp, 24);
+    cdh.writeUInt16LE(nameBuf.length, 28);
+    cdh.writeUInt32LE(offset, 42);
+    nameBuf.copy(cdh, 46);
+    cdParts.push(cdh);
+
+    offset += lfh.length + compData.length + dd.length;
+  }
+
+  const cdBuf = Buffer.concat(cdParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+
+  return Buffer.concat([...localParts, cdBuf, eocd]);
+}
+
+describe('assertSafeDocxZip & DOCX ZIP bomb protection', () => {
+  test('chấp nhận file DOCX hợp lệ tối thiểu và trích xuất đúng chữ', async () => {
+    const docx = buildZip([
+      {
+        name: '[Content_Types].xml',
+        data: '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      },
+      {
+        name: '_rels/.rels',
+        data: '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      },
+      {
+        name: 'word/document.xml',
+        data: '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Giải phẫu tim</w:t></w:r></w:p></w:body></w:document>',
+        dataDescriptor: true,
+      },
+    ]);
+    assert.doesNotThrow(() => assertSafeDocxZip(docx));
+    const extracted = await extractFromFile('ok.docx', docx);
+    assert.match(extracted.pages[0].text, /Giải phẫu tim/);
+  });
+
+  test('chặn ZIP bomb khai báo kích thước giải nén lớn ở header với lỗi 413', async () => {
+    const bomb = buildZip([
+      { name: 'word/document.xml', data: 'abc', declaredUncompressedSize: MAX_DOCX_UNCOMPRESSED_BYTES + 1 },
+    ]);
+    await assert.rejects(
+      () => extractFromFile('bomb.docx', bomb),
+      (err) => err instanceof AppError && err.status === 413 && /quá lớn/.test(err.message),
+    );
+  });
+
+  test('chặn DEFLATE ZIP bomb giả mạo header uncompressedSize = 100 bằng giải nén thực tế (413)', async () => {
+    const bigZeroPayload = Buffer.alloc(MAX_DOCX_UNCOMPRESSED_BYTES + 1024);
+    const bomb = buildZip([
+      { name: 'word/document.xml', data: bigZeroPayload, method: 8, declaredUncompressedSize: 100 },
+    ]);
+    assert.ok(bomb.length < MAX_FILE_BYTES, 'file nén phải nhỏ hơn giới hạn upload 25 MB');
+    await assert.rejects(
+      () => extractFromFile('bomb.docx', bomb),
+      (err) => err instanceof AppError && err.status === 413 && /quá lớn/.test(err.message),
+    );
+  });
+
+  test('chặn ZIP bomb cộng dồn nhiều file vượt quá 50 MB và ZIP quá nhiều entry', async () => {
+    const halfPlus = Buffer.alloc(Math.floor(MAX_DOCX_UNCOMPRESSED_BYTES / 2) + 2048);
+    const multiBomb = buildZip([
+      { name: 'word/a.xml', data: halfPlus, method: 8, declaredUncompressedSize: 100 },
+      { name: 'word/b.xml', data: halfPlus, method: 8, declaredUncompressedSize: 100 },
+    ]);
+    await assert.rejects(
+      () => extractFromFile('bomb.docx', multiBomb),
+      (err) => err instanceof AppError && err.status === 413,
+    );
+
+    const manyEntries = buildZip(
+      Array.from({ length: MAX_DOCX_ENTRIES + 1 }, (_, i) => ({ name: `f${i}.txt`, data: '', method: 0 })),
+    );
+    assert.throws(() => assertSafeDocxZip(manyEntries), (err) => err instanceof AppError && err.status === 413);
+  });
+
+  test('từ chối ZIP hỏng hoặc dùng ZIP64 sentinel với lỗi 400', () => {
+    assert.throws(() => assertSafeDocxZip(Buffer.from('PK\x03\x04not-a-valid-zip')), (err) => err instanceof AppError && err.status === 400);
+    const zip64 = buildZip([{ name: 'a.txt', data: 'x', method: 0 }]);
+    const eocdOffset = zip64.length - 22;
+    zip64.writeUInt32LE(0xffffffff, eocdOffset + 12);
+    assert.throws(() => assertSafeDocxZip(zip64), (err) => err instanceof AppError && err.status === 400);
+  });
 });

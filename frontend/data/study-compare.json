@@ -38,7 +38,12 @@
     "b": "Bờ trái phần dưới xương ức"
    }
   ],
-  "tip": "Bên phải có ba lá, bên trái có hai lá."
+  "tip": "Bên phải có ba lá, bên trái có hai lá.",
+  "source": {
+   "book": "t2",
+   "page": "81, 82"
+  },
+  "noteDiff": "Nơi nghe rõ van ba lá: Oxford Handbook of Clinical Medicine ghi ở bờ trái phần dưới xương ức; sách Giải phẫu người (Đại học Y Hà Nội) ghi ở góc dưới bên phải xương ức."
  },
  {
   "id": "van-dong-mach",
@@ -84,7 +89,11 @@
     "b": "Không có động mạch vành xuất phát ở đây"
    }
   ],
-  "tip": "Nghe van động mạch ở khoang liên sườn 2: chủ bên phải, phổi bên trái."
+  "tip": "Nghe van động mạch ở khoang liên sườn 2: chủ bên phải, phổi bên trái.",
+  "source": {
+   "book": "gy",
+   "page": "327"
+  }
  },
  {
   "id": "phoi-phai-trai",
@@ -125,7 +134,11 @@
     "b": "Có khuyết tim và lưỡi phổi"
    }
   ],
-  "tip": "Tim lệch trái nên phổi trái nhường chỗ: ít thùy hơn và có khuyết tim."
+  "tip": "Tim lệch trái nên phổi trái nhường chỗ: ít thùy hơn và có khuyết tim.",
+  "source": {
+   "book": "gy",
+   "page": "394"
+  }
  },
  {
   "id": "than-phai-trai",
@@ -166,7 +179,11 @@
     "b": "Ngắn hơn, không đi sau tĩnh mạch chủ dưới"
    }
   ],
-  "tip": "Động mạch chủ lệch trái, tĩnh mạch chủ dưới lệch phải: từ đó suy ra mạch nào dài, mạch nào ngắn."
+  "tip": "Động mạch chủ lệch trái, tĩnh mạch chủ dưới lệch phải: từ đó suy ra mạch nào dài, mạch nào ngắn.",
+  "source": {
+   "book": "gy",
+   "page": "424, 426"
+  }
  },
  {
   "id": "khi-quan-thuc-quan",
@@ -208,7 +225,11 @@
     "b": "Đổ vào tâm vị dạ dày, khoảng ngang T11"
    }
   ],
-  "tip": "Phần hở của sụn chữ C quay ra sau, nhường chỗ cho thực quản phồng lên khi nuốt."
+  "tip": "Phần hở của sụn chữ C quay ra sau, nhường chỗ cho thực quản phồng lên khi nuốt.",
+  "source": {
+   "book": "gy",
+   "page": "276, 391"
+  }
  },
  {
   "id": "hong-hoi-trang",
@@ -258,7 +279,11 @@
     "b": "Nhiều mảng Peyer"
    }
   ],
-  "tip": "Hỗng tràng hấp thu nhiều nên thành dày và nhiều nếp; hồi tràng gần đại tràng nên nhiều mô bạch huyết."
+  "tip": "Hỗng tràng hấp thu nhiều nên thành dày và nhiều nếp; hồi tràng gần đại tràng nên nhiều mô bạch huyết.",
+  "source": {
+   "book": "gy",
+   "page": "283, 284"
+  }
  },
  {
   "id": "quay-tru",
@@ -303,7 +328,11 @@
     "b": "Gần như đứng yên"
    }
   ],
-  "tip": "Bắt mạch quay ở bên ngón cái, nên xương quay nằm bên ngón cái."
+  "tip": "Bắt mạch quay ở bên ngón cái, nên xương quay nằm bên ngón cái.",
+  "source": {
+   "book": "gy",
+   "page": "108"
+  }
  },
  {
   "id": "chay-mac",
@@ -348,7 +377,11 @@
     "b": "Không tham gia khớp gối"
    }
   ],
-  "tip": "Sờ thấy xương ngay dưới da ở mặt trước cẳng chân là xương chày."
+  "tip": "Sờ thấy xương ngay dưới da ở mặt trước cẳng chân là xương chày.",
+  "source": {
+   "book": "gy",
+   "page": "90, 96"
+  }
  },
  {
   "id": "doi-truc",
@@ -388,7 +421,11 @@
     "b": "Mỏm gai to, chẻ đôi"
    }
   ],
-  "tip": "C1 đội hộp sọ để gật; C2 làm trục để lắc đầu."
+  "tip": "C1 đội hộp sọ để gật; C2 làm trục để lắc đầu.",
+  "source": {
+   "book": "gy",
+   "page": "65"
+  }
  },
  {
   "id": "co-tron",
@@ -434,7 +471,12 @@
     "b": "Duỗi, khép và xoay trong cánh tay"
    }
   ],
-  "tip": "Tròn bé xoay ngoài như cơ dưới gai; tròn lớn xoay trong như cơ lưng rộng."
+  "tip": "Tròn bé xoay ngoài như cơ dưới gai; tròn lớn xoay trong như cơ lưng rộng.",
+  "source": {
+   "book": "gy",
+   "page": "141"
+  },
+  "noteDiff": "Nguyên ủy cơ tròn bé: Bài giảng Giải phẫu học (Tập 1, TP.HCM) ghi phần trên bờ ngoài xương vai; sách Giải phẫu người (Đại học Y Hà Nội) ghi phần dưới."
  },
  {
   "id": "tren-gai-duoi-gai",
@@ -475,7 +517,11 @@
     "b": "Xoay ngoài cánh tay"
    }
   ],
-  "tip": "Cả hai cùng do thần kinh trên vai chi phối, nên phân biệt bằng động tác."
+  "tip": "Cả hai cùng do thần kinh trên vai chi phối, nên phân biệt bằng động tác.",
+  "source": {
+   "book": "t1",
+   "page": "58"
+  }
  },
  {
   "id": "nguc-lon-be",
@@ -517,7 +563,11 @@
     "b": "Xương vai: kéo ra trước và xuống dưới"
    }
   ],
-  "tip": "Cơ lớn kéo cánh tay, cơ bé kéo xương vai."
+  "tip": "Cơ lớn kéo cánh tay, cơ bé kéo xương vai.",
+  "source": {
+   "book": "gy",
+   "page": "140, 141"
+  }
  },
  {
   "id": "nhi-dau-canh-tay",
@@ -558,7 +608,11 @@
     "b": "Chỉ gấp khuỷu"
    }
   ],
-  "tip": "Bám vào xương quay thì ngửa được cẳng tay, bám vào xương trụ thì không."
+  "tip": "Bám vào xương quay thì ngửa được cẳng tay, bám vào xương trụ thì không.",
+  "source": {
+   "book": "t1",
+   "page": "75, 76"
+  }
  },
  {
   "id": "gap-ngon-nong-sau",
@@ -599,7 +653,11 @@
     "b": "Thần kinh giữa và thần kinh trụ"
    }
   ],
-  "tip": "Giữ thẳng đốt giữa rồi gập đầu ngón: làm được là cơ gấp sâu còn tốt."
+  "tip": "Giữ thẳng đốt giữa rồi gập đầu ngón: làm được là cơ gấp sâu còn tốt.",
+  "source": {
+   "book": "gy",
+   "page": "146, 147"
+  }
  },
  {
   "id": "sap-tron-ngua",
@@ -640,7 +698,11 @@
     "b": "Nhánh sâu thần kinh quay"
    }
   ],
-  "tip": "Lồi cầu trong là phía gấp và sấp, lồi cầu ngoài là phía duỗi và ngửa."
+  "tip": "Lồi cầu trong là phía gấp và sấp, lồi cầu ngoài là phía duỗi và ngửa.",
+  "source": {
+   "book": "gy",
+   "page": "146, 147"
+  }
  },
  {
   "id": "mong-lon-nho",
@@ -686,7 +748,11 @@
     "b": "Chậu xệ sang bên chân nhấc lên (dấu Trendelenburg)"
    }
   ],
-  "tip": "Đứng một chân nhờ cơ mông nhỡ, leo cầu thang nhờ cơ mông lớn."
+  "tip": "Đứng một chân nhờ cơ mông nhỡ, leo cầu thang nhờ cơ mông lớn.",
+  "source": {
+   "book": "t1",
+   "page": "161, 162"
+  }
  },
  {
   "id": "bung-chan-dep",
@@ -727,7 +793,11 @@
     "b": "Giữ tư thế khi đứng lâu"
    }
   ],
-  "tip": "Gập gối làm cơ bụng chân chùng, khi đó kiễng gót chủ yếu nhờ cơ dép."
+  "tip": "Gập gối làm cơ bụng chân chùng, khi đó kiễng gót chủ yếu nhờ cơ dép.",
+  "source": {
+   "book": "gy",
+   "page": "162"
+  }
  },
  {
   "id": "chay-truoc-sau",
@@ -773,7 +843,11 @@
     "b": "Bàn chân bẹt mắc phải"
    }
   ],
-  "tip": "Cả hai cùng nghiêng trong bàn chân, nhưng gập cổ chân theo hai hướng ngược nhau."
+  "tip": "Cả hai cùng nghiêng trong bàn chân, nhưng gập cổ chân theo hai hướng ngược nhau.",
+  "source": {
+   "book": "gy",
+   "page": "162"
+  }
  },
  {
   "id": "ban-gan-ban-mang",
@@ -814,7 +888,11 @@
     "b": "Mặt sau lồi cầu trong xương chày"
    }
   ],
-  "tip": "Tên gọi nói lên hình dạng: một cơ nửa gân, một cơ nửa màng."
+  "tip": "Tên gọi nói lên hình dạng: một cơ nửa gân, một cơ nửa màng.",
+  "source": {
+   "book": "gy",
+   "page": "153"
+  }
  },
  {
   "id": "chu-tren-duoi",
@@ -855,7 +933,12 @@
     "b": "Dài, chui qua cơ hoành ngang T8"
    }
   ],
-  "tip": "Cả hai cùng đổ vào tâm nhĩ phải."
+  "tip": "Cả hai cùng đổ vào tâm nhĩ phải.",
+  "source": {
+   "book": "gy",
+   "page": "351, 352"
+  },
+  "noteDiff": "Mức hợp thành tĩnh mạch chủ dưới: sách tiếng Việt thường ghi ngang L4; nhiều tài liệu quốc tế ghi ngang L5."
  },
  {
   "id": "hien-lon-be",
@@ -896,7 +979,11 @@
     "b": "Tĩnh mạch khoeo, sau gối"
    }
   ],
-  "tip": "Tĩnh mạch hiển lớn hay được lấy làm cầu nối động mạch vành."
+  "tip": "Tĩnh mạch hiển lớn hay được lấy làm cầu nối động mạch vành.",
+  "source": {
+   "book": "t1",
+   "page": "174"
+  }
  },
  {
   "id": "cheo-truoc-cheo-sau",
@@ -942,7 +1029,11 @@
     "b": "Ngăn kéo sau"
    }
   ],
-  "tip": "Trước hay sau là gọi theo chỗ bám ở xương chày, và cũng là hướng mà dây chằng ngăn xương chày trượt."
+  "tip": "Trước hay sau là gọi theo chỗ bám ở xương chày, và cũng là hướng mà dây chằng ngăn xương chày trượt.",
+  "source": {
+   "book": "hn",
+   "page": "451"
+  }
  },
  {
   "id": "sun-chem-trong-ngoai",
@@ -988,7 +1079,11 @@
     "b": "Ít rách hơn"
    }
   ],
-  "tip": "Sụn chêm trong bị giữ chặt nên khó né khi gối vặn, vì vậy hay rách hơn."
+  "tip": "Sụn chêm trong bị giữ chặt nên khó né khi gối vặn, vì vậy hay rách hơn.",
+  "source": {
+   "book": "t1",
+   "page": "147"
+  }
  },
  {
   "id": "ben-chay-ben-mac",
@@ -1034,7 +1129,11 @@
     "b": "Không dính vào sụn chêm ngoài"
    }
   ],
-  "tip": "Tên dây chằng nói luôn xương mà đầu dưới bám vào: chày ở phía trong, mác ở phía ngoài."
+  "tip": "Tên dây chằng nói luôn xương mà đầu dưới bám vào: chày ở phía trong, mác ở phía ngoài.",
+  "source": {
+   "book": "t1",
+   "page": "149"
+  }
  },
  {
   "id": "cheo-bung-ngoai-trong",

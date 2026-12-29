@@ -67,9 +67,13 @@ describe('Dữ liệu trang Study', () => {
       assert.ok(pair.lessons.length && pair.lessons.every((id) => lessons.some((l) => l.id === id)), `${pair.id}: bài`);
       assert.ok(pair.layers.every((name) => SYSTEM_ORDER.includes(name)), `${pair.id}: lớp`);
       assert.ok(pair.tip?.trim() && pair.rows.length >= 3, `${pair.id}: thiếu mẹo hoặc hàng`);
-      if (pair.source) assert.ok(books[pair.source.book] && /^\d+(, \d+)*$/.test(pair.source.page), `${pair.id}: trang sách`);
+      assert.ok(books[pair.source?.book] && /^\d+(, \d+)*$/.test(String(pair.source.page)), `${pair.id}: trang sách`);
+      if (pair.noteDiff !== undefined) assert.ok(typeof pair.noteDiff === 'string' && pair.noteDiff.trim(), `${pair.id}: noteDiff rỗng`);
       for (const key of [...pair.a.meshes, ...pair.b.meshes]) assert.ok(names.has(key) || names.has(`${key}_l`), `${pair.id}: "${key}"`);
       for (const row of pair.rows) assert.ok(row.label && row.a && row.b && row.a !== row.b, `${pair.id}: ${row.label}`);
+    }
+    for (const id of ['van-hai-la-ba-la', 'chu-tren-duoi', 'co-tron']) {
+      assert.ok(pairs.find((p) => p.id === id)?.noteDiff?.trim(), `${id}: thiếu noteDiff khác biệt giáo trình`);
     }
   });
 
@@ -89,6 +93,11 @@ describe('Dữ liệu trang Study', () => {
     for (const [key, fact] of Object.entries(facts)) {
       assert.ok(MUSCLE_VI[key] || PART_VI[key] || PART_VI[`${key}_l`], `cơ "${key}"`);
       for (const field of ['origin', 'insertion', 'nerve', 'action']) assert.ok(fact[field]?.trim(), `${key}: thiếu ${field}`);
+      assert.ok(books[fact.source?.book] && Number.isInteger(fact.source.page), `${key}: thiếu nguồn sách`);
+      if (fact.noteDiff !== undefined) assert.ok(typeof fact.noteDiff === 'string' && fact.noteDiff.trim(), `${key}: noteDiff rỗng`);
+    }
+    for (const key of ['latissimus_dorsi', 'serratus_posterior_superior', 'serratus_posterior_inferior', 'levatores_costarum', 'teres_minor', 'dorsal_interossei_foot']) {
+      assert.ok(facts[key]?.noteDiff?.trim(), `${key}: thiếu noteDiff khác biệt giáo trình`);
     }
     const notMuscles = ['linea_alba', 'iliotibial_tract', 'calcaneal_tendon', 'long_plantar_ligament', 'rectus_sheath', 'epicranial_aponeurosis'];
     const wholeMuscles = ['trapezius', 'deltoid', 'chest_muscles', 'diaphragm'];
@@ -140,20 +149,30 @@ describe('Dữ liệu trang Study', () => {
 
   test('câu tự kiểm tra có các lựa chọn khác nhau và đáp án nằm trong danh sách', () => {
     const all = lessons.flatMap((l) => lessonQuizzes(l).map((quiz, i) => ({ id: `${l.id} câu ${i + 1}`, quiz })));
+    const composite = /^(?:cả (?:hai|ba|bốn|4)|tất cả(?: các)?|không (?:bên|phổi|câu|ý|đáp án) nào)\b/i;
     for (const l of lessons) assert.ok(lessonQuizzes(l).length >= 5, `${l.id}: cần ít nhất 5 câu`);
     assert.equal(new Set(all.map(({ quiz }) => quiz.question)).size, all.length, 'câu hỏi trùng nhau');
     for (const { id, quiz } of all) {
       assert.ok(quiz.question && quiz.explain, id);
       assert.equal(new Set(quiz.options).size, quiz.options.length, `${id}: lựa chọn trùng nhau`);
       assert.ok(Number.isInteger(quiz.answer) && quiz.options[quiz.answer], `${id}: answer`);
-      if (quiz.source) assert.ok(books[quiz.source.book] && Number.isInteger(quiz.source.page), `${id}: nguồn sách`);
+      const longest = Math.max(...quiz.options.filter((_, idx) => idx !== quiz.answer).map((o) => o.length));
+      assert.ok(quiz.options[quiz.answer].length <= longest * 1.6, `${id}: đáp án đúng dài hơn hẳn phương án nhiễu`);
+      for (const opt of quiz.options) assert.ok(!composite.test(opt.trim()), `${id}: lựa chọn gộp "${opt}"`);
+      assert.ok(books[quiz.source?.book] && Number.isInteger(quiz.source.page), `${id}: nguồn sách`);
+      if (quiz.noteDiff !== undefined) assert.ok(typeof quiz.noteDiff === 'string' && quiz.noteDiff.trim(), `${id}: noteDiff rỗng`);
     }
   });
 
   test('bài chờ giảng viên duyệt phải ghi nguồn sách cho cả bài và từng câu hỏi', () => {
-    for (const l of lessons.filter((lesson) => lesson.review)) {
-      assert.ok(books[l.source?.book] && /^\d+(–\d+)?$/.test(l.source.page), `${l.id}: nguồn sách`);
+    for (const l of lessons) {
+      assert.equal(l.review, true, `${l.id}: thiếu review: true`);
+      assert.ok(books[l.source?.book] && /^\d+(–\d+)?$/.test(String(l.source.page)), `${l.id}: nguồn sách`);
       assert.ok(lessonQuizzes(l).every((quiz) => quiz.source), `${l.id}: câu hỏi thiếu số trang`);
+      if (l.noteDiff !== undefined) assert.ok(typeof l.noteDiff === 'string' && l.noteDiff.trim(), `${l.id}: noteDiff rỗng`);
+    }
+    for (const id of ['tinh-mach-chu', 'co-lung', 'tim', 'co-vai', 'co-cang-chan']) {
+      assert.ok(lessons.find((l) => l.id === id)?.noteDiff?.trim(), `${id}: thiếu noteDiff khác biệt giáo trình`);
     }
   });
 

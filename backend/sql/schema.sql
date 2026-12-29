@@ -203,6 +203,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     lead_submitted_at   TIMESTAMPTZ,
     lead_player         VARCHAR(15),
     boosts              JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    fifty_question_index SMALLINT   CHECK (fifty_question_index IS NULL OR fifty_question_index BETWEEN 0 AND 9),
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -210,6 +211,10 @@ ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_submitted_at TIMESTAMPTZ
 ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS lead_player VARCHAR(15);
 -- Quyền trợ giúp ghi ngay lúc bấm: { freeze: { index, elapsedMs }, shield: { index }, fifty: { index } }, tải lại trang không dùng được lần hai.
 ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS boosts JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS fifty_question_index SMALLINT;
+ALTER TABLE quiz_attempts DROP CONSTRAINT IF EXISTS quiz_attempts_fifty_question_index_check;
+ALTER TABLE quiz_attempts ADD CONSTRAINT quiz_attempts_fifty_question_index_check
+  CHECK (fifty_question_index IS NULL OR fifty_question_index BETWEEN 0 AND 9);
 
 CREATE INDEX IF NOT EXISTS idx_quiz_attempts_quiz ON quiz_attempts (quiz_id, created_at DESC);
 
@@ -332,7 +337,7 @@ ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_status_check;
 ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_status_check CHECK (status IN ('running', 'ok', 'failed'));
 ALTER TABLE ai_usage DROP CONSTRAINT IF EXISTS ai_usage_kind_check;
-ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'daily_quiz', 'chat'));
+ALTER TABLE ai_usage ADD CONSTRAINT ai_usage_kind_check CHECK (kind IN ('generate_quiz', 'ingest_document', 'ingest_continue', 'daily_quiz', 'chat'));
 CREATE INDEX IF NOT EXISTS idx_ai_usage_created_at ON ai_usage (created_at DESC);
 
 -- Hình tách từ sách giải phẫu để làm câu hỏi "che tên". image = PNG xám 2 bit; labels = [{ name, boxes: [[x0, y0, x1, y1]] }] theo điểm ảnh; context = tên bài chứa hình.

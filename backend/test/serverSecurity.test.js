@@ -25,6 +25,11 @@ function createMemoryDb() {
   const challenges = [];
   const plays = new Set();
   const locks = new Map();
+  const knowledgeDocs = new Map();
+  const knowledgeChunks = new Map(); // docId -> chunks[]
+  const knowledgeUploads = new Map();
+  const knowledgeUploadParts = new Map(); // `${uploadId}:${index}` -> Buffer
+  const aiUsage = [];
   let forceEmailConflictOnce = false;
   let forcedCreateConflict = null;
   let createAccountCalls = 0;
@@ -297,6 +302,7 @@ function createMemoryDb() {
         lead_submitted_at: null,
         lead_player: null,
         boosts: {},
+        fifty_question_index: null,
       };
       attempts.set(attemptId, row);
       return row;
@@ -310,6 +316,14 @@ function createMemoryDb() {
       if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
       row.boosts = { [boost]: use, ...row.boosts };
       return row.boosts;
+    },
+    async recordAttemptFifty({ attemptId, quizId, questionIndex }) {
+      const row = attempts.get(attemptId);
+      if (!row || row.quiz_id !== quizId || row.current_index !== questionIndex || row.completed_at) return null;
+      if (row.fifty_question_index !== null && row.fifty_question_index !== questionIndex) return null;
+      row.fifty_question_index = questionIndex;
+      row.boosts = { fifty: { index: questionIndex }, ...row.boosts };
+      return { boosts: row.boosts, fifty_question_index: row.fifty_question_index };
     },
     async recordAttemptAnswer({ attemptId, quizId, questionIndex, answer, completed, nextDelayMs = 0 }) {
       const row = attempts.get(attemptId);
@@ -383,6 +397,152 @@ function createMemoryDb() {
       const list = [...leads.values()].filter((l) => l.quiz_id === quizId);
       const betterCount = list.filter((l) => l.score > score || (l.score === score && l.completion_time < completionTime)).length;
       return { rank: betterCount + 1, total: list.length };
+    },
+    getAiUsageRows() { return aiUsage; },
+    async listAskedQuestions() { return []; },
+    async listKnowledgeDocuments(ownerId) {
+      return [...knowledgeDocs.values()].filter((d) => d.scope === 'private' && d.owner_id === ownerId);
+    },
+    async listSharedKnowledgeDocuments() {
+      return [...knowledgeDocs.values()].filter((d) => d.scope === 'shared');
+    },
+    async listSearchableDocuments(ownerId) {
+      return [...knowledgeDocs.values()]
+        .filter((d) => d.scope === 'shared' || d.owner_id === ownerId)
+        .map((d) => ({ ...d, shared: d.scope === 'shared', embedded: (d.embedded_count ?? d.chunk_count) > 0 }));
+    },
+    async sumKnowledgeChars(ownerId) {
+      return [...knowledgeDocs.values()].filter((d) => d.scope === 'private' && d.owner_id === ownerId)
+        .reduce((sum, d) => sum + d.char_count, 0);
+    },
+    async createKnowledgeDocument({ id, ownerId, scope, title, sourceType, sourceName, charCount, pageCount, vectorNamespace, chunks }) {
+      const doc = {
+        id, owner_id: ownerId, scope, title, source_type: sourceType, source_name: sourceName || null,
+        char_count: charCount, page_count: pageCount, vector_namespace: vectorNamespace,
+        chunk_count: chunks.length, embedded_count: 0, created_at: new Date().toISOString(),
+      };
+      knowledgeDocs.set(id, doc);
+      knowledgeChunks.set(id, chunks);
+      return doc;
+    },
+    async getKnowledgeDocument(id, ownerId, canManageShared = false) {
+      const d = knowledgeDocs.get(id);
+      if (!d) return null;
+      if ((d.scope === 'private' && d.owner_id === ownerId) || (d.scope === 'shared' && canManageShared)) return d;
+      return null;
+    },
+    async getKnowledgeChunks(documentId, from, limit) {
+      return (knowledgeChunks.get(documentId) || []).slice(from, from + limit);
+    },
+    async advanceKnowledgeDocument(id, embeddedCount) {
+      const d = knowledgeDocs.get(id);
+      if (!d) return null;
+      d.embedded_count = Math.max(d.embedded_count, embeddedCount);
+      return d;
+    },
+    async deleteKnowledgeDocument(id) {
+      knowledgeDocs.delete(id);
+      knowledgeChunks.delete(id);
+    },
+    async createKnowledgeUpload({ ownerId, fileName, byteSize }) {
+      const id = randomUUID();
+      knowledgeUploads.set(id, { id, owner_id: ownerId, file_name: fileName, byte_size: byteSize });
+      return id;
+    },
+    async getKnowledgeUpload(id, ownerId) {
+      const u = knowledgeUploads.get(id);
+      return u && u.owner_id === ownerId ? u : null;
+    },
+    async saveKnowledgeUploadPart(uploadId, partIndex, data) {
+      knowledgeUploadParts.set(`${uploadId}:${partIndex}`, data);
+    },
+    async readKnowledgeUpload(uploadId) {
+      const entries = [...knowledgeUploadParts.entries()]
+        .filter(([k]) => k.startsWith(`${uploadId}:`))
+        .sort((a, b) => Number(a[0].split(':')[1]) - Number(b[0].split(':')[1]));
+      return Buffer.concat(entries.map(([, buf]) => buf));
+    },
+    async deleteKnowledgeUpload(uploadId) {
+      knowledgeUploads.delete(uploadId);
+      for (const k of [...knowledgeUploadParts.keys()]) {
+        if (k.startsWith(`${uploadId}:`)) knowledgeUploadParts.delete(k);
+      }
+    },
+    async findSharedPassage() { return null; },
+    async startAiUsage({ accountId, kind, policy, since }) {
+      return withLock(`ai:${accountId || 'system'}`, async () => {
+        const spent = aiUsage
+          .filter((r) => new Date(r.created_at).getTime() >= since.day.getTime() && r.cost_vnd !== null)
+          .reduce((s, r) => s + Number(r.cost_vnd || 0), 0);
+        if (policy.dailyBudgetVnd !== null && spent >= policy.dailyBudgetVnd) {
+          throw new AppError(429, 'AI đã dùng hết ngân sách hôm nay. Vui lòng thử lại vào ngày mai.');
+        }
+        let usedToday = 0;
+        let effectiveLimit = null;
+        if (accountId) {
+          const acc = accounts.get(accountId);
+          const verified = Boolean(acc?.email_verified_at);
+          if (!verified && policy.requireEmailVerified) {
+            throw new AppError(403, 'Vui lòng xác minh email của tài khoản trước khi sử dụng tính năng AI.');
+          }
+          const matching = aiUsage.filter((r) => r.account_id === accountId && r.kind === kind
+            && new Date(r.created_at).getTime() >= since.month.getTime()
+            && (r.status === 'ok' || r.status === 'running'));
+          const running = matching.filter((r) => r.status === 'running').length;
+          const today = matching.filter((r) => new Date(r.created_at).getTime() >= since.day.getTime()).length;
+          const month = matching.length;
+          if (kind === 'generate_quiz') {
+            if (policy.blockParallel && running > 0) {
+              throw new AppError(409, 'AI đang soạn một quiz khác cho tài khoản này. Vui lòng đợi quiz đó xong rồi tạo tiếp.');
+            }
+            if (policy.limitsEnabled) {
+              const unverifiedCap = policy.unverifiedDailyLimit ?? 1;
+              effectiveLimit = verified
+                ? policy.dailyLimit
+                : (policy.dailyLimit === null ? unverifiedCap : Math.min(policy.dailyLimit, unverifiedCap));
+              if (effectiveLimit !== null && today >= effectiveLimit) {
+                throw new AppError(429, `Bạn đã dùng hết ${effectiveLimit} lượt tạo quiz bằng AI hôm nay.`);
+              }
+              if (policy.monthlyLimit !== null && month >= policy.monthlyLimit) {
+                throw new AppError(429, `Bạn đã dùng hết ${policy.monthlyLimit} lượt tạo quiz bằng AI tháng này.`);
+              }
+            } else if (!verified) {
+              effectiveLimit = policy.unverifiedDailyLimit ?? 1;
+              if (today >= effectiveLimit) {
+                throw new AppError(429, `Tài khoản chưa xác minh email chỉ được tạo tối đa ${effectiveLimit} quiz AI mỗi ngày.`);
+              }
+            }
+          }
+          if (kind === 'ingest_document' && !verified) {
+            effectiveLimit = policy.unverifiedDailyLimit ?? 1;
+            if (today >= effectiveLimit) {
+              throw new AppError(429, `Tài khoản chưa xác minh email chỉ được nạp tối đa ${effectiveLimit} tài liệu mỗi ngày.`);
+            }
+          }
+          if (kind === 'chat') {
+            if (running > 0) throw new AppError(409, 'Mình đang trả lời câu trước. Bạn đợi một chút nhé.');
+            const unverifiedChat = policy.unverifiedChatDailyLimit ?? 5;
+            effectiveLimit = verified
+              ? policy.chatDailyLimit
+              : (policy.chatDailyLimit === 0 ? 0 : Math.min(policy.chatDailyLimit, unverifiedChat));
+            if (today >= effectiveLimit) {
+              throw new AppError(429, `Đã hết ${effectiveLimit} lượt hỏi AI hôm nay.`);
+            }
+          }
+          usedToday = today;
+        }
+        const row = {
+          id: aiUsage.length + 1, account_id: accountId, kind, status: 'running',
+          model: null, input_tokens: null, output_tokens: null, cost_vnd: null,
+          created_at: new Date(), finished_at: null,
+        };
+        aiUsage.push(row);
+        return { id: row.id, spentToday: spent, usedToday, limit: effectiveLimit };
+      });
+    },
+    async finishAiUsage({ id, status, model, inputTokens, outputTokens, costVnd }) {
+      const row = aiUsage.find((r) => r.id === id);
+      if (row) Object.assign(row, { status, model, input_tokens: inputTokens, output_tokens: outputTokens, cost_vnd: costVnd, finished_at: new Date() });
     },
   };
 
@@ -1179,4 +1339,235 @@ test('GET /api/health: database hỏng thì trả 503 kèm lời báo, chạy l�
   assert.ok('ai' in body && 'pinecone' in body, 'vẫn báo đủ trạng thái các dịch vụ');
   db.checkDb = async () => ({ ok: true });
   assert.equal((await req('/api/health')).status, 200);
+});
+
+test('A1: boost-fifty lưu fifty_question_index trên attempt, gửi fifty:false ở /check vẫn ghi nhận và chặn Q1 bằng 409', async (t) => {
+  const { db, req } = startTestServer(t);
+  const call = async (path, body) => {
+    const res = await req(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return { status: res.status, body: await res.json() };
+  };
+  const base = `/api/quizzes/${db.dailyId}`;
+  const { body: { attemptId } } = await call(`${base}/attempts`, {});
+
+  const fifty0 = await call(`${base}/boost-fifty`, { attemptId, questionIndex: 0 });
+  assert.equal(fifty0.status, 200);
+  assert.equal(fifty0.body.removeIndices.length, 2);
+
+  const attemptRow = await db.getQuizAttempt(attemptId, db.dailyId);
+  assert.equal(attemptRow.fifty_question_index, 0);
+
+  // Gọi lại trên cùng Q0 -> idempotent, trả về đúng 2 đáp án đã loại
+  const fifty0Again = await call(`${base}/boost-fifty`, { attemptId, questionIndex: 0 });
+  assert.equal(fifty0Again.status, 200);
+  assert.deepEqual(fifty0Again.body, fifty0.body);
+
+  // GET /attempts/:attemptId hiển thị boosts.fifty từ fifty_question_index
+  const resumed = await call(`${base}/attempts/${attemptId}`);
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.body.attempt.boosts.fifty.index, 0);
+  assert.deepEqual(resumed.body.attempt.boosts.fifty.removeIndices, fifty0.body.removeIndices);
+
+  // Client cố tình gửi fifty: false khi nộp Q0 -> server vẫn ghi fifty: true theo fifty_question_index
+  const check0 = await call(`${base}/check`, { attemptId, questionIndex: 0, choice: 0, fifty: false });
+  assert.equal(check0.status, 200);
+  assert.equal(attemptRow.answers[0].fifty, true);
+
+  // Chuyển sang Q1 qua /next rồi thử boost-fifty ở Q1 -> 409
+  const next1 = await call(`${base}/next`, { attemptId, questionIndex: 1 });
+  assert.equal(next1.status, 200);
+  const fifty1 = await call(`${base}/boost-fifty`, { attemptId, questionIndex: 1 });
+  assert.equal(fifty1.status, 409);
+});
+
+test('A4-route & A5-quota: /continue ghi ai_usage ingest_continue; hạn mức theo xác minh email, upload index<0 và ẩn lỗi Pinecone', async (t) => {
+  const envNames = ['AI_LIMITS_ENABLED', 'AI_UNVERIFIED_DAILY_LIMIT', 'AI_UNVERIFIED_CHAT_DAILY_LIMIT', 'AI_REQUIRE_EMAIL_VERIFIED', 'AI_DAILY_BUDGET_VND', 'AI_CHAT_DAILY_LIMIT'];
+  const savedEnv = Object.fromEntries(envNames.map((n) => [n, process.env[n]]));
+  t.after(() => envNames.forEach((n) => { if (savedEnv[n] === undefined) delete process.env[n]; else process.env[n] = savedEnv[n]; }));
+  envNames.forEach((n) => delete process.env[n]);
+
+  const { db, sentEmails, req } = startTestServer(t, {
+    checkPinecone: async () => ({ ok: false, message: 'Không truy cập được index "secret-prod-idx": 401 Invalid key sk-secret' }),
+    assertIngestReady: () => {},
+    ingestChunks: async () => {},
+    generateQuiz: async (topic) => ({
+      title: `Quiz ${topic}`,
+      questions: sampleQuestions(),
+      ragUsed: false,
+      sources: [],
+      warnings: [],
+    }),
+    answerChat: async () => ({ text: 'Cơ nhị đầu gấp cẳng tay.', sources: [], next: [], topic: 'Giải phẫu' }),
+    searchUnsplashPhotos: async () => [{ id: 'p1', url: 'https://images.unsplash.com/photo-1' }],
+  });
+
+  // 1) GET /api/health ẩn tên index và thông điệp lỗi thô của Pinecone
+  const health = await req('/api/health');
+  assert.equal(health.status, 200);
+  const healthBody = await health.json();
+  assert.equal(healthBody.pinecone.ok, false);
+  assert.equal(healthBody.pinecone.message, 'Chưa kết nối được Pinecone');
+  assert.ok(!JSON.stringify(healthBody).includes('secret-prod-idx'));
+  assert.ok(!JSON.stringify(healthBody).includes('sk-secret'));
+
+  // 2) Tài khoản chưa xác minh email (AI_LIMITS_ENABLED=false mặc định)
+  const regUnverified = await req('/api/admin/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'unverified_u', displayName: 'Chưa xác minh', password: 'Password123!' }),
+  });
+  assert.equal(regUnverified.status, 201);
+  const unverifiedCookie = extractCookie(regUnverified, 'qlv_admin_session');
+
+  // Chat: tối đa 5 lượt AI/ngày; câu "cảm ơn" (prepared) vẫn trả limit=5 và không tốn lượt
+  const prepChat = await req('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ messages: [{ role: 'user', text: 'Cảm ơn bác sĩ mèo' }] }),
+  });
+  assert.equal(prepChat.status, 200);
+  const prepBody = await prepChat.json();
+  assert.equal(prepBody.limit, 5);
+  assert.equal('remaining' in prepBody, false);
+
+  for (let i = 0; i < 5; i += 1) {
+    const res = await req('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+      body: JSON.stringify({ messages: [{ role: 'user', text: `Cơ nhị đầu câu ${i}` }] }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.limit, 5);
+    assert.equal(body.remaining, 4 - i);
+  }
+  const chat6 = await req('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ messages: [{ role: 'user', text: 'Hỏi thêm câu 6' }] }),
+  });
+  assert.equal(chat6.status, 429);
+
+  // Nạp tài liệu dài (> 100 chunk) để tạo doc ready=false, rồi gọi /continue
+  const longText = Array.from({ length: 120 }, (_, i) => `Đoạn kiến thức giải phẫu số ${i + 1}: ${'Cơ nhị đầu cánh tay gồm đầu dài và đầu ngắn bám ở xương vai. '.repeat(12)}`).join('\n\n');
+  const ingest1 = await req('/api/knowledge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ title: 'Giáo trình dài', text: longText }),
+  });
+  assert.equal(ingest1.status, 201);
+  const { document: doc1 } = await ingest1.json();
+  assert.equal(doc1.ready, false);
+
+  // Nạp tiếp bằng /continue -> ghi ai_usage kind='ingest_continue', không chặn quiz AI 1 lượt/ngày
+  const contRes = await req(`/api/knowledge/${doc1.id}/continue`, {
+    method: 'POST',
+    headers: { Cookie: unverifiedCookie },
+  });
+  assert.equal(contRes.status, 200);
+  const { document: docAfterCont } = await contRes.json();
+  assert.equal(docAfterCont.ready, true);
+  assert.ok(db.getAiUsageRows().some((r) => r.kind === 'ingest_continue' && r.status === 'ok'));
+
+  // Tài liệu thứ 2 trong ngày bị chặn ở 429 với tài khoản chưa xác minh
+  const ingest2 = await req('/api/knowledge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ title: 'Tài liệu thứ 2', text: 'Nội dung giải phẫu chi trên đủ dài để vượt quá năm mươi ký tự kiểm tra.' }),
+  });
+  assert.equal(ingest2.status, 429);
+
+  // Quiz AI: lượt 1 vẫn tạo được (201) vì /continue không ăn quota quiz/ingest; lượt 2 trả 429
+  const gen1 = await req('/api/quizzes/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ topic: 'Cơ nhị đầu cánh tay' }),
+  });
+  assert.equal(gen1.status, 201);
+  const gen2 = await req('/api/quizzes/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ topic: 'Cơ tam đầu cánh tay' }),
+  });
+  assert.equal(gen2.status, 429);
+
+  // Upload part index < 0 bị từ chối rõ ràng với 400
+  const upInit = await req('/api/knowledge/uploads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ name: 'tai-lieu.pdf', size: 1024 }),
+  });
+  assert.equal(upInit.status, 201);
+  const { uploadId } = await upInit.json();
+  const negPart = await req(`/api/knowledge/uploads/${uploadId}/parts/-1`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ dataBase64: Buffer.from('abc').toString('base64') }),
+  });
+  assert.equal(negPart.status, 400);
+
+  // 3) AI_DAILY_BUDGET_VND chặn /continue với 429 khi ngân sách ngày đã cạn
+  const prevBudget = process.env.AI_DAILY_BUDGET_VND;
+  process.env.AI_DAILY_BUDGET_VND = '100';
+  db.getAiUsageRows()[0].cost_vnd = 150;
+  const contBudget = await req(`/api/knowledge/${doc1.id}/continue`, {
+    method: 'POST',
+    headers: { Cookie: unverifiedCookie },
+  });
+  assert.equal(contBudget.status, 429);
+  if (prevBudget === undefined) delete process.env.AI_DAILY_BUDGET_VND;
+  else process.env.AI_DAILY_BUDGET_VND = prevBudget;
+
+  // 4) AI_REQUIRE_EMAIL_VERIFIED=true chặn 403 ngay từ đầu trên cả 5 route với tài khoản chưa xác minh
+  process.env.AI_REQUIRE_EMAIL_VERIFIED = 'true';
+  assert.equal((await req('/api/knowledge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ title: 'Sẽ bị chặn', url: 'http://127.0.0.1/ssrf-should-not-run' }),
+  })).status, 403);
+  assert.equal((await req('/api/knowledge/uploads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ name: 'a.pdf', size: 100 }),
+  })).status, 403);
+  assert.equal((await req(`/api/knowledge/uploads/${uploadId}/parts/0`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: unverifiedCookie },
+    body: JSON.stringify({ dataBase64: Buffer.from('abc').toString('base64') }),
+  })).status, 403);
+  assert.equal((await req(`/api/knowledge/${doc1.id}/continue`, {
+    method: 'POST',
+    headers: { Cookie: unverifiedCookie },
+  })).status, 403);
+  assert.equal((await req('/api/unsplash/search?q=heart', {
+    headers: { Cookie: unverifiedCookie },
+  })).status, 403);
+
+  // 5) Tài khoản đã xác minh email nhận hạn mức đầy đủ (chat limit=20) và vượt qua AI_REQUIRE_EMAIL_VERIFIED
+  await req('/api/auth/email-otp/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'verified@medfai.edu.vn' }),
+  });
+  const verifiedLogin = await req('/api/auth/email-otp/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'verified@medfai.edu.vn', code: sentEmails.at(-1).code }),
+  });
+  assert.equal(verifiedLogin.status, 201);
+  const verifiedCookie = extractCookie(verifiedLogin, 'qlv_admin_session');
+
+  const vChat = await req('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: verifiedCookie },
+    body: JSON.stringify({ messages: [{ role: 'user', text: 'Giải phẫu tim gồm mấy buồng?' }] }),
+  });
+  assert.equal(vChat.status, 200);
+  const vChatBody = await vChat.json();
+  assert.equal(vChatBody.limit, 20);
+  assert.equal(vChatBody.remaining, 19);
+
+  assert.equal((await req('/api/unsplash/search?q=heart', {
+    headers: { Cookie: verifiedCookie },
+  })).status, 200);
 });

@@ -11,9 +11,9 @@ frontend/mascot-doctor.svg calico cat in a white coat (intro poster + corner wid
 frontend/js/app.js         state, $, escapeHtml, storage, toast (optional action button), toastError, api (AbortController timeout), debounce, copyText, setBusy, quizUrl, parseQuizId, formatSeconds, loadQuiz, showScreen, loadAppScreens, boot
 frontend/js/auth.js        app-wide account menu and multi-method auth (Google OAuth, Email OTP 6-digit, password login/register/reset, email verify, session boot hydration)
 frontend/js/guessing.js    Guessing screen (#guessing): tabs, viewer lifecycle (lazy import in enter(), disposal in leave()), Explore tab
-frontend/js/partGame.js    game "Đoán bộ phận": rounds, scoring, hints, question list
-frontend/js/stationGame.js  "Thi chạy trạm" of Đoán bộ phận: stations, clock, result list
-frontend/js/stationRules.js pure answer names, near wrong names, landmark hit test and `askedAbout()` for the doctor cat (checked by guessData.test.js)
+frontend/js/partGame.js    game "Đoán bộ phận": rounds, scoring, hints, question list, station mode switch (Chọn 4 tên | Tự gõ tên), and Guessing -> Study SRS wrong-answer sync
+frontend/js/stationGame.js  "Thi chạy trạm" of Đoán bộ phận: 4-choice and pure recall (Tự gõ tên) modes, clock, result list, `tram-go-` best scores
+frontend/js/stationRules.js pure lesson resolver (`buildLessonResolver`), typed recall matching (`normalizeStationAnswer`, `matchStationTyped`), near wrong names, landmark hit test and `askedAbout()` for the doctor cat (checked by guessData.test.js)
 frontend/js/caseGame.js    game "Đoán bệnh": layer roller, clue markers, diagnosis, case cards
 frontend/js/lesionShape.js  pure mesh maths of the illustrated lesions: edge splitting, stain, swelling, nodules, cracks, cuts, windows, added masses (checked by lesions.test.js)
 frontend/js/lesionView.js   puts a lesion on the shared 3D viewer and takes it off again, frames it (dynamically imported by lesionStage.js)
@@ -77,19 +77,19 @@ backend/authProvider.js    scrypt password hashing, constant-time Bearer secret 
 backend/db.js              all SQL
 backend/quizRules.js       validation, scoring, streak & boost logic, name normalisation, playerKey (anonymous player code), isQuizOwner, toPublicQuiz
 backend/aiAgent.js         Gemini/Motapis generation, retries, fallback, error mapping
-backend/vectorDb.js        embeddings, chunking, Pinecone ingest/delete/search
-backend/knowledgeSources.js PDF (per page)/DOCX/TXT/MD/URL text extraction, page cleaning (`preparePages()`), SSRF guard
+backend/vectorDb.js        embeddings (L2-normalized 768-dim vectors + token metering), chunking, Pinecone ingest/delete/search
+backend/knowledgeSources.js PDF (per page)/DOCX (actual-inflation ZIP bomb guard)/TXT/MD/URL text extraction, page cleaning (`preparePages()`), IPv4/IPv6 transition SSRF guard
 backend/vietnameseText.js  pure text repair for scanned Vietnamese books: syllable check, broken spacing, lost diacritics (rejected), quiz blocks, outlines, figure labels, the digit 5 read as "ð" (checked by knowledge.test.js)
 backend/medicalSpelling.js table of medical phrases that scanning misreads ("thân kinh" -> "thần kinh"), applied by preparePages() only when 5 different wrong phrases are found; every entry must be impossible in correct text; it also repairs units ("dài 15 em" -> "15 cm", "gấp 909" -> "gấp 90°") only right after a word of size or movement (pure, checked by medicalSpelling.test.js)
 backend/clinicalTerms.js   modern/clinical wording -> terms used in the anatomy books (pure, checked by clinicalTerms.test.js)
 backend/keywordSearch.js   keyword search: phrases, passage scoring, rank fusion (pure, checked by keywordSearch.test.js)
 backend/figureQuiz.js      picture quizzes without AI: topic -> figures, masks one name (and the names of the wrong options) on a 2-bit PNG, picks options; `figuresNaming()` ranks the figures about a part or the organ of a disease for the doctor cat (caption or lesson about it, then its labels, embryology last) (pure, checked by figureQuiz.test.js)
 backend/progressRules.js   validation and merging of learning progress (pure)
-backend/aiUsage.js         AI call log, token and cost estimate, parallel guard, limits, daily budget
+backend/aiUsage.js         AI call log, token and cost estimate, parallel guard, email-verification-tiered limits, daily budget
 backend/acupoints.js       91 acupoints: code, name, place, open-access source; findAcupoints() (pure, checked by acupoints.test.js); location only, never treatment claims
 backend/bookPages.js       PDF page -> printed page of the shared library books (pure, checked by bookPages.test.js)
 backend/chatRules.js       doctor cat: input validation, search queries, prompt, what may be left out of it, citation linking, follow-up questions, unfinished JSON (pure, checked by chatRules.test.js)
-backend/chatCache.js       answers of the doctor cat kept in memory for the exact same question (checked by chatRules.test.js)
+backend/chatCache.js       pre-cached 29 confusable pairs (`compareAnswer()`) and in-memory doctor cat answers for exact repeated questions (checked by chatRules.test.js)
 backend/preparedAnswers.js  prepared answers for the default suggestions of the doctor cat, with book and page (checked by preparedAnswers.test.js)
 backend/studyFacts.js      what MedFai already knows about a question (muscle cards, nerves, lessons, confusable pairs of `frontend/data`), sent with it to the doctor cat because the books often name a muscle without its action (checked by studyFacts.test.js)
 backend/errors.js          AppError
@@ -108,9 +108,12 @@ e2e/playwright.config.js   three projects: `may-tinh` (1440px), `mo-hinh-3d` (12
 e2e/support/server.js      test server: temporary PostgreSQL on 127.0.0.1 + the real backend; ignores backend/.env, keeps the 6-digit email codes at `/__e2e/mail`
 e2e/support/fixtures.js    shared by all tests: blocks the Internet, fails on any JavaScript error, sample account and quiz
 e2e/tests/                 dang-nhap (login), quiz, study (with Ca trực), mo-hinh-3d, dien-thoai (375px)
-docs/test-cases.md         manual test cases that were really run
+docs/test-cases.md         manual and observed test cases that were really run
 docs/gioi-han.md           full list of current limits (short version in README)
 docs/nguon-tham-khao.md    sources and licences of fonts, 3D models and content
+docs/ke-hoach-trien-khai-nhom-a.md      Group A implementation plan, dependencies, file matrix, risks and verification
+docs/thiet-ke-ca-truc-vignette-y4-y6.md  deep design for Y4–Y6 clinical vignette shifts (`Ca trực hôm nay`)
+docs/thiet-ke-thi-chay-tram-tu-go-ten.md deep design for typed-recall station exams (`Thi chạy trạm tự gõ tên`)
 docs/context/              detail files of GEMINI.md section 0 (screens, data, AI, design, API schemas), read only when a task touches that area
 docs/architecture/         architecture.json rendered by CI (Archify)
 ```

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { breakLines, chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, normalizeChat, partialAnswer } from '../chatRules.js';
-import { readChatAnswer } from '../aiAgent.js';
-import { cacheKey, saveAnswer, savedAnswer } from '../chatCache.js';
+import { readChatAnswer, readyAnswer } from '../aiAgent.js';
+import { COMPARE_CACHE, cacheKey, compareAnswer, saveAnswer, savedAnswer } from '../chatCache.js';
+import { readFileSync } from 'node:fs';
 
 const ask = (text, extra = {}) => normalizeChat({ messages: [{ role: 'user', text }], ...extra });
 
@@ -271,4 +272,92 @@ test('chỉ câu hỏi thẳng một điều về bộ phận đã nêu tên m�
   assert.equal(plain('Chỗ này là gì?', []), false);
   assert.equal(plain('Cơ delta bám ở đâu?', ['cơ delta'], { context: { topic: 'a', text: 'b' } }), false);
   assert.equal(isPlainQuestion(ask('Cơ delta bám ở đâu?'), [], ['cơ delta']), false);
+});
+
+test('COMPARE_CACHE dựng sẵn đủ 29 cặp dễ nhầm với trang số nguyên hợp lệ theo contract', () => {
+  const rawPairs = JSON.parse(readFileSync(new URL('../../frontend/data/study-compare.json', import.meta.url), 'utf8'));
+  assert.equal(COMPARE_CACHE.length, 29);
+  assert.equal(COMPARE_CACHE.length, rawPairs.length);
+
+  for (const pair of rawPairs) {
+    const reply = compareAnswer(ask(`So sánh ${pair.a.name} và ${pair.b.name}`));
+    assert.ok(reply, `Không khớp cặp ${pair.id}`);
+    assert.equal(reply.prepared, true);
+    assert.equal(reply.searchFailed, false);
+    assert.equal(reply.topic, `${pair.a.name} và ${pair.b.name}`);
+    assert.ok(reply.text.startsWith(`| Điểm so sánh | ${pair.a.name} | ${pair.b.name} |`));
+    assert.match(reply.text, /\*\*Mẹo nhớ:\*\*/);
+    if (pair.noteDiff) assert.match(reply.text, /\*\*Khác biệt giáo trình:\*\*/);
+    assert.ok(Array.isArray(reply.next) && reply.next.length >= 1 && reply.next.length <= 3);
+    assert.ok(reply.sources.length >= 1);
+    for (const s of reply.sources) {
+      assert.ok(Number.isInteger(s.pageFrom), `${pair.id} pageFrom phải là số nguyên`);
+      assert.ok(s.pageTo === null || Number.isInteger(s.pageTo), `${pair.id} pageTo phải là null hoặc số nguyên`);
+      assert.equal(s.printed, true);
+      assert.equal(s.section, null);
+      assert.equal(s.text, '');
+    }
+    // Hỗ trợ hỏi ngược thứ tự và không dấu
+    const unaccented = `phan biet ${pair.b.name} va ${pair.a.name}`.normalize('NFD').replace(/\p{M}+/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+    const reversedReply = compareAnswer(ask(unaccented));
+    assert.ok(reversedReply, `Không khớp khi đảo/không dấu: ${pair.id}`);
+    assert.equal(reversedReply.topic, reply.topic);
+  }
+
+  // Trang liền kề (81, 82) -> pageFrom/pageTo; trang rời (424, 426) -> tách thành 2 source [1][2]
+  const mitral = compareAnswer(ask('Van hai lá khác van ba lá chỗ nào?'));
+  assert.deepEqual(mitral.sources.map((s) => [s.pageFrom, s.pageTo]), [[81, 82]]);
+  assert.match(mitral.text, /\[1\]/);
+
+  const kidney = compareAnswer(ask('Thận phải khác thận trái chỗ nào?'));
+  assert.deepEqual(kidney.sources.map((s) => [s.pageFrom, s.pageTo]), [[424, null], [426, null]]);
+  assert.match(kidney.text, /\[1\]\[2\]/);
+});
+
+test('compareAnswer và readyAnswer hỗ trợ viết tắt, bỏ tiền tố cơ, chống nhận nhầm và tôn trọng context/history/tài liệu riêng', async () => {
+  // Viết tắt & bỏ tiền tố "cơ "
+  for (const q of [
+    'So sánh đm cảnh ngoài với đm cảnh trong',
+    'Phân biệt tm chủ trên vs tm chủ dưới',
+    'dc chéo trước khác dc chéo sau chỗ nào',
+    'So sánh C1 và C2',
+    'van 2 la khac van 3 la cho nao',
+    'Phân biệt nhị đầu cánh tay và cơ cánh tay',
+  ]) {
+    const hit = await readyAnswer(ask(q), [{ id: 'shared-1', shared: true }]);
+    assert.ok(hit && hit.prepared === true, `Phải khớp câu: ${q}`);
+  }
+
+  // Trả về bản sao (mutating reply không ảnh hưởng COMPARE_CACHE)
+  const first = compareAnswer(ask('So sánh phổi phải và phổi trái'));
+  first.text = 'đã sửa';
+  assert.notEqual(compareAnswer(ask('So sánh phổi phải và phổi trái')).text, 'đã sửa');
+
+  // Không chặn nhầm câu hỏi 1 vế, câu hỏi chéo cặp, hoặc câu không có ý so sánh
+  for (const q of [
+    'Van hai lá bị hở gây gì?',
+    'Cơ nhị đầu cánh tay bám ở đâu?',
+    'Van hai lá khác van động mạch chủ chỗ nào?',
+    'Cơ nhị đầu cánh tay khác cơ delta chỗ nào?',
+    'Van hai lá và van ba lá cùng đóng vào thì nào?',
+    'Các nhánh khác của động mạch cảnh ngoài',
+  ]) {
+    assert.equal(compareAnswer(ask(q)), null, `Không được chặn nhầm: ${q}`);
+  }
+
+  // Bỏ qua khi có history, context hoặc tài liệu riêng (kể cả trong readyAnswer với suggested: true)
+  const withHistory = normalizeChat({
+    messages: [{ role: 'user', text: 'Tim' }, { role: 'assistant', text: 'OK' }, { role: 'user', text: 'Van hai lá khác van ba lá chỗ nào?' }],
+    suggested: true,
+  });
+  assert.equal(compareAnswer(withHistory, []), null);
+  assert.equal(await readyAnswer(withHistory, []), null);
+
+  const withContext = ask('Van hai lá khác van ba lá chỗ nào?', { context: { topic: 'Tim', text: 'Bài tim' } });
+  assert.equal(compareAnswer(withContext, []), null);
+  assert.equal(await readyAnswer(withContext, []), null);
+
+  const withPrivateDoc = [{ id: 'shared-1', shared: true }, { id: 'priv-1', shared: false }];
+  assert.equal(compareAnswer(ask('Van hai lá khác van ba lá chỗ nào?'), withPrivateDoc), null);
+  assert.equal(await readyAnswer(ask('Van hai lá khác van ba lá chỗ nào?'), withPrivateDoc), null);
 });

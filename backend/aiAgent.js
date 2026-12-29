@@ -6,7 +6,7 @@ import { relatedQueries, topicParts } from './clinicalTerms.js';
 import { dropMisreadAsides, dropScanNoise, repairFives } from './vietnameseText.js';
 import { acupointPassage, findAcupoints } from './acupoints.js';
 import { withPrintedPages } from './bookPages.js';
-import { cacheKey, saveAnswer, savedAnswer } from './chatCache.js';
+import { cacheKey, compareAnswer, saveAnswer, savedAnswer } from './chatCache.js';
 import { askedNames, studyFacts } from './studyFacts.js';
 import { chatInstruction, chatPrompt, chatQueries, chatTopic, cleanNext, dropCaptions, focusPassages, isPlainQuestion, smallTalk, tidyAnswer, trimChat, linkSources, moveCites, partialAnswer, splitNext, unescapeJson } from './chatRules.js';
 import { fuseRankings, keywordPhrases, isGeneric, passageQuality, rankKeywordHits, takeTurns } from './keywordSearch.js';
@@ -21,7 +21,7 @@ const GENERATION_PROVIDER = String(
   (process.env.MOTAPIS_API_KEY ? 'motapis' : 'gemini')
 ).trim().toLowerCase();
 
-const GEMINI_MODELS = [process.env.GEMINI_MODEL || 'gemini-3.5-flash', process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite'];
+const GEMINI_MODELS = [process.env.GEMINI_MODEL || 'gemini-3.6-flash', process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite'];
 const MOTAPIS_MODELS = [process.env.MOTAPIS_MODEL || 'claude-sonnet-4-6', process.env.MOTAPIS_FALLBACK_MODEL || ''];
 const [MODEL, FALLBACK_MODEL] = GENERATION_PROVIDER === 'motapis' ? MOTAPIS_MODELS : GEMINI_MODELS;
 // Model riêng cho trò chuyện (thường rẻ và nhanh hơn); để trống thì dùng model soạn quiz.
@@ -540,18 +540,30 @@ function recordGeminiTokens(model, response) {
   if (usage) recordTokens(model, usage.promptTokenCount, (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0));
 }
 
-async function expandQueries(topic) {
+export function thinkingLevelFor(model, preferred) {
+  if (preferred === 'MINIMAL' && /3\.[78]|2\.5|gemini-4/i.test(String(model || ''))) return 'LOW';
+  return preferred;
+}
+
+export async function expandQueries(topic, { provider = GENERATION_PROVIDER, models = GEMINI_MODELS } = {}) {
   // Với Motapis hoặc khi không có Gemini client, tránh gọi thừa 1 lượt LLM; truy vấn trực tiếp theo chủ đề.
-  if (GENERATION_PROVIDER === 'motapis' || !isGeminiConfigured()) {
+  if (provider === 'motapis' || !isGeminiConfigured()) {
     return [];
   }
+  const subqueryModel = models[1] || models[0];
+  if (!subqueryModel) return [];
   try {
-    const response = await getClient().models.generateContent({
-      model: MODEL,
+    const response = await getClient('gemini').models.generateContent({
+      model: subqueryModel,
       contents: `Chủ đề: "${topic}". Tạo tối đa 2 truy vấn tìm kiếm ngắn (<12 từ, tiếng Việt) khai thác khía cạnh khác nhau.`,
-      config: { responseMimeType: 'application/json', responseSchema: SUBQUERY_SCHEMA, temperature: 0.3 },
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: SUBQUERY_SCHEMA,
+        temperature: 0.3,
+        thinkingConfig: { thinkingLevel: thinkingLevelFor(subqueryModel, 'MINIMAL') },
+      },
     });
-    recordGeminiTokens(MODEL, response);
+    recordGeminiTokens(subqueryModel, response);
     const list = extractJsonPayload(response.text) || [];
     return Array.isArray(list) ? list.filter((q) => typeof q === 'string').map((q) => q.slice(0, 160)).slice(0, 2) : [];
   } catch (err) {
@@ -1252,10 +1264,12 @@ export async function answerChat(chat, documents, { onFound, onText } = {}) {
 
 const shortChat = async (chat) => trimChat(chat, await askedNames([chat.question, ...chat.terms].join(' . ')).catch(() => []));
 
-// Câu trả lời có ngay mà không gọi AI: lời chào, lời cảm ơn, hoặc câu người khác vừa hỏi giống hệt. Không có thì null.
-export async function readyAnswer(chat, documents) {
+// Câu trả lời có ngay mà không gọi AI: lời chào, lời cảm ơn, cặp dễ nhầm trong Study, hoặc câu người khác vừa hỏi giống hệt. Không có thì null.
+export async function readyAnswer(chat, documents = []) {
   const text = smallTalk(chat.question);
   if (text) return { text, sources: [], searchFailed: false, next: [], topic: '' };
+  const compared = compareAnswer(chat, documents);
+  if (compared) return compared;
   return savedAnswer(cacheKey(await shortChat(chat), documents));
 }
 

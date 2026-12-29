@@ -5,6 +5,7 @@ import { $, api, escapeHtml, storage } from './app.js';
 import { openCelebration } from './celebrate.js';
 import { createLesionStage } from './lesionStage.js';
 import { showModelFocusSide } from './modelFocus.js';
+import { recordOutsideAnswer } from './study.js';
 
 const DATA_URL = '/data/guess-cases.json';
 const SAVE_KEY = 'qlv_guess_cases';
@@ -316,6 +317,11 @@ function guess(text) {
 function finish() {
   const { info, found, wrong, status, startedAt } = play;
   const right = status === 'good';
+  if (status === 'bad') {
+    const keys = info.clues.flatMap((c) => [c.anchor, ...(c.marks || [])]);
+    const lessonId = stage.lessonOf?.(keys);
+    if (lessonId) recordOutsideAnswer(lessonId, false);
+  }
   const score = right ? GUESS_POINTS[wrong.length] + found.size * CLUE_POINTS : 0;
   let stars = 0;
   if (right) stars = wrong.length ? 1 : found.size === info.clues.length ? 3 : 2;

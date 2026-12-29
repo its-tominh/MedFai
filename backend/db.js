@@ -408,10 +408,27 @@ export async function createQuizAttempt({ attemptId, quizId }) {
 
 export async function getQuizAttempt(attemptId, quizId) {
   const { rows } = await query(
-    `SELECT id, quiz_id, current_index, answers, boosts, question_started_at, completed_at, lead_submitted_at, lead_player
+    `SELECT id, quiz_id, current_index, answers, boosts, fifty_question_index, question_started_at, completed_at, lead_submitted_at, lead_player
        FROM quiz_attempts
       WHERE id = $1 AND quiz_id = $2`,
     [attemptId, quizId]
+  );
+  return rows[0] || null;
+}
+
+// Ghi nguyên tử câu hỏi được dùng quyền Chém 50% sai: chỉ ghi khi chưa dùng hoặc đang gọi lại đúng câu đó.
+export async function recordAttemptFifty({ attemptId, quizId, questionIndex }) {
+  const { rows } = await query(
+    `UPDATE quiz_attempts
+        SET fifty_question_index = $3,
+            boosts = jsonb_build_object('fifty', jsonb_build_object('index', $3::int)) || boosts
+      WHERE id = $1
+        AND quiz_id = $2
+        AND current_index = $3
+        AND completed_at IS NULL
+        AND (fifty_question_index IS NULL OR fifty_question_index = $3)
+      RETURNING boosts, fifty_question_index`,
+    [attemptId, quizId, questionIndex]
   );
   return rows[0] || null;
 }
@@ -1168,7 +1185,13 @@ export async function startAiUsage({ accountId, kind, policy, since }) {
       throw new AppError(429, 'AI đã dùng hết ngân sách hôm nay. Vui lòng thử lại vào ngày mai.');
     }
     let usedToday = 0;
+    let effectiveLimit = null;
     if (accountId) {
+      const { rows: [acc] } = await run('SELECT (email_verified_at IS NOT NULL) AS verified FROM admin_accounts WHERE id = $1', [accountId]);
+      const verified = Boolean(acc?.verified);
+      if (!verified && policy.requireEmailVerified) {
+        throw new AppError(403, 'Vui lòng xác minh email của tài khoản trước khi sử dụng tính năng AI.');
+      }
       const { rows: [used] } = await run(
         `SELECT COUNT(*) FILTER (WHERE status = 'running')::int AS running,
                 COUNT(*) FILTER (WHERE created_at >= $3)::int AS today,
@@ -1181,35 +1204,64 @@ export async function startAiUsage({ accountId, kind, policy, since }) {
         if (policy.blockParallel && used.running > 0) {
           throw new AppError(409, 'AI đang soạn một quiz khác cho tài khoản này. Vui lòng đợi quiz đó xong rồi tạo tiếp.');
         }
-        if (policy.limitsEnabled) await checkQuizLimits(run, accountId, used, policy);
+        if (policy.limitsEnabled) {
+          const limits = await readAccountQuizLimits(run, accountId, policy);
+          const unverifiedCap = policy.unverifiedDailyLimit ?? 1;
+          effectiveLimit = verified
+            ? limits.daily
+            : (limits.daily === null ? unverifiedCap : Math.min(limits.daily, unverifiedCap));
+          if (effectiveLimit !== null && used.today >= effectiveLimit) {
+            throw new AppError(429, !verified && (limits.daily === null || unverifiedCap <= limits.daily)
+              ? `Tài khoản chưa xác minh email chỉ được tạo tối đa ${effectiveLimit} quiz AI mỗi ngày. Hãy xác minh email trong mục Tài khoản để mở thêm lượt.`
+              : `Bạn đã dùng hết ${effectiveLimit} lượt tạo quiz bằng AI hôm nay. Bạn vẫn có thể tự soạn quiz.`);
+          }
+          if (limits.monthly !== null && used.month >= limits.monthly) {
+            throw new AppError(429, `Bạn đã dùng hết ${limits.monthly} lượt tạo quiz bằng AI tháng này. Bạn vẫn có thể tự soạn quiz.`);
+          }
+        } else if (!verified) {
+          effectiveLimit = policy.unverifiedDailyLimit ?? 1;
+          if (used.today >= effectiveLimit) {
+            throw new AppError(429, `Tài khoản chưa xác minh email chỉ được tạo tối đa ${effectiveLimit} quiz AI mỗi ngày. Hãy xác minh email trong mục Tài khoản để mở thêm lượt.`);
+          }
+        }
+      }
+      if (kind === 'ingest_document' && !verified) {
+        effectiveLimit = policy.unverifiedDailyLimit ?? 1;
+        if (used.today >= effectiveLimit) {
+          throw new AppError(429, `Tài khoản chưa xác minh email chỉ được nạp tối đa ${effectiveLimit} tài liệu mỗi ngày. Hãy xác minh email trong mục Tài khoản để mở thêm lượt.`);
+        }
       }
       if (kind === 'chat') {
         if (used.running > 0) throw new AppError(409, 'Mình đang trả lời câu trước. Bạn đợi một chút nhé.');
-        if (used.today >= policy.chatDailyLimit) {
-          throw new AppError(429, policy.chatDailyLimit > 0
-            ? `Bạn đã hỏi hết ${policy.chatDailyLimit} câu hôm nay, mai mình trả lời tiếp. Tra nhanh và tìm trong sách vẫn dùng được.`
-            : 'Phần hỏi AI đang tạm tắt. Tra nhanh và tìm trong sách vẫn dùng được.');
+        const unverifiedChat = policy.unverifiedChatDailyLimit ?? 5;
+        effectiveLimit = verified
+          ? policy.chatDailyLimit
+          : (policy.chatDailyLimit === 0 ? 0 : Math.min(policy.chatDailyLimit, unverifiedChat));
+        if (used.today >= effectiveLimit) {
+          if (policy.chatDailyLimit === 0) {
+            throw new AppError(429, 'Phần hỏi AI đang tạm tắt. Tra nhanh và tìm trong sách vẫn dùng được.');
+          }
+          if (!verified && effectiveLimit < policy.chatDailyLimit) {
+            throw new AppError(429, effectiveLimit > 0
+              ? `Tài khoản chưa xác minh email chỉ hỏi được ${effectiveLimit} câu AI mỗi ngày. Hãy xác minh email để mở khoá ${policy.chatDailyLimit} câu/ngày; tra nhanh và tìm trong sách vẫn dùng được.`
+              : 'Tài khoản chưa xác minh email chưa thể hỏi AI. Hãy xác minh email; tra nhanh và tìm trong sách vẫn dùng được.');
+          }
+          throw new AppError(429, `Bạn đã hỏi hết ${effectiveLimit} câu hôm nay, mai mình trả lời tiếp. Tra nhanh và tìm trong sách vẫn dùng được.`);
         }
       }
       usedToday = used.today;
     }
     const { rows: [row] } = await run("INSERT INTO ai_usage (account_id, kind, status) VALUES ($1, $2, 'running') RETURNING id", [accountId, kind]);
-    return { id: row.id, spentToday: spent, usedToday };
+    return { id: row.id, spentToday: spent, usedToday, limit: effectiveLimit };
   });
 }
 
-async function checkQuizLimits(run, accountId, used, policy) {
+async function readAccountQuizLimits(run, accountId, policy) {
   const { rows: [plan] } = await run(
     `SELECT p.ai_daily_limit AS daily, p.ai_monthly_limit AS monthly
        FROM subscriptions s JOIN plans p ON p.code = s.plan_code
       WHERE s.account_id = $1 AND s.status = 'active' AND (s.ends_at IS NULL OR s.ends_at > NOW())`, [accountId]);
-  const limits = plan || { daily: policy.dailyLimit, monthly: policy.monthlyLimit };
-  if (limits.daily !== null && used.today >= limits.daily) {
-    throw new AppError(429, `Bạn đã dùng hết ${limits.daily} lượt tạo quiz bằng AI hôm nay. Bạn vẫn có thể tự soạn quiz.`);
-  }
-  if (limits.monthly !== null && used.month >= limits.monthly) {
-    throw new AppError(429, `Bạn đã dùng hết ${limits.monthly} lượt tạo quiz bằng AI tháng này. Bạn vẫn có thể tự soạn quiz.`);
-  }
+  return plan || { daily: policy.dailyLimit, monthly: policy.monthlyLimit };
 }
 
 export async function finishAiUsage({ id, status, model, inputTokens, outputTokens, costVnd }) {

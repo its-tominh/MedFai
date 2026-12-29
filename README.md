@@ -11,13 +11,13 @@ Sản phẩm của VIPER Studio: Nguyễn Thái Minh, Phạm Thành Long, Trần
 ## MedFai có gì
 
 **Study: học theo bài**
-- 74 bài, xếp theo 15 khoa bệnh viện, theo hệ cơ quan hoặc theo sơ đồ.
-- Mỗi bài gắn với mô hình 3D, có phần tự nhớ tên, thẻ ghi nhớ và câu hỏi kiểm tra.
+- 74 bài (đều có nguồn sách và gắn chờ giảng viên duyệt, kèm chú thích khác biệt giáo trình), xếp theo 15 khoa bệnh viện, theo hệ cơ quan hoặc theo sơ đồ.
+- Mỗi bài gắn với mô hình 3D, có phần tự nhớ tên, thẻ ghi nhớ, 29 cặp dễ nhầm và câu hỏi kiểm tra.
 - Lịch ôn thi, thi thử, sổ câu sai và lịch nhắc ôn lại.
 - Ca trực hôm nay: mỗi ngày một ca bệnh ngắn.
 
 **Guessing: chơi với cơ thể 3D**
-- Đoán bộ phận: 193 câu, trả lời bằng cách bấm vào mô hình, có thêm chế độ thi chạy trạm.
+- Đoán bộ phận: 193 câu, trả lời bằng cách bấm vào mô hình, có thêm chế độ thi chạy trạm (Chọn 4 tên hoặc Tự gõ tên); câu sai tự chuyển sang mục cần ôn của Study.
 - Đoán bệnh: 12 ca bệnh có tổn thương minh hoạ.
 - Khám phá: bật tắt từng lớp, tách rời các bộ phận, xem lát cắt kiểu CT và MRI.
 - Mô phỏng: dòng máu, nhịp tim và lực cơ khi vận động.
@@ -28,8 +28,8 @@ Sản phẩm của VIPER Studio: Nguyễn Thái Minh, Phạm Thành Long, Trần
 - Gửi link cho bạn bè và xem bảng xếp hạng, có màn chiếu kèm mã QR cho lớp học. Người chơi chỉ cần nhập tên để lưu điểm.
 
 **Mèo bác sĩ: hỏi khi bí**
-- Tra cứu cơ, xương, mạch, thần kinh và huyệt mà không tốn lượt AI.
-- Hỏi đáp AI dựa trên kho sách, ghi rõ tên sách và số trang.
+- Tra cứu cơ, xương, mạch, thần kinh, huyệt và 29 cặp dễ nhầm mà không tốn lượt AI.
+- Hỏi đáp AI dựa trên kho sách, ghi rõ tên sách và số trang; tài khoản chưa xác minh email có hạn mức AI thấp hơn mỗi ngày.
 
 ### Khi nào cần đăng nhập
 
@@ -146,7 +146,8 @@ Vài nguyên tắc khi sửa code:
 
 ## Bảo mật dữ liệu
 
-- Chỉ chủ quiz xem được đáp án, sửa, xoá và tải kết quả; mỗi lượt chơi hoàn tất chỉ được lưu điểm một lần lên bảng xếp hạng.
+- Chỉ chủ quiz xem được đáp án, sửa, xoá và tải kết quả; mỗi lượt chơi hoàn tất chỉ được lưu điểm một lần lên bảng xếp hạng và mỗi trợ giúp chỉ dùng một lần theo bản ghi trên máy chủ.
+- Nạp tài liệu từ URL chặn cả các dải IPv6 chuyển tiếp chống SSRF; tệp DOCX được giải nén kiểm tra thực tế (tối đa 50 MB sau giải nén) để chống ZIP bomb.
 - Kết nối PostgreSQL mặc định xác thực chứng chỉ TLS (`rejectUnauthorized: true`), máy chủ gửi kèm các header bảo mật (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `HSTS` ở production) và xác minh OTP trong giao dịch khoá dòng.
 - Khi email được xác minh lần đầu, mật khẩu, liên kết Google và các phiên đăng nhập có từ trước bị gỡ.
 - File sao lưu chứa tên người dùng và mật khẩu đã băm, bản cũ còn có thể chứa số điện thoại. Không commit, không gửi cho người khác.
@@ -164,6 +165,7 @@ Danh sách đầy đủ: [docs/gioi-han.md](docs/gioi-han.md).
 
 - [Quy tắc chung khi viết code](GEMINI.md) và [mô tả từng phần](docs/context/)
 - [API](docs/context/api.md), [dữ liệu](docs/context/data.md), [cách AI hoạt động](docs/context/ai.md)
+- [Kế hoạch Nhóm A](docs/ke-hoach-trien-khai-nhom-a.md), [thiết kế Ca trực Y4–Y6](docs/thiet-ke-ca-truc-vignette-y4-y6.md), [thiết kế Thi chạy trạm tự gõ tên](docs/thiet-ke-thi-chay-tram-tu-go-ten.md)
 - [Từng file làm gì](docs/context/source-tree.md)
 - [Ca kiểm thử chạy tay](docs/test-cases.md)
 - [Nguồn và giấy phép](docs/nguon-tham-khao.md).
